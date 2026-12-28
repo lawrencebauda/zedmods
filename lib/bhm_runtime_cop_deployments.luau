@@ -643,14 +643,56 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 end
 
 
+local function zone_helicopter_blip_remove(H: any): ()
+	if H.blip and H.blip > 0 then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, H.blip)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	H.blip, H.blip_attached = nil, false
+end
+
+local function zone_helicopter_blip_create(Z: any, H: any): boolean
+	if H.blip and H.blip > 0 then
+		local exists_ok, exists = pcall(vise.native.call,
+			SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], H.blip)
+		if exists_ok and exists == true then return true end
+		H.blip, H.blip_attached = nil, false
+	end
+	if not zone_entity_exists(H.vehicle) then return false end
+	local police_style = 0xA0ED772A -- joaat("blip_style_cop"), verified GTA VI style
+	local helicopter_icon = 0xF41EFBB0 -- joaat("blip_heli"), verified GTA VI icon
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then return false end
+	local ok, blip_id = pcall(vise.native.call,
+		SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], police_style, hx, hy, hz)
+	if not ok or type(blip_id) ~= "number" or blip_id <= 0 then
+		log_("[bhm] GTA VI police helicopter map-blip creation failed: " .. tostring(blip_id))
+		return false
+	end
+	H.blip, H.blip_attached = blip_id, false
+	local sprite_ok, sprite_err = pcall(vise.native.call,
+		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], blip_id, helicopter_icon, true)
+	if not sprite_ok then
+		log_("[bhm] helicopter map-blip sprite assignment failed: " .. tostring(sprite_err))
+		zone_helicopter_blip_remove(H)
+		return false
+	end
+	pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], blip_id, 1.25)
+	pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], blip_id, 0)
+	log_(string.format("[bhm] native helicopter map blip created; id=%s style=blip_style_cop sprite=blip_heli bank=%s",
+		tostring(blip_id), tostring(Z.i)))
+	return true
+end
+
 -- One non-combat Buzzard patrol per active red zone.
--- Its marker is drawn entirely by BHM's custom HUD renderer; no native map blip is used.
+-- The native map blip and custom HUD cue share the same LOS visibility envelope.
 
 local function zone_helicopter_delete(H: any): ()
 	if not H then return end
 	tracked_release(H.vehicle_req)
 	tracked_release(H.pilot_req)
-	-- The helicopter marker is owned by BHM's custom HUD renderer.
+	zone_helicopter_blip_remove(H)
 	if H.pilot and zone_entity_exists(H.pilot) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
 	end
@@ -848,15 +890,22 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- GTA VI 1.0.2.1 does not expose GTA V's timed blip-fade native.
-		-- Use BHM's own HUD marker and a deterministic 750ms opacity envelope instead.
+		-- Native timed SET_BLIP_FADE is unavailable in this GTA VI build.
+		-- Animate native map-blip alpha directly over 750ms; keep one handle alive.
 		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.75)
 		local blip_step = math.max(0.0, tonumber(step) or 0.0) / fade_seconds
 		local previous_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 		H.blip_alpha = math.clamp(previous_alpha + (in_range and blip_step or -blip_step), 0.0, 1.0)
+		if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
+		if H.blip and H.blip > 0 then
+			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
+			local map_alpha = math.floor(math.clamp(H.blip_alpha * range_alpha, 0.0, 1.0) * 255 + 0.5)
+			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
+			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25 - 0.4 * far)
+		end
 		if H._marker_los ~= clear_los then
 			H._marker_los = clear_los
-			log_(string.format("[bhm] helicopter custom marker LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
+			log_(string.format("[bhm] helicopter native map blip LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
 				tostring(clear_los), H.blip_alpha, fade_seconds, marker_distance))
 		end
 	end
