@@ -4432,7 +4432,7 @@ vise.on_tick(function(dt: number)
 	CFG.responding_unit_esp = false
 	CFG.zone_helicopter_path_esp = false
 	CFG.redzone_esp = false
-	responding_unit_esp_sync(dt)
+	cop_exports.responding_unit_esp_sync(dt)
 	SLOW.native_audit_tick(dt)
 	SLOW.at = { x = x, y = y, z = z }
 	-- repair: a cap left at 0 (reload or crash while protected) would block every star
