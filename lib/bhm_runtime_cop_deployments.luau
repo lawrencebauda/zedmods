@@ -187,7 +187,7 @@ end
 -- fades as the camera turns to it, and is gone once the helicopter itself is on screen.
 if UI then
 	pcall(function()
-		local RANGE_FADE_SECONDS = 0.3 -- 0.3s fade when clear LOS is acquired/lost
+		local RANGE_FADE_SECONDS = 0.75 -- 0.75s fade when clear LOS is acquired/lost
 		local TURN_FADE_BAND = 0.8 -- fade distance outside the screen edge, in half-screens
 		local EDGE_X, EDGE_Y = 0.42, 0.375 -- how far from screen centre the blip sits
 		local SPIN_RPS = 1.5 -- rotor turns per second
@@ -882,9 +882,9 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Smoothly fade the map blip in/out over 0.6s as clear LOS is acquired/lost.
+		-- Smoothly fade the map blip in/out over 0.75s as clear LOS is acquired/lost.
 		-- Keep the handle briefly at alpha zero during fade-out, then remove it.
-		local blip_step = math.max(0.0, tonumber(step) or 0.0) / 0.6
+		local blip_step = math.max(0.0, tonumber(step) or 0.0) / 0.75
 		H.blip_alpha = math.clamp((tonumber(H.blip_alpha) or 0.0) + (in_range and blip_step or -blip_step), 0.0, 1.0)
 		if in_range and (not H.blip or H.blip <= 0) then
 			zone_helicopter_blip_create(Z, H)
