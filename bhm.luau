@@ -3016,6 +3016,65 @@ if UI then
 	end)
 end
 
+-- Police helicopter screen marker: restore the previous stable centred arrow/X renderer.
+-- The native coordinate blip is map-only; this HUD callback draws the off-screen cue.
+if UI then
+	pcall(function()
+		local FADE_SECONDS, SPIN_RPS = 0.5, 0.35
+		local spin = 0.0
+		local Draw = UI.draw
+		local function load_picture(primary: string, fallback: string, key: string): any
+			local ok, pic = pcall(Draw.picture, primary, key)
+			if ok and pic then return pic end
+			local fallback_ok, fallback_pic = pcall(Draw.picture, fallback, key .. "_fallback")
+			if fallback_ok and fallback_pic then return fallback_pic end
+			log_("[bhm] helicopter HUD image unavailable: " .. primary .. " / " .. fallback)
+			return nil
+		end
+		local arrow_pic = load_picture("bhm_images/arrow.png", "arrow.png", "bhm_helicopter_arrow")
+		local heli_pic = load_picture("bhm_images/heli_spin.png", "heli_spin.png", "bhm_helicopter_spin")
+		UI.hud(function(dt: any)
+			if UI.busy and UI.busy() then return end
+			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
+			spin = (spin + frame_dt * SPIN_RPS) % 1.0
+			local heist = SLOW.heist
+			for _, records in ipairs({ heist and heist.zones or {}, heist and heist.responses or {} }) do
+				for _, Z in pairs(records) do
+					local H = Z.helicopter
+					local m = H and H.mark
+					if m then
+						local target_alpha = tonumber(m.target_alpha)
+						if target_alpha == nil then target_alpha = (m.in_range and m.offscreen) and 1.0 or 0.0 end
+						local step = frame_dt / FADE_SECONDS
+						local alpha = tonumber(H.mark_alpha) or 0.0
+						if alpha < target_alpha then alpha = math.min(target_alpha, alpha + step)
+						else alpha = math.max(target_alpha, alpha - step) end
+						H.mark_alpha = alpha
+						if alpha > 0.005 and m.offscreen then
+							local x, y = Draw.width() * 0.5, Draw.height() * 0.5
+							local scale = (tonumber(m.scale) or 1.0) * Draw.height() / 1080
+							local tint = { 255, 255, 255, alpha }
+							if heli_pic then
+								local size = 42.0 * scale
+								Draw.image(heli_pic, x - size / 2, y - size / 2, size, size, tint, nil, spin * 360.0)
+							end
+							if arrow_pic then
+								local size = 76.0 * scale
+								local bearing = math.deg(tonumber(m.bearing) or 0.0) % 360.0
+								Draw.image(arrow_pic, x - size / 2, y - size / 2, size, size, tint, nil, bearing)
+							end
+							if not arrow_pic and not heli_pic then
+								Draw.text("X", x, y - 12 * scale, { size = 30 * scale, face = "heavy", align = "center", color = tint })
+								Draw.text("▲", x, y - 48 * scale, { size = 24 * scale, face = "heavy", align = "center", color = tint })
+							end
+						end
+					end
+				end
+			end
+		end)
+	end)
+end
+
 -- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
 do
 	vise.on_tick(function(_dt: number)
