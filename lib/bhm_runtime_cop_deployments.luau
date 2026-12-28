@@ -857,10 +857,29 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- Both the native map blip and custom HUD cue are strictly gated by
 		-- the police pilot's current clear line of sight to the player.
 		local clear_los = zone_helicopter_has_visual(H, player_ped)
+		-- HAS_CLEAR_LOS can flicker for a frame around rotor/prop/terrain edges.
+		-- Require a short stable state before reversing the 0.60s blip fade;
+		-- keep raw clear_los below for immediate native police sighting reports.
+		local los_step = math.max(0.0, tonumber(step) or 0.0)
+		if H.blip_los_candidate ~= clear_los then
+			H.blip_los_candidate = clear_los
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		if H.blip_los_stable == nil then H.blip_los_stable = false end
+		if H.blip_los_stable ~= H.blip_los_candidate then
+			H.blip_los_candidate_elapsed = math.max(0.0, tonumber(H.blip_los_candidate_elapsed) or 0.0) + los_step
+			if H.blip_los_candidate_elapsed >= 0.12 then
+				H.blip_los_stable = H.blip_los_candidate
+				H.blip_los_candidate_elapsed = 0.0
+			end
+		else
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		local blip_los = H.blip_los_stable == true
 		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
 		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
 		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
-		local in_range = clear_los and marker_distance < fade_end
+		local in_range = blip_los and marker_distance < fade_end
 		local range_alpha = if in_range then 1.0 - far else 0.0
 		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
 		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
@@ -894,7 +913,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- Drive native blip alpha ourselves with a smooth 750ms ease-in/ease-out.
 		-- Keep distance attenuation separate so LOS loss does not zero alpha instantly.
 		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.60)
-		local fade_target = (clear_los and marker_distance < fade_end) and 1.0 or 0.0
+		local fade_target = (blip_los and marker_distance < fade_end) and 1.0 or 0.0
 		H.blip_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 		if H.blip_fade_target ~= fade_target then
 			H.blip_fade_from = H.blip_alpha
@@ -918,10 +937,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
 			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25 - 0.4 * far)
 		end
-		if H._marker_los ~= clear_los then
-			H._marker_los = clear_los
-			log_(string.format("[bhm] helicopter native map blip LOS=%s alpha=%.3f target=%.1f fade=%.2fs distance=%.1fm",
-				tostring(clear_los), H.blip_alpha, fade_target, fade_seconds, marker_distance))
+		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
+			H._marker_los, H._marker_raw_los = blip_los, clear_los
+			log_(string.format("[bhm] helicopter native map blip LOS raw=%s stable=%s alpha=%.3f target=%.1f fade=%.2fs distance=%.1fm",
+				tostring(clear_los), tostring(blip_los), H.blip_alpha, fade_target, fade_seconds, marker_distance))
 		end
 	end
 	local wanted = 0
