@@ -4554,33 +4554,41 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- Capture the first police sighting at the player's actual position.
-		-- Responding officers and the helicopter refresh this shared point only
-		-- while they have clear visual contact; after LOS is lost it stays frozen.
+		-- Seed the search point when the bank response first makes the player wanted.
+		-- Police officers / the helicopter then move it only while they have LOS.
 		if fv and w > 0 and T.w == 0 and SLOW.to(fv, "leave", x, y, z) <= CFG.leave_radius * 2 then
 			SLOW.police_last_seen = { x = x, y = y, z = z, bank = T.focus, source = "initial_police_sighting" }
-			T.pin = 5.0
 		end
-		if fv and w > 0 and T.pin > 0 then T.pin = math.max(T.pin, 1.0) end
 		T.w = w
 		T.t += step
-		T.pin = math.max(0, T.pin - step)
 		T.veil = math.max(0, T.veil - step)
-		if fv and T.t >= 0.5 then
+		-- Keep one native incident handle for the entire wanted response. Re-querying
+		-- the incident every update can return a different / transient record, while
+		-- the old pin timer could expire and silently stop refreshing the search area.
+		-- Update regardless of whether the player is still inside the bank.
+		if w > 0 and T.focus and VAULTS[T.focus] and T.t >= 0.25 then
 			T.t = 0.0
-			if not SLOW.in_bank(fv, x, y, z) then
-				if T.pin > 0 and w > 0 then
-					local last = SLOW.police_last_seen
-					local lx = type(last) == "table" and tonumber(last.x) or x
-					local ly = type(last) == "table" and tonumber(last.y) or y
-					local lz = type(last) == "table" and tonumber(last.z) or z
-					local id = nat(SLOW.N_INCIDENT, ped, 0, false)
-					if type(id) == "number" and id > 0 then
-						nat(SLOW.N_LAST_SEEN, id, lx, ly, lz)
+			local last = SLOW.police_last_seen
+			if type(last) == "table" and type(tonumber(last.x)) == "number"
+				and type(tonumber(last.y)) == "number" and type(tonumber(last.z)) == "number" then
+				local id = SLOW.police_incident_id
+				if type(id) ~= "number" or id <= 0 then
+					local ok_id, found_id = pcall(nat, SLOW.N_INCIDENT, ped, 0, false)
+					if ok_id and type(found_id) == "number" and found_id > 0 then
+						id = found_id
+						SLOW.police_incident_id = id
 					end
 				end
-				if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
+				if type(id) == "number" and id > 0 then
+					pcall(nat, SLOW.N_LAST_SEEN, id, tonumber(last.x), tonumber(last.y), tonumber(last.z))
+				end
 			end
+		elseif w <= 0 then
+			SLOW.police_incident_id = nil
+		end
+		if fv and T.t >= 0.5 then
+			T.t = 0.0
+			if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
 		end
 	end
 	-- Reassert source-only diagnostic locks even if another menu/runtime mutates CFG.
