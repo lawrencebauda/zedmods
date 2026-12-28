@@ -831,15 +831,20 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- Off-screen blip state: shown only inside the helicopter's recognition radius.
 		H.mark = { in_range = marker_distance <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0),
 			above = hz - pz > 8.0 }
-		local fade_start = math.max(50.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
-		local fade_end = math.max(fade_start + 25.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
+		-- Match the marker cutoff to the same 3D sight radius used by the
+		-- helicopter's GTA VI police-recognition logic. Fade only across the
+		-- final 20% so the icon remains full-size at normal/native gameplay range.
+		local native_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
+		local fade_start = native_range * 0.80
+		local fade_end = native_range
 		if marker_distance >= fade_end then
 			if H.blip then zone_helicopter_blip_remove(H) end
 		else
 			if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
 			if H.blip and H.blip > 0 then
 				local fade = math.max(0.0, math.min(1.0, (marker_distance - fade_start) / (fade_end - fade_start)))
-				local scale = 1.25 - (0.95 * fade)
+				-- Shrink all the way down instead of stopping at a still-visible 0.30 scale.
+				local scale = math.max(0.05, 1.25 * (1.0 - fade))
 				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
 				-- Keep the point blip synced directly; do not trust the unverified
 				-- attachment native's return value as proof of a working HUD attachment.
