@@ -828,15 +828,43 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
 		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
 		local marker_distance = dist(hx, hy, hz, px, py, pz)
-		-- Off-screen blip state: shown only inside the helicopter's recognition radius.
-		H.mark = { in_range = marker_distance <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0),
-			above = hz - pz > 8.0 }
-		-- Independent of police recognition range: edit zone_helicopter_marker_radius
-		-- in bhm.luau to control the maximum distance at which the HUD blip exists.
+		-- Restore the previous stable screen-marker projection. The native coordinate
+		-- blip is map-only; H.mark drives the actual screen-centred arrow/X HUD cue.
 		local marker_radius = math.max(50.0, tonumber(CFG.zone_helicopter_marker_radius) or 1200.0)
 		local fade_start = math.min(marker_radius - 25.0,
 			math.max(50.0, tonumber(CFG.zone_helicopter_marker_fade_start) or (marker_radius * 0.75)))
 		local fade_end = marker_radius
+		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
+		local in_range = marker_distance < fade_end
+		local range_alpha = in_range and (1.0 - far) or 0.0
+		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
+		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
+		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
+		local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
+		local project_ok, on_screen = pcall(vise.native.call,
+			SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], hx, hy, hz, sx_buf, sy_buf)
+		on_screen = project_ok and on_screen == true
+		local bearing = 0.0
+		if not on_screen then
+			local dx_s, dy_s = 0.0, 0.0
+			local cam_ok, cam_rx, _, cam_rz = pcall(vise.native.call, "CAM::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
+			if cam_ok and type(cam_rx) == "number" and type(cam_rz) == "number" and marker_distance > 0.001 then
+				local pitch, yaw = math.rad(cam_rx), math.rad(cam_rz)
+				local cp, sp, cyr, syr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+				local inv_d = 1.0 / marker_distance
+				local tx, ty, tz = (hx - px) * inv_d, (hy - py) * inv_d, (hz - pz) * inv_d
+				dx_s = cyr * tx + syr * ty
+				dy_s = -(syr * sp * tx - cyr * sp * ty + cp * tz)
+			end
+			if math.abs(dx_s) > 0.0001 or math.abs(dy_s) > 0.0001 then
+				bearing = math.atan2(dx_s, -dy_s)
+			end
+		end
+		H.mark = {
+			anchor_x = cx, anchor_y = cy, visible = on_screen, offscreen = not on_screen,
+			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
+			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
+		}
 		if marker_distance >= fade_end then
 			if H.blip then zone_helicopter_blip_remove(H) end
 		else
