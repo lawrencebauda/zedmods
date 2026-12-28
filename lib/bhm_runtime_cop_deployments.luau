@@ -830,14 +830,14 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local marker_distance = dist(hx, hy, hz, px, py, pz)
 		-- Restore the previous stable screen-marker projection. The native coordinate
 		-- blip is map-only; H.mark drives the actual screen-centred arrow/X HUD cue.
-		-- Fixed custom helicopter-blip range: begin fading at 80% (112m)
-		-- and reach fully transparent / removed at 140m.
-		local marker_radius = 140.0
-		local fade_start = 112.0
-		local fade_end = 140.0
+		-- Fixed custom helicopter-blip range: begin fading at 90% (157.5m)
+		-- and reach fully transparent / removed at 175m.
+		local marker_radius = 175.0
+		local fade_start = marker_radius * 0.90
+		local fade_end = marker_radius
 		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
 		local in_range = marker_distance < fade_end
-		local range_alpha = in_range and (1.0 - far) or 0.0
+		local range_alpha = 1.0 - far
 		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
 		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
 		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
