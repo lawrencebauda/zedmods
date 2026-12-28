@@ -950,8 +950,11 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 		local threshold = math.max(0.25, tonumber(CFG.zone_helicopter_suspicion_seconds) or 1.5)
 		if H.suspicion >= threshold and H.report_cooldown <= 0.0 then
-			local player_index = tonumber(nat(N.PLAYER_ID)) or 0
-			local ok_report, report_err = pcall(vise.native.call, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, player_index)
+			-- REPORT_POLICE_SPOTTED_PLAYER expects an incident slot/type, not PLAYER_ID.
+			-- PLAYER_ID is not a valid argument here (the previous call returned a
+			-- garbage signed value and created no incident for N_INCIDENT to retrieve).
+			local incident_slot = 0
+			local ok_report, report_err = pcall(vise.native.call, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, incident_slot)
 			if ok_report then
 				H.spotted, H.suspicion, H.report_cooldown, H.wanted_lost_timer = true, threshold, 2.0, 0.0
 				log_(string.format("[bhm] helicopter recognition locked; native police-spotted report sent; chase handoff next; bank=%d", Z.i))
