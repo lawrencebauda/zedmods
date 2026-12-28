@@ -673,6 +673,8 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 		return false
 	end
 	pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], blip_id, 1.25)
+	-- Start hidden; SET_BLIP_FADE owns the complete 750ms transition after LOS changes.
+	pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], blip_id, 0)
 	local exists_ok, exists = pcall(vise.native.call,
 		SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], blip_id)
 	log_(string.format("[bhm] helicopter HUD point marker created; id=%s exists=%s style=blip_style_cop sprite=blip_heli bank=%s",
@@ -899,11 +901,21 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 		if H.blip and H.blip > 0 then
 			local scale = (1.25 - 0.4 * far)
-			-- Distance attenuation is independent from LOS opacity.
-			local alpha = math.floor(255.0 * H.blip_alpha * (1.0 - far) + 0.5)
 			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
-			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
 			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
+			-- Use GTA's native timed fade instead of writing alpha every frame.
+			-- Per-frame SET_BLIP_ALPHA was overriding/canceling the visual transition.
+			if H._native_fade_target ~= in_range then
+				local target_alpha = if in_range then 255 else 0
+				local fade_ok, fade_err = pcall(vise.native.call,
+					SLOW.N_SET_BLIP_FADE[1], SLOW.N_SET_BLIP_FADE[2], H.blip, target_alpha, 750)
+				H._native_fade_target = in_range
+				if fade_ok then
+					log_(string.format("[bhm] helicopter native blip fade started; target=%d duration=750ms", target_alpha))
+				else
+					log_("[bhm] helicopter native blip fade failed: " .. tostring(fade_err))
+				end
+			end
 		end
 	end
 	local wanted = 0
