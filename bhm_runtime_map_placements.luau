@@ -1,0 +1,150 @@
+-- BHM map placements: bank responses, boundaries, blips and active red zones.
+return function(E)
+ local CFG, LOOK, TEXT, log_, VAULTS, SLOW = E.CFG, E.LOOK, E.TEXT, E.log_, E.VAULTS, E.SLOW
+ local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
+ local tracked_release = E.COP.tracked_release
+ local zone_helicopter_delete = E.COP.zone_helicopter_delete
+function SLOW.response_clear(i: number)
+	local R = SLOW.heist.responses[i]
+	if not R then return end
+	if R.spawn_state then
+		tracked_release(R.spawn_state.vehicle_req)
+		tracked_release(R.spawn_state.ped_req)
+	end
+	SLOW.heist.responses[i] = nil
+end
+function SLOW.response_make(i: number)
+	if not VAULTS[i] then return end
+	SLOW.response_clear(i)
+	local cx, cy, cz, r = SLOW.redzone_coords(i)
+	SLOW.heist.responses[i] = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds,
+		spawn_cooldown = 0.0, dispatch_destinations = {}, officers = {} }
+end
+function SLOW.zone_clear(only: number?)
+	for vi, Z in pairs(SLOW.heist.zones) do
+		if not only or vi == only then
+			if Z.spawn_state then
+				tracked_release(Z.spawn_state.vehicle_req)
+				tracked_release(Z.spawn_state.ped_req)
+			end
+			zone_helicopter_delete(Z.helicopter)
+			Z.helicopter = nil
+			for _, id in ipairs(Z.blips) do
+				local b = buffer.create(4)
+				buffer.writei32(b, 0, id)
+				pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			end
+			SLOW.heist.zones[vi] = nil
+		end
+	end
+	if not only then
+		for i in pairs(SLOW.heist.responses) do SLOW.response_clear(i) end
+		debug_cop_esp_clear()
+	end
+end
+function SLOW.redzone_coords(i: number)
+	local v = VAULTS[i]
+	local cx, cy, cz, r = v and v.door.x or 0, v and v.door.y or 0, v and v.door.z or 0, CFG.bank_radius
+	if v and v.area and #v.area >= 3 then
+		cx, cy, r = 0, 0, 0
+		for _, q in ipairs(v.area) do cx += q.x / #v.area; cy += q.y / #v.area end
+		for _, q in ipairs(v.area) do r = math.max(r, math.sqrt((q.x - cx) ^ 2 + (q.y - cy) ^ 2)) end
+	end
+	local rz = CFG.redzone_banks and CFG.redzone_banks[i]
+	if type(rz) == "table" then
+		cx = rz.x or cx; cy = rz.y or cy; cz = rz.z or cz; r = rz.r or r
+	end
+	return cx, cy, cz, r
+end
+function SLOW.zone_esp_clear()
+	if not SLOW.esp_blips then return end
+	for idx, id in pairs(SLOW.esp_blips) do
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, id)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		SLOW.esp_blips[idx] = nil
+	end
+end
+function SLOW.zone_esp_sync()
+	-- Diagnostic all-bank circles are permanently disabled in the shipped
+	-- build. To change this, edit the Luau source; there is no VISE menu toggle.
+	CFG.redzone_esp = false
+	if not CFG.redzone_esp then
+		-- Once cleared, avoid even the cleanup call on every gameplay tick.
+		if SLOW.esp_blips and next(SLOW.esp_blips) ~= nil then SLOW.zone_esp_clear() end
+		return
+	end
+	SLOW.esp_blips = SLOW.esp_blips or {}
+	for i = 1, #VAULTS do
+		if not SLOW.esp_blips[i] then
+			local cx, cy, cz, r = SLOW.redzone_coords(i)
+			local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false)
+			if ok and type(id) == "number" and id ~= 0 then
+				SLOW.esp_blips[i] = id
+			end
+		end
+	end
+end
+-- hides or redraws the zone circle each time the blink interval passes
+function SLOW.zone_blink(Z, dt: number)
+	if (Z.flips or 0) <= 0 then return end
+	Z.flip_t = (Z.flip_t or 0) + dt
+	local interval = math.max(0.05, CFG.zone_blink_speed or 0.15)
+	if Z.flip_t < interval then return end
+	Z.flip_t = 0
+	Z.flips -= 1
+	if not Z.blink_hidden then
+		Z.blink_hidden = true
+		for _, id in ipairs(Z.blips) do
+			local b = buffer.create(4)
+			buffer.writei32(b, 0, id)
+			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		end
+		table.clear(Z.blips)
+	else
+		Z.blink_hidden = false
+		if type(Z.show) == "function" then Z.show() end
+	end
+end
+-- DO NOT DISABLE THIS: creates the active red-zone state and its required minimap blip/circle.
+function SLOW.zone_make(i: number)
+	local v = VAULTS[i]
+	if not v or CFG.red_zone_seconds <= 0 then return end
+	SLOW.zone_clear(if SLOW.fixed("multi_zone") then i else nil)
+	local cx, cy, cz, r = SLOW.redzone_coords(i)
+	local Z = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds, armed = false, triggered = false, blips = {} :: { number }, dispatch_destinations = {}, officers = {} }
+	local function red(what: string, ok: boolean, id: any)
+		if not ok or type(id) ~= "number" or id == 0 then
+			log_("red zone: " .. what .. " was not made: " .. tostring(id))
+			return
+		end
+		table.insert(Z.blips, id)
+		log_(string.format("red zone: %s %d, radius %.0f m", what, id, r))
+		-- a name for the map's hover label (without one it shows an empty black box)
+		if not SLOW.zone_key then
+			local ok_key, key, why = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
+			if ok_key and type(key) == "number" then
+				SLOW.zone_key = key
+			else
+				log_("red zone: no name text: " .. tostring(if ok_key then why else key))
+			end
+		end
+		if SLOW.zone_key then
+			pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key)
+		end
+	end
+	-- the game's own police wanted area style (blip_style_wanted_radius): a circle, no pin
+	-- DO NOT DISABLE THIS: the active red-zone minimap circle is required gameplay feedback.
+	Z.show = function()
+		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
+	end
+	Z.show()
+	-- each blink is one "off" then one "on"
+	Z.flips, Z.flip_t, Z.blink_hidden = math.max(0, math.floor(CFG.zone_blinks or 2)) * 2, 0, false
+	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
+	Z.spawn_cooldown = 0.0
+	SLOW.heist.zones[i] = Z
+	if SLOW.save_heat then SLOW.save_heat() end
+end
+
+end

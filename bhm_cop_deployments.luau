@@ -1,0 +1,47 @@
+-- BHM configuration module: bhm_cop_deployments
+return {
+	zone_patrol_enabled = true,    -- dispatch native cops toward the bank when the alarm trips
+	responding_unit_esp = false, -- DEBUG ESP: spawned cruiser/officer labels and entity blips; KEEP DISABLED for performance
+	civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
+	civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
+	civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation
+	civilian_evacuation_scan_interval = 0.75, -- seconds between discovery passes
+	civilian_evacuation_max_peds = 64, -- per-bank tracking cap
+	civilian_redzone_reentry_block = true, -- repeatedly drive civilians back out while the bank red zone is active
+	civilian_evacuation_reissue_seconds = 2.0, -- reassert flee task if an ambient scenario interrupts it
+	zone_patrol_refresh = 5.0,     -- seconds between police patrol/response dispatches in an active red zone
+	zone_cruisers_max = 3,         -- max active cruiser responses per red zone
+	zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
+	zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
+	zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
+	zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier
+	zone_helicopter_spawn_altitude = 48.0, -- initial airborne spawn height above the bank centre
+	zone_helicopter_min_clearance = 55, -- legacy setting; use zone_helicopter_max_height/min_height below
+	zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
+	zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
+	zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
+	zone_helicopter_altitude = 42.0, -- orbit height above the bank centre (metres); ESP uses this exact value
+	zone_helicopter_max_height = 85, -- native maximum flight height above terrain/obstructions
+	zone_helicopter_min_height = 35, -- native minimum clearance above terrain
+	zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
+	zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
+	zone_helicopter_pursuit_speed = 42.0, -- cruise speed while following a wanted player
+	zone_helicopter_pursuit_radius = 32.0, -- preferred distance from the wanted player
+	zone_helicopter_pursuit_height = 60.0, -- TASK_HELI_CHASE vertical offset above the followed player (metres)
+	zone_helicopter_pursuit_max_height = 85, -- maximum pursuit flight height
+	zone_helicopter_pursuit_min_height = 35, -- minimum pursuit clearance
+	zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
+	zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
+	zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
+	zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
+	zone_cruiser_spawn_dist = 45.0, -- distance outside the red zone to spawn responding cruisers
+	zone_cruiser_speed = 35.0, -- urgent response speed in m/s; capped to reduce pedestrian impact risk
+	zone_cruiser_driving_style = 786487, -- shortcut-first urgent response: stop for vehicles (1) and peds (2), swerve around vehicles (4), steer around peds (16) and objects (32), use shortcut links (262144), change lanes around obstructions (524288); no oncoming-lane or straight-line override
+	zone_cruiser_stop_range = 2.0, -- stop close to the assigned bank-side node instead of braking several metres early
+	zone_parking_radius = 7.0, -- PARKING RADIUS: preferred road-node distance in metres from bank centre
+	zone_parking_offset = 4.0, -- move final parking target toward the red-zone centre to pull the cruiser off the road edge
+	zone_parking_separation = 15.0, -- minimum metres between cruiser parking nodes so units do not share an endpoint
+	zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
+	zone_foot_patrol_refresh = 24.0, -- seconds between foot patrol task refreshes
+	zone_player_engage = true, -- engage wanted players inside this active red zone
+}
