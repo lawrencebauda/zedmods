@@ -4284,7 +4284,7 @@ vise.on_tick(function(dt: number)
 				local Z = T.zones[i]
 				if Z then
 					local within_zone = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
-					Z.triggered = true -- expiry already initiated this bank's alarm
+					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
 					Z.armed = not within_zone
 					if within_zone then
 						-- Already inside the boundary: apply wanted response now.
