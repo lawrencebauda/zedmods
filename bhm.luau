@@ -4275,35 +4275,37 @@ vise.on_tick(function(dt: number)
 			else
 				T.timers[i] = nil
 				local outside = not SLOW.in_bank(v, x, y, z)
-				if outside then
-					SLOW.zone_make(i)
-					SLOW.cctv_notice()
-				else
-					-- Timer expiry inside the bank is still a full vault-alarm
-					-- response. Do not rely on the native site alarm to award stars:
-					-- it can produce only one star depending on witness state.
-					-- Preserve any wanted level already above the configured target.
-					local alarm_wanted = math.max(w, CFG.wanted_on_alarm or 4)
-					if alarm_wanted > w then
-						-- The alarm-cut protection may currently have capped the
-						-- player's maximum wanted level at zero. Restore that cap
-						-- before asking the game to assign the vault response.
-						if GUARD.hold then
-							GUARD.hold = false
-							nat(N.SET_MAX_WANTED, (type(GUARD.max) == "number" and GUARD.max > 0) and GUARD.max or 5)
-							log_("bank alarm: released zero-star wanted cap for vault response")
+				-- Timer expiry is one complete security event in either location:
+				-- create the active minimap red zone AND trip the bank alarm now.
+				-- Previously the outside path made only a zone, while the inside
+				-- path made only a response record; neither path did both.
+				SLOW.zone_make(i)
+				SLOW.cctv_notice()
+				local Z = T.zones[i]
+				if Z then
+					local within_zone = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
+					Z.triggered = true -- expiry already initiated this bank's alarm
+					Z.armed = not within_zone
+					if within_zone then
+						-- Already inside the boundary: apply wanted response now.
+						local alarm_wanted = math.max(w, CFG.wanted_on_alarm or 4)
+						if alarm_wanted > w then
+							if GUARD.hold then
+								GUARD.hold = false
+								nat(N.SET_MAX_WANTED, (type(GUARD.max) == "number" and GUARD.max > 0) and GUARD.max or 5)
+								log_("bank alarm: released zero-star wanted cap for vault response")
+							end
+							nat(N.SET_MAX_WANTED, math.max(5, alarm_wanted))
+							nat(N.SET_WANTED, ped, alarm_wanted)
+							local applied = tonumber(nat(N.GET_WANTED, ped)) or 0
+							log_(string.format("bank alarm: timer expired inside red zone; requested %d wanted stars, game applied %d", alarm_wanted, applied))
 						end
-						nat(N.SET_MAX_WANTED, math.max(5, alarm_wanted))
-						nat(N.SET_WANTED, ped, alarm_wanted)
-						local applied = tonumber(nat(N.GET_WANTED, ped)) or 0
-						log_(string.format("bank alarm: timer expired inside vault; requested %d wanted stars, game applied %d", alarm_wanted, applied))
 					end
 				end
 				ring(i)
-				if not outside then
-					T.guard_bank = i
-					SLOW.response_make(i)
-				end
+				if not outside then T.guard_bank = i end
+				log_(string.format("[bhm] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
+					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil)))
 				if w == 0 and outside and nat(SLOW.N_IN_VEHICLE, ped, false) == true then
 					T.veil = 30.0
 				end
