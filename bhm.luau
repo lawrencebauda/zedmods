@@ -3067,9 +3067,11 @@ if UI then
 						H.mark_alpha = 0.0
 						continue
 					end
-					-- Fade continuously with distance, reaching zero at 175m.
+					-- Begin fading only at 90% of the 175m range (157.5m);
+					-- reach fully transparent at 175m.
 					local marker_distance = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2 + (hz - pz) ^ 2)
-					local range_alpha = math.clamp((175.0 - marker_distance) / 175.0, 0.0, 1.0)
+					local fade_start, fade_end = 157.5, 175.0
+					local range_alpha = 1.0 - math.clamp((marker_distance - fade_start) / (fade_end - fade_start), 0.0, 1.0)
 					local target_alpha = math.min(math.clamp(tonumber(m.target_alpha) or 0.0, 0.0, 1.0), range_alpha)
 					H.mark_alpha = target_alpha
 					if H.mark_alpha <= 0.001 then continue end
