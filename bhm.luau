@@ -4576,21 +4576,30 @@ vise.on_tick(function(dt: number)
 					-- The cleanup path already enumerates all four incident types and
 					-- validates each handle with INCIDENT_OK; use that same native contract
 					-- here, but only accept active incidents for the current wanted response.
+					local lookup_trace = {}
 					for kind = 0, 3 do
 						local ok_id, found_id = pcall(nat, SLOW.N_INCIDENT, ped, kind, false)
+						local ok_valid, valid = false, nil
 						if ok_id and type(found_id) == "number" and found_id > 0 then
-							local ok_valid, valid = pcall(nat, SLOW.N_INCIDENT_OK, found_id, false)
-							if ok_valid and valid == true then
-								id = found_id
-								SLOW.police_incident_id = id
-								log_(string.format("police search: active incident acquired id=%d kind=%d", id, kind))
-								break
-							end
+							ok_valid, valid = pcall(nat, SLOW.N_INCIDENT_OK, found_id, false)
+						end
+					lookup_trace[#lookup_trace + 1] = string.format(
+						"k%d=%s%s", kind,
+						ok_id and tostring(found_id) or ("ERR:" .. tostring(found_id)),
+						type(found_id) == "number" and found_id > 0
+							and (ok_valid and (valid == true and "/valid" or "/invalid") or "/check-error:" .. tostring(valid))
+							or "")
+						if ok_id and type(found_id) == "number" and found_id > 0 and ok_valid and valid == true then
+							id = found_id
+							SLOW.police_incident_id = id
+							log_(string.format("police search: active incident acquired id=%d kind=%d", id, kind))
+							break
 						end
 					end
 					if (type(id) ~= "number" or id <= 0) and not SLOW.police_incident_lookup_warned then
 						SLOW.police_incident_lookup_warned = true
-						log_("police search: no valid active incident across kinds 0-3; wanted=" .. tostring(w))
+						log_("police search: incident lookup trace [" .. table.concat(lookup_trace, ", ")
+							.. "]; wanted=" .. tostring(w) .. "; player=" .. tostring(nat(N.PLAYER_ID)))
 					end
 				end
 				if type(id) == "number" and id > 0 then
