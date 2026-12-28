@@ -2820,7 +2820,6 @@ end
 SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, guard_bank = nil :: number?, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
 SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
-SLOW.N_LAST_SEEN = { "0xF851225DB2846A9D", "i32,v3->" }
 SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
 SLOW.N_FORGET = { "0x765EEACC6CBCDD50", "h,u32,h->" }
 -- red zone: a red circle on the minimap over the bank. Walking into it: stars and the alarm again
@@ -4554,62 +4553,8 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- Seed the search point at the first wanted transition. The helicopter and
-		-- responding officers overwrite it only while they have clear visual contact.
-		if w > 0 and T.w == 0 and type(x) == "number" and type(y) == "number" and type(z) == "number" then
-			SLOW.police_last_seen = { x = x, y = y, z = z, source = "initial_police_sighting" }
-		end
 		T.w = w
 		T.veil = math.max(0, T.veil - step)
-		-- This must not depend on T.focus / VAULTS[T.focus]: red-zone dispatch can
-		-- grant wanted stars after the timer has expired, with focus already cleared.
-		-- Use a dedicated clock so other heist timer logic cannot starve this update.
-		SLOW.police_search_tick = (SLOW.police_search_tick or 0.0) + step
-		if w > 0 and SLOW.police_search_tick >= 0.25 then
-			SLOW.police_search_tick = 0.0
-			local last = SLOW.police_last_seen
-			if type(last) == "table" and type(tonumber(last.x)) == "number"
-				and type(tonumber(last.y)) == "number" and type(tonumber(last.z)) == "number" then
-				local id = SLOW.police_incident_id
-				if type(id) ~= "number" or id <= 0 then
-					-- Use VISE's verified law bridge. The raw game lookup requires a
-					-- jurisdiction/slot value; scanning 0..3 returned no incident even
-					-- while the wanted response was active. VISE resolves the active
-					-- incident directly from the ped and returns 0 only when none exists.
-					local ok_id, found_id = pcall(nat, "VISE::_LAW_GET_PED_INCIDENT_ID", "h->i32", ped)
-					if ok_id and type(found_id) == "number" and found_id > 0 then
-						id = found_id
-						SLOW.police_incident_id = id
-						SLOW.police_incident_lookup_warned = nil
-						log_(string.format("police search: VISE active incident acquired id=%d", id))
-					elseif not SLOW.police_incident_lookup_warned then
-						SLOW.police_incident_lookup_warned = true
-						log_("police search: VISE incident lookup "
-							.. (ok_id and ("returned " .. tostring(found_id)) or ("failed: " .. tostring(found_id)))
-							.. "; wanted=" .. tostring(w))
-					end
-				end
-				if type(id) == "number" and id > 0 then
-					local ok_update, update_err = pcall(nat, SLOW.N_LAST_SEEN, id, tonumber(last.x), tonumber(last.y), tonumber(last.z))
-					if not ok_update and not SLOW.police_search_update_warned then
-						SLOW.police_search_update_warned = true
-						log_("police search: last-seen native failed: " .. tostring(update_err))
-					end
-					SLOW.police_search_log_tick = (SLOW.police_search_log_tick or 0.0) + 0.25
-					if SLOW.police_search_log_tick >= 2.0 then
-						SLOW.police_search_log_tick = 0.0
-						log_(string.format("police search: refreshing incident=%d source=%s pos=(%.1f, %.1f, %.1f)",
-							id, tostring(last.source or "unknown"), tonumber(last.x), tonumber(last.y), tonumber(last.z)))
-					end
-				end
-			end
-		elseif w <= 0 then
-			SLOW.police_search_tick = 0.0
-			SLOW.police_incident_id = nil
-			SLOW.police_incident_lookup_warned = nil
-			SLOW.police_search_update_warned = nil
-			SLOW.police_search_log_tick = 0.0
-		end
 		if fv and T.t >= 0.5 then
 			T.t = 0.0
 			if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
