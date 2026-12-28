@@ -707,13 +707,20 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	if not H or not H.pilot or not player_ped then return false end
 	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
 	local ok, visible = pcall(nat, N.HAS_CLEAR_LOS, H.pilot, player_ped, true, true)
-	if ok and visible == true then
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
-		if type(px) == "number" and type(py) == "number" and type(pz) == "number" then
-			SLOW.police_last_seen = { x = px, y = py, z = pz, source = "helicopter" }
+	if not (ok and visible == true) then return false end
+	local coords_ok, px, py, pz = pcall(nat, N.GET_ENTITY_COORDS, player_ped, true)
+	if coords_ok and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
+		SLOW.police_last_seen = { x = px, y = py, z = pz, source = "helicopter" }
+		-- Bounded diagnostic: proves whether LOS stays true after the initial report
+		-- without flooding VISE's log every frame.
+		H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
+		if H.search_los_log_ticks >= 120 then
+			H.search_los_log_ticks = 0
+			log_(string.format("[bhm] helicopter visual confirmed; police last-seen refreshed=(%.1f, %.1f, %.1f)",
+				px, py, pz))
 		end
 	end
-	return ok and visible == true
+	return true
 end
 
 -- Native helicopter mission modes: circle the assigned bank unless the pilot
