@@ -894,7 +894,9 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 				zone_helicopter_blip_remove(H)
 			else
 				local scale = (1.25 - 0.4 * far)
-				local alpha = math.floor(255.0 * H.blip_alpha * range_alpha + 0.5)
+				-- Keep distance fade independent from LOS fade: range_alpha is zero immediately on LOS loss.
+				-- Multiplying by it here would make the native map blip vanish instead of fading.
+				local alpha = math.floor(255.0 * H.blip_alpha * (1.0 - far) + 0.5)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
