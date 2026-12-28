@@ -4554,10 +4554,13 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- Anchor the active wanted search to this bank for as long as its wanted
-		-- response remains active. Reasserting the bank door every 0.5s prevents
-		-- teleport coordinates or helicopter witness updates from moving last-seen.
-		if fv and w > 0 and T.w == 0 and SLOW.to(fv, "leave", x, y, z) <= CFG.leave_radius * 2 then T.pin = 5.0 end
+		-- Capture the first police sighting at the player's actual position.
+		-- Responding officers and the helicopter refresh this shared point only
+		-- while they have clear visual contact; after LOS is lost it stays frozen.
+		if fv and w > 0 and T.w == 0 and SLOW.to(fv, "leave", x, y, z) <= CFG.leave_radius * 2 then
+			SLOW.police_last_seen = { x = x, y = y, z = z, bank = T.focus, source = "initial_police_sighting" }
+			T.pin = 5.0
+		end
 		if fv and w > 0 and T.pin > 0 then T.pin = math.max(T.pin, 1.0) end
 		T.w = w
 		T.t += step
@@ -4567,9 +4570,13 @@ vise.on_tick(function(dt: number)
 			T.t = 0.0
 			if not SLOW.in_bank(fv, x, y, z) then
 				if T.pin > 0 and w > 0 then
+					local last = SLOW.police_last_seen
+					local lx = type(last) == "table" and tonumber(last.x) or x
+					local ly = type(last) == "table" and tonumber(last.y) or y
+					local lz = type(last) == "table" and tonumber(last.z) or z
 					local id = nat(SLOW.N_INCIDENT, ped, 0, false)
 					if type(id) == "number" and id > 0 then
-						nat(SLOW.N_LAST_SEEN, id, fv.door.x, fv.door.y, fv.door.z)
+						nat(SLOW.N_LAST_SEEN, id, lx, ly, lz)
 					end
 				end
 				if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
