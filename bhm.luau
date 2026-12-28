@@ -1635,13 +1635,44 @@ local function snd_timer(vi: number?): ()
 		if ok and id then TIMER_SND.id = id; return end
 	end
 end
-local function snd_success(): ()
+local SUCCESS_SND = { pending = nil :: any }
+
+-- Play on the tick after the hack loop stops its alarm sound. This avoids
+-- racing VISE's audio mixer when one sound is stopped and another starts.
+local function snd_success_play(x: number?, y: number?, z: number?): ()
 	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
-	local vol = math.clamp(CFG.success_sound_volume or 0.7, 0.0, 1.0)
+	local vol = math.clamp(CFG.success_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then return end
+	local path = "bhm_sounds/success.wav"
 	if type(vise.audio.play) == "function" then
-		pcall(vise.audio.play, "bhm_sounds/success.wav", { volume = vol })
+		local ok, id = pcall(vise.audio.play, path, { volume = vol })
+		if ok and id then
+			log_("[bhm] security PC success sound: playing 2D id=" .. tostring(id))
+			return
+		end
 	end
+	-- A 3D fallback is useful on VISE builds where the 2D audio route fails.
+	if type(vise.audio.play_at) == "function" and type(x) == "number"
+		and type(y) == "number" and type(z) == "number" then
+		local ok, id = pcall(vise.audio.play_at, path, x, y, z,
+			{ near = 2, far = 35, volume = vol })
+		if ok and id then
+			log_("[bhm] security PC success sound: playing 3D fallback id=" .. tostring(id))
+			return
+		end
+	end
+	log_("[bhm] security PC success sound: playback failed (check bhm_sounds/success.wav and VISE audio)")
+end
+
+local function snd_success(x: number, y: number, z: number): ()
+	SUCCESS_SND.pending = { x = x, y = y, z = z }
+end
+
+local function snd_success_flush(): ()
+	local p = SUCCESS_SND.pending
+	if not p then return end
+	SUCCESS_SND.pending = nil
+	snd_success_play(p.x, p.y, p.z)
 end
 
 local SHAKE_T = 0
@@ -3597,6 +3628,7 @@ end
 pcall(SLOW.pad_log)
 
 vise.on_tick(function(dt: number)
+	snd_success_flush()
 	WP.kit.want, WP.buy.want = false, false
 	if S.toast_t > 0 then S.toast_t = S.toast_t - (dt or 0) end
 	if (S.obj_t or 0) > 0 then S.obj_t -= (dt or 0) end
@@ -3802,7 +3834,7 @@ vise.on_tick(function(dt: number)
 		if HACK.t >= 1 then
 			HACK.on, HACK.t, HACK.done = false, 0.0, 1.6
 			snd_hack_stop()
-			snd_success()
+			snd_success(v.pc.x, v.pc.y, v.pc.z)
 			S.alarm_off[vi] = true
 			if CFG.pc_wipes_cameras then
 				S.footage_off[vi] = true
