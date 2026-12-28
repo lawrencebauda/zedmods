@@ -4572,14 +4572,25 @@ vise.on_tick(function(dt: number)
 				and type(tonumber(last.y)) == "number" and type(tonumber(last.z)) == "number" then
 				local id = SLOW.police_incident_id
 				if type(id) ~= "number" or id <= 0 then
-					local ok_id, found_id = pcall(nat, SLOW.N_INCIDENT, ped, 0, false)
-					if ok_id and type(found_id) == "number" and found_id > 0 then
-						id = found_id
-						SLOW.police_incident_id = id
-						log_(string.format("police search: incident acquired id=%d", id))
-					elseif not SLOW.police_incident_lookup_warned then
+					-- Incident type 0 is not guaranteed to be the active police call-out.
+					-- The cleanup path already enumerates all four incident types and
+					-- validates each handle with INCIDENT_OK; use that same native contract
+					-- here, but only accept active incidents for the current wanted response.
+					for kind = 0, 3 do
+						local ok_id, found_id = pcall(nat, SLOW.N_INCIDENT, ped, kind, false)
+						if ok_id and type(found_id) == "number" and found_id > 0 then
+							local ok_valid, valid = pcall(nat, SLOW.N_INCIDENT_OK, found_id, false)
+							if ok_valid and valid == true then
+								id = found_id
+								SLOW.police_incident_id = id
+								log_(string.format("police search: active incident acquired id=%d kind=%d", id, kind))
+								break
+							end
+						end
+					end
+					if (type(id) ~= "number" or id <= 0) and not SLOW.police_incident_lookup_warned then
 						SLOW.police_incident_lookup_warned = true
-						log_("police search: incident lookup returned no valid id; wanted=" .. tostring(w))
+						log_("police search: no valid active incident across kinds 0-3; wanted=" .. tostring(w))
 					end
 				end
 				if type(id) == "number" and id > 0 then
