@@ -693,22 +693,20 @@ local function zone_helicopter_delete(H: any): ()
 	end
 end
 
--- Keep the native pursuit and its last-seen area tied to the bank. A teleport
--- must not turn the player's new remote coordinates into a fresh police search area.
-local function zone_helicopter_player_near_bank(Z: any, player_ped: any): boolean
-	if not Z or not player_ped or not zone_entity_exists(player_ped) then return false end
-	local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
-	if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" then return false end
-	local bank_radius = math.max(175.0, (tonumber(Z.r) or 25.0) + 100.0)
-	return dist(px, py, pz, Z.x, Z.y, Z.z) <= bank_radius
+-- Visual contact, not distance from the bank, controls helicopter pursuit.
+-- GTA's clear-LOS test is evaluated from the police pilot to the player each tick.
+local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
+	if not H or not H.pilot or not player_ped then return false end
+	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
+	local ok, visible = pcall(nat, N.HAS_CLEAR_LOS, H.pilot, player_ped, true, true)
+	return ok and visible == true
 end
 
--- Native helicopter mission modes: circle the bank coordinates while not wanted;
--- follow the live player entity only while the player remains near this bank.
+-- Native helicopter mission modes: circle the assigned bank unless the pilot
+-- currently has clear visual contact with the already-identified player.
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
-	-- After confirmed visual identification, let GTA VI's own helicopter AI fly the pursuit.
-	local pursuing = wanted > 0 and H.spotted == true and player_ped ~= nil
-		and zone_entity_exists(player_ped) and zone_helicopter_player_near_bank(Z, player_ped)
+	local pursuing = H.spotted == true and player_ped ~= nil
+		and zone_helicopter_has_visual(H, player_ped)
 	if pursuing then
 		if H.flight_mode == "native_chase" and H.target_ped == player_ped then return true end
 		-- TASK_HELI_CHASE's Vector3 is an OFFSET from the followed entity, NOT
@@ -916,13 +914,14 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	else
 		H.suspicion = 0.0
 	end
-	if wanted > 0 and not H.spotted and player_valid and zone_helicopter_player_near_bank(Z, player_ped) then
+	if wanted > 0 and not H.spotted and player_valid then
 		local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
 		local sight_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
 		local in_range = type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
 			and type(px) == "number" and type(py) == "number" and type(pz) == "number"
 			and dist(hx, hy, hz, px, py, pz) <= sight_range
+			and zone_helicopter_has_visual(H, player_ped)
 		if in_range then
 			H.suspicion = math.min(tonumber(CFG.zone_helicopter_suspicion_seconds) or 1.5, H.suspicion + dt)
 		else
@@ -944,8 +943,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	-- Do not periodically re-report the player: that refresh moves GTA VI's
 	-- native last-seen/search area to the player's current coordinates. The bank
 	-- incident pin in bhm.luau owns the search location; keep this report one-shot.
+	-- Pursuit ends as soon as visual contact is lost; wanted stars remain untouched.
+	-- The patrol task then sends the helicopter back to this bank's orbit.
 	local chase_active = H.spotted and player_valid
-		and zone_helicopter_player_near_bank(Z, player_ped)
+		and zone_helicopter_has_visual(H, player_ped)
 		and (wanted > 0 or H.wanted_lost_timer < 8.0)
 	local desired_mode = chase_active and "native_chase" or "orbit"
 	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
