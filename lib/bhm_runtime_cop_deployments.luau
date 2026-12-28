@@ -882,25 +882,20 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Smoothly fade the map blip in/out over 0.75s as clear LOS is acquired/lost.
-		-- Keep the handle briefly at alpha zero during fade-out, then remove it.
+		-- Keep one native map-blip handle for the helicopter's entire lifetime.
+		-- LOS only changes its opacity; never remove/recreate it during fade transitions.
 		local blip_step = math.max(0.0, tonumber(step) or 0.0) / 0.75
 		H.blip_alpha = math.clamp((tonumber(H.blip_alpha) or 0.0) + (in_range and blip_step or -blip_step), 0.0, 1.0)
-		if in_range and (not H.blip or H.blip <= 0) then
+		if not H.blip or H.blip <= 0 then
 			zone_helicopter_blip_create(Z, H)
 		end
 		if H.blip and H.blip > 0 then
-			if H.blip_alpha <= 0.0 and not in_range then
-				zone_helicopter_blip_remove(H)
-			else
-				local scale = (1.25 - 0.4 * far)
-				-- Keep distance fade independent from LOS fade: range_alpha is zero immediately on LOS loss.
-				-- Multiplying by it here would make the native map blip vanish instead of fading.
-				local alpha = math.floor(255.0 * H.blip_alpha * (1.0 - far) + 0.5)
-				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
-				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
-				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
-			end
+			local scale = (1.25 - 0.4 * far)
+			-- Distance attenuation is independent from LOS opacity.
+			local alpha = math.floor(255.0 * H.blip_alpha * (1.0 - far) + 0.5)
+			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
+			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
+			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
 		end
 	end
 	local wanted = 0
