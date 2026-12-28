@@ -925,5 +925,5 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	end
 end
 
- return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete }
+ return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync }
 end
