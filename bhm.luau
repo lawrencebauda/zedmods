@@ -2904,6 +2904,15 @@ if type(zone_spawn_cruiser) ~= "function" or type(zone_spawn_helicopter) ~= "fun
 else
 	log_("police deployment exports ready: cruiser + helicopter")
 end
+
+local function run_zone_dispatch(kind: string, fn: any, Z: any, ped: any, step: number)
+	if type(fn) ~= "function" then
+		log_("ERROR: " .. kind .. " dispatch function is unavailable")
+		return
+	end
+	local ok, err = pcall(fn, Z, ped, step)
+	if not ok then log_(kind .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(err)) end
+end
 local MapPlacements = require("bhm_runtime_map_placements")
 MapPlacements({ CFG=CFG, LOOK=LOOK, TEXT=TEXT, log_=log_, VAULTS=VAULTS, SLOW=SLOW, COP=cop_exports })
 local AlarmModule = require("bhm_runtime_alarms")
@@ -4310,6 +4319,9 @@ vise.on_tick(function(dt: number)
 							log_(string.format("bank alarm: timer expired inside red zone; requested %d wanted stars, game applied %d", alarm_wanted, applied))
 						end
 					end
+				else
+					log_(string.format("timer expiry: red-zone creation failed for bank %d (red_zone_seconds=%s)",
+						i, tostring(CFG.red_zone_seconds)))
 				end
 				ring(i)
 				if not outside then T.guard_bank = i end
@@ -4352,8 +4364,8 @@ vise.on_tick(function(dt: number)
 				-- Inside-bank timer expiry uses a response record rather than a red-zone
 				-- record. Run the same native helicopter deployment/update against it so
 				-- the patrol Buzzard is not skipped merely because the player stayed inside.
-				pcall(zone_spawn_cruiser, R, ped, step)
-				pcall(zone_spawn_helicopter, R, ped, step)
+				run_zone_dispatch("cruiser", zone_spawn_cruiser, R, ped, step)
+				run_zone_dispatch("helicopter", zone_spawn_helicopter, R, ped, step)
 			end
 		end
 		for zi, Z in pairs(T.zones) do
@@ -4366,8 +4378,8 @@ vise.on_tick(function(dt: number)
 				-- regardless of whether the player is inside, outside, or near it.
 				-- Spawn coordinates and driving destination are derived only from Z.
 				if CFG.zone_patrol_enabled then
-					pcall(zone_spawn_cruiser, Z, ped, step)
-					pcall(zone_spawn_helicopter, Z, ped, step)
+					run_zone_dispatch("cruiser", zone_spawn_cruiser, Z, ped, step)
+					run_zone_dispatch("helicopter", zone_spawn_helicopter, Z, ped, step)
 					-- Preserve the game's native bank/site alarm, but do not create a
 					-- player-owned incident that can turn these patrols into pursuits.
 					Z.patrol_t = (Z.patrol_t or 0) + step
