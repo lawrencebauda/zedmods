@@ -3059,15 +3059,22 @@ if UI then
 					local H = Z.helicopter
 					local m = H and H.mark
 					if not m or not hud_entity_exists(H.vehicle) then continue end
-					local step = frame_dt / RANGE_FADE_SECONDS
-					-- Follow the deployment module's distance-derived alpha. This makes
-					-- the HUD cue fade continuously from 112m to zero at 140m.
-					local target_alpha = math.clamp(tonumber(m.target_alpha) or 0.0, 0.0, 1.0)
-					local current_alpha = tonumber(H.mark_alpha) or 0.0
-					local delta = math.clamp(target_alpha - current_alpha, -step, step)
-					H.mark_alpha = math.clamp(current_alpha + delta, 0.0, 1.0)
-					if H.mark_alpha <= 0.001 then continue end
 					local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+					local player_ped = nat(N.PLAYER_PED_ID)
+					local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+					if not (type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
+						and type(px) == "number" and type(py) == "number" and type(pz) == "number") then
+						H.mark_alpha = 0.0
+						continue
+					end
+					-- Enforce the custom HUD's range in the renderer itself, not only
+					-- in the deployment tick: full opacity through 112m, linear fade
+					-- from 112m (80%) to exactly zero at 140m.
+					local marker_distance = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2 + (hz - pz) ^ 2)
+					local range_alpha = math.clamp((140.0 - marker_distance) / 28.0, 0.0, 1.0)
+					local target_alpha = math.min(math.clamp(tonumber(m.target_alpha) or 0.0, 0.0, 1.0), range_alpha)
+					H.mark_alpha = target_alpha
+					if H.mark_alpha <= 0.001 then continue end
 					local cx, cy, cz = nat(CAM_POS)
 					local pitch, _, yaw = nat(CAM_ROT, 2)
 					local fov = nat(CAM_FOV)
