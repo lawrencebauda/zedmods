@@ -831,8 +831,12 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- Off-screen blip state: shown only inside the helicopter's recognition radius.
 		H.mark = { in_range = marker_distance <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0),
 			above = hz - pz > 8.0 }
-		local fade_start = math.max(50.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
-		local fade_end = math.max(fade_start + 25.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
+		-- Independent of police recognition range: edit zone_helicopter_marker_radius
+		-- in bhm.luau to control the maximum distance at which the HUD blip exists.
+		local marker_radius = math.max(50.0, tonumber(CFG.zone_helicopter_marker_radius) or 1200.0)
+		local fade_start = math.min(marker_radius - 25.0,
+			math.max(50.0, tonumber(CFG.zone_helicopter_marker_fade_start) or (marker_radius * 0.75)))
+		local fade_end = marker_radius
 		if marker_distance >= fade_end then
 			if H.blip then zone_helicopter_blip_remove(H) end
 		else
@@ -840,7 +844,9 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			if H.blip and H.blip > 0 then
 				local fade = math.max(0.0, math.min(1.0, (marker_distance - fade_start) / (fade_end - fade_start)))
 				local scale = 1.25 - (0.95 * fade)
+				local alpha = math.floor(255.0 * (1.0 - fade) + 0.5)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
+				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
 				-- Keep the point blip synced directly; do not trust the unverified
 				-- attachment native's return value as proof of a working HUD attachment.
 				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
