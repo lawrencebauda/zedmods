@@ -4554,20 +4554,19 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- Seed the search point when the bank response first makes the player wanted.
-		-- Police officers / the helicopter then move it only while they have LOS.
-		if fv and w > 0 and T.w == 0 and SLOW.to(fv, "leave", x, y, z) <= CFG.leave_radius * 2 then
-			SLOW.police_last_seen = { x = x, y = y, z = z, bank = T.focus, source = "initial_police_sighting" }
+		-- Seed the search point at the first wanted transition. The helicopter and
+		-- responding officers overwrite it only while they have clear visual contact.
+		if w > 0 and T.w == 0 and type(x) == "number" and type(y) == "number" and type(z) == "number" then
+			SLOW.police_last_seen = { x = x, y = y, z = z, source = "initial_police_sighting" }
 		end
 		T.w = w
-		T.t += step
 		T.veil = math.max(0, T.veil - step)
-		-- Keep one native incident handle for the entire wanted response. Re-querying
-		-- the incident every update can return a different / transient record, while
-		-- the old pin timer could expire and silently stop refreshing the search area.
-		-- Update regardless of whether the player is still inside the bank.
-		if w > 0 and T.focus and VAULTS[T.focus] and T.t >= 0.25 then
-			T.t = 0.0
+		-- This must not depend on T.focus / VAULTS[T.focus]: red-zone dispatch can
+		-- grant wanted stars after the timer has expired, with focus already cleared.
+		-- Use a dedicated clock so other heist timer logic cannot starve this update.
+		SLOW.police_search_tick = (SLOW.police_search_tick or 0.0) + step
+		if w > 0 and SLOW.police_search_tick >= 0.25 then
+			SLOW.police_search_tick = 0.0
 			local last = SLOW.police_last_seen
 			if type(last) == "table" and type(tonumber(last.x)) == "number"
 				and type(tonumber(last.y)) == "number" and type(tonumber(last.z)) == "number" then
@@ -4577,14 +4576,32 @@ vise.on_tick(function(dt: number)
 					if ok_id and type(found_id) == "number" and found_id > 0 then
 						id = found_id
 						SLOW.police_incident_id = id
+						log_(string.format("police search: incident acquired id=%d", id))
+					elseif not SLOW.police_incident_lookup_warned then
+						SLOW.police_incident_lookup_warned = true
+						log_("police search: incident lookup returned no valid id; wanted=" .. tostring(w))
 					end
 				end
 				if type(id) == "number" and id > 0 then
-					pcall(nat, SLOW.N_LAST_SEEN, id, tonumber(last.x), tonumber(last.y), tonumber(last.z))
+					local ok_update, update_err = pcall(nat, SLOW.N_LAST_SEEN, id, tonumber(last.x), tonumber(last.y), tonumber(last.z))
+					if not ok_update and not SLOW.police_search_update_warned then
+						SLOW.police_search_update_warned = true
+						log_("police search: last-seen native failed: " .. tostring(update_err))
+					end
+					SLOW.police_search_log_tick = (SLOW.police_search_log_tick or 0.0) + 0.25
+					if SLOW.police_search_log_tick >= 2.0 then
+						SLOW.police_search_log_tick = 0.0
+						log_(string.format("police search: refreshing incident=%d source=%s pos=(%.1f, %.1f, %.1f)",
+							id, tostring(last.source or "unknown"), tonumber(last.x), tonumber(last.y), tonumber(last.z)))
+					end
 				end
 			end
 		elseif w <= 0 then
+			SLOW.police_search_tick = 0.0
 			SLOW.police_incident_id = nil
+			SLOW.police_incident_lookup_warned = nil
+			SLOW.police_search_update_warned = nil
+			SLOW.police_search_log_tick = 0.0
 		end
 		if fv and T.t >= 0.5 then
 			T.t = 0.0
