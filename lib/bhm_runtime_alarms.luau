@@ -1,0 +1,37 @@
+-- BHM alarm transition and dispatch trigger.
+return function(E)
+ local VAULTS, SLOW, log_, snd_alarm, save_state = E.VAULTS, E.SLOW, E.log_, E.snd_alarm, E.save_state
+function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
+	local T = SLOW.heist
+	-- One authoritative transition per vault; duplicate callers cannot restart
+	-- evacuation, sounds, dispatch, or persistence.
+	if type(vi) ~= "number" or vi % 1 ~= 0 or not VAULTS[vi] then return end
+	-- A red-zone re-entry is an intentional repeat alarm when zone_repeat is
+	-- enabled; suppress only duplicate non-zone transitions after the vault rang.
+	if T.rung[vi] and not from_zone then return end
+	-- Evacuate civilians only when the actual bank alarm trips.
+	-- Runs for both inside-bank and outside-bank timer expiration.
+	SLOW.evac[vi] = nil -- a finished run must not block the next robbery
+	SLOW.evac_start(vi)
+	log_("bank alarm: vault " .. vi)
+	if not quiet then -- quiet: no bank_zone.wav
+		local rv = VAULTS[vi]
+		if rv and rv.door then
+			snd_alarm(rv.door.x, rv.door.y, rv.door.z)
+		else
+			snd_alarm(x, y, z)
+		end
+	end
+	local other = from_zone and SLOW.fixed("no_interference") and next(T.timers) ~= nil and not T.timers[vi]
+	T.timers[vi], T.rung[vi] = nil, true
+	if not other then
+		T.focus = vi
+		T.fires[vi] = 1.2 -- wait for the alarm blocker to switch off
+	end
+	S.alarm_off[vi] = nil
+	if not T.zones[vi] and not T.responses[vi] then
+		SLOW.response_make(vi)
+	end
+	save_state()
+end
+end
