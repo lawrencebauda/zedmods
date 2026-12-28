@@ -512,7 +512,9 @@ local BUILTIN = {
 local function load_vaults(): ()
 	local ok, saved = pcall(vise.storage.get, "vaults")
 	saved = (ok and type(saved) == "table") and saved or {}
-	VAULTS = {}
+	-- Keep the original table identity: runtime modules close over VAULTS.
+	-- Reassigning VAULTS here leaves those modules holding an empty stale table.
+	table.clear(VAULTS)
 	for _, b in ipairs(BUILTIN) do VAULTS[#VAULTS + 1] = b end
 end
 
@@ -2916,7 +2918,7 @@ end
 local MapPlacements = require("bhm_runtime_map_placements")
 MapPlacements({ CFG=CFG, LOOK=LOOK, TEXT=TEXT, log_=log_, VAULTS=VAULTS, SLOW=SLOW, COP=cop_exports })
 local AlarmModule = require("bhm_runtime_alarms")
-AlarmModule({ VAULTS=VAULTS, SLOW=SLOW, log_=log_, snd_alarm=snd_alarm, save_state=function() save_state() end })
+AlarmModule({ VAULTS=VAULTS, S=S, SLOW=SLOW, log_=log_, snd_alarm=snd_alarm, save_state=function() save_state() end })
 
 if UI then
 	local shade = 1.0
