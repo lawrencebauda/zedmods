@@ -754,7 +754,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		end
 		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
-				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false, report_cooldown = 0.0, wanted_lost_timer = 0.0 }
+				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false, report_cooldown = 0.0, wanted_lost_timer = 0.0, visual_lost_timer = 0.0 }
 		log_("[bhm] Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
 		return
 	end
@@ -861,7 +861,32 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	H.suspicion = tonumber(H.suspicion) or 0.0
 	H.report_cooldown = math.max(0.0, (H.report_cooldown or 0.0) - dt)
 	H.wanted_lost_timer = tonumber(H.wanted_lost_timer) or 0.0
+	H.visual_lost_timer = tonumber(H.visual_lost_timer) or 0.0
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
+	local sight_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
+	local within_sight_range = false
+	if player_valid then
+		local hx0, hy0, hz0 = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		local px0, py0, pz0 = nat(N.GET_ENTITY_COORDS, player_ped, true)
+		within_sight_range = type(hx0) == "number" and type(hy0) == "number" and type(hz0) == "number"
+			and type(px0) == "number" and type(py0) == "number" and type(pz0) == "number"
+			and dist(hx0, hy0, hz0, px0, py0, pz0) <= sight_range
+	end
+	if H.spotted and not within_sight_range then
+		-- A teleported / escaped suspect is no longer a visual witness target.
+		-- Stop renewing the native sighting and give the helicopter a short grace
+		-- window to reacquire before dropping the wanted-area response.
+		H.visual_lost_timer += dt
+		if H.visual_lost_timer >= 8.0 then
+			H.spotted, H.suspicion, H.wanted_lost_timer = false, 0.0, 0.0
+			H.target_ped = nil
+			H.report_cooldown = math.max(H.report_cooldown, 2.0)
+			Z.left = math.min(tonumber(Z.left) or 0.1, 0.1)
+			log_(string.format("[bhm] helicopter lost visual contact beyond %.0fm; clearing bank %d wanted area", sight_range, Z.i))
+		end
+	elseif within_sight_range then
+		H.visual_lost_timer = 0.0
+	end
 	if wanted > 0 then
 		H.wanted_lost_timer = 0.0
 	elseif H.spotted then
@@ -876,13 +901,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		H.suspicion = 0.0
 	end
 	if wanted > 0 and not H.spotted and player_valid then
-		local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
-		local sight_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
-		local in_range = type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
-			and type(px) == "number" and type(py) == "number" and type(pz) == "number"
-			and dist(hx, hy, hz, px, py, pz) <= sight_range
-		if in_range then
+		if within_sight_range then
 			H.suspicion = math.min(tonumber(CFG.zone_helicopter_suspicion_seconds) or 1.5, H.suspicion + dt)
 		else
 			H.suspicion = math.max(0.0, H.suspicion - dt * 2.0)
@@ -906,7 +925,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	-- wanted chase so the native HUD/recognition state stays synchronized with
 	-- the helicopter that is still tracking the player. This does not raise stars
 	-- or create a new chase; it only renews the helicopter's visual identification.
-	if H.spotted and wanted > 0 and player_valid and H.report_cooldown <= 0.0 then
+	if H.spotted and wanted > 0 and player_valid and within_sight_range and H.report_cooldown <= 0.0 then
 		local player_index = tonumber(nat(N.PLAYER_ID)) or 0
 		local ok_refresh, refresh_err = pcall(vise.native.call,
 			N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2],
