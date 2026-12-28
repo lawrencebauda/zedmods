@@ -3016,24 +3016,31 @@ if UI then
 	end)
 end
 
--- Police helicopter screen marker: restore the previous stable centred arrow/X renderer.
--- The native coordinate blip is map-only; this HUD callback draws the off-screen cue.
+-- Police helicopter off-screen blip: restored from the known-good Claude build.
+-- Uses the 64-frame sprite atlases; do not rotate the raw arrow PNG or the whole atlas.
+-- The native coordinate blip remains separate and map-only.
 if UI then
 	pcall(function()
-		local FADE_SECONDS, SPIN_RPS = 0.5, 0.35
-		local spin = 0.0
+		local RANGE_FADE_SECONDS = 0.6
+		local TURN_FADE_BAND = 0.8
+		local EDGE_X, EDGE_Y = 0.42, 0.375
+		local SPIN_RPS = 1.5
+		local CAM_POS = { "CAMERA::GET_FINAL_RENDERED_CAM_COORD", "->v3" }
+		local CAM_ROT = { "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }
+		local CAM_FOV = { "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" }
 		local Draw = UI.draw
-		local function load_picture(primary: string, fallback: string, key: string): any
-			local ok, pic = pcall(Draw.picture, primary, key)
-			if ok and pic then return pic end
-			local fallback_ok, fallback_pic = pcall(Draw.picture, fallback, key .. "_fallback")
-			if fallback_ok and fallback_pic then return fallback_pic end
-			log_("[bhm] helicopter HUD image unavailable: " .. primary .. " / " .. fallback)
-			return nil
-		end
-		local arrow_pic = load_picture("bhm_images/arrow.png", "arrow.png", "bhm_helicopter_arrow")
-		local heli_pic = load_picture("bhm_images/heli_spin.png", "heli_spin.png", "bhm_helicopter_spin")
-		UI.hud(function(dt: any)
+		local spin = 0.0
+		local uv = { 0, 0, 0, 0 }
+		local arrow_uv = { 0, 0, 0, 0 }
+		local rotor = nil
+		local arrow = nil
+		local ok_rotor, rotor_result = pcall(Draw.picture, "bhm_images/heli_spin.png")
+		if ok_rotor then rotor = rotor_result end
+		local ok_arrow, arrow_result = pcall(Draw.picture, "bhm_images/arrow_spin.png")
+		if ok_arrow then arrow = arrow_result end
+		if not rotor then log_("[bhm] Claude HUD atlas unavailable: bhm_images/heli_spin.png") end
+		if not arrow then log_("[bhm] Claude HUD atlas unavailable: bhm_images/arrow_spin.png") end
+		UI.hud(function(dt: number)
 			if UI.busy and UI.busy() then return end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
 			spin = (spin + frame_dt * SPIN_RPS) % 1.0
@@ -3042,32 +3049,58 @@ if UI then
 				for _, Z in pairs(records) do
 					local H = Z.helicopter
 					local m = H and H.mark
-					if m then
-						local target_alpha = tonumber(m.target_alpha)
-						if target_alpha == nil then target_alpha = (m.in_range and m.offscreen) and 1.0 or 0.0 end
-						local step = frame_dt / FADE_SECONDS
-						local alpha = tonumber(H.mark_alpha) or 0.0
-						if alpha < target_alpha then alpha = math.min(target_alpha, alpha + step)
-						else alpha = math.max(target_alpha, alpha - step) end
-						H.mark_alpha = alpha
-						if alpha > 0.005 and m.offscreen then
-							local x, y = Draw.width() * 0.5, Draw.height() * 0.5
-							local scale = (tonumber(m.scale) or 1.0) * Draw.height() / 1080
-							local tint = { 255, 255, 255, alpha }
-							if heli_pic then
-								local size = 42.0 * scale
-								Draw.image(heli_pic, x - size / 2, y - size / 2, size, size, tint, nil, spin * 360.0)
-							end
-							if arrow_pic then
-								local size = 76.0 * scale
-								local bearing = math.deg(tonumber(m.bearing) or 0.0) % 360.0
-								Draw.image(arrow_pic, x - size / 2, y - size / 2, size, size, tint, nil, bearing)
-							end
-							if not arrow_pic and not heli_pic then
-								Draw.text("X", x, y - 12 * scale, { size = 30 * scale, face = "heavy", align = "center", color = tint })
-								Draw.text("▲", x, y - 48 * scale, { size = 24 * scale, face = "heavy", align = "center", color = tint })
-							end
-						end
+					if not m or not zone_entity_exists(H.vehicle) then continue end
+					local step = frame_dt / RANGE_FADE_SECONDS
+					H.mark_alpha = math.clamp((H.mark_alpha or 0.0) + (m.in_range and step or -step), 0.0, 1.0)
+					if H.mark_alpha <= 0 then continue end
+					local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+					local cx, cy, cz = nat(CAM_POS)
+					local pitch, _, yaw = nat(CAM_ROT, 2)
+					local fov = nat(CAM_FOV)
+					if not (type(hx) == "number" and type(cx) == "number" and type(pitch) == "number"
+						and type(yaw) == "number" and type(fov) == "number" and fov > 0) then continue end
+					-- Camera-space helicopter position: right, up, forward.
+					local dx, dy, dz = hx - cx, hy - cy, hz - cz
+					local sp, cp, sy, cyw = math.sin(pitch), math.cos(pitch), math.sin(yaw), math.cos(yaw)
+					local right = dx * cyw + dy * sy
+					local up = dx * sy * sp - dy * cyw * sp + dz * cp
+					local forward = -dx * sy * cp + dy * cyw * cp + dz * sp
+					-- Fade the indicator as the helicopter enters the visible screen area.
+					local view = 1.0
+					if forward > 0.1 then
+						local half = math.tan(math.rad(fov) / 2)
+						local nx = right / forward / (half * Draw.width() / Draw.height())
+						local ny = up / forward / half
+						view = math.clamp((math.max(math.abs(nx), math.abs(ny)) - 1.0) / TURN_FADE_BAND, 0.0, 1.0)
+					end
+					local alpha = H.mark_alpha * view
+					if alpha <= 0.01 then continue end
+					-- Anything behind the camera is pushed towards the bottom of the screen.
+					local angle = math.atan2(-(up + math.min(forward, 0.0)), right)
+					local x = Draw.width() * (0.5 + EDGE_X * math.cos(angle))
+					local y = Draw.height() * (0.5 + EDGE_Y * math.sin(angle))
+					local k = Draw.height() / 1080
+					local frame = math.floor(spin * 64) % 64
+					if rotor then
+						local u, v = ((frame % 8) * 128 + 2) / 1024, ((frame // 8) * 128 + 2) / 1024
+						uv[1], uv[2], uv[3], uv[4] = u, v, u + 124 / 1024, v + 124 / 1024
+						local size = 23 * k
+						Draw.image(rotor, x - size / 2, y - size / 2, size, size, { 255, 255, 255, alpha }, uv)
+					end
+					if arrow then
+						-- The arrow atlas stores 64 pre-rotated frames, clockwise from up.
+						local bearing = (angle + math.pi / 2) % (2 * math.pi)
+						local frame_arrow = math.floor(bearing / (2 * math.pi) * 64 + 0.5) % 64
+						local au, av = ((frame_arrow % 8) * 128 + 2) / 1024, ((frame_arrow // 8) * 128 + 2) / 1024
+						arrow_uv[1], arrow_uv[2], arrow_uv[3], arrow_uv[4] = au, av, au + 124 / 1024, av + 124 / 1024
+						local size = 19 * k
+						local offset = 19 * k
+						local ax = x + math.cos(angle) * offset - size / 2
+						local ay = y + math.sin(angle) * offset - size / 2
+						Draw.image(arrow, ax, ay, size, size, { 255, 255, 255, alpha }, arrow_uv)
+					end
+					if not rotor and not arrow then
+						Draw.text("X", x, y, { size = 18 * k, face = "heavy", align = "center", color = { 255, 255, 255, alpha } })
 					end
 				end
 			end
