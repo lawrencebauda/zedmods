@@ -1,0 +1,30 @@
+-- BHM configuration module: bhm_drills
+return {
+	stand_side = 0.0,              -- shift Lucia and the drill sideways at the door, metres (+ = her right)
+	enter_anim = true,             -- play the kneel-down clip before drilling
+	enter_side = -0.55,            -- where the kneel-down starts, metres from the drill spot (- = her left); cancels its drift
+	enter_cut = 0.35,              -- how much of the kneel-down clip plays before drilling (0-1)
+	enter_max_seconds = 3.0,       -- never wait longer than this for the kneel-down
+	cancel_exit_seconds = 4,     -- stand-up time on cancel before you get control back
+	drill_seconds = 15.0,          -- time to hold F until the vault opens (only without the minigame)
+	door_radius = 1.5,             -- how close to the vault's door spot Lucia must stand to start drilling
+	cancel_radius = 2.0,           -- walking further than this from the door stops the drill
+	vault_scan_radius = 15.0,      -- cash piles within this distance mark a vault
+	drill_anim = true,             -- play the heist drilling animation on Lucia; falls back to the weld pose
+	drill_minigame = false,         -- the drill minigame; false = just hold the drill key (key_drill)
+	mg_seconds = 40.0 / 3,             -- drilling time with both needles in their zones the whole time
+	mg_zone = 0.34,                -- size of the pink zones (part of the gauge)
+	mg_drift = 0.05,               -- how fast the zones wander
+	mg_rise = 0.40,                -- needle speed up while its button is held
+	mg_fall = 0.28,                -- needle speed down while it is not
+	mg_heat_up = 0.15,             -- heat per second for each needle outside its zone
+	mg_heat_down = 0.20,           -- cooling per second while both needles are inside
+	mg_mouse = false,              -- also use the mouse buttons (off: the left button would fire a weapon in hand)
+	key_ring_left = "Q",           -- presses the left drill ring
+	key_ring_right = "E",          -- presses the right drill ring
+	key_drill = "F",               -- starts the drill at the door (the game's prompt works as well)
+	pad_ring_left = "LT",
+	pad_ring_right = "RT",
+	mg_pad_follow = 3.0,           -- how fast a needle follows its controller trigger
+	drill_shake = 0.004,           -- how much the drill vibrates while it runs, in metres (0 = off)
+}
