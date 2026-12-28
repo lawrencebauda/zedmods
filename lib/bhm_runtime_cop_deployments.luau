@@ -785,7 +785,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.vehicle, H.vehicle_req = entity, nil
-		zone_helicopter_blip_create(Z, H)
+		-- Do not create a public helicopter marker at spawn; it is LOS-gated below.
 		-- The asynchronous Buzzard creation completes at H.sx/H.sy/H.sz (well above ground).
 		-- Start the engine immediately and spin the rotors before the pilot is created/seated.
 		local engine_ok, engine_err = pcall(vise.native.call,
@@ -846,16 +846,14 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
 		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
 		local marker_distance = dist(hx, hy, hz, px, py, pz)
-		-- Restore the previous stable screen-marker projection. The native coordinate
-		-- blip is map-only; H.mark drives the actual screen-centred arrow/X HUD cue.
-		-- Keep runtime HUD behavior synchronized with the deployment config.
-		-- The marker begins fading at the configured distance and is removed at
-		-- the configured end distance; enforce a non-zero fade band.
+		-- Both the native map blip and custom HUD cue are strictly gated by
+		-- the police pilot's current clear line of sight to the player.
+		local clear_los = zone_helicopter_has_visual(H, player_ped)
 		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
 		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
 		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
-		local in_range = marker_distance < fade_end
-		local range_alpha = 1.0 - far
+		local in_range = clear_los and marker_distance < fade_end
+		local range_alpha = if in_range then 1.0 - far else 0.0
 		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
 		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
 		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
@@ -884,18 +882,21 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		if marker_distance >= fade_end then
-			if H.blip then zone_helicopter_blip_remove(H) end
-		else
-			if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
-			if H.blip and H.blip > 0 then
-				local fade = math.max(0.0, math.min(1.0, (marker_distance - fade_start) / (fade_end - fade_start)))
-				local scale = 1.25 - (0.95 * fade)
-				local alpha = math.floor(255.0 * (1.0 - fade) + 0.5)
+		-- Smoothly fade the map blip in/out over 0.6s as clear LOS is acquired/lost.
+		-- Keep the handle briefly at alpha zero during fade-out, then remove it.
+		local blip_step = math.max(0.0, tonumber(step) or 0.0) / 0.6
+		H.blip_alpha = math.clamp((tonumber(H.blip_alpha) or 0.0) + (in_range and blip_step or -blip_step), 0.0, 1.0)
+		if in_range and (not H.blip or H.blip <= 0) then
+			zone_helicopter_blip_create(Z, H)
+		end
+		if H.blip and H.blip > 0 then
+			if H.blip_alpha <= 0.0 and not in_range then
+				zone_helicopter_blip_remove(H)
+			else
+				local scale = (1.25 - 0.4 * far)
+				local alpha = math.floor(255.0 * H.blip_alpha * range_alpha + 0.5)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
-				-- Keep the point blip synced directly; do not trust the unverified
-				-- attachment native's return value as proof of a working HUD attachment.
 				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
 			end
 		end
