@@ -3060,8 +3060,13 @@ if UI then
 					local m = H and H.mark
 					if not m or not hud_entity_exists(H.vehicle) then continue end
 					local step = frame_dt / RANGE_FADE_SECONDS
-					H.mark_alpha = math.clamp((H.mark_alpha or 0.0) + (m.in_range and step or -step), 0.0, 1.0)
-					if H.mark_alpha <= 0 then continue end
+					-- Follow the deployment module's distance-derived alpha. This makes
+					-- the HUD cue fade continuously from 112m to zero at 140m.
+					local target_alpha = math.clamp(tonumber(m.target_alpha) or 0.0, 0.0, 1.0)
+					local current_alpha = tonumber(H.mark_alpha) or 0.0
+					local delta = math.clamp(target_alpha - current_alpha, -step, step)
+					H.mark_alpha = math.clamp(current_alpha + delta, 0.0, 1.0)
+					if H.mark_alpha <= 0.001 then continue end
 					local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 					local cx, cy, cz = nat(CAM_POS)
 					local pitch, _, yaw = nat(CAM_ROT, 2)
