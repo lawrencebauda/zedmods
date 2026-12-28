@@ -827,27 +827,24 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
 	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
 		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
-		local marker_distance = dist(hx, hy, hz, px, py, pz)
-		-- Off-screen blip state: shown only inside the helicopter's recognition radius.
-		H.mark = { in_range = marker_distance <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0),
-			above = hz - pz > 8.0 }
-		-- Match the marker cutoff to the same 3D sight radius used by the
-		-- helicopter's GTA VI police-recognition logic. Fade only across the
-		-- final 20% so the icon remains full-size at normal/native gameplay range.
+		-- Use horizontal range for a map/HUD radius: helicopter altitude must not
+		-- distort the player's distance from its patrol footprint.
+		local marker_distance = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
 		local native_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
-		local fade_start = native_range * 0.80
-		local fade_end = native_range
-		if marker_distance >= fade_end then
+		H.mark = { in_range = marker_distance < native_range, above = hz - pz > 8.0 }
+		-- Fade the actual map blip (alpha), not just its scale. Start at 70% of
+		-- the configured radius and reach zero exactly at the radius boundary.
+		local fade_start = native_range * 0.70
+		if marker_distance >= native_range then
 			if H.blip then zone_helicopter_blip_remove(H) end
 		else
 			if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
 			if H.blip and H.blip > 0 then
-				local fade = math.max(0.0, math.min(1.0, (marker_distance - fade_start) / (fade_end - fade_start)))
-				-- Shrink all the way down instead of stopping at a still-visible 0.30 scale.
-				local scale = math.max(0.05, 1.25 * (1.0 - fade))
+				local fade = math.clamp((marker_distance - fade_start) / (native_range - fade_start), 0.0, 1.0)
+				local alpha = math.floor(255 * (1.0 - fade) + 0.5)
+				local scale = 1.25 * (1.0 - fade)
+				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, alpha)
 				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
-				-- Keep the point blip synced directly; do not trust the unverified
-				-- attachment native's return value as proof of a working HUD attachment.
 				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
 			end
 		end
