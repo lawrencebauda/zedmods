@@ -453,6 +453,14 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
+			-- Keep the last-known position current only while a responding officer
+			-- actually has line of sight. It naturally freezes when the player escapes.
+			if wanted > 0 and player_ped and zone_entity_exists(player_ped) then
+				local los_ok, has_los = pcall(nat, N.HAS_CLEAR_LOS, O.ped, player_ped, true, true)
+				if los_ok and has_los == true and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
+					SLOW.police_last_seen = { x = px, y = py, z = pz, bank = Z.i, source = "responding_officer" }
+				end
+			end
 			if O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
@@ -699,6 +707,12 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	if not H or not H.pilot or not player_ped then return false end
 	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
 	local ok, visible = pcall(nat, N.HAS_CLEAR_LOS, H.pilot, player_ped, true, true)
+	if ok and visible == true then
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+		if type(px) == "number" and type(py) == "number" and type(pz) == "number" then
+			SLOW.police_last_seen = { x = px, y = py, z = pz, source = "helicopter" }
+		end
+	end
 	return ok and visible == true
 end
 
