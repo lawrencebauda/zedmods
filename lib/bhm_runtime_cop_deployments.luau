@@ -911,19 +911,21 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Native map blip visibility is independent of current LOS and distance.
-		-- It appears on the first clear sighting while wanted, then stays fully
-		-- opaque and follows the helicopter until the chase state is reset.
-		if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
-		if H.blip and H.blip > 0 then
-			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
-			local map_visible = H.blip_spotted == true
-			local map_alpha = if map_visible then 255 else 0
-			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
-			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25)
-			if H._map_blip_visible ~= map_visible then
-				H._map_blip_visible = map_visible
-				log_("[bhm] native helicopter map blip " .. (map_visible and "shown: first clear sighting; latched for chase" or "hidden: no initial sighting / chase ended"))
+		-- Our custom native-coordinate blip is used only for the active pursuit.
+		-- Once GTA's wanted state has cleared and the chase grace period expires,
+		-- remove our marker and hand all post-chase visibility back to the game.
+		if not H.blip_native_handoff then
+			if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
+			if H.blip and H.blip > 0 then
+				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
+				local map_visible = H.blip_spotted == true
+				local map_alpha = if map_visible then 255 else 0
+				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
+				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25)
+				if H._map_blip_visible ~= map_visible then
+					H._map_blip_visible = map_visible
+					log_("[bhm] native helicopter map blip " .. (map_visible and "shown: first clear sighting; latched for active chase" or "hidden: no initial sighting"))
+				end
 			end
 		end
 		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
@@ -952,6 +954,11 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			H.spotted, H.suspicion, H.wanted_lost_timer = false, 0.0, 0.0
 			H.blip_spotted = false
 			H.target_ped = nil
+			if not H.blip_native_handoff then
+				zone_helicopter_blip_remove(H)
+				H.blip_native_handoff = true
+				log_("[bhm] helicopter pursuit ended; custom map blip removed, post-chase visibility handed to GTA VI")
+			end
 		end
 	else
 		H.suspicion = 0.0
