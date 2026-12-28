@@ -944,7 +944,11 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			local ok_report, report_err = pcall(vise.native.call, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, incident_slot)
 			if ok_report then
 				H.spotted, H.suspicion, H.report_cooldown, H.wanted_lost_timer = true, threshold, 2.0, 0.0
-				log_(string.format("[bhm] helicopter recognition locked; native police-spotted report sent; chase handoff next; bank=%d", Z.i))
+				-- Recognition's report is the first native sighting. Start the 0.25s
+				-- refresh interval from this report instead of sending a duplicate.
+				H.native_search_report_timer = 0.0
+				H.native_search_was_visible = true
+				log_(string.format("[bhm] helicopter recognition complete; native wanted-search reporting started; bank=%d", Z.i))
 			else
 				H.report_cooldown = 1.0
 				log_("[bhm] helicopter witness report failed: " .. tostring(report_err))
@@ -971,8 +975,13 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		H.native_search_was_visible = true
 	else
 		H.native_search_report_timer = 0.0
+		if H.native_search_was_visible then
+			log_(string.format("[bhm] helicopter visual lost; native wanted-search reports stopped; GTA retains last sighting; bank=%d", Z.i))
+		end
 		H.native_search_was_visible = false
 	end
+	-- No Lua search coordinates or wanted-star writes: GTA owns the last-sighting
+	-- area, dark-red search zone, search progression, and wanted level.
 	-- Pursuit ends as soon as visual contact is lost; wanted stars remain untouched.
 	-- The patrol task then sends the helicopter back to this bank's orbit.
 	local chase_active = has_visual and (wanted > 0 or H.wanted_lost_timer < 8.0)
