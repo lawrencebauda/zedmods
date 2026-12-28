@@ -187,7 +187,7 @@ end
 -- fades as the camera turns to it, and is gone once the helicopter itself is on screen.
 if UI then
 	pcall(function()
-		local RANGE_FADE_SECONDS = 0.6 -- fade when entering / leaving the recognition radius
+		local RANGE_FADE_SECONDS = 0.3 -- 0.3s fade when clear LOS is acquired/lost
 		local TURN_FADE_BAND = 0.8 -- fade distance outside the screen edge, in half-screens
 		local EDGE_X, EDGE_Y = 0.42, 0.375 -- how far from screen centre the blip sits
 		local SPIN_RPS = 1.5 -- rotor turns per second
