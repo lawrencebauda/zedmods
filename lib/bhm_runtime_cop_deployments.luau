@@ -183,8 +183,8 @@ local function responding_unit_esp_sync(dt: number?): ()
 	SLOW.helicopter_path_esp_items = heli_path_items
 end
 
--- Police helicopter off-screen blip: points the way while the helicopter is out of view,
--- fades as the camera turns to it, and is gone once the helicopter itself is on screen.
+-- Custom police helicopter HUD marker: fades with clear LOS, points toward off-screen aircraft,
+-- and places a compact rotor marker over the aircraft when it is on screen.
 if UI then
 	pcall(function()
 		local RANGE_FADE_SECONDS = 0.75 -- 0.75s fade when clear LOS is acquired/lost
@@ -212,8 +212,8 @@ if UI then
 				local H = Z.helicopter
 				local m = H and H.mark
 				if not m or not zone_entity_exists(H.vehicle) then continue end
-				-- Share the exact same LOS fade envelope as the native map blip.
-				-- This prevents the HUD cue and map icon from running separate clocks.
+				-- One custom marker owns both on-screen and off-screen presentation.
+				-- Its alpha is the shared 750ms clear-LOS transition.
 				H.mark_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 				if H.mark_alpha <= 0 then continue end
 
@@ -232,24 +232,37 @@ if UI then
 
 				-- 1 = exactly on the screen edge, below 1 = on screen
 				local view = 1.0
+				local screen_x, screen_y = nil, nil
 				if forward > 0.1 then
 					local half = math.tan(math.rad(fov) / 2)
 					local nx = right / forward / (half * Draw.width() / Draw.height())
 					local ny = up / forward / half
 					view = math.clamp((math.max(math.abs(nx), math.abs(ny)) - 1.0) / TURN_FADE_BAND, 0.0, 1.0)
+					if math.abs(nx) <= 1.0 and math.abs(ny) <= 1.0 then
+						screen_x = (nx + 1.0) * 0.5 * Draw.width()
+						screen_y = (1.0 - ny) * 0.5 * Draw.height()
+					end
+				end
+				local rotor = Draw.picture("bhm_images/heli_spin.png")
+				if not rotor then continue end
+				local k = Draw.height() / 1080
+				local frame = math.floor(spin * 64) % 64
+				local u, v = ((frame % 8) * 128 + 2) / 1024, ((frame // 8) * 128 + 2) / 1024
+				uv[1], uv[2], uv[3], uv[4] = u, v, u + 124 / 1024, v + 124 / 1024
+				-- On-screen aircraft receive a compact custom marker at their projected
+				-- world position, with exactly the same 750ms LOS opacity envelope.
+				if screen_x and screen_y and H.mark_alpha > 0.01 then
+					local marker_size = 22 * k
+					Draw.image(rotor, screen_x - marker_size / 2, screen_y - marker_size / 2,
+						marker_size, marker_size, { 255, 255, 255, H.mark_alpha }, uv)
 				end
 				local a = H.mark_alpha * view
-				local rotor = a > 0.01 and Draw.picture("bhm_images/heli_spin.png")
-				if not rotor then continue end
+				if a <= 0.01 then continue end
 
 				-- anything behind the camera is pushed towards the bottom of the screen
 				local angle = math.atan2(-(up + math.min(forward, 0.0)), right)
 				local x = Draw.width() * (0.5 + EDGE_X * math.cos(angle))
 				local y = Draw.height() * (0.5 + EDGE_Y * math.sin(angle))
-				local k = Draw.height() / 1080
-				local frame = math.floor(spin * 64) % 64
-				local u, v = ((frame % 8) * 128 + 2) / 1024, ((frame // 8) * 128 + 2) / 1024
-				uv[1], uv[2], uv[3], uv[4] = u, v, u + 124 / 1024, v + 124 / 1024
 				local size = 23 * k
 				Draw.image(rotor, x - size / 2, y - size / 2, size, size, { 255, 255, 255, a }, uv)
 				-- arrow_spin.png holds arrow.png pre-turned in 64 steps (8x8 cells),
@@ -631,63 +644,13 @@ end
 
 
 -- One non-combat Buzzard patrol per active red zone.
--- The marker is a proximity HUD cue, not a wanted-only marker. Keep it visible during
--- ordinary patrol, smoothly shrink it as the player gets farther away, and remove it
--- outside the configured range so it fades out with distance.
-local function zone_helicopter_blip_remove(H: any): ()
-	if H.blip and H.blip > 0 then
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, H.blip)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
-	H.blip, H.blip_attached = nil, false
-end
-
-local function zone_helicopter_blip_create(Z: any, H: any): boolean
-	if H.blip and H.blip > 0 then
-		local exists_ok, exists = pcall(vise.native.call,
-			SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], H.blip)
-		if exists_ok and exists == true then return true end
-		H.blip, H.blip_attached = nil, false
-	end
-	if not zone_entity_exists(H.vehicle) then return false end
-	-- Use the verified GTA VI cop style. The old "cop_persistent" hash was
-	-- not in the game's style table, so it could create a handle with no valid
-	-- style for the game to render.
-	local police_style = 0xA0ED772A -- joaat("blip_style_cop"), verified GTA VI style
-	local helicopter_icon = 0xF41EFBB0 -- joaat("blip_heli"), verified GTA VI icon
-	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then return false end
-	local ok, blip_id = pcall(vise.native.call,
-		SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], police_style, hx, hy, hz)
-	if not ok or type(blip_id) ~= "number" or blip_id <= 0 then
-		log_("[bhm] GTA VI police helicopter point-blip creation failed: " .. tostring(blip_id))
-		return false
-	end
-	H.blip, H.blip_attached = blip_id, false
-	local sprite_ok, sprite_err = pcall(vise.native.call,
-		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], blip_id, helicopter_icon, true)
-	if not sprite_ok then
-		log_("[bhm] helicopter marker sprite assignment failed: " .. tostring(sprite_err))
-		zone_helicopter_blip_remove(H)
-		return false
-	end
-	pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], blip_id, 1.25)
-	-- Start hidden; SET_BLIP_FADE owns the complete 750ms transition after LOS changes.
-	pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], blip_id, 0)
-	local exists_ok, exists = pcall(vise.native.call,
-		SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], blip_id)
-	log_(string.format("[bhm] helicopter HUD point marker created; id=%s exists=%s style=blip_style_cop sprite=blip_heli bank=%s",
-		tostring(blip_id), tostring(exists_ok and exists == true), tostring(Z.i)))
-	return true
-end
+-- Its marker is drawn entirely by BHM's custom HUD renderer; no native map blip is used.
 
 local function zone_helicopter_delete(H: any): ()
 	if not H then return end
 	tracked_release(H.vehicle_req)
 	tracked_release(H.pilot_req)
-	-- Do not use ipairs({ pilot, vehicle }): a nil pilot would stop iteration before the vehicle.
-	zone_helicopter_blip_remove(H)
+	-- The helicopter marker is owned by BHM's custom HUD renderer.
 	if H.pilot and zone_entity_exists(H.pilot) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
 	end
@@ -885,37 +848,16 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Keep one native map-blip handle for the helicopter's entire lifetime.
-		-- LOS only changes its opacity; never remove/recreate it during fade transitions.
+		-- GTA VI 1.0.2.1 does not expose GTA V's timed blip-fade native.
+		-- Use BHM's own HUD marker and a deterministic 750ms opacity envelope instead.
 		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.75)
 		local blip_step = math.max(0.0, tonumber(step) or 0.0) / fade_seconds
 		local previous_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 		H.blip_alpha = math.clamp(previous_alpha + (in_range and blip_step or -blip_step), 0.0, 1.0)
 		if H._marker_los ~= clear_los then
 			H._marker_los = clear_los
-			log_(string.format("[bhm] helicopter marker LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
+			log_(string.format("[bhm] helicopter custom marker LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
 				tostring(clear_los), H.blip_alpha, fade_seconds, marker_distance))
-		end
-		if not H.blip or H.blip <= 0 then
-			zone_helicopter_blip_create(Z, H)
-		end
-		if H.blip and H.blip > 0 then
-			local scale = (1.25 - 0.4 * far)
-			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, scale)
-			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
-			-- Use GTA's native timed fade instead of writing alpha every frame.
-			-- Per-frame SET_BLIP_ALPHA was overriding/canceling the visual transition.
-			if H._native_fade_target ~= in_range then
-				local target_alpha = if in_range then 255 else 0
-				local fade_ok, fade_err = pcall(vise.native.call,
-					SLOW.N_SET_BLIP_FADE[1], SLOW.N_SET_BLIP_FADE[2], H.blip, target_alpha, 750)
-				H._native_fade_target = in_range
-				if fade_ok then
-					log_(string.format("[bhm] helicopter native blip fade started; target=%d duration=750ms", target_alpha))
-				else
-					log_("[bhm] helicopter native blip fade failed: " .. tostring(fade_err))
-				end
-			end
 		end
 	end
 	local wanted = 0
