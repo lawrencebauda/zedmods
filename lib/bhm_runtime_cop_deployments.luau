@@ -710,11 +710,12 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	return true
 end
 
--- Native helicopter mission modes: circle the assigned bank unless the pilot
--- currently has clear visual contact with the already-identified player.
+-- Once recognized, keep the native helicopter chase task active through LOS loss.
+-- LOS gates sighting reports only; it must not cancel the pilot's pursuit/search task.
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
-	local pursuing = H.spotted == true and player_ped ~= nil
-		and zone_helicopter_has_visual(H, player_ped)
+	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
+	local pursuing = H.spotted == true and player_valid
+		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
 	if pursuing then
 		if H.flight_mode == "native_chase" and H.target_ped == player_ped then return true end
 		-- TASK_HELI_CHASE's Vector3 is an OFFSET from the followed entity, NOT
@@ -982,9 +983,12 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	end
 	-- No Lua search coordinates or wanted-star writes: GTA owns the last-sighting
 	-- area, dark-red search zone, search progression, and wanted level.
-	-- Pursuit ends as soon as visual contact is lost; wanted stars remain untouched.
-	-- The patrol task then sends the helicopter back to this bank's orbit.
-	local chase_active = has_visual and (wanted > 0 or H.wanted_lost_timer < 8.0)
+	-- Keep the native chase/search task after LOS loss. Only reporting stops;
+	-- GTA's wanted system and other officers can continue updating the pursuit.
+	-- Return to bank orbit only after the wanted state has genuinely cleared
+	-- for the existing 8-second grace period.
+	local chase_active = H.spotted and player_valid
+		and (wanted > 0 or H.wanted_lost_timer < 8.0)
 	local desired_mode = chase_active and "native_chase" or "orbit"
 	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
 	if H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
