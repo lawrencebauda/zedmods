@@ -2897,6 +2897,13 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
 local CopDeployments = require("bhm_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP })
+local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
+local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
+if type(zone_spawn_cruiser) ~= "function" or type(zone_spawn_helicopter) ~= "function" then
+	log_("ERROR: police deployment functions were not exported; patrol dispatch is unavailable")
+else
+	log_("police deployment exports ready: cruiser + helicopter")
+end
 local MapPlacements = require("bhm_runtime_map_placements")
 MapPlacements({ CFG=CFG, LOOK=LOOK, TEXT=TEXT, log_=log_, VAULTS=VAULTS, SLOW=SLOW, COP=cop_exports })
 local AlarmModule = require("bhm_runtime_alarms")
@@ -4283,6 +4290,8 @@ vise.on_tick(function(dt: number)
 				SLOW.cctv_notice()
 				local Z = T.zones[i]
 				if Z then
+					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
+						i, Z.x, Z.y, Z.r))
 					local within_zone = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
 					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
 					Z.armed = not within_zone
@@ -4407,7 +4416,9 @@ vise.on_tick(function(dt: number)
 						-- red-zone entry check is the only place that raises wanted level.
 						log_(string.format("bank alarm: triggered site 0x%08X; wanted response deferred until red-zone entry", site))
 				else
-					T.fires[i] = 0.5 -- retry until bank interior streams in
+					log_(string.format("bank alarm: native site lookup failed for bank %d (result=%s); retrying",
+						i, tostring(site)))
+					T.fires[i] = 0.5 -- retry until bank interior/site streams in
 				end
 			end
 		end
