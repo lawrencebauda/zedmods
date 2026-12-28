@@ -3067,11 +3067,9 @@ if UI then
 						H.mark_alpha = 0.0
 						continue
 					end
-					-- Enforce the custom HUD's range in the renderer itself, not only
-					-- in the deployment tick: full opacity through 112m, linear fade
-					-- from 112m (80%) to exactly zero at 140m.
+					-- Fade continuously with distance, reaching zero at 175m.
 					local marker_distance = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2 + (hz - pz) ^ 2)
-					local range_alpha = math.clamp((140.0 - marker_distance) / 28.0, 0.0, 1.0)
+					local range_alpha = math.clamp((175.0 - marker_distance) / 175.0, 0.0, 1.0)
 					local target_alpha = math.min(math.clamp(tonumber(m.target_alpha) or 0.0, 0.0, 1.0), range_alpha)
 					H.mark_alpha = target_alpha
 					if H.mark_alpha <= 0.001 then continue end
