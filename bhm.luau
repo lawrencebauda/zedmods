@@ -68,6 +68,9 @@ local CFG = {
 	protect_side = 0.0,            -- moves the box sideways, metres
 	reported_stars = 4,            -- not used: the game decides the stars for a witness call
 	leave_radius = 120.0,          -- "left the bank" after a robbery: further than this
+	-- HELICOPTER HUD BLIP (EDIT THESE): maximum player-to-helicopter display distance, metres.
+	zone_helicopter_marker_radius = 1200.0,
+	zone_helicopter_marker_fade_start = 900.0,
 	jason_model = "0xFBF1DAE41545B75D", -- Jason's model key
 	weld_scenario = 0xA3A131C9,    -- kneel_weld_wall scenario (fallback when the drill animation does not play)
 	door_ray_length = 4.0,         -- how far ahead of the door spot to look for the vault door
@@ -149,6 +152,8 @@ do
 		zone_helicopter_range_multiplier = { 1.0, 0.1, 5.0 },
 		zone_helicopter_path_segments = { 36, 8, 72 },
 		zone_helicopter_sight_range = { 450.0, 25.0, 2000.0 },
+		zone_helicopter_marker_radius = { 1200.0, 50.0, 5000.0 },
+		zone_helicopter_marker_fade_start = { 900.0, 50.0, 4975.0 },
 		zone_helicopter_suspicion_seconds = { 1.5, 0.1, 30.0 },
 		robbery_cooldown_seconds = { 300, 0, 86400 }, red_zone_seconds = { 300, 1, 86400 },
 		leave_radius = { 120.0, 5.0, 2000.0 },
