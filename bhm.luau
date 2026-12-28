@@ -4554,8 +4554,11 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- new stars for this bank: put the police search on the vault door, not on the player
+		-- Anchor the active wanted search to this bank for as long as its wanted
+		-- response remains active. Reasserting the bank door every 0.5s prevents
+		-- teleport coordinates or helicopter witness updates from moving last-seen.
 		if fv and w > 0 and T.w == 0 and SLOW.to(fv, "leave", x, y, z) <= CFG.leave_radius * 2 then T.pin = 5.0 end
+		if fv and w > 0 and T.pin > 0 then T.pin = math.max(T.pin, 1.0) end
 		T.w = w
 		T.t += step
 		T.pin = math.max(0, T.pin - step)
