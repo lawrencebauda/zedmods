@@ -3034,6 +3034,15 @@ if UI then
 		local arrow_uv = { 0, 0, 0, 0 }
 		local rotor = nil
 		local arrow = nil
+		-- zone_entity_exists is private to the deployment module; the HUD must
+			-- validate the vehicle through BHM's own native wrapper instead.
+		local function hud_entity_exists(ent: any): boolean
+			if ent == nil or type(vise.native.handle_valid) ~= "function" then return false end
+			local ok_handle, valid_handle = pcall(vise.native.handle_valid, ent)
+			if not ok_handle or not valid_handle then return false end
+			local ok_exists, exists = pcall(nat, N.ENTITY_EXISTS, ent)
+			return ok_exists and exists == true
+		end
 		local ok_rotor, rotor_result = pcall(Draw.picture, "bhm_images/heli_spin.png")
 		if ok_rotor then rotor = rotor_result end
 		local ok_arrow, arrow_result = pcall(Draw.picture, "bhm_images/arrow_spin.png")
@@ -3049,7 +3058,7 @@ if UI then
 				for _, Z in pairs(records) do
 					local H = Z.helicopter
 					local m = H and H.mark
-					if not m or not zone_entity_exists(H.vehicle) then continue end
+					if not m or not hud_entity_exists(H.vehicle) then continue end
 					local step = frame_dt / RANGE_FADE_SECONDS
 					H.mark_alpha = math.clamp((H.mark_alpha or 0.0) + (m.in_range and step or -step), 0.0, 1.0)
 					if H.mark_alpha <= 0 then continue end
