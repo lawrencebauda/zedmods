@@ -212,8 +212,9 @@ if UI then
 				local H = Z.helicopter
 				local m = H and H.mark
 				if not m or not zone_entity_exists(H.vehicle) then continue end
-				local step = dt / RANGE_FADE_SECONDS
-				H.mark_alpha = math.clamp((H.mark_alpha or 0.0) + (m.in_range and step or -step), 0.0, 1.0)
+				-- Share the exact same LOS fade envelope as the native map blip.
+				-- This prevents the HUD cue and map icon from running separate clocks.
+				H.mark_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 				if H.mark_alpha <= 0 then continue end
 
 				local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
@@ -884,8 +885,15 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		}
 		-- Keep one native map-blip handle for the helicopter's entire lifetime.
 		-- LOS only changes its opacity; never remove/recreate it during fade transitions.
-		local blip_step = math.max(0.0, tonumber(step) or 0.0) / 0.75
-		H.blip_alpha = math.clamp((tonumber(H.blip_alpha) or 0.0) + (in_range and blip_step or -blip_step), 0.0, 1.0)
+		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.75)
+		local blip_step = math.max(0.0, tonumber(step) or 0.0) / fade_seconds
+		local previous_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
+		H.blip_alpha = math.clamp(previous_alpha + (in_range and blip_step or -blip_step), 0.0, 1.0)
+		if H._marker_los ~= clear_los then
+			H._marker_los = clear_los
+			log_(string.format("[bhm] helicopter marker LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
+				tostring(clear_los), H.blip_alpha, fade_seconds, marker_distance))
+		end
 		if not H.blip or H.blip <= 0 then
 			zone_helicopter_blip_create(Z, H)
 		end
