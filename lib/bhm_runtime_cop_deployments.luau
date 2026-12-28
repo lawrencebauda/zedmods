@@ -453,14 +453,6 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			-- Keep the last-known position current only while a responding officer
-			-- actually has line of sight. It naturally freezes when the player escapes.
-			if wanted > 0 and player_ped and zone_entity_exists(player_ped) then
-				local los_ok, has_los = pcall(nat, N.HAS_CLEAR_LOS, O.ped, player_ped, true, true)
-				if los_ok and has_los == true and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
-					SLOW.police_last_seen = { x = px, y = py, z = pz, bank = Z.i, source = "responding_officer" }
-				end
-			end
 			if O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
@@ -708,17 +700,12 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
 	local ok, visible = pcall(nat, N.HAS_CLEAR_LOS, H.pilot, player_ped, true, true)
 	if not (ok and visible == true) then return false end
-	local coords_ok, px, py, pz = pcall(nat, N.GET_ENTITY_COORDS, player_ped, true)
-	if coords_ok and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
-		SLOW.police_last_seen = { x = px, y = py, z = pz, source = "helicopter" }
-		-- Bounded diagnostic: proves whether LOS stays true after the initial report
-		-- without flooding VISE's log every frame.
-		H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
-		if H.search_los_log_ticks >= 120 then
-			H.search_los_log_ticks = 0
-			log_(string.format("[bhm] helicopter visual confirmed; police last-seen refreshed=(%.1f, %.1f, %.1f)",
-				px, py, pz))
-		end
+	-- LOS is the sole gate for native wanted-search reports. Do not maintain
+	-- a parallel Lua last-seen position; GTA owns the search state.
+	H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
+	if H.search_los_log_ticks >= 120 then
+		H.search_los_log_ticks = 0
+		log_("[bhm] helicopter visual confirmed; native wanted-search reporting eligible")
 	end
 	return true
 end
@@ -784,7 +771,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		end
 		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
-				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false, report_cooldown = 0.0, wanted_lost_timer = 0.0 }
+				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false, report_cooldown = 0.0, wanted_lost_timer = 0.0, native_search_report_timer = 0.0, native_search_was_visible = false, native_search_report_warned = false }
 		log_("[bhm] Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
 		return
 	end
@@ -964,14 +951,31 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			end
 		end
 	end
-	-- Do not periodically re-report the player: that refresh moves GTA VI's
-	-- native last-seen/search area to the player's current coordinates. The bank
-	-- incident pin in bhm.luau owns the search location; keep this report one-shot.
+	-- Let GTA own the wanted-search area. Refresh its native sighting only
+	-- while the helicopter has clear LOS; stop immediately when LOS breaks.
+	-- A fresh LOS acquisition reports immediately, then at 4 Hz while visible.
+	local has_visual = H.spotted and player_valid
+		and zone_helicopter_has_visual(H, player_ped)
+	if wanted > 0 and has_visual then
+		H.native_search_report_timer = (H.native_search_report_timer or 0.0) + dt
+		if not H.native_search_was_visible or H.native_search_report_timer >= 0.25 then
+			local ok_report, report_err = pcall(vise.native.call,
+				N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2],
+				player_ped, 0)
+			H.native_search_report_timer = 0.0
+			if not ok_report and not H.native_search_report_warned then
+				H.native_search_report_warned = true
+				log_("[bhm] native wanted-search refresh failed: " .. tostring(report_err))
+			end
+		end
+		H.native_search_was_visible = true
+	else
+		H.native_search_report_timer = 0.0
+		H.native_search_was_visible = false
+	end
 	-- Pursuit ends as soon as visual contact is lost; wanted stars remain untouched.
 	-- The patrol task then sends the helicopter back to this bank's orbit.
-	local chase_active = H.spotted and player_valid
-		and zone_helicopter_has_visual(H, player_ped)
-		and (wanted > 0 or H.wanted_lost_timer < 8.0)
+	local chase_active = has_visual and (wanted > 0 or H.wanted_lost_timer < 8.0)
 	local desired_mode = chase_active and "native_chase" or "orbit"
 	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
 	if H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
