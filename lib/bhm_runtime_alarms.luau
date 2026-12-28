@@ -9,9 +9,10 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 	-- A red-zone re-entry is an intentional repeat alarm when zone_repeat is
 	-- enabled; suppress only duplicate non-zone transitions after the vault rang.
 	if T.rung[vi] and not from_zone then return end
-	-- Evacuate civilians only when the actual bank alarm trips.
-	-- Runs for both inside-bank and outside-bank timer expiration.
-	SLOW.evac[vi] = nil -- a finished run must not block the next robbery
+	-- Start evacuation on the first alarm only. Red-zone re-entry may
+	-- intentionally retrigger the alarm, but must not reset civilian tracking,
+	-- restart the discovery window, or rescan/reissue the initial evacuation.
+	-- A new robbery clears SLOW.evac separately when its state is initialized.
 	SLOW.evac_start(vi)
 	log_("bank alarm: vault " .. vi)
 	if not quiet then -- quiet: no bank_zone.wav
