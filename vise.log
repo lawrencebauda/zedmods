@@ -341,3 +341,4 @@
 [INFO] script ticks: 598 in the last 10 s (59.8 Hz, every game frame); 241 game script contexts passed over (no resource container)
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
 [INFO] script ticks: 576 in the last 10 s (57.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
+
