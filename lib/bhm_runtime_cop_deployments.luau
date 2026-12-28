@@ -890,23 +890,38 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Native timed SET_BLIP_FADE is unavailable in this GTA VI build.
-		-- Animate native map-blip alpha directly over 750ms; keep one handle alive.
+		-- GTA VI has no working timed blip-fade native in this build.
+		-- Drive native blip alpha ourselves with a smooth 750ms ease-in/ease-out.
+		-- Keep distance attenuation separate so LOS loss does not zero alpha instantly.
 		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.75)
-		local blip_step = math.max(0.0, tonumber(step) or 0.0) / fade_seconds
-		local previous_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
-		H.blip_alpha = math.clamp(previous_alpha + (in_range and blip_step or -blip_step), 0.0, 1.0)
+		local fade_target = (clear_los and marker_distance < fade_end) and 1.0 or 0.0
+		H.blip_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
+		if H.blip_fade_target ~= fade_target then
+			H.blip_fade_from = H.blip_alpha
+			H.blip_fade_target = fade_target
+			H.blip_fade_elapsed = 0.0
+		end
+		if H.blip_alpha ~= fade_target then
+			H.blip_fade_elapsed = math.min(fade_seconds,
+				(math.max(0.0, tonumber(H.blip_fade_elapsed) or 0.0) + math.max(0.0, tonumber(step) or 0.0)))
+			local t = math.clamp(H.blip_fade_elapsed / fade_seconds, 0.0, 1.0)
+			local eased = t * t * (3.0 - 2.0 * t)
+			local from_alpha = math.clamp(tonumber(H.blip_fade_from) or H.blip_alpha, 0.0, 1.0)
+			H.blip_alpha = from_alpha + (fade_target - from_alpha) * eased
+			if t >= 1.0 then H.blip_alpha = fade_target end
+		end
 		if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
 		if H.blip and H.blip > 0 then
 			pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
-			local map_alpha = math.floor(math.clamp(H.blip_alpha * range_alpha, 0.0, 1.0) * 255 + 0.5)
+			local distance_alpha = math.clamp(1.0 - far, 0.0, 1.0)
+			local map_alpha = math.floor(math.clamp(H.blip_alpha * distance_alpha, 0.0, 1.0) * 255 + 0.5)
 			pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
 			pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25 - 0.4 * far)
 		end
 		if H._marker_los ~= clear_los then
 			H._marker_los = clear_los
-			log_(string.format("[bhm] helicopter native map blip LOS=%s alpha=%.3f fade=%.2fs distance=%.1fm",
-				tostring(clear_los), H.blip_alpha, fade_seconds, marker_distance))
+			log_(string.format("[bhm] helicopter native map blip LOS=%s alpha=%.3f target=%.1f fade=%.2fs distance=%.1fm",
+				tostring(clear_los), H.blip_alpha, fade_target, fade_seconds, marker_distance))
 		end
 	end
 	local wanted = 0
