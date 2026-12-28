@@ -187,7 +187,7 @@ end
 -- and places a compact rotor marker over the aircraft when it is on screen.
 if UI then
 	pcall(function()
-		local RANGE_FADE_SECONDS = 0.75 -- 0.75s fade when clear LOS is acquired/lost
+		local RANGE_FADE_SECONDS = 0.60 -- 0.60s native helicopter blip fade when clear LOS is acquired/lost
 		local TURN_FADE_BAND = 0.8 -- fade distance outside the screen edge, in half-screens
 		local EDGE_X, EDGE_Y = 0.42, 0.375 -- how far from screen centre the blip sits
 		local SPIN_RPS = 1.5 -- rotor turns per second
@@ -893,7 +893,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- GTA VI has no working timed blip-fade native in this build.
 		-- Drive native blip alpha ourselves with a smooth 750ms ease-in/ease-out.
 		-- Keep distance attenuation separate so LOS loss does not zero alpha instantly.
-		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.75)
+		local fade_seconds = math.max(0.05, tonumber(RANGE_FADE_SECONDS) or 0.60)
 		local fade_target = (clear_los and marker_distance < fade_end) and 1.0 or 0.0
 		H.blip_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
 		if H.blip_fade_target ~= fade_target then
