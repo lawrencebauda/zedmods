@@ -665,14 +665,20 @@ end
 		pcall(vise.storage.set, "zed_big_language", TR.lang)
 		E.notice("Big One language", TR.names[TR.lang])
 	end
+	local function restart_music(): ()
+		pcall(BIG_SLOW.song_stop)
+		if BIG_SLOW.SONG then BIG_SLOW.SONG.out, BIG_SLOW.SONG.t = true, 0 end
+	end
 	local function toggle_music(): ()
 		BIG_CFG.vault_music = not BIG_CFG.vault_music
+		if BIG_CFG.vault_music then restart_music() else pcall(BIG_SLOW.song_stop) end
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
 		E.notice("Big One vault music", BIG_CFG.vault_music and "Enabled" or "Disabled")
 	end
 	local function cycle_music(): ()
 		local current = table.find(BIG_CFG.music_choices, BIG_CFG.vault_music_path) or 1
 		BIG_CFG.vault_music_path = BIG_CFG.music_choices[current % #BIG_CFG.music_choices + 1]
+		restart_music()
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
 		E.notice("Big One vault music", "Selected: " .. BIG_CFG.vault_music_path)
 	end
