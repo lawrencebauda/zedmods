@@ -662,29 +662,45 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
 				-- A successful native call only means the task was accepted; it does
 				-- not prove the cruiser is moving. Track real speed and displacement.
-				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				O.retreat_progress_timer = (O.retreat_progress_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				local delta = math.max(0.0, tonumber(step) or 0.0)
+				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + delta
+				O.retreat_progress_sample_timer = (O.retreat_progress_sample_timer or 0.0) + delta
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				local speed_ok, speed = pcall(vise.native.call,
 					SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
 				local actual_speed = speed_ok and tonumber(speed) or 0.0
 				local player_distance = distance_from_player(O.vehicle)
-				-- Only count progress when the cruiser is actually getting farther
-				-- from the player. Spinning, circling, reversing, or rolling around
-				-- nearby must not keep a failed withdrawal task alive indefinitely.
-				if type(player_distance) == "number" then
-					if type(O.retreat_last_player_distance) == "number"
-						and player_distance >= O.retreat_last_player_distance + 3.0 then
-						O.retreat_progress_timer = 0.0
-					end
-					O.retreat_last_player_distance = player_distance
+				-- Hold one road-node destination for the whole withdrawal. Comparing
+				-- player distance frame-to-frame was defective: a 3m change in one
+				-- frame is virtually impossible, so every cruiser looked stuck and
+				-- had its active drive task repeatedly replaced.
+				local tx, ty, tz = O.retreat_target_x, O.retreat_target_y, O.retreat_target_z
+				if type(tx) ~= "number" or type(ty) ~= "number" or type(tz) ~= "number" then
+					tx, ty, tz = retreat_target(O.vehicle, 700.0)
+					O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
+					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
+					O.retreat_progress_sample_timer = 0.0
 				end
-				-- Do not replace a healthy drive task on a fixed timer: doing so
-				-- repeatedly cancels path following and made cruisers stop/start.
-				-- Replan only after four seconds with no outward progress.
-				local stuck = O.retreat_progress_timer >= 4.0
-				if not O.retreat_driving or stuck then
-					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
+				local target_distance = dist(vx, vy, vz, tx, ty, tz)
+				if O.retreat_progress_sample_timer >= 2.0 then
+					local previous = tonumber(O.retreat_last_target_distance)
+					if previous and target_distance <= previous - 4.0 then
+						O.retreat_progress_timer = 0.0
+					else
+						O.retreat_progress_timer = (O.retreat_progress_timer or 0.0) + O.retreat_progress_sample_timer
+					end
+					O.retreat_last_target_distance = target_distance
+					O.retreat_progress_sample_timer = 0.0
+				end
+				-- Once the cruiser reaches its current road node, or makes no
+				-- meaningful progress for eight seconds, choose a new outward node.
+				local reached_target = target_distance <= 28.0
+				local stuck = (O.retreat_progress_timer or 0.0) >= 8.0
+				if not O.retreat_driving or stuck or reached_target then
+					if stuck or reached_target then
+						tx, ty, tz = retreat_target(O.vehicle, 900.0)
+						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
+					end
 					local call_ok, drive_result = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 45.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
 						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
@@ -692,13 +708,14 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					O.retreat_driving = accepted
 					O.retreat_drive_retry = 0.0
 					O.retreat_progress_timer = 0.0
-					O.retreat_last_player_distance = player_distance
+					O.retreat_progress_sample_timer = 0.0
+					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
 					log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
-						.. string.format("; bank=%d speed=%.2fm/s stuck=%s", Z.i, actual_speed, tostring(stuck)))
-				elseif O.retreat_drive_retry >= 1.0 then
+						.. string.format("; bank=%d speed=%.2fm/s stuck=%s target=%.1fm", Z.i, actual_speed, tostring(stuck), O.retreat_last_target_distance))
+				elseif O.retreat_drive_retry >= 5.0 then
 					O.retreat_drive_retry = 0.0
-					log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm",
-						Z.i, actual_speed, distance_from_player(O.vehicle)))
+					log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm target_distance=%.1fm",
+						Z.i, actual_speed, player_distance, target_distance))
 				end
 			else
 				O.retreat_driving = false
