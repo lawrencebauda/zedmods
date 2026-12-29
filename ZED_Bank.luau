@@ -2782,7 +2782,10 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 	)
 	if not ok_nearby or type(count) ~= "number" then return end
 	count = math.min(max_peds, math.max(0, math.floor(count)))
-	for index = 0, count - 1 do
+	-- Bound expensive per-candidate validation/task work. Later scan passes
+	-- revisit the same seed and discover additional peds without one-frame bursts.
+	local candidate_budget = math.min(count, 8)
+	for index = 0, candidate_budget - 1 do
 		local ped = buffer.readstring(nearby, 4 + index * 16, 16)
 		if vise.native.handle_valid(ped) then
 			evac_add_candidate(bank_index, v, ped)
@@ -2814,16 +2817,27 @@ local function evac_scan_bank(bank_index: number): ()
 	local v = VAULTS[bank_index]
 	local E = SLOW.evac[bank_index]
 	if not v or not E then return end
-	-- Bank-relative seeds ensure the scan still works after the player escapes
-	-- far away. Boundary vertices cover irregularly shaped bank footprints.
-	local cx, cy, cz = SLOW.center(v, "bank")
-	evac_scan_seed(bank_index, v, cx, cy, cz)
-	if v.area then
-		for _, point in ipairs(v.area) do
-			evac_scan_seed(bank_index, v, point.x, point.y, point.z)
+	-- Build bank-relative seeds once, then scan one seed per interval. The old
+	-- implementation queried every boundary vertex in one tick and repeated
+	-- that entire sweep every 0.75s, producing large Luau/native-call bursts.
+	if not E.scan_points then
+		local cx, cy, cz = SLOW.center(v, "bank")
+		local points = { { x = cx, y = cy, z = cz } }
+		if v.area then
+			for _, point in ipairs(v.area) do
+				table.insert(points, { x = point.x, y = point.y, z = point.z })
+			end
 		end
+		table.insert(points, { x = v.door.x, y = v.door.y, z = v.door.z })
+		E.scan_points = points
+		E.scan_index = 1
 	end
-	evac_scan_seed(bank_index, v, v.door.x, v.door.y, v.door.z)
+	local points = E.scan_points
+	if #points == 0 then return end
+	local index = math.max(1, math.min(#points, E.scan_index or 1))
+	local point = points[index]
+	E.scan_index = (index % #points) + 1
+	evac_scan_seed(bank_index, v, point.x, point.y, point.z)
 end
 
 function SLOW.evac_start(bank_index: number): ()
@@ -2834,6 +2848,7 @@ function SLOW.evac_start(bank_index: number): ()
 		count = 0,
 		scan_left = math.max(0.0, CFG.civilian_evacuation_scan_seconds or 8.0),
 		scan_accum = 0.0,
+		scan_turn = false,
 		zone_scan_index = 1,
 	}
 	log_("civilian evacuation started for bank " .. tostring(bank_index) .. " (bank guards excluded)")
@@ -2915,20 +2930,30 @@ function SLOW.evac_tick(dt: number): ()
 			local scan_interval = CFG.civilian_evacuation_scan_interval or 0.75
 			if E.scan_accum >= scan_interval and (E.scan_left > 0 or redzone_active) then
 				E.scan_accum -= scan_interval
-				if E.scan_left > 0 then
-					E.scan_left = math.max(0.0, E.scan_left - scan_interval)
+				if E.scan_left > 0 then E.scan_left = math.max(0.0, E.scan_left - scan_interval) end
+				if redzone_active then
+					-- Alternate bank and zone seeds: never sweep every bank vertex and
+					-- a red-zone tile in the same frame.
+					E.scan_turn = not E.scan_turn
+					if E.scan_turn and E.scan_left > 0 then
+						evac_scan_bank(bank_index)
+					else
+						evac_scan_active_zone(bank_index, E.zone_scan_index or 1)
+						E.zone_scan_index = ((E.zone_scan_index or 1) % 9) + 1
+					end
+				elseif E.scan_left > 0 then
 					evac_scan_bank(bank_index)
 				end
-				if redzone_active then
-					evac_scan_active_zone(bank_index, E.zone_scan_index or 1)
-					E.zone_scan_index = ((E.zone_scan_index or 1) % 9) + 1
-				end
 			end
+			-- Spread entity validity/coordinate/task natives across frames. The
+			-- previous all-at-once 0.5s sweep could issue 100+ native calls in one
+			-- tick when 64 civilians were tracked.
+			local checked = 0
 			for ped, state in pairs(E.peds) do
-				-- Native validity, model and coordinate queries are expensive. A
-				-- 0.5 s cadence is sufficient for boundary/re-entry enforcement.
 				state.check = (state.check or 0.0) + step
-				if state.check >= 0.5 then
+				if state.check >= 0.5 and checked < 6 then
+					checked += 1
+					local elapsed = state.check
 					state.check = 0.0
 					if not evac_valid_ped(ped) then
 						E.peds[ped] = nil
@@ -2939,13 +2964,11 @@ function SLOW.evac_tick(dt: number): ()
 							local inside_bank = SLOW.in_bank(v, px, py, pz)
 							local inside_zone = evac_inside_active_zone(bank_index, px, py)
 							if not inside_bank and not inside_zone then
-								-- Release after clearing both boundaries; restore ambient
-								-- wandering once, then stop tracking this civilian.
 								pcall(NpcDirector.set_ambient_wander, ped)
 								E.peds[ped] = nil
 								E.count = math.max(0, E.count - 1)
 							else
-								state.reissue = (state.reissue or 0.0) + 0.5
+								state.reissue = (state.reissue or 0.0) + elapsed
 								if state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
 									state.reissue = 0.0
 									evac_reissue_flee(ped)
