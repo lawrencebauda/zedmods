@@ -131,17 +131,20 @@ function SLOW.zone_esp_sync()
 end
 -- PROTECTED RED-ZONE BLINK IMPLEMENTATION:
 -- Keep the original BLIP_ADD_FOR_RADIUS handle for the full zone lifetime.
--- HUD::SET_BLIP_ALPHA is used to hide/show the same handle; never remove and
--- recreate the active wanted-radius circle during either blink sequence.
-local function zone_blip_set_alpha(Z: any, alpha: number): boolean
+-- GTA VI's verified blip_modifier_hidden modifier hides/shows that same handle;
+-- never remove/recreate the active wanted-radius circle during either blink.
+local REDZONE_HIDDEN_MODIFIER = 0xB946AEF0 -- joaat("blip_modifier_hidden")
+local function zone_blip_set_hidden(Z: any, hidden: boolean): boolean
 	if not Z or type(Z.blips) ~= "table" then return false end
 	local changed = false
 	for _, id in ipairs(Z.blips) do
 		if type(id) == "number" and id > 0 then
-			local ok = pcall(vise.native.call, "HUD::SET_BLIP_ALPHA", "i32,i32->", id, alpha)
-			changed = changed or ok
+			local native = hidden and "MAP::BLIP_ADD_MODIFIER" or "MAP::BLIP_REMOVE_MODIFIER"
+			local ok, result = pcall(vise.native.call, native, "i32,u32->b", id, REDZONE_HIDDEN_MODIFIER)
+			changed = changed or (ok and result ~= false)
 		end
 	end
+	Z.blip_hidden = hidden
 	return changed
 end
 
@@ -154,11 +157,11 @@ function SLOW.zone_appear_blink(Z: any, dt: number)
 	while Z.appear_blink_active and Z.appear_blink_elapsed >= interval do
 		Z.appear_blink_elapsed -= interval
 		if not Z.appear_blink_hidden then
-			zone_blip_set_alpha(Z, 0)
+			zone_blip_set_hidden(Z, true)
 			Z.appear_blink_hidden = true
 			log_(string.format("red-zone arrival blink: bank=%d hidden cadence=%.2fs (same blip)", Z.i, interval))
 		else
-			zone_blip_set_alpha(Z, 255)
+			zone_blip_set_hidden(Z, false)
 			Z.appear_blink_hidden = false
 			Z.appear_blink_cycles = (Z.appear_blink_cycles or 0) + 1
 			log_(string.format("red-zone arrival blink: bank=%d visible cycle=%d/%d cadence=%.2fs (same blip)", Z.i, Z.appear_blink_cycles, count, interval))
