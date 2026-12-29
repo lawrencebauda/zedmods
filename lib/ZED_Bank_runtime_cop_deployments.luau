@@ -10,6 +10,18 @@
 -- proposed native/signature is valid for the targeted GTA VI runtime.
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
 return function(E)
  local CFG, N, log_, nat, dist, player, SLOW, MAP = E.CFG, E.N, E.log_, E.nat, E.dist, E.player, E.SLOW, E.MAP
