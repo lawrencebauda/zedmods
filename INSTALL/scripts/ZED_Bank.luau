@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.22: X2 uses the game's own switch prompt, its buttons are off without the card") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.23: X2 locked = faded BANK CARD NEEDED on its switch, with the card the game's own OPEN") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
@@ -842,14 +842,78 @@ local function wp_drop(slot: string): ()
 	if P.id and PromptLib then pcall(PromptLib.remove, P.id) end
 	P.id, P.vi, P.text = nil, 0, ""
 end
--- GREYED PROMPTS (spot.grey = true): one of our prompts that cannot be used yet. PLAYER::_INHIBIT_INTERACTION switches it off; the game itself
--- then answers "disabled" (vise.log 2026-12-30). CFG.prompt_grey = "off" leaves it looking normal (it still cannot be used).
+-- GREYED PROMPTS (spot.grey = true): one of our prompts that cannot be used yet. Three calls of the game switch a prompt off; which one only fades
+-- it and which one hides it is not documented. So once per start: find our prompt in the game's list of active prompts (only read, VISE
+-- docs/re-deep/prompt-stack-1.0.2.1.md), try them in turn and keep the first that leaves it there. CFG.prompt_grey = "inhibit" / "hold" / "halt"
+-- picks one by hand, "off" = looks normal. None of our greyed prompts can be used, whatever it looks like.
 local world_prompt: (string, number, any, number, number, string, number) -> boolean
 do
+local GREY = { list = {
+	{ "inhibit", "0x5960D85E51D7D4E1", "0x9D6986B2C94D16FD" }, -- _INHIBIT_INTERACTION / _INCLUDE_INTERACTION
+	{ "hold", "0x5CFF2D77BF7C43F5", "0xD54B365970D5FA20" }, -- _HOLD_INTERACTION / _HOLD_INTERACTION_CLEAR
+	{ "halt", "0xE269CCAD7058F5EE", "0x1E2183CFA8476A5B" }, -- _HALT_INTERACTION / _GRANT_INTERACTION
+}, said = {} } :: any
+local function rows(): any -- hash -> how many active prompts have it; nil = not readable
+	local mem = (vise :: any).memory
+	if type(mem) ~= "table" then return nil end
+	local function num(at: number, size: number): number?
+		local ok, b = pcall(mem.read, at, size)
+		if not ok or b == nil then return nil end
+		return size == 4 and buffer.readu32(b, 0) or buffer.readu32(b, 0) + buffer.readu32(b, 4) * 4294967296
+	end
+	local ok, base = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
+	local at = ok and tonumber(base) or nil
+	local man = at and num(at + 0xA9B3E18, 8)
+	local count, list = man and man > 65536 and num(man + 0xBF4, 4), man and man > 65536 and num(man + 0xBF8, 8)
+	if not count or not list or list < 65536 or count > 64 then return nil end
+	local out = {}
+	for i = 0, count - 1 do
+		local row = num(list + i * 8, 8)
+		local h = row and row > 65536 and num(row + 0x24, 4)
+		if h then out[h] = (out[h] or 0) + 1 end
+	end
+	return out
+end
+local function call(h: string, id: number): () pcall(vise.native.call, h, "i32->", id) end
 local function grey_prompt(P: any): ()
-	if P.grey_done or (CFG :: any).prompt_grey == "off" then return end
-	P.grey_done = true
-	pcall(vise.native.call, "0x5960D85E51D7D4E1", "i32->", P.id)
+	local G, mode = GREY, (CFG :: any).prompt_grey
+	if P.grey_done or mode == "off" then return end
+	for _, c in G.list do
+		if c[1] == mode or c == G.pick then
+			P.grey_done = true
+			call(c[2], P.id)
+			return
+		end
+	end
+	if G.pick == false then P.grey_done = true return end
+	P.grey_t = (P.grey_t or 0) + 1
+	if P.grey_t % 15 ~= 0 then return end
+	local now = rows()
+	if not P.row then -- which row is ours: the one that came with our prompt
+		if now and P.rows0 then
+			for h, n in now do if n > (P.rows0[h] or 0) then P.row, P.row_n, P.at = h, n, 1 break end end
+		end
+		if P.row then call(G.list[1][2], P.id)
+		elseif P.grey_t >= 90 then
+			G.pick, P.grey_done = G.list[1], true
+			call(G.pick[2], P.id)
+			log_("greyed prompt: ours not found among the active prompts, using: inhibit (unchecked)")
+		end
+		return
+	end
+	local c = G.list[P.at]
+	local stays = now ~= nil and (now[P.row] or 0) >= P.row_n
+	G.said[#G.said + 1] = c[1] .. (stays and ": stays" or ": hidden")
+	if stays then
+		G.pick, P.grey_done = c, true
+	else
+		call(c[3], P.id)
+		P.at += 1
+		if G.list[P.at] then call(G.list[P.at][2], P.id) else G.pick, P.grey_done = false, true end
+	end
+	if P.grey_done then
+		log_(string.format("greyed prompt: row %08X | %s | using: %s", P.row, table.concat(G.said, ", "), G.pick and G.pick[1] or "none, it looks normal"))
+	end
 end
 world_prompt = function(slot: string, vi: number, spot: any, ahead: number, up: number, text: string, dt: number): boolean
 	local P = WP[slot]
@@ -859,12 +923,15 @@ world_prompt = function(slot: string, vi: number, spot: any, ahead: number, up: 
 	if not PromptLib or not spot or not spot.z then return false end
 	if P.id and (P.vi ~= vi or P.grey ~= (spot.grey == true) or not PromptLib.exists(P.id)) then wp_drop(slot) end
 	if not P.id then
-		P.grey, P.grey_done = spot.grey == true, nil
+		P.grey, P.grey_done, P.grey_t, P.row = spot.grey == true, nil, nil, nil
 		P.failed -= dt
 		if P.failed > 0 then return false end
 		local h = spot.h or 0.0
 		local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
-		local ok, id = pcall(PromptLib.at, px, py, spot.z + up, text)
+		if P.grey and GREY.pick == nil then P.rows0 = rows() end
+		local ok, id = false, nil :: any
+		if spot.e then ok, id = pcall(PromptLib.on, spot.e, text) end -- on an object of the game, like the game's own prompts
+		if not ok or type(id) ~= "number" then ok, id = pcall(PromptLib.at, px, py, spot.z + up, text) end
 		if ok and type(id) == "number" then
 			P.id, P.vi, P.text = id, vi, text
 		else
