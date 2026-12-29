@@ -55,9 +55,9 @@ local CFG = {
 	back_key = "BACK",               -- always stops drilling
 	stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
 	redzone_esp = false,           -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
-	hot_reload = true,             -- automatically reload bhm.luau when edited externally (if VISE exposes a reload/fs API)
+	hot_reload = true,             -- automatically reload ZED_Bank.luau when edited externally (if VISE exposes a reload/fs API)
 	hot_reload_interval = 1.0,     -- seconds between external file checks
-	hot_reload_path = "bhm.luau",  -- script filename/path to watch for external edits
+	hot_reload_path = "ZED_Bank.luau",  -- script filename/path to watch for external edits
 	redzone_banks = {              -- per-bank red zone override: { x = nil, y = nil, z = nil, r = nil } (nil = use bank/orange area default)
 		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 1 / fleeca tequesta
 		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 }, -- Bank 2 / fleeca ocean beach
@@ -105,7 +105,7 @@ local CFG = {
 	pad_stop = "B",
 	pad_drill = "Y",
 	pad_interact = "Y",
-	drill_sound = true,            -- drill sounds (scripts\bhm_sounds\)
+	drill_sound = true,            -- drill sounds (scripts\ZED_Bank_sounds\)
 	drill_sound_volume = 0.5,      -- drill sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 	hack_sound_volume = 0.20,       -- security PC hack sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 	alarm_sound_volume = 0.70,      -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
@@ -143,9 +143,9 @@ local CFG = {
 local function merge_cfg(source)
 	for key, value in pairs(source) do CFG[key] = value end
 end
-merge_cfg(require("bhm_cop_deployments"))
-merge_cfg(require("bhm_alarms"))
-merge_cfg(require("bhm_drills"))
+merge_cfg(require("ZED_Bank_cop_deployments"))
+merge_cfg(require("ZED_Bank_alarms"))
+merge_cfg(require("ZED_Bank_drills"))
 
 -- Normalize externally edited CFG values once at load. Invalid values fall back
 -- to the shipped defaults; bounded values cannot create unbounded scans/spawns.
@@ -637,8 +637,8 @@ if UI then
 			B.wait -= dt
 			if B.wait > 0 then return nil end
 			B.wait, B.tries = 1.0, B.tries + 1
-			local ok, key, why = pcall(g.picture_load, "bhm_images/badges.png", "bhm_badges_2x2")
-			if ok and type(key) == "string" then B.pic = { key = key, name = "bhm_badges_2x2" }
+			local ok, key, why = pcall(g.picture_load, "ZED_Bank_images/badges.png", "ZED_Bank_badges_2x2")
+			if ok and type(key) == "string" then B.pic = { key = key, name = "ZED_Bank_badges_2x2" }
 			elseif B.tries == 1 then log_("badges picture not loaded: " .. tostring(ok and why or key)) end
 			return B.pic
 		end
@@ -863,7 +863,7 @@ local function yas_give(): ()
 		local ped = nat(N.PLAYER_PED_ID)
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" and type(vise.audio) == "table" and type(vise.audio.play_at) == "function" then
-			vise.audio.play_at("bhm_sounds/drill_start.wav", px, py, pz, { near = 2, far = 20, volume = 0.8 })
+			vise.audio.play_at("ZED_Bank_sounds/drill_start.wav", px, py, pz, { near = 2, far = 20, volume = 0.8 })
 		end
 	end)
 	if UI then
@@ -970,9 +970,9 @@ local function yas_open_list(): ()
 			local n = math.min(3, #CFG.charge_packs)
 			YAS.packs = {}
 			for i = 1, n do
-				local act = "bhm_pack" .. i
+				local act = "ZED_Bank_pack" .. i
 				UI.input.bind(act, { keys[i] }, { pads[i] }, keys[i], pads[i])
-				if i == 1 then UI.input.bind("bhm_leave", { "BACKSPACE", "RMB" }, { "B" }, "BKSP", "B") end
+				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE", "RMB" }, { "B" }, "BKSP", "B") end
 				local pk = CFG.charge_packs[i]
 				YAS.packs[i] = UI.hold(act, string.format("%d Drill Charges   %s", pk[1], money(pk[2])), {
 					time = 0.5, block = true, cap_top = -2000,
@@ -982,7 +982,7 @@ local function yas_open_list(): ()
 					end,
 				})
 			end
-			YAS.packs[n + 1] = UI.hold("bhm_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })
+			YAS.packs[n + 1] = UI.hold("ZED_Bank_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })
 		end
 		for _, h in ipairs(YAS.packs) do
 			h:show()
@@ -1289,7 +1289,7 @@ local function open_door(ped, door, v): boolean
 	return true
 end
 
-local DrillModule = require("bhm_runtime_drills")
+local DrillModule = require("ZED_Bank_runtime_drills")
 local Drill = DrillModule({ CFG=CFG, N=N, log_=log_, nat=nat })
 local DRILL_DICT, DRILL_CLIPS = Drill.DRILL_DICT, Drill.DRILL_CLIPS
 local DRILL_ENTER, DRILL_EXIT = Drill.DRILL_ENTER, Drill.DRILL_EXIT
@@ -1541,7 +1541,7 @@ local function snd_once(name: string): ()
 	if not snd_ok() then return end
 	local x, y, z = snd_at()
 	if not x then return end
-	pcall(vise.audio.play_at, "bhm_sounds/" .. name .. ".wav", x, y, z, { near = 3, far = 35, volume = CFG.drill_sound_volume })
+	pcall(vise.audio.play_at, "ZED_Bank_sounds/" .. name .. ".wav", x, y, z, { near = 3, far = 35, volume = CFG.drill_sound_volume })
 end
 local function snd_loop(name: string): ()
 	if not snd_ok() then return end
@@ -1555,12 +1555,12 @@ local function snd_loop(name: string): ()
 	if SND.cur ~= name then snd_stop() end
 	local x, y, z = snd_at()
 	if not x then return end
-	local okp, id = pcall(vise.audio.play_at, "bhm_sounds/" .. name .. ".wav", x, y, z,
+	local okp, id = pcall(vise.audio.play_at, "ZED_Bank_sounds/" .. name .. ".wav", x, y, z,
 		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
 	if okp and id then
 		SND.id, SND.cur = id, name
 	else
-		if SND.ok ~= false then log_("drill sound: could not play bhm_sounds/" .. name .. ".wav (copied the folder?)") end
+		if SND.ok ~= false then log_("drill sound: could not play ZED_Bank_sounds/" .. name .. ".wav (copied the folder?)") end
 		SND.ok = false
 	end
 end
@@ -1586,7 +1586,7 @@ local function snd_alarm(x: number, y: number, z: number): ()
 	snd_alarm_stop()
 	local vol = math.clamp(CFG.alarm_sound_volume or 0.7, 0.0, 1.0)
 	if vol <= 0 then return end
-	for _, path in ipairs({ "bhm_sounds/bank-zone.wav", "bhm_sounds/bank_zone.wav" }) do
+	for _, path in ipairs({ "ZED_Bank_sounds/bank-zone.wav", "ZED_Bank_sounds/bank_zone.wav" }) do
 		local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 8, far = 90, volume = vol })
 		if ok and id then
 			ALARM_SND.id = id
@@ -1615,7 +1615,7 @@ end
 local function snd_hack(x: number, y: number, z: number): ()
 	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
 	snd_hack_stop()
-	local path = "bhm_sounds/security_alarm.wav"
+	local path = "ZED_Bank_sounds/security_alarm.wav"
 	local vol = math.clamp(CFG.hack_sound_volume or 0.6, 0.0, 1.0)
 	if vol <= 0 then return end
 	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 30, volume = vol })
@@ -1648,7 +1648,7 @@ local function snd_timer(vi: number?): ()
 	local vol = math.clamp(CFG.timer_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then return end
 	if type(vise.audio.play) == "function" then
-		local ok, id = pcall(vise.audio.play, "bhm_sounds/timer.wav", { volume = vol })
+		local ok, id = pcall(vise.audio.play, "ZED_Bank_sounds/timer.wav", { volume = vol })
 		if ok and id then TIMER_SND.id = id; return end
 	end
 end
@@ -1660,7 +1660,7 @@ local function snd_success_play(x: number?, y: number?, z: number?): ()
 	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
 	local vol = math.clamp(CFG.success_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then return end
-	local path = "bhm_sounds/success.wav"
+	local path = "ZED_Bank_sounds/success.wav"
 	if type(vise.audio.play) == "function" then
 		local ok, id = pcall(vise.audio.play, path, { volume = vol })
 		if ok and id then
@@ -1678,7 +1678,7 @@ local function snd_success_play(x: number?, y: number?, z: number?): ()
 			return
 		end
 	end
-	log_("[bhm] security PC success sound: playback failed (check bhm_sounds/success.wav and VISE audio)")
+	log_("[bhm] security PC success sound: playback failed (check ZED_Bank_sounds/success.wav and VISE audio)")
 end
 
 local function snd_success(x: number, y: number, z: number): ()
@@ -1790,9 +1790,9 @@ if UI then
 			GRING.wait, GRING.tries = 1.0, GRING.tries + 1
 			for _, n in { "fill", "zone", "drill" } do
 				if not GRING[n] then
-					local file = n == "drill" and "bhm_images/drill.png" or ("bhm_images/ring_" .. n .. ".png")
-					local ok, key = pcall(g.picture_load, file, "bhm_ring_" .. n)
-					if ok and type(key) == "string" then GRING[n] = { key = key, name = "bhm_ring_" .. n } end
+					local file = n == "drill" and "ZED_Bank_images/drill.png" or ("ZED_Bank_images/ring_" .. n .. ".png")
+					local ok, key = pcall(g.picture_load, file, "ZED_Bank_ring_" .. n)
+					if ok and type(key) == "string" then GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n } end
 				end
 			end
 			return GRING.fill ~= nil and GRING.zone ~= nil
@@ -2071,7 +2071,7 @@ if UI then
 			r = { size = 15, face = "condensed", capline = true, tracking = 1.2, align = "right", color = WHITE },
 			pct = -1, pct_s = "0%",
 			bar = { 60, 58, 66, 0.85 }, jam = { 150, 60, 100, 1 },
-			hints = { { "bhm_stop", TEXT.drill_stop_hint } },
+			hints = { { "ZED_Bank_stop", TEXT.drill_stop_hint } },
 			cool = { 236, 236, 240, 1 }, warm = { 255, 150, 60, 1 }, hot = { 240, 40, 30, 1 },
 			mixed = { 0, 0, 0, 1 }, glow = { 0, 0, 0, 1 },
 			heat_bg = { 44, 44, 52, 0.75 }, heat_fg = { 240, 110, 60, 1 },
@@ -2174,7 +2174,7 @@ if UI then
 				if p > 0 then Draw.rect(cx - bw / 2, by, bw * p, 5, jam and DG.jam or PINK) end
 				if not GAUGE.bound or SLOW.rebind then
 					GAUGE.bound, SLOW.rebind = true, false
-					pcall(UI.input.bind, "bhm_stop", { CFG.key_stop }, { CFG.pad_stop }, CFG.key_stop, CFG.pad_stop)
+					pcall(UI.input.bind, "ZED_Bank_stop", { CFG.key_stop }, { CFG.pad_stop }, CFG.key_stop, CFG.pad_stop)
 				end
 				pcall(UI.hints, DG.hints)
 			end
@@ -2477,7 +2477,7 @@ COUNTER.pickup = function(ped): boolean
 	local function rev()
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" and type(vise.audio) == "table" then
-			pcall(vise.audio.play_at, "bhm_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
+			pcall(vise.audio.play_at, "ZED_Bank_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
 		end
 	end
 	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back", 0.3, rev }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
@@ -2913,7 +2913,7 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 
 -- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
-local CopDeployments = require("bhm_runtime_cop_deployments")
+local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
 local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
@@ -2932,9 +2932,9 @@ local function run_zone_dispatch(kind: string, fn: any, Z: any, ped: any, step: 
 	local ok, err = pcall(fn, Z, ped, step)
 	if not ok then log_(kind .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(err)) end
 end
-local MapPlacements = require("bhm_runtime_map_placements")
+local MapPlacements = require("ZED_Bank_runtime_map_placements")
 MapPlacements({ CFG=CFG, LOOK=LOOK, TEXT=TEXT, log_=log_, VAULTS=VAULTS, SLOW=SLOW, COP=cop_exports })
-local AlarmModule = require("bhm_runtime_alarms")
+local AlarmModule = require("ZED_Bank_runtime_alarms")
 AlarmModule({ VAULTS=VAULTS, S=S, SLOW=SLOW, log_=log_, snd_alarm=snd_alarm, save_state=function() save_state() end })
 
 if UI then
@@ -3055,12 +3055,12 @@ if UI then
 			local ok_exists, exists = pcall(nat, N.ENTITY_EXISTS, ent)
 			return ok_exists and exists == true
 		end
-		local ok_rotor, rotor_result = pcall(Draw.picture, "bhm_images/heli_spin.png")
+		local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Bank_images/heli_spin.png")
 		if ok_rotor then rotor = rotor_result end
-		local ok_arrow, arrow_result = pcall(Draw.picture, "bhm_images/arrow_spin.png")
+		local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Bank_images/arrow_spin.png")
 		if ok_arrow then arrow = arrow_result end
-		if not rotor then log_("[bhm] Claude HUD atlas unavailable: bhm_images/heli_spin.png") end
-		if not arrow then log_("[bhm] Claude HUD atlas unavailable: bhm_images/arrow_spin.png") end
+		if not rotor then log_("[bhm] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
+		if not arrow then log_("[bhm] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
 		UI.hud(function(dt: number)
 			if UI.busy and UI.busy() then return end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
@@ -3626,7 +3626,7 @@ function SLOW.xyz_load(): ()
 end
 function SLOW.xyz_menu(bridge: any): ()
 	for n, pg in SLOW.PAGES do
-		local page = bridge:add_menu("bhm_xyz_" .. n, "ZED_BankHeist: " .. pg.name, "X = east, Y = north, Z = up (metres)")
+		local page = bridge:add_menu("ZED_Bank_xyz_" .. n, "ZED_BankHeist: " .. pg.name, "X = east, Y = north, Z = up (metres)")
 		local function bank_label(): string return "Bank " .. SLOW.bank .. " of " .. #VAULTS .. " (select to change)" end
 		page:add_action("bank", bank_label(), "Which bank's values you are editing.", function()
 			SLOW.bank = SLOW.bank % math.max(1, #VAULTS) + 1
@@ -3656,7 +3656,7 @@ function SLOW.xyz_menu(bridge: any): ()
 			end
 		end
 		page:add_action("save", "Save", "Keeps all positions and sizes after a restart.", SLOW.xyz_save)
-		page:add_action("reset", "Reset this page", "Back to the values in bhm.luau. Press Save to keep that.", function() SLOW.xyz_reset(pg) end)
+		page:add_action("reset", "Reset this page", "Back to the values in ZED_Bank.luau. Press Save to keep that.", function() SLOW.xyz_reset(pg) end)
 	end
 end
 do
@@ -3678,17 +3678,17 @@ do
 			SLOW.bridge, SLOW.page = bridge, page
 
 			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
-			local mission = bridge:add_menu("bhm_cat_mission", "BHM: Mission", "Story progression and mission access.")
-			local inventory = bridge:add_menu("bhm_cat_inventory", "BHM: Inventory", "Vault equipment and supplies.")
-			local audio = bridge:add_menu("bhm_cat_audio", "BHM: Audio", "Sound volume controls.")
-			local debug = bridge:add_menu("bhm_cat_debug", "BHM: Debug & Visuals", "Diagnostic overlays and visual debugging.")
-			local controls = bridge:add_menu("bhm_cat_controls", "BHM: Controls", "Keyboard and controller bindings.")
+			local mission = bridge:add_menu("ZED_Bank_cat_mission", "BHM: Mission", "Story progression and mission access.")
+			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "BHM: Inventory", "Vault equipment and supplies.")
+			local audio = bridge:add_menu("ZED_Bank_cat_audio", "BHM: Audio", "Sound volume controls.")
+			local debug = bridge:add_menu("ZED_Bank_cat_debug", "BHM: Debug & Visuals", "Diagnostic overlays and visual debugging.")
+			local controls = bridge:add_menu("ZED_Bank_cat_controls", "BHM: Controls", "Keyboard and controller bindings.")
 
-			local MissionMenu = require("bhm_menu_mission")
-			local InventoryMenu = require("bhm_menu_inventory")
-			local AudioMenu = require("bhm_menu_audio")
-			local DebugMenu = require("bhm_menu_debug")
-			local ControlsMenu = require("bhm_menu_controls")
+			local MissionMenu = require("ZED_Bank_menu_mission")
+			local InventoryMenu = require("ZED_Bank_menu_inventory")
+			local AudioMenu = require("ZED_Bank_menu_audio")
+			local DebugMenu = require("ZED_Bank_menu_debug")
+			local ControlsMenu = require("ZED_Bank_menu_controls")
 			local menu_context = {
 				STORY = STORY, SLOW = SLOW, CFG = CFG, KIT = KIT, YAS = YAS,
 				yas_give = yas_give, notice = notice, log_ = log_,
@@ -4653,7 +4653,7 @@ local HOT_RELOAD = {
 	last_sig = nil :: string?,
 	busy = false,
 }
-local function bhm_file_sig(path: string): string?
+local function ZED_Bank_file_sig(path: string): string?
 	if type(vise.fs) == "table" then
 		if type(vise.fs.stat) == "function" then
 			local ok, st = pcall(vise.fs.stat, path)
@@ -4672,7 +4672,7 @@ local function bhm_file_sig(path: string): string?
 	end
 	return nil
 end
-local function bhm_trigger_reload(): ()
+local function ZED_Bank_trigger_reload(): ()
 	if HOT_RELOAD.busy then return end
 	HOT_RELOAD.busy = true
 	pcall(save_state)
@@ -4690,23 +4690,23 @@ local function bhm_trigger_reload(): ()
 		reloaded = pcall(vise.scripts.reload, "bhm")
 	end
 	if reloaded then
-		vise.log("[bhm] hot-reload: reloaded external bhm.luau changes")
+		vise.log("[bhm] hot-reload: reloaded external ZED_Bank.luau changes")
 	else
 		vise.log("[bhm] hot-reload: edit detected, but this VISE runtime has no script reload API (use VISE's Reload Scripts)")
 	end
 	HOT_RELOAD.busy = false
 end
 if CFG.hot_reload and type(vise.on) == "function" then
-	HOT_RELOAD.last_sig = bhm_file_sig(CFG.hot_reload_path or "bhm.luau")
+	HOT_RELOAD.last_sig = ZED_Bank_file_sig(CFG.hot_reload_path or "ZED_Bank.luau")
 	pcall(vise.on, "tick", function(dt: number)
 		if not CFG.hot_reload then return end
 		HOT_RELOAD.acc = HOT_RELOAD.acc + (dt or 0)
 		if HOT_RELOAD.acc < (CFG.hot_reload_interval or 1.0) then return end
 		HOT_RELOAD.acc = 0.0
-		local sig = bhm_file_sig(CFG.hot_reload_path or "bhm.luau")
+		local sig = ZED_Bank_file_sig(CFG.hot_reload_path or "ZED_Bank.luau")
 		if sig and HOT_RELOAD.last_sig and sig ~= HOT_RELOAD.last_sig then
 			HOT_RELOAD.last_sig = sig
-			bhm_trigger_reload()
+			ZED_Bank_trigger_reload()
 		elseif sig and not HOT_RELOAD.last_sig then
 			HOT_RELOAD.last_sig = sig
 		end
