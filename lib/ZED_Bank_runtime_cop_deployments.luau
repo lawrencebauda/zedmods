@@ -664,6 +664,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- not prove the cruiser is moving. Track real speed and displacement.
 				local delta = math.max(0.0, tonumber(step) or 0.0)
 				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + delta
+				O.retreat_route_retry_cooldown = math.max(0.0, (O.retreat_route_retry_cooldown or 0.0) - delta)
 				O.retreat_progress_sample_timer = (O.retreat_progress_sample_timer or 0.0) + delta
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				local speed_ok, speed = pcall(vise.native.call,
@@ -696,7 +697,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- meaningful progress for eight seconds, choose a new outward node.
 				local reached_target = target_distance <= 28.0
 				local stuck = (O.retreat_progress_timer or 0.0) >= 8.0
-				if not O.retreat_driving or stuck or reached_target then
+				if (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0) or stuck or reached_target then
 					if stuck or reached_target then
 						tx, ty, tz = retreat_target(O.vehicle, 900.0)
 						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
@@ -706,6 +707,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
 					local accepted = call_ok and drive_result ~= false
 					O.retreat_driving = accepted
+					O.retreat_route_retry_cooldown = accepted and 0.0 or 1.5
 					O.retreat_drive_retry = 0.0
 					O.retreat_progress_timer = 0.0
 					O.retreat_progress_sample_timer = 0.0
