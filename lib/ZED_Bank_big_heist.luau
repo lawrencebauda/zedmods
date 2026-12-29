@@ -3108,12 +3108,15 @@ function SLOW.song_play(x: number, y: number, z: number): boolean
 	if not CFG.vault_music or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
 	SLOW.SONG.voice = nil
 	SLOW.ear()
-	for _, ext in { ".wav", ".opus" } do
-		local ok, v = pcall(vise.audio.play_at, "bhm_sounds/vault_song" .. ext, x, y, z + 1.5, { near = 18, far = 80, volume = CFG.vault_music_volume })
+	local path = type(CFG.vault_music_path) == "string" and CFG.vault_music_path or "ZED_Bank_sounds/vault_song.wav"
+	local paths = { path }
+	if string.sub(path, -4) == ".wav" then table.insert(paths, string.sub(path, 1, -5) .. ".opus") end
+	for _, candidate in paths do
+		local ok, v = pcall(vise.audio.play_at, candidate, x, y, z + 1.5, { near = 18, far = 80, volume = CFG.vault_music_volume })
 		if ok and type(v) == "number" and v ~= 0 then SLOW.SONG.voice = v break end
 	end
 	LOGN.n = 0
-	log_("vault song: " .. (SLOW.SONG.voice and "playing" or "not played (no vault_song.wav or .opus in bhm_sounds?)"))
+	log_("vault song: " .. (SLOW.SONG.voice and ("playing " .. path) or ("not played (check custom file path: " .. path .. ")")))
 	return SLOW.SONG.voice ~= nil
 end
 function SLOW.song_there(): boolean
