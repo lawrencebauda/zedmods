@@ -2431,7 +2431,9 @@ function SLOW.door_switch_tick(x: number, y: number, z: number): ()
 			if not may then
 				if ratio > 0.02 then
 					if SLOW.FR.n % 30 == 0 then SLOW.door_free(id) nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end -- a locked door refuses to move; locked again once shut
-				elseif far < 2.5 then
+				end
+				W.near = far < (W.near and 2.8 or 2.5) -- a little wider going out, no blinking on the edge
+				if W.near and ratio < 0.1 then
 					local spot = SLOW.switch_spot(m, W, b)
 					world_prompt("card", 9000 + n, { x = spot.x, y = spot.y, z = spot.z, h = 0.0, grey = true }, 0.0, 0.0, SLOW.locked_words(rule, m.role), 1 / 60)
 				end

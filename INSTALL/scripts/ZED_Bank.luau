@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.25: faded prompts are drawn (the game only hides them), X2 at the height of its button") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.26: faded prompt no longer blinks while people load, key box F with the keyboard") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
@@ -857,7 +857,7 @@ local function world_prompt(slot: string, vi: number, spot: any, ahead: number, 
 	if spot.grey == true and (CFG :: any).prompt_grey ~= "off" then
 		if P.id then wp_drop(slot) end
 		P.fade = P.fade or {}
-		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 4 -- left: HUD frames it stays without a new call
+		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90 -- left: HUD frames without a new call; loading people pauses the main tick (vise.wait), at 4 it blinked
 		return false
 	end
 	if P.fade then P.fade.left = 0 end
@@ -3424,7 +3424,22 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 
 -- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
-SLOW.WP, SLOW.pad_on = WP, pad_on -- for the faded prompts drawn there
+SLOW.WP = WP -- for the faded prompts drawn there
+-- Keys or controller for the drawn "F"? pad_connected() is true without a pad as well (log 2026-12-30: "GameInput Controller", generic, while she
+-- plays with the keyboard), and key presses can reach the game as pad input. So keys win; a pad counts only after a second without any key.
+SLOW.HAND = { pad = false, quiet = 0 }
+function SLOW.hand_pad(): boolean
+	local H = SLOW.HAND
+	for _, k in { "W", "A", "S", "D", "F", "E", "R", "SPACE", "LSHIFT" } do
+		local ok, down = pcall(vise.input.is_down, k)
+		if ok and down == true then H.pad, H.quiet = false, 0 return false end
+	end
+	H.quiet += 1
+	if H.quiet > 60 and not H.pad and pad_on() then
+		H.pad = math.abs(pad_axis("LX")) > 0.4 or math.abs(pad_axis("LY")) > 0.4 or pad_down("A") or pad_down("B") or pad_down("X") or pad_down("Y")
+	end
+	return H.pad
+end
 local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP, UI=UI })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
@@ -5358,6 +5373,7 @@ vise.on_tick(function(dt: number)
 	STATUS.lines = lines
 	for slot, P in WP do
 		if not P.want and P.id then wp_drop(slot) end
+		if not P.want and P.fade then P.fade.left = math.min(P.fade.left, 8) end -- not at once: this can run while the Big One tick is paused
 	end
 	ZED_Bank_perf_report("main tick total", main_perf_started)
 end)

@@ -417,15 +417,19 @@ if UI then
 	pcall(function()
 		-- Prompts that cannot be used yet ("BANK CARD NEEDED"): look and sizes measured from a recording of the game's own faded BREAK OPEN -
 		-- grey key with a black letter, its middle on the spot, dark grey capitals with a black outline. Returns the sprites used.
-		local INK, KEY, WORDS = { 12, 12, 14, 0.9 }, { 92, 96, 100, 0.95 }, { 112, 110, 108, 1 }
 		local fx, fy = buffer.create(4), buffer.create(4)
 		local heavy: number? = nil
 		local function faded_prompts(Draw: any): number
 			local before = Draw.count()
+			local okp, pad = pcall(SLOW.hand_pad)
 			for _, P in pairs(SLOW.WP or {}) do
 				local F = P.fade
-				if F and F.left > 0 then
-					F.left -= 1
+				if F then
+					F.left = math.max(0, F.left - 1)
+					F.a = math.clamp((F.a or 0.0) + (F.left > 0 and 0.12 or -0.2), 0.0, 1.0) -- in and out softly
+				end
+				if F and F.a > 0.0 then
+					local INK, KEY, WORDS = { 12, 12, 14, 0.9 * F.a }, { 92, 96, 100, 0.95 * F.a }, { 112, 110, 108, F.a }
 					local ok, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
 					local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
 					if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
@@ -433,7 +437,6 @@ if UI then
 						local side, cap = 29 * k, 19 * k
 						heavy = heavy or Draw.cap_size(cap, "heavy")
 						local cx, cy = px * Draw.width(), py * Draw.height()
-						local okp, pad = pcall(SLOW.pad_on)
 						if not (okp and pad == true) then
 							Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, INK)
 							Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, KEY)
@@ -446,7 +449,7 @@ if UI then
 						Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = WORDS })
 						if F.said ~= F.text then
 							F.said = F.text
-							pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f)", F.text, F.x, F.y, F.z, px, py))
+							pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py, okp and pad == true and "controller: words only" or "keyboard: with the F box"))
 						end
 					end
 				end
