@@ -2417,6 +2417,19 @@ function SLOW.door_bind(rec: any, e: any, model: string): ()
 				(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
 		end
 	end
+	-- compare the handle point of the settings list with the real door model
+	if rec.lo and not rec.told and rec.kind ~= "vault" then
+		rec.told = true
+		local r = SLOW.door_listed(rec.id)
+		local hx = math.abs(rec.lo[1]) > math.abs(rec.hi[1]) and rec.lo[1] + 0.1 or rec.hi[1] - 0.1
+		local wx, wy, wz = nat(N.OFFSET_IN_WORLD, e, hx, (rec.lo[2] + rec.hi[2]) / 2, rec.lo[3] + 1.0)
+		local g = r and r.handle
+		if type(wx) == "number" and type(wy) == "number" and type(wz) == "number" and math.abs(tonumber(nat(N.DOOR_GET_RATIO, rec.id)) or 0.0) < 0.02
+			and not (type(g) == "table" and dist(wx, wy, wz, tonumber(g[1]) or 0, tonumber(g[2]) or 0, tonumber(g[3]) or 0) < 0.15) then
+			LOGN.n = 0
+			log_(string.format("doors: handle of %s: the door model puts it at { %.2f, %.2f, %.2f }", tostring(rec.name), wx, wy, wz))
+		end
+	end
 end
 -- One listed door every 6 frames: its model next to its mark, else what the ray from the mark hits (the 45 m bulk scan matched none).
 function SLOW.door_esp_find(ped, x: number, y: number, z: number): ()
@@ -2872,10 +2885,21 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if SLOW.door_native(best.door_id) and not (card and (pad or not SLOW.snap_have(ped))) then return end
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
-	local spot = pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
+	-- anchor points of the settings list: prompt_at, handle, reader, reader2
+	local at, given = rule.prompt_at, nil
+	if at == "handle" then given = rule.handle
+	elseif at == "reader" and not pad then given = rule.reader end
+	if at == "door" or at == "handle" then pad = nil end
+	if pad and type(rule[pad.slot]) == "table" and pad.door == best.door_id then
+		local g = rule[pad.slot]
+		if tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then pad = { x = g[1], y = g[2], z = g[3], h = pad.h, slot = pad.slot, door = pad.door } end
+	end
+	if type(given) ~= "table" or not (tonumber(given[1]) and tonumber(given[2]) and tonumber(given[3])) then given = nil end
+	local spot = given and { x = given[1] + fx * side * 0.08, y = given[2] + fy * side * 0.08, z = given[3], h = 0.0 }
+		or pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0), spot,
-		0.0, pad and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
+	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0), spot,
+		0.0, (pad or given) and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
 	if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if hit and have then
 		wp_drop("card")
