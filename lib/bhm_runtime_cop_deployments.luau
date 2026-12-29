@@ -647,15 +647,18 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				local speed_ok, speed = pcall(vise.native.call,
 					SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
-				local moved = false
-				if type(vx) == "number" and type(vy) == "number" then
-					if type(O.retreat_last_x) == "number" and dist(vx, vy, 0.0, O.retreat_last_x, O.retreat_last_y, 0.0) >= 3.0 then
-						moved = true
-					end
-					if moved then O.retreat_progress_timer = 0.0 end
-					O.retreat_last_x, O.retreat_last_y = vx, vy
-				end
 				local actual_speed = speed_ok and tonumber(speed) or 0.0
+				local player_distance = distance_from_player(O.vehicle)
+				-- Only count progress when the cruiser is actually getting farther
+				-- from the player. Spinning, circling, reversing, or rolling around
+				-- nearby must not keep a failed withdrawal task alive indefinitely.
+				if type(player_distance) == "number" then
+					if type(O.retreat_last_player_distance) == "number"
+						and player_distance >= O.retreat_last_player_distance + 3.0 then
+						O.retreat_progress_timer = 0.0
+					end
+					O.retreat_last_player_distance = player_distance
+				end
 				local stuck = O.retreat_progress_timer >= 3.0 and actual_speed < 1.0
 				if not O.retreat_driving or O.retreat_drive_retry >= 5.0 or stuck then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
