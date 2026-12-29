@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.20: doors with a prompt or wall button keep to their card / lock switches") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.21: greyed prompts when something is missing; X2 prompt at the wall button") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
@@ -842,14 +842,62 @@ local function wp_drop(slot: string): ()
 	if P.id and PromptLib then pcall(PromptLib.remove, P.id) end
 	P.id, P.vi, P.text = nil, 0, ""
 end
-local function world_prompt(slot: string, vi: number, spot: any, ahead: number, up: number, text: string, dt: number): boolean
+-- GREYED PROMPTS (spot.grey = true): a prompt that cannot be used yet looks faded, like the game's own. Which call does that is not documented
+-- (VISE only names them), so the first greyed prompt tries them one after the other and asks the game "is this interaction disabled now"
+-- (PLAYER::_IS_INTERACTION_DISABLED); the one that says yes is kept. CFG.prompt_grey = "inhibit" / "hold" / "halt" picks one by hand, "off" = none.
+local world_prompt: (string, number, any, number, number, string, number) -> boolean
+do
+local GREY = { list = {
+	{ "inhibit", "0x5960D85E51D7D4E1", "0x1E2183CFA8476A5B" }, -- _INHIBIT_INTERACTION, taken back with _GRANT_INTERACTION
+	{ "hold", "0x5CFF2D77BF7C43F5", "0xD54B365970D5FA20" }, -- _HOLD_INTERACTION / _HOLD_INTERACTION_CLEAR
+	{ "halt", "0xE269CCAD7058F5EE", "0x1E2183CFA8476A5B" }, -- _HALT_INTERACTION / _GRANT_INTERACTION
+} } :: any
+local function grey_prompt(P: any): ()
+	local G, mode = GREY, (CFG :: any).prompt_grey
+	if P.grey_done or mode == "off" then return end
+	local function read(): (boolean, boolean)
+		local ok, off = pcall(vise.native.call, "0x8BA5CC8DCA89ED52", "i32->b", P.id) -- _IS_INTERACTION_DISABLED
+		local ok2, gone = pcall(vise.native.call, "0x3960C73EA0A64600", "i32->b", P.id) -- _IS_INTERACTION_INACTIVE
+		return ok and off == true, ok2 and gone == true
+	end
+	for _, c in G.list do
+		if c[1] == mode or c == G.pick then
+			P.grey_done = true
+			pcall(vise.native.call, c[2], "i32->", P.id)
+			return
+		end
+	end
+	if G.pick == false then P.grey_done = true return end
+	P.grey_t = (P.grey_t or 0) + 1
+	if P.grey_t == 3 then
+		G.off, G.gone = read() -- how a normal prompt answers
+		G.at, G.said = 1, {}
+		pcall(vise.native.call, G.list[1][2], "i32->", P.id)
+	elseif P.grey_t > 3 and P.grey_t % 4 == 3 and G.at then
+		local c = G.list[G.at]
+		local off, gone = read()
+		G.said[#G.said + 1] = string.format("%s: disabled %s, inactive %s", c[1], tostring(off), tostring(gone))
+		if off and not G.off and gone == G.gone then
+			G.pick, P.grey_done = c, true
+		else
+			pcall(vise.native.call, c[3], "i32->", P.id)
+			G.at += 1
+			if G.list[G.at] then pcall(vise.native.call, G.list[G.at][2], "i32->", P.id) else G.pick, P.grey_done = false, true end
+		end
+		if P.grey_done then
+			log_(string.format("greyed prompt: normal: disabled %s, inactive %s | %s | using: %s", tostring(G.off), tostring(G.gone), table.concat(G.said, " | "), G.pick and G.pick[1] or "none"))
+		end
+	end
+end
+world_prompt = function(slot: string, vi: number, spot: any, ahead: number, up: number, text: string, dt: number): boolean
 	local P = WP[slot]
 	P.want = true
 	-- These are functional interaction prompts, not diagnostic ESP. Keep them
 	-- enabled so players can see and use the security PC, drill, kit and shop.
 	if not PromptLib or not spot or not spot.z then return false end
-	if P.id and (P.vi ~= vi or not PromptLib.exists(P.id)) then wp_drop(slot) end
+	if P.id and (P.vi ~= vi or P.grey ~= (spot.grey == true) or not PromptLib.exists(P.id)) then wp_drop(slot) end
 	if not P.id then
+		P.grey, P.grey_done, P.grey_t = spot.grey == true, nil, nil
 		P.failed -= dt
 		if P.failed > 0 then return false end
 		local h = spot.h or 0.0
@@ -866,7 +914,9 @@ local function world_prompt(slot: string, vi: number, spot: any, ahead: number, 
 		P.text = text
 	end
 	local ok, pressed = pcall(PromptLib.pressed, P.id)
+	if P.grey then grey_prompt(P) return false end
 	return ok and pressed == true
+end
 end
 local function drill_prompt(vi: number, door: any, text: string, dt: number): boolean
 	return world_prompt("drill", vi, door, 0.7, 0.35, text, dt)

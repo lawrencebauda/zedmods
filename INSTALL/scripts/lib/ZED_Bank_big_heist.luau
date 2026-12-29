@@ -2375,6 +2375,31 @@ function SLOW.door_start_tick(x: number, y: number, z: number): ()
 		end
 	end
 end
+-- Where the prompt of a door with a wall button goes: on that button, where the game shows its own once the door is unlocked. button = { x, y, z, h }
+-- is where she stands in front of it; the small object on the wall there is taken as the button (once, written to vise.log), else a point in reach.
+function SLOW.door_button_at(ped, m: any, b: any): any
+	local C = SLOW.cards
+	C.btn = C.btn or {}
+	local B = C.btn[m.door_id]
+	if B then return B end
+	local h = tonumber(b[4]) or 0.0372
+	B = { x = b[1] - math.sin(h) * 0.45, y = b[2] + math.cos(h) * 0.45, z = b[3] + 0.15, h = 0.0 }
+	local best, gap, seen = nil, 0.9, {}
+	for _, o in SLOW.scan_near(ped, B.x, B.y, B.z, 1.3) do
+		local w, d, t = SLOW.gar_size(o.m)
+		local ox, oy, oz = SLOW.model_mid(o.m, o.x, o.y, o.z, tonumber(nat(N.GET_ENTITY_HEADING, o.e)) or 0.0)
+		local far = dist(B.x, B.y, B.z, ox, oy, oz)
+		if math.max(w, d, t) < 0.7 and math.max(w, d, t) > 0.03 and oz > b[3] - 0.5 and oz < b[3] + 0.9 then
+			if #seen < 5 then seen[#seen + 1] = string.format("%s %.2f x %.2f x %.2f at %.2f, %.2f, %.2f", o.m, w, d, t, ox, oy, oz) end
+			if far < gap then best, gap = { x = ox + math.sin(h) * 0.06, y = oy - math.cos(h) * 0.06, z = oz, h = 0.0 }, far end
+		end
+	end
+	LOGN.n = 0
+	log_(string.format("doors: %s: prompt at %s %.2f, %.2f, %.2f | small objects there: %s", SLOW.door_name(m.door_id), best and "the button object" or "the listed button point",
+		(best or B).x, (best or B).y, (best or B).z, #seen > 0 and table.concat(seen, "; ") or "none"))
+	C.btn[m.door_id] = best or B
+	return C.btn[m.door_id]
+end
 -- A sticky bomb (tag 1) or breaching charge (tag 58) going off at a door with a wall button opens it too, as in the original
 -- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
 function SLOW.door_blast_tick(x: number, y: number, z: number): ()
@@ -2976,7 +3001,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local box = C.box
 	if box and not C.alarm_cut and math.abs(z - box.z) < 1.5 and math.sqrt((x - box.x) ^ 2 + (y - box.y) ^ 2) < 1.4 then
 		local fx, fy = -math.sin(box.h or 0), math.cos(box.h or 0)
-		if world_prompt("card", 91, { x = box.x + fx * 0.6, y = box.y + fy * 0.6, z = box.z, h = 0.0 }, 0.0, 0.25, SLOW.try_locked("big_wire") and "SYSTEM LOCKED" or "CUT THE ALARM", 1 / 60) and not SLOW.try_locked("big_wire") then
+		if world_prompt("card", 91, { x = box.x + fx * 0.6, y = box.y + fy * 0.6, z = box.z, h = 0.0, grey = SLOW.try_locked("big_wire") }, 0.0, 0.25, SLOW.try_locked("big_wire") and "SYSTEM LOCKED" or "CUT THE ALARM", 1 / 60) and not SLOW.try_locked("big_wire") then
 			SLOW.roof_cut(ped, box)
 		end
 		return
@@ -2984,7 +3009,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local rack = C.rack
 	if rack and not C.wiped and math.abs(z - rack.z) < 1.5 and math.sqrt((x - rack.x) ^ 2 + (y - rack.y) ^ 2) < 1.4 then
 		local fx, fy = -math.sin(rack.h or 0), math.cos(rack.h or 0)
-		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0 }, 0.0, 0.25, SLOW.try_locked("big_cctv") and "SYSTEM LOCKED" or "WIPE THE RECORDINGS", 1 / 60) and not SLOW.try_locked("big_cctv") then
+		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0, grey = SLOW.try_locked("big_cctv") }, 0.0, 0.25, SLOW.try_locked("big_cctv") and "SYSTEM LOCKED" or "WIPE THE RECORDINGS", 1 / 60) and not SLOW.try_locked("big_cctv") then
 			wp_drop("card")
 			nat(N.SET_COORDS, ped, rack.x, rack.y, rack.z, false, false, false, 0.0)
 			nat(N.SET_ENTITY_HEADING, ped, rack.h or 0.0)
@@ -3010,7 +3035,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
-		if world_prompt("card", 90, { x = off.x + fx * 0.6, y = off.y + fy * 0.6, z = off.z, h = 0.0 }, 0.0, 0.15,
+		if world_prompt("card", 90, { x = off.x + fx * 0.6, y = off.y + fy * 0.6, z = off.z, h = 0.0, grey = not C.have.blank or SLOW.try_locked("big_card") }, 0.0, 0.15,
 			SLOW.try_locked("big_card") and "SYSTEM LOCKED" or C.have.blank and "WRITE THE SERVER CARD" or "BLANK CARD NEEDED", 1 / 60) and C.have.blank and not SLOW.try_locked("big_card") then
 			wp_drop("card")
 			nat(N.SET_COORDS, ped, off.x, off.y, off.z, false, false, false, 0.0)
@@ -3028,13 +3053,14 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
 		local r = SLOW.door_rule(m.door_id)
-		if q and (r.prompt or not C.open[m.door_id] and not (C.forced and C.forced[m.door_id])) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt) and math.abs(z - m.z) < 1.5 then
+		if q and (r.prompt or not C.open[m.door_id] and not (C.forced and C.forced[m.door_id])) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt) and math.abs(z - (r.prompt and type(r.button) == "table" and r.button[3] or m.z)) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
 			for _, sl in SLOW.PAD_SLOT do
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
 				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
 			end
-			if r.prompt and m.center then d = d * 0.6 end -- a garage door is wide: 3 m from its middle still count
+			if r.prompt and type(r.button) == "table" then d = math.sqrt((x - r.button[1]) ^ 2 + (y - r.button[2]) ^ 2) -- used at its wall button
+			elseif r.prompt and m.center then d = d * 0.6 end -- a garage door is wide: 3 m from its middle still count
 			if d < bd then best, bd, bn = m, d, n end
 		end
 	end
@@ -3054,7 +3080,12 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local holds = not ready and rule.keycard ~= false and C.have[best.role] == true
 		if not (ready or holds) and (rule.keycard == false or SLOW.door_native(id)) then return end -- the game's own prompts (snap gun, break open) are there
 		local go = ready or holds
-		if world_prompt("card", 7000 + bn * 4 + (side > 0 and 1 or 0) + (go and 2 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0 }, 0.0, 0.0,
+		if type(rule.button) == "table" then
+			if ready then return end -- unlocked: the game's own prompt is on the button
+			local B = SLOW.door_button_at(ped, best, rule.button)
+			px, py, pz, fx, fy = B.x, B.y, B.z, 0.0, 0.0
+		end
+		if world_prompt("card", 7000 + bn * 4 + (side > 0 and 1 or 0) + (go and 2 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0, grey = not go }, 0.0, 0.0,
 			go and words or SLOW.CARD_NAME[best.role] .. " NEEDED", 1 / 60) and go then
 			wp_drop("card")
 			SLOW.door_use(best, holds and "the " .. string.lower(SLOW.CARD_NAME[best.role]) .. ", unlocked from now on" or nil)
@@ -3092,6 +3123,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local spot = given and { x = given[1] + fx * side * 0.08, y = given[2] + fy * side * 0.08, z = given[3], h = 0.0 }
 		or pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
+	spot.grey = not have
 	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0), spot,
 		0.0, (pad or given) and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
 	if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
