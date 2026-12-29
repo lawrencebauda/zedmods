@@ -1,4 +1,4 @@
--- BHM category: Inventory
+-- ZED_BankHeist category: Inventory
 return function(page, c)
 	page:add_action("give_kit", "Give me the vault kit now",
 		"Skips Yasmani: the drill and " .. c.CFG.kit_gift_charges .. " charges, right now.", function()
