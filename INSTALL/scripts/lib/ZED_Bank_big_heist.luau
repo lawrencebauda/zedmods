@@ -2116,6 +2116,7 @@ end
 SLOW.DESP = { list = {}, n = 0 } :: any
 function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	local C, D = SLOW.cards, SLOW.DESP
+	local old = #D.list
 	D.list = {}
 	if CFG.door_esp ~= true then return end
 	for n, m in C.doors do
@@ -2124,12 +2125,14 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			local open = r.locked == false or C.open[m.door_id] == true or (C.forced and C.forced[m.door_id] == true)
 			local how = {}
 			if r.keycard ~= false then how[#how + 1] = string.upper(m.role) end
-			if r.snap_gun ~= false then how[#how + 1] = "SNAP GUN" end
+			how[#how + 1] = r.snap_gun ~= false and "SNAP GUN OK" or "NO SNAP GUN"
 			local p = C.pos[m.door_id]
 			D.list[#D.list + 1] = { x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
-				text = string.format("DOOR %d  %s  %s", n, open and "UNLOCKED" or "LOCKED", open and "" or (#how > 0 and table.concat(how, " / ") or "KICK ONLY")) }
+				text = string.format("DOOR %d  %s  %s", n, open and "UNLOCKED" or "LOCKED", open and "" or table.concat(how, " | ")),
+				d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
 		end
 	end
+	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
 end
 do
 	local ok, kit = pcall(require, "ui_kit")
@@ -2137,6 +2140,13 @@ do
 		local okh = pcall(kit.hud, function(_dt: number)
 			local D = SLOW.DESP
 			if CFG.door_esp ~= true or #D.list == 0 or (kit.busy and kit.busy()) then return end
+			table.sort(D.list, function(a, b) return a.d < b.d end)
+			kit.text(string.format("DOOR ESP: %d in range", #D.list), 26, 330, { size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+			for i = 1, math.min(#D.list, 8) do
+				local d = D.list[i]
+				kit.text(string.format("%dm  %s", d.d, d.text), 26, 330 + i * 22, { size = 14, face = "condensed", align = "left", capline = true,
+					color = d.open and { 120, 255, 140, 1 } or { 255, 110, 100, 1 } })
+			end
 			local W = SLOW.N_ESP_WORLD_TO_SCREEN
 			local bx, by = buffer.create(4), buffer.create(4)
 			for _, d in D.list do
@@ -2177,12 +2187,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	WP.card.want = false
 	C.t -= 1
 	if SLOW.card_adj then C.t = 60 end
+	do
+		local now = os.clock()
+		if now - (SLOW.DESP.at or -1.0) > 0.25 then SLOW.DESP.at = now SLOW.door_esp_fill(x, y, z) end
+	end
 	if C.t <= 0 then
 		C.t = 60
 		SLOW.card_read()
 		SLOW.big_leave(ped, x, y, z)
 		SLOW.card_sweep(ped, x, y, z)
-		SLOW.door_esp_fill(x, y, z)
 		for _, m in C.list do
 			local near = dist(x, y, z, m.x, m.y, m.z) < 30.0 and not SLOW.REST.closed
 			if SLOW.REST.closed and C.ent[m.kind] then SLOW.card_drop(m.kind) end
