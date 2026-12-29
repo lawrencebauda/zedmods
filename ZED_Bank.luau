@@ -3121,6 +3121,48 @@ function SLOW.native_audit_tick(dt: number): ()
 	table.clear(NATIVE_AUDIT.by_name)
 end
 
+-- Ped-pool sweep (replaces manual probing): VISE exposes the game's live ped pool through
+-- VISE::_POOL_SNAPSHOT (i32 kind -> i32 count) and VISE::_POOL_SNAPSHOT_AT (i32 kind, i32 index -> h),
+-- kind 0 = peds (the natives behind VISE's world_helpers.get_all_peds). Every ped near the bank is
+-- tested against the bank boundary / red zone and evacuated, tellers and seated staff included;
+-- security guards go to evac_alert_guard instead. A window of peds is processed per call so a busy
+-- street never costs a frame. Returns false when the pool natives are unavailable (probe fallback).
+function SLOW.evac_scan_pool(bank_index: number): boolean
+	if SLOW.evac_pool_ok == false then return false end
+	local v = VAULTS[bank_index]
+	local E = SLOW.evac[bank_index]
+	if not v or not E then return false end
+	local ok_count, count = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
+	if not ok_count or type(count) ~= "number" then
+		SLOW.evac_pool_ok = false
+		log_("civilian evacuation: ped pool natives unavailable (" .. tostring(count) .. "); using proximity probes instead")
+		return false
+	end
+	count = math.floor(count)
+	if count <= 0 then return true end
+	if SLOW.evac_pool_ok == nil then
+		SLOW.evac_pool_ok = true
+		log_(string.format("civilian evacuation: scanning the live ped pool (%d peds) instead of probing", count))
+	end
+	local cx, cy = SLOW.center(v, "bank")
+	local radius = math.max(40.0, (SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index] and SLOW.heist.zones[bank_index].r or 0.0) + 15.0)
+	local first = (E.pool_cursor or 0) % count
+	local window = math.min(count, 48)
+	for k = 0, window - 1 do
+		local index = (first + k) % count
+		local ok_at, ped = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, index)
+		if ok_at and type(ped) == "string" and vise.native.handle_valid(ped) and not E.peds[ped] then
+			local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
+			if type(px) == "number" and (px - cx) ^ 2 + (py - cy) ^ 2 <= radius * radius then
+				evac_add_candidate(bank_index, v, ped)
+			end
+		end
+	end
+	E.pool_cursor = (first + window) % count
+	E.pool_seen = math.max(E.pool_seen or 0, count)
+	return true
+end
+
 function SLOW.evac_tick(dt: number): ()
 	if CFG.civilian_evacuation ~= true then return end
 	local step = math.max(0.0, dt or 0.0)
@@ -3134,6 +3176,7 @@ function SLOW.evac_tick(dt: number): ()
 			E.scan_accum += step
 			local scan_interval = CFG.civilian_evacuation_scan_interval or 0.75
 			if redzone_active then scan_interval = math.min(scan_interval, 0.4) end
+			if SLOW.evac_pool_ok ~= false then scan_interval = math.min(scan_interval, 0.25) end
 			if E.scan_accum >= scan_interval and (E.scan_left > 0 or redzone_active) then
 				E.scan_accum -= scan_interval
 				if E.scan_left > 0 then E.scan_left = math.max(0.0, E.scan_left - scan_interval) end
@@ -3141,10 +3184,12 @@ function SLOW.evac_tick(dt: number): ()
 					E.window_logged = true
 					local guards = 0
 					for _ in pairs(E.guards or {}) do guards += 1 end
-					log_(string.format("civilian evacuation: initial discovery window closed bank=%d civilians=%d guards_alerted=%d",
-						bank_index, E.count, guards))
+					log_(string.format("civilian evacuation: initial discovery window closed bank=%d civilians=%d guards_alerted=%d ped_pool=%d",
+						bank_index, E.count, guards, E.pool_seen or 0))
 				end
-				if redzone_active then
+				if SLOW.evac_scan_pool(bank_index) then
+					-- Ped-pool sweep covered the whole bank + red zone this pass; no probes needed.
+				elseif redzone_active then
 					-- Alternate bank and zone seeds: never sweep every bank vertex and
 					-- a red-zone tile in the same frame.
 					-- While the red zone is active the bank footprint is scanned every
