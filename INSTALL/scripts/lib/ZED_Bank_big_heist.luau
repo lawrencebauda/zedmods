@@ -2835,10 +2835,14 @@ function SLOW.eye_zone(x: number, y: number, z: number): (boolean, string)
 end
 function SLOW.eye_order(ped, n: any, L: any): ()
 	if not SLOW.npc_ok(L.e) then return end
+	local guard = SLOW.EYE_GUARD[n.kind] == true
+	-- A guard still falling or on the floor after a punch is not ordered yet (the alarm loop asks again every 0.15 s):
+	-- clearing his tasks mid-fall made him snap upright. Once he is up, the combat task replaces his old one smoothly.
+	if guard and SLOW.gar_call("0xA7E3A4AAB81B1688", "h->b", L.e) == true then return end
 	local calm = L.sit
 	L.busy, L.sit, L.order_t = true, nil, 6.0
 	nat(N.FREEZE, L.e, false)
-	nat(N.CLEAR_TASKS, L.e, false, false)
+	if not guard then nat(N.CLEAR_TASKS, L.e, false, false) end
 	if SLOW.EYE_GUARD[n.kind] then
 		SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
 		if not L.gun then
