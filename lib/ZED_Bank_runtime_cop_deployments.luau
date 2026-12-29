@@ -649,7 +649,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
 				local driver_ok, driver_ped = pcall(vise.native.call,
 					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
-				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
+				in_vehicle = vehicle_ok and ped_vehicle == O.vehicle and (not driver_ok or driver_ped == O.ped)
 				if ped_vehicle == O.vehicle and driver_ok and driver_ped ~= O.ped and not O.retreat_seat_warning then
 					O.retreat_seat_warning = true
 					log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i))
