@@ -2831,6 +2831,26 @@ local function evac_is_teller(ped: string): boolean
 	return model ~= nil and BANK_TELLER_HASHES[SLOW.evac_norm(model)] == true
 end
 
+-- Nav-mesh walk out of the bank (TASK::TASK_GO_TO_COORD_ANY_MEANS, h,v3,f32,h,b,u32,f32->, verified
+-- in VISE's native table): unlike TASK_GO_STRAIGHT_TO_COORD it paths AROUND chairs, counters and
+-- furniture, which is what left seated customers frozen in front of their chair and counter staff
+-- at the till. Targets a point `distance` m past the bank door, away from the bank centre.
+function SLOW.evac_walk_out(ped: string, v: any, distance: number): boolean
+	if not (v and v.door) then return false end
+	local cx, cy = SLOW.center(v, "bank")
+	local dx, dy = v.door.x - cx, v.door.y - cy
+	local len = math.max(1.0, math.sqrt(dx * dx + dy * dy))
+	local tx, ty, tz = v.door.x + dx / len * distance, v.door.y + dy / len * distance, v.door.z
+	local ok = pcall(vise.native.call, "TASK::TASK_GO_TO_COORD_ANY_MEANS", "h,v3,f32,h,b,u32,f32->",
+		ped, tx, ty, tz, 2.0, string.rep("\0", 16), false, 786603, 0.0)
+	if not ok then
+		ok = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+			ped, tx, ty, tz, 2.0, -1, 0.0)
+	end
+	if ok then pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", ped, true) end
+	return ok
+end
+
 local function evac_order_flee(ped: string, v: any?): boolean
 	-- Full task clear is reserved for initial acquisition (and stuck re-acquisition).
 	-- Seated/counter staff run scenario tasks that a plain flee does not break, and
@@ -2839,14 +2859,15 @@ local function evac_order_flee(ped: string, v: any?): boolean
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
 	if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
-	if v and v.door and evac_is_teller(ped) then
-		-- Aim 12 m past the door (away from the bank centre) so they actually leave.
-		local cx, cy = SLOW.center(v, "bank")
-		local dx, dy = v.door.x - cx, v.door.y - cy
-		local len = math.max(1.0, math.sqrt(dx * dx + dy * dy))
-		local ok_walk = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
-			ped, v.door.x + dx / len * 12.0, v.door.y + dy / len * 12.0, v.door.z, 2.0, -1, 0.0)
-		if ok_walk then return true end
+	SLOW.evac_last_nav = false
+	if v and v.door then
+		-- Anyone INSIDE the bank (tellers, seated customers, queue) is walked out through the
+		-- door by nav-mesh pathing; peds only in the surrounding red zone use the plain flee.
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+		local in_bank = type(px) == "number" and SLOW.in_bank(v, px, py, pz)
+		if in_bank or evac_is_teller(ped) then
+			if SLOW.evac_walk_out(ped, v, 14.0) then SLOW.evac_last_nav = true return true end
+		end
 	end
 	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
 	return ok_call and result == true
@@ -2911,7 +2932,7 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	if evac_order_flee(ped, v) then
-		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = teller }
+		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = teller or SLOW.evac_last_nav == true }
 		if teller then log_("civilian evacuation: bank teller ordered to the door; bank=" .. tostring(bank_index)) end
 		E.count += 1
 	end
@@ -3254,8 +3275,7 @@ function SLOW.evac_tick(dt: number): ()
 									evac_order_flee(ped, v)
 								elseif state.still >= 2.0 and v.door then
 									state.still = 0.0
-									pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
-										ped, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
+									SLOW.evac_walk_out(ped, v, 22.0)
 								elseif state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
 									state.reissue = 0.0
 									if not state.teller then evac_reissue_flee(ped) end
