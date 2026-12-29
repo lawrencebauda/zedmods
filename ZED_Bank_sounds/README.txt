@@ -1,0 +1,15 @@
+ZED_BankHeist — Sinfrontera Big One audio
+==========================================
+
+Place your own licensed/owned vault music file in this folder:
+
+  vault_song.wav
+
+The adapter also tries the matching .opus file when the configured path ends
+in .wav. The default path is configured in:
+
+  lib/ZED_Bank_big_adapter.luau
+  BIG_CFG.vault_music_path
+
+Press F11 in-game to enable/disable vault music. Music is disabled by default.
+No copyrighted music is bundled with ZED_BankHeist.
