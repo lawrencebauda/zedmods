@@ -633,7 +633,16 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	local pending = false
 	for idx = #(Z.officers or {}), 1, -1 do
 		local O = Z.officers[idx]
-		if not zone_entity_exists(O.ped) or distance_from_player(O.ped) >= cruiser_threshold then
+		local officer_exists = zone_entity_exists(O.ped)
+		local vehicle_exists = zone_entity_exists(O.vehicle)
+		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
+		-- Do not apply the 175m cleanup to a responder who has not boarded yet:
+		-- the player may be far from the bank, making the spawned cruiser appear
+		-- outside the cleanup radius before the natural enter-vehicle task finishes.
+		-- Keep the pair alive through boarding; cleanup becomes eligible after a
+		-- confirmed withdrawal drive, the on-foot fallback, or vehicle loss.
+		local cleanup_ready = O.retreat_driving == true or O.retreat_walking == true or not vehicle_exists
+		if not officer_exists or (officer_distance >= cruiser_threshold and cleanup_ready) then
 			delete_entity(O.ped)
 			table.remove(Z.officers, idx)
 			log_(string.format("withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
@@ -814,7 +823,19 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	end
 	for idx = #(Z.cruisers or {}), 1, -1 do
 		local vehicle = Z.cruisers[idx]
-		if not zone_entity_exists(vehicle) or distance_from_player(vehicle) >= cruiser_threshold then
+		local vehicle_exists = zone_entity_exists(vehicle)
+		local vehicle_distance = vehicle_exists and distance_from_player(vehicle) or math.huge
+		local boarding_in_progress = false
+		for _, O in ipairs(Z.officers or {}) do
+			if O.vehicle == vehicle and zone_entity_exists(O.ped)
+				and O.retreat_driving ~= true and O.retreat_walking ~= true then
+				boarding_in_progress = true
+				break
+			end
+		end
+		-- A distant spawn is not an evacuated cruiser. Never delete its vehicle
+		-- while its assigned officer is still approaching/boarding it.
+		if not vehicle_exists or (vehicle_distance >= cruiser_threshold and not boarding_in_progress) then
 			delete_entity(vehicle)
 			table.remove(Z.cruisers, idx)
 			log_(string.format("withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
