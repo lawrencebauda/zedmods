@@ -36,8 +36,8 @@ return {
 	zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 	zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
 	zone_cruiser_spawn_dist = 45.0, -- distance outside the red zone to spawn responding cruisers
-	zone_cruiser_speed = 35.0, -- urgent response speed in m/s; capped to reduce pedestrian impact risk
-	zone_cruiser_driving_style = 786487, -- shortcut-first urgent response: stop for vehicles (1) and peds (2), swerve around vehicles (4), steer around peds (16) and objects (32), use shortcut links (262144), change lanes around obstructions (524288); no oncoming-lane or straight-line override
+	zone_cruiser_speed = 45.0, -- emergency response speed in m/s; rushes to the bank
+	zone_cruiser_driving_style = 786740, -- aggressive emergency response: ignore traffic lights (256), do not stop for vehicles/peds (1/2 cleared), swerve around vehicles (4), steer around peds (16) and objects (32), use shortcuts (262144), change lanes around obstructions (524288)
 	zone_cruiser_stop_range = 2.0, -- stop close to the assigned bank-side node instead of braking several metres early
 	zone_parking_radius = 7.0, -- PARKING RADIUS: preferred road-node distance in metres from bank centre
 	zone_parking_offset = 4.0, -- move final parking target toward the red-zone centre to pull the cruiser off the road edge
