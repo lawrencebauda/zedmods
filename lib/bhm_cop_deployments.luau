@@ -11,6 +11,7 @@ return {
 	civilian_evacuation_reissue_seconds = 2.0, -- reassert flee task if an ambient scenario interrupts it
 	zone_patrol_refresh = 5.0,     -- seconds between police patrol/response dispatches in an active red zone
 	zone_cruisers_max = 3,         -- max active cruiser responses per red zone
+	zone_despawn_distance = 450.0, -- spawned police entities are only cleaned up after moving this far from the player
 	zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
 	zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 	zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
