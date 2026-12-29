@@ -110,6 +110,12 @@ end
 function SLOW.zone_make(i: number)
 	local v = VAULTS[i]
 	if not v or CFG.red_zone_seconds <= 0 then return end
+	-- Do not recreate an already-active zone: doing so resets its lifetime and
+	-- can keep the same red zone alive indefinitely when multiple events fire.
+	local existing = SLOW.heist.zones[i]
+	if existing then
+		return existing
+	end
 	SLOW.zone_clear(if SLOW.fixed("multi_zone") then i else nil)
 	local cx, cy, cz, r = SLOW.redzone_coords(i)
 	local Z = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds, armed = false, triggered = false, blips = {} :: { number }, dispatch_destinations = {}, officers = {} }
@@ -119,7 +125,7 @@ function SLOW.zone_make(i: number)
 			return
 		end
 		table.insert(Z.blips, id)
-		log_(string.format("red zone: %s %d, radius %.0f m", what, id, r))
+		log_(string.format("red zone: %s %d, radius %.0f m, lifetime %.1f s", what, id, r, Z.left))
 		-- a name for the map's hover label (without one it shows an empty black box)
 		if not SLOW.zone_key then
 			local ok_key, key, why = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
