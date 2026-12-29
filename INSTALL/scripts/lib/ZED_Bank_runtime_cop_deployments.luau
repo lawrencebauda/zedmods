@@ -485,7 +485,10 @@ if UI then
 						return u, v
 					end
 					-- The game allows 400 sprites a frame for all scripts together and VISE warns at 360 (reached with 130 dots, log 2026-12-30).
+					-- So the dots take what this frame has left: pieces drawn so far, plus 90 kept free for our own texts and what comes after.
 					local budget = #SLOW.responding_esp_items > 0 and 45 or 80
+					local okd, drawn = pcall(function() return (Draw :: any).count() end)
+					if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
 					for _, d in RE.list do -- nearest first
 						if budget <= 0 then break end
 						local u, v = spot(d.x, d.y, d.z)

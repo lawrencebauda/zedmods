@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.12: sealed doors cannot be rammed; fewer ESP sprites") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.13: kick = false: rammable, closes and locks itself again") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then

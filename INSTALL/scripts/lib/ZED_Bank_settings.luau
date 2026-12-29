@@ -410,6 +410,7 @@ return {
 		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.
 		room_esp = true, -- true/false
 		room_esp_range = 25.0, -- metres: dots closer than this are shown
+		door_relock_seconds = 3.0, -- a rammed door with kick = false stays open this long, then it closes and locks again (0 = at once)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
@@ -418,8 +419,9 @@ return {
 		--             false = the door is always open, the three switches below do nothing
 		--   keycard   true  = the keycard opens it         false = the card does not work here
 		--   card      1     = security card                2     = server card
-		--   snap_gun  true  = the game's own Snap Gun mini-game opens it   false = a picked door shuts and locks again
-		--   kick      true  = it can be kicked in (alarm!) false = a kicked door shuts and locks again, no alarm
+		--   snap_gun  true  = the game's own Snap Gun mini-game opens it   false = no Snap Gun here; a door picked anyway closes and locks again
+		--   kick      true  = kicked or rammed in, it stays open (alarm!)
+		--             false = it can still be rammed, but it closes and locks itself again after door_relock_seconds, no alarm
 		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
 		--            card, snap gun, kick  -> all three true

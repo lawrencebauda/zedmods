@@ -691,7 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
-	C.closing = {}
+	C.closing, C.relock = {}, {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2160,6 +2160,10 @@ end
 function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
 	C.closing = C.closing or {}
+	if C.relock and C.relock[id] then -- rammed a moment ago: it stays open until its time is up
+		if SLOW.FR.n < C.relock[id] then return end
+		C.relock[id], C.closing[id] = nil, nil
+	end
 	local first = not C.shut[id]
 	if first and math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0) > 0.03 then
 		local at = C.closing[id]
@@ -2182,15 +2186,14 @@ end
 -- (mini-game) and BREAK OPEN, as on burgled houses (seen working on D3, D4); 0x..1FC1 = only BREAK OPEN; 0x..0001 = sealed, no prompt, does
 -- not give way. ALL these bits are named every time: the game keeps bits that a new request does not mention, so D9 / D10 stayed breakable
 -- after snap_gun was switched off (log 2026-12-30).
---   snap_gun = true                  0x1FC3 (kick = false: a kicked door shuts again, see door_forced)
---   snap_gun = false, kick = true    0x1FC1, sealed doors stay sealed (the game has no kick there)
---   both false                       0x0001: cannot be picked, kicked or rammed
+--   snap_gun = true    0x1FC3 (picked or broken open)
+--   snap_gun = false   0x1FC1 (only broken open). kick = true: it stays open, with alarm. kick = false: it can still be rammed, but it closes
+--                      and locks itself again after door_relock_seconds (door_forced, C.relock).
 SLOW.DOOR_SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
 	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true,
 	["0xA8922091492D71AA"] = true } :: any
 function SLOW.door_shut(id: string): ()
-	local rule = SLOW.door_rule(id)
-	local kind = rule.snap_gun ~= false and 0x1FC2 or rule.kick ~= false and not SLOW.DOOR_SEALED[id] and 0x1FC0 or 0
+	local kind = SLOW.door_rule(id).snap_gun ~= false and 0x1FC2 or 0x1FC0
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	nat(N.DOOR_FLAGS, id, true, 0x1FC3, 1 + kind, 0)
 end
@@ -2348,13 +2351,13 @@ function SLOW.door_forced(ped, m: any): boolean
 		return true
 	end
 	if picked or rule.kick == false then
-		C.slam = C.slam or {}
-		if (C.slam[id] or 0) <= SLOW.FR.n then
-			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. (picked and " was picked, but snap_gun = false: shut and locked again" or " was kicked, but kick = false: shut and locked again")) end
-			C.slam[id] = SLOW.FR.n + 20
-			C.shut[id] = nil -- a door flagged as locked refuses to swing: door_lock closes it first and locks it the moment it is shut
-			SLOW.door_lock(m)
-		end
+		-- Not allowed for good: it gave way, she may slip through, then it closes and locks again (door_lock runs every frame while C.closing is set).
+		local secs = math.clamp(tonumber(CFG.door_relock_seconds) or 3.0, 0.0, 60.0)
+		C.relock, C.closing = C.relock or {}, C.closing or {}
+		C.relock[id], C.closing[id] = SLOW.FR.n + math.floor(secs * 60), SLOW.FR.n
+		C.shut[id] = nil
+		LOGN.n = 0
+		log_(string.format("cards: %s was %s: it closes and locks again in %.1f s", SLOW.door_name(id), picked and "picked (snap_gun = false)" or "rammed (kick = false)", secs))
 		return false
 	end
 	C.forced = C.forced or {}
