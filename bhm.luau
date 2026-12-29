@@ -3,6 +3,13 @@ local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE v1.2.0 guarded civilian behavior presets
 local MOD_VERSION = "1.0.15"
 
+-- VISE Luau does not guarantee math.clamp; provide the standard helper for all BHM modules.
+if type(math.clamp) ~= "function" then
+	math.clamp = function(value, minimum, maximum)
+		return math.max(minimum, math.min(value, maximum))
+	end
+end
+
 -- BANK SECURITY GUARD PED MODELS (REFERENCE)
 -- Female: s_f_x_aa_securityguardbank_00
 -- Male:   s_m_x_aa_securityguardbank_00
@@ -161,7 +168,7 @@ do
 	for key, rule in pairs(numeric) do
 		local value = tonumber(CFG[key])
 		if value == nil or value ~= value or value == math.huge or value == -math.huge then value = rule[1] end
-		value = math.max(rule[2], math.min(value, rule[3]))
+		value = math.clamp(value, rule[2], rule[3])
 		if key == "wanted_on_alarm" or key == "civilian_evacuation_max_peds"
 			or key == "zone_cruisers_max" or key == "zone_helicopter_path_segments" then value = math.floor(value) end
 		CFG[key] = value
