@@ -1,4 +1,4 @@
--- BHM map placements: bank responses, boundaries, blips and active red zones.
+-- ZED_BankHeist map placements: bank responses, boundaries, blips and active red zones.
 return function(E)
  local CFG, LOOK, TEXT, log_, VAULTS, SLOW = E.CFG, E.LOOK, E.TEXT, E.log_, E.VAULTS, E.SLOW
  local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
@@ -46,7 +46,7 @@ function SLOW.zone_retire(i: number)
 		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
 	end
 	table.clear(Z.blips)
-	log_(string.format("[bhm] red zone expired: bank=%d; scene closed, responding units withdrawing (despawn distance %.0fm)",
+	log_(string.format("red zone expired: bank=%d; scene closed, responding units withdrawing (despawn distance %.0fm)",
 		i, tonumber(CFG.zone_despawn_distance) or 450.0))
 end
 function SLOW.zone_clear(only: number?)
@@ -146,20 +146,20 @@ function SLOW.zone_appear_blink(Z, dt: number)
 				local b = buffer.create(4)
 				buffer.writei32(b, 0, id)
 				local ok, err = pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-				if not ok then log_("[bhm] red-zone arrival blink remove failed: " .. tostring(err)) end
+				if not ok then log_("red-zone arrival blink remove failed: " .. tostring(err)) end
 			end
 			table.clear(Z.blips)
 			Z.appear_blink_hidden = true
-			log_(string.format("[bhm] red-zone arrival blink: bank=%d hidden cadence=%.2fs", Z.i, interval))
+			log_(string.format("red-zone arrival blink: bank=%d hidden cadence=%.2fs", Z.i, interval))
 		else
 			Z.appear_blink_hidden = false
 			if type(Z.show) == "function" then Z.show() end
 			Z.appear_blink_cycles = (Z.appear_blink_cycles or 0) + 1
-			log_(string.format("[bhm] red-zone arrival blink: bank=%d visible cycle=%d/%d cadence=%.2fs", Z.i, Z.appear_blink_cycles, count, interval))
+			log_(string.format("red-zone arrival blink: bank=%d visible cycle=%d/%d cadence=%.2fs", Z.i, Z.appear_blink_cycles, count, interval))
 			if Z.appear_blink_cycles >= count then
 				Z.appear_blink_active = false
 				Z.appear_blink_done = true
-				log_(string.format("[bhm] red-zone arrival blink complete: bank=%d cycles=%d", Z.i, count))
+				log_(string.format("red-zone arrival blink complete: bank=%d cycles=%d", Z.i, count))
 			end
 		end
 	end
@@ -179,7 +179,7 @@ function SLOW.zone_blink(Z, dt: number)
 		Z.blink_started = true
 		Z.blink_elapsed = 0.0
 		Z.blink_hidden = false
-		log_(string.format("[bhm] red-zone blink started: bank=%d remaining=%.2fs", Z.i, Z.left))
+		log_(string.format("red-zone blink started: bank=%d remaining=%.2fs", Z.i, Z.left))
 	end
 	Z.blink_elapsed = (Z.blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
 	local urgent = Z.left <= 2.0
@@ -194,19 +194,19 @@ function SLOW.zone_blink(Z, dt: number)
 			local b = buffer.create(4)
 			buffer.writei32(b, 0, id)
 			local ok, err = pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-			if not ok then log_("[bhm] red-zone blink remove failed: " .. tostring(err)) end
+			if not ok then log_("red-zone blink remove failed: " .. tostring(err)) end
 		end
 		table.clear(Z.blips)
 		Z.blink_hidden = true
-		log_(string.format("[bhm] red-zone blink: bank=%d hidden remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
+		log_(string.format("red-zone blink: bank=%d hidden remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
 	else
 		-- Restore the native radius circle using the exact same bank boundary.
 		Z.blink_hidden = false
 		if type(Z.show) == "function" then
 			Z.show()
-			log_(string.format("[bhm] red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
+			log_(string.format("red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
 		else
-			log_(string.format("[bhm] red-zone blink restore failed: bank=%d (missing show callback)", Z.i))
+			log_(string.format("red-zone blink restore failed: bank=%d (missing show callback)", Z.i))
 		end
 	end
 end
