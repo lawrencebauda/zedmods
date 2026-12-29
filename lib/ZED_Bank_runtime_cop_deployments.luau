@@ -106,7 +106,32 @@ local function zone_entity_exists(ent: any): boolean
 	return ok and exists == true
 end
 
+-- Throttled glass guard over every tracked responding cruiser (independent of the ESP toggle).
+local GLASS = { t = 0.0 }
+local function cruiser_glass_tick(dt: number): ()
+	if CFG.zone_cruiser_upgrade == false then return end
+	GLASS.t += dt
+	if GLASS.t < 1.5 then return end
+	GLASS.t = 0.0
+	local heist = SLOW.heist
+	if not heist then return end
+	for _, records in ipairs({ heist.zones or {}, heist.responses or {} }) do
+		for _, R in pairs(records) do
+			for _, vehicle in ipairs(R.cruisers or {}) do
+				if zone_entity_exists(vehicle) then
+					local ok, intact = pcall(vise.native.call, "VEHICLE::ARE_ALL_VEHICLE_WINDOWS_INTACT", "h->b", vehicle)
+					if ok and intact == false then
+						pcall(vise.native.call, "VEHICLE::SET_VEHICLE_FIXED", "h->", vehicle)
+						log_("[ZED_BankHeist] cruiser glass restored (bulletproof windows)")
+					end
+				end
+			end
+		end
+	end
+end
+
 local function responding_unit_esp_sync(dt: number?): ()
+	cruiser_glass_tick(math.max(0.0, dt or 0.0))
 	-- ESP toggle: ONLY in lib/ZED_Bank_cop_deployments.luau -> responding_unit_esp
 	-- (true/false). Never write to CFG here: VISE's config table is read-only and
 	-- a write aborts this function every tick.
@@ -159,6 +184,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 		if CFG.responding_unit_esp ~= true then return end
 		if ent == nil or seen[ent] or not exists_once(ent) then return end
 		seen[ent] = true
+		if #items >= 12 then return end
 		if not no_blip then debug_cop_esp_add(ent, colour) end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
 		if type(ex) ~= "number" then return end
@@ -176,14 +202,14 @@ local function responding_unit_esp_sync(dt: number?): ()
 		local P = R.spawn_state
 		if CFG.responding_unit_esp == true then
 			for n, vehicle in ipairs(cruisers) do
-				add_entity(vehicle, string.format("BANK %d  POLICE CRUISER %d  [SPAWNED]", bank, n), 3, "vehicle")
+				add_entity(vehicle, string.format("CRUISER %d", n), 3, "vehicle")
 			end
 			for n, officer in ipairs(officers) do
-				add_entity(officer, string.format("BANK %d  OFFICER %d  [SPAWNED]", bank, n), 1, "ped")
+				add_entity(officer, string.format("OFFICER %d", n), 1, "ped")
 			end
 			if P then
-				if P.vehicle then add_entity(P.vehicle, string.format("BANK %d  POLICE CRUISER  [SPAWNED]", bank), 3, "vehicle") end
-				if P.driver then add_entity(P.driver, string.format("BANK %d  OFFICER  [SPAWNED]", bank), 1, "ped") end
+				if P.vehicle then add_entity(P.vehicle, "CRUISER", 3, "vehicle") end
+				if P.driver then add_entity(P.driver, "OFFICER", 1, "ped") end
 			end
 		end
 		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
@@ -192,7 +218,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 		local officer_state = if #officers > 0 then tostring(#officers) .. " SPAWNED"
 			elseif P and P.driver then "SPAWNED"
 			elseif P and P.ped_req then "SPAWNING" else "NONE YET"
-		local line = string.format("BANK %d  |  CRUISERS: %s  |  OFFICERS: %s", bank, cruiser_state, officer_state)
+		local line = string.format("B%d C:%s O:%s", bank, cruiser_state, officer_state)
 		if is_zone then
 			local H = R.helicopter
 			if CFG.zone_helicopter_path_esp == true then
@@ -214,10 +240,10 @@ local function responding_unit_esp_sync(dt: number?): ()
 			end
 			local heli_state = if H and H.vehicle and exists_once(H.vehicle) then "SPAWNED"
 				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
-			line ..= "  |  POLICE HELI: " .. heli_state
+			line ..= " H:" .. heli_state
 			if H then
-				if H.vehicle then add_entity(H.vehicle, string.format("BANK %d  POLICE HELICOPTER  [SPAWNED]", bank), 3, "vehicle", true) end
-				if H.pilot then add_entity(H.pilot, string.format("BANK %d  HELICOPTER PILOT  [SPAWNED]", bank), 1, "ped", true) end
+				if H.vehicle then add_entity(H.vehicle, "HELI", 3, "vehicle", true) end
+				if H.pilot then add_entity(H.pilot, "PILOT", 1, "ped", true) end
 			end
 		end
 		table.insert(status, line)
@@ -361,9 +387,8 @@ if UI then
 				local x, y = item.x * Draw.width(), item.y * Draw.height()
 				local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
 				local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
-				local shadow = table.clone(opts)
-				shadow.color = { 0, 0, 0, 0.9 }
-				UI.text(item.text, x + 1.5, y + 1.5, shadow)
+				-- One text piece per label (no shadow): ui_kit draws a sprite per glyph and
+				-- a shadowed long label per unit exhausted the 400-sprite budget.
 				UI.text(item.text, x, y, opts)
 			end
 			for _, dot in ipairs(SLOW.helicopter_path_esp_items) do
@@ -372,6 +397,7 @@ if UI then
 				Draw.rect(x - 2.0, y - 2.0, 4.0, 4.0, colour)
 			end
 			for n, line in ipairs(SLOW.responding_esp_status) do
+				if n > 2 then break end
 				UI.text(line, 26, 132 + (n - 1) * 23,
 					{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
 			end
@@ -416,6 +442,10 @@ local function cruiser_upgrade(vehicle: any): ()
 	call("VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", math.clamp(tonumber(CFG.zone_cruiser_power_pct) or 60.0, 0.0, 100.0))
 	call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
 	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
+	-- Bulletproof glass: GTA VI has no per-window proof native. Windows cannot visibly shatter
+	-- (SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED false) and cruiser_glass_tick() restores any pane
+	-- that still breaks (SET_VEHICLE_FIXED is the documented replacement for FIX_VEHICLE_WINDOW).
+	call("VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED", "h,b->", false)
 	call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
 	for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
 	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted", ok_n, total))
