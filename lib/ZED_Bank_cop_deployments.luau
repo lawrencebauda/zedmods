@@ -39,6 +39,8 @@ return {
 	zone_patrol_refresh = 5.0,     -- seconds between police patrol/response dispatches in an active red zone
 	zone_cruisers_max = 4,         -- max active cruiser responses per red zone
 	zone_partner_chance = 0.5,     -- chance (0-1) that a cruiser carries a second officer (backup) in the passenger seat
+	zone_cop_weapon = true,        -- officers carry the Fairview Kalinga .50 instead of the stock pistol
+	zone_cop_weapon_hash = 0x29EB8AE0, -- weapon item hash (Klose K17 would be 0x5875B5DC)
 	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 	zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
 	zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
