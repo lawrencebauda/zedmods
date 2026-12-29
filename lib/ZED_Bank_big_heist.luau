@@ -2587,7 +2587,7 @@ function SLOW.npc_spawn(ped, n: any): ()
 		if ok and yes == 1 then
 			for f = 1, 180 do
 				vise.wait(0)
-				if f % 5 == 0 then L.e = SLOW.npc_find(ped, n, key, false) end
+				if f % 2 == 0 then L.e = SLOW.npc_find(ped, n, key, false) end
 				if L.e then break end
 			end
 		end
@@ -2911,7 +2911,8 @@ function SLOW.npc_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	P.t -= 1
 	if P.t > 0 or SLOW.npc_adj then return end
-	P.t = 20
+	-- Re-check every 3 frames (was 20): each pass spawns one person, so 20 frames made a 20-person bank take ~7 s to fill.
+	P.t = 3
 	local rank, order = {}, {}
 	for _, n in list do order[#order + 1] = { n = n, d = math.sqrt((x - n.x) ^ 2 + (y - n.y) ^ 2) + 3.0 * math.abs(z - (n.chair and n.chair.z + 1.0 or n.z)) } end
 	table.sort(order, function(a, b) return a.d < b.d end)

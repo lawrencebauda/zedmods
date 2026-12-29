@@ -73,3 +73,11 @@ Every `.luau` file in this repository carries a header comment pointing here.
 
 Rules: treat entries as reference, not proof (some model names are rejected by the game; the armour parts are
 refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook exports into Luau.
+
+## Reference mod: Bank Heist Mod
+
+Upstream reference for bank-heist design and VISE usage: https://github.com/SIEMIPIER/Bank-Heist-Mod (release
+[v1.1.0](https://github.com/SIEMIPIER/Bank-Heist-Mod/releases/tag/v1.1.0), commit `c650a7b`). The Big One's code derives
+from it (`bin/scripts/bhm.luau`, `bin/scripts/lib/bhm_heist.luau`, `bhm_words.luau`; C++ plugins in `plugin-src/`).
+When a Big One behaviour looks wrong, compare with the reference before inventing a new approach. Read-only reference:
+check its licence (`LICENSE.txt`, `THIRD-PARTY-NOTICES.md`) before copying code, and never copy GTA V/FiveM natives.
