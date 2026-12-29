@@ -426,7 +426,7 @@ if UI then
 				local bx, by = buffer.create(4), buffer.create(4)
 				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
 				local left = #SLOW.responding_esp_items > 0 and 150 or 230
-				if SLOW.room_esp_data and SLOW.room_esp_data.on then left = 120 end -- leaves room for the boundary dots
+				if SLOW.room_esp_data and SLOW.room_esp_data.on then left = #SLOW.responding_esp_items > 0 and 60 or 90 end -- leaves room for the boundary dots
 				local function put(text: string, sx: number, sy: number, colour: any): boolean
 					local cost = #string.gsub(text, " ", "")
 					if cost > left then return false end
@@ -484,7 +484,8 @@ if UI then
 						if u < 0 or u > W or v < 0 or v > HH then return nil, nil end
 						return u, v
 					end
-					local budget = 130
+					-- The game allows 400 sprites a frame for all scripts together and VISE warns at 360 (reached with 130 dots, log 2026-12-30).
+					local budget = #SLOW.responding_esp_items > 0 and 45 or 80
 					for _, d in RE.list do -- nearest first
 						if budget <= 0 then break end
 						local u, v = spot(d.x, d.y, d.z)
