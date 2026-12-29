@@ -2137,9 +2137,14 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	end
 	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
 end
--- Drawing: the label list is shared with the root script (ROOT_SLOW.door_esp_data); lib/ZED_Bank_runtime_cop_deployments.luau
+-- Drawing: the label list is shared with the root script (SLOW.door_esp_data); lib/ZED_Bank_runtime_cop_deployments.luau
 -- projects it and draws it in the same HUD callback as the responding-unit ESP (the method that is known to work).
-ROOT_SLOW.door_esp_data = SLOW.DESP
+do
+	-- This lib's SLOW is the Big One table that inherits the root one; the HUD code reads the root table.
+	local mt = getmetatable(SLOW :: any)
+	local root = mt and mt.__index
+	if type(root) == "table" then root.door_esp_data = SLOW.DESP else log_("doors: no root table for the ESP list") end
+end
 SLOW.FR = { n = 0 } :: any
 SLOW.SNAP = { t = -1000, have = false, said = nil } :: any
 function SLOW.snap_have(ped): boolean
