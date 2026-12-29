@@ -1024,10 +1024,12 @@ end
 -- slots as soon as the async vehicle exists, then reapply after pilot seating.
 local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
 	if not H or not zone_entity_exists(H.vehicle) then return false end
+	-- VISE entity handles are scrGuids and must use the native "h" signature.
+	-- i32 incorrectly rejects the string-form handle returned by tracked_poll().
 	local primary_ok, primary_err = pcall(vise.native.call,
-		"VEHICLE::SET_VEHICLE_COLOURS", "i32,i32,i32->", H.vehicle, 0, 0)
+		"VEHICLE::SET_VEHICLE_COLOURS", "h,i32,i32->", H.vehicle, 0, 0)
 	local extra_ok, extra_err = pcall(vise.native.call,
-		"VEHICLE::SET_VEHICLE_EXTRA_COLOURS", "i32,i32,i32->", H.vehicle, 0, 0)
+		"VEHICLE::SET_VEHICLE_EXTRA_COLOURS", "h,i32,i32->", H.vehicle, 0, 0)
 	if not primary_ok or not extra_ok then
 		log_("[bhm] helicopter black paint application failed; bank=" .. tostring(bank_id)
 			.. " primary=" .. tostring(primary_err) .. " extra=" .. tostring(extra_err))
