@@ -68,19 +68,32 @@ local function debug_cop_esp_clear(): ()
 end
 
 local function debug_cop_esp_add(ent: any, colour: number): ()
-	-- Keep this helper fault-isolated: an ESP blip failure must never abort the
-	-- on_tick handler (which also refreshes the helicopter path dots).
+	-- Fault-isolated: an ESP blip failure must never abort the tick handler.
+	-- BLIP_ADD_FOR_ENTITY returns 0 from plugin calls, so use the same verified
+	-- sequence as the helicopter blip: coord blip (persistent cop style) + attach.
 	if CFG.responding_unit_esp ~= true or ent == nil then return end
-	SLOW.responding_unit_blips = SLOW.responding_unit_blips or {}
 	if SLOW.responding_unit_blips[ent] then return end
-	-- GTA VI entity blips require the full signature; the old 1-argument GTA V
-	-- call referenced a removed native and crashed the entire ESP sync.
-	local police_style = 0xA0ED772A -- joaat("blip_style_cop")
-	local ok, bid = pcall(vise.native.call,
-		SLOW.N_BLIP_ADD_FOR_ENTITY[1], SLOW.N_BLIP_ADD_FOR_ENTITY[2],
-		police_style, ent, 0, 0, 0.0, 0.0, 0.0, false)
-	if ok and type(bid) == "number" and bid > 0 then
-		SLOW.responding_unit_blips[ent] = bid
+	if SLOW.responding_unit_blip_failed and SLOW.responding_unit_blip_failed[ent] then return end
+	SLOW.responding_unit_blip_failed = SLOW.responding_unit_blip_failed or {}
+	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
+	if type(ex) ~= "number" then return end
+	local ok, bid = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2],
+		0xE793A75A, ex, ey, ez) -- blip_style_cop_persistent
+	if not ok or type(bid) ~= "number" or bid <= 0 then
+		SLOW.responding_unit_blip_failed[ent] = true
+		log_("[ZED_BankHeist] ESP blip creation failed: " .. tostring(bid))
+		return
+	end
+	local a_ok, attached = pcall(vise.native.call, SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2],
+		bid, ent, 0x48C76438, 0, true)
+	if a_ok and type(attached) == "number" and attached > 0 then
+		SLOW.responding_unit_blips[ent] = attached
+	else
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		SLOW.responding_unit_blip_failed[ent] = true
+		log_("[ZED_BankHeist] ESP blip attachment failed: " .. tostring(attached))
 	end
 end
 
@@ -91,11 +104,9 @@ local function zone_entity_exists(ent: any): boolean
 end
 
 local function responding_unit_esp_sync(dt: number?): ()
-	-- Responding-unit ESP (officers, cruisers, helicopter) is ON via
-	-- CFG.responding_unit_esp. The helicopter-path dots and all-bank red-zone
-	-- test circles stay hard-locked off.
-	CFG.zone_helicopter_path_esp = false
-	CFG.redzone_esp = false
+	-- ESP toggle: ONLY in lib/ZED_Bank_cop_deployments.luau -> responding_unit_esp
+	-- (true/false). Never write to CFG here: VISE's config table is read-only and
+	-- a write aborts this function every tick.
 	if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then
 		-- One-time cleanup only. With every diagnostic ESP disabled, do no
 		-- per-tick entity scans, allocations, native calls, or projection work.
@@ -141,11 +152,11 @@ local function responding_unit_esp_sync(dt: number?): ()
 			end
 		end
 	end
-	local function add_entity(ent: any, label: string, colour: number, kind: string)
+	local function add_entity(ent: any, label: string, colour: number, kind: string, no_blip: boolean?)
 		if CFG.responding_unit_esp ~= true then return end
 		if ent == nil or seen[ent] or not exists_once(ent) then return end
 		seen[ent] = true
-		debug_cop_esp_add(ent, colour)
+		if not no_blip then debug_cop_esp_add(ent, colour) end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
 		if type(ex) ~= "number" then return end
 		local ok, visible = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2],
@@ -202,8 +213,8 @@ local function responding_unit_esp_sync(dt: number?): ()
 				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
 			line ..= "  |  POLICE HELI: " .. heli_state
 			if H then
-				if H.vehicle then add_entity(H.vehicle, string.format("BANK %d  POLICE HELICOPTER  [SPAWNED]", bank), 3, "vehicle") end
-				if H.pilot then add_entity(H.pilot, string.format("BANK %d  HELICOPTER PILOT  [SPAWNED]", bank), 1, "ped") end
+				if H.vehicle then add_entity(H.vehicle, string.format("BANK %d  POLICE HELICOPTER  [SPAWNED]", bank), 3, "vehicle", true) end
+				if H.pilot then add_entity(H.pilot, string.format("BANK %d  HELICOPTER PILOT  [SPAWNED]", bank), 1, "ped", true) end
 			end
 		end
 		table.insert(status, line)
@@ -217,6 +228,15 @@ local function responding_unit_esp_sync(dt: number?): ()
 			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
 			SLOW.responding_unit_blips[ent] = nil
 		end
+	end
+	if SLOW.responding_unit_blip_failed then
+		for ent in pairs(SLOW.responding_unit_blip_failed) do
+			if not exists_once(ent) then SLOW.responding_unit_blip_failed[ent] = nil end
+		end
+	end
+	if CFG.responding_unit_esp == true and not SLOW.esp_logged and #items > 0 then
+		SLOW.esp_logged = true
+		log_(string.format("[ZED_BankHeist] unit ESP active: %d labels on screen", #items))
 	end
 	SLOW.responding_esp_items, SLOW.responding_esp_status = items, status
 	SLOW.helicopter_path_esp_items = heli_path_items
@@ -330,8 +350,7 @@ end
 if UI then
 	pcall(function()
 		UI.hud(function(_dt: number)
-			-- Unit labels follow CFG.responding_unit_esp; path dots stay locked off.
-			CFG.zone_helicopter_path_esp = false
+			-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
 			if (UI.busy and UI.busy()) then return end
 			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
 			local Draw = UI.draw
@@ -664,7 +683,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			local in_vehicle = false
 			if zone_entity_exists(O.vehicle) and zone_entity_exists(O.ped) then
 				local vehicle_ok, ped_vehicle = pcall(vise.native.call,
-					"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
+					"PED::GET_VEHICLE_PED_IS_USING", "h,b->h", O.ped, false)
 				local driver_ok, driver_ped = pcall(vise.native.call,
 					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
 				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
@@ -743,7 +762,10 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					or stationary or stuck or reached_target then
 					-- Reissue the same route after a short stationary stall. Only
 					-- choose a new road node after the longer no-progress timeout.
-					if stuck or reached_target then
+					if stationary then O.retreat_stationary_count = (O.retreat_stationary_count or 0) + 1 end
+					-- A cruiser still motionless after two reissues is blocked: pick a new node.
+					if stuck or reached_target or (O.retreat_stationary_count or 0) >= 2 then
+						O.retreat_stationary_count = 0
 						tx, ty, tz = retreat_target(O.vehicle, 900.0)
 						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
 					end
@@ -777,7 +799,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					-- enter-vehicle task play naturally. Never teleport or instantly
 					-- clear the officer's task; reissuing too often resets the animation.
 					local vehicle_ok, ped_vehicle = pcall(vise.native.call,
-						"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
+						"PED::GET_VEHICLE_PED_IS_USING", "h,b->h", O.ped, false)
 					local driver_ok, driver_ped = pcall(vise.native.call,
 						"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
 					local seated_in_cruiser = vehicle_ok and ped_vehicle == O.vehicle

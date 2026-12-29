@@ -28,7 +28,7 @@
 -- ZED_BankHeist configuration module: ZED_Bank_cop_deployments
 return {
 	zone_patrol_enabled = true,    -- dispatch native cops toward the bank when the alarm trips
-	responding_unit_esp = true, -- ESP: labels + blips on police officers, cruisers and the helicopter
+	responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
 	civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 	civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
 	civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation
