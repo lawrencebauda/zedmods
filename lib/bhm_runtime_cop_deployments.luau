@@ -961,6 +961,25 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	return true
 end
 
+-- Keep every BHM response helicopter in an all-black police livery.
+-- Apply palette black to both body colours and the extra/pearlescent colour
+-- slots as soon as the async vehicle exists, then reapply after pilot seating.
+local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
+	if not H or not zone_entity_exists(H.vehicle) then return false end
+	local primary_ok, primary_err = pcall(vise.native.call,
+		"VEHICLE::SET_VEHICLE_COLOURS", "i32,i32,i32->", H.vehicle, 0, 0)
+	local extra_ok, extra_err = pcall(vise.native.call,
+		"VEHICLE::SET_VEHICLE_EXTRA_COLOURS", "i32,i32,i32->", H.vehicle, 0, 0)
+	if not primary_ok or not extra_ok then
+		log_("[bhm] helicopter black paint application failed; bank=" .. tostring(bank_id)
+			.. " primary=" .. tostring(primary_err) .. " extra=" .. tostring(extra_err))
+		return false
+	end
+	H.black_paint_applied = true
+	log_("[bhm] responding helicopter paint set to black (primary=0 secondary=0 extras=0/0); bank=" .. tostring(bank_id))
+	return true
+end
+
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
@@ -997,6 +1016,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.vehicle, H.vehicle_req = entity, nil
+		zone_helicopter_apply_black(H, Z.i)
 		-- Do not create a public helicopter marker at spawn; it is LOS-gated below.
 		-- The asynchronous Buzzard creation completes at H.sx/H.sy/H.sz (well above ground).
 		-- Start the engine immediately and spin the rotors before the pilot is created/seated.
@@ -1034,6 +1054,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		zone_helicopter_blip_create(Z, H)
 		pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
+		-- Reassert the all-black response livery after the pilot enters.
+		zone_helicopter_apply_black(H, Z.i)
 		-- Reassert startup after the pilot takes the seat; the flight task then takes over.
 		pcall(vise.native.call, SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2], H.vehicle, true, true, false)
 		pcall(vise.native.call, SLOW.N_SET_HELI_BLADES_FULL_SPEED[1], SLOW.N_SET_HELI_BLADES_FULL_SPEED[2], H.vehicle)
