@@ -2174,7 +2174,7 @@ function SLOW.door_lock(m: any): ()
 	SLOW.door_flag_lock(id)
 	if first then
 		C.shut[id] = true
-		SLOW.REG.check, SLOW.REG.check_n = 120, 1
+		SLOW.REG.check, SLOW.REG.walk = 120, nil
 		LOGN.n = 0
 		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
 	end
@@ -2186,47 +2186,44 @@ function SLOW.door_flag_lock(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	nat(N.DOOR_FLAGS, id, true, 1 + (k and k.mask or 0), 1 + (k and k.value or 0), 0)
 end
--- Compares every controlled door with its "kick" switch. Asks VISE for these doors only (_DOOR_GET_INFO: found, flags, ratio, target);
--- walking the registry of 1250 doors for it cost a visible hitch each time.
-function SLOW.door_kick_check(): ()
+-- Makes the game's own kick follow the "kick" switches: ONE door every 5 frames, with one plain game call per door. (Reading the flags
+-- through VISE's registry natives cost 40 ms for all doors together, a visible stutter each time.)
+--   natural kick door, kick = false -> its kick is switched off
+--   door the game seals, kick = true -> marked for the mod's own KICK DOOR prompt. Asking for the flags of a kickable door makes the game
+--   answer "breachable", but it still offers no kick there (seen on D22, 2026-12-30), so nothing is requested.
+function SLOW.door_kick_check(x: number, y: number, z: number): ()
 	local C, R, D = SLOW.cards, SLOW.REG, SLOW.DESP
-	local good, bad, unseen, asked, yes, no = 0, {}, 0, false, {}, {}
-	C.kick_bits = C.kick_bits or {}
-	for _, m in C.doors do
+	if not R.walk then R.walk = { at = 0, unseen = 0, off = {}, sealed = {}, asked = false } end
+	local W = R.walk
+	W.at += 1
+	local m = C.doors[W.at]
+	if m then
 		local id = m.door_id
 		local rec, rule = D.by[id], SLOW.door_rule(id)
-		if rec then
-			local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", id)
-			-- 0x01000000 is missing until the door is loaded: far doors read a bare 0x00000001 and say nothing about kicking
-			rec.flags = ok and found == true and type(flags) == "number" and bit32.band(flags, 0x01000000) ~= 0 and flags or nil
-		end
-		if rec and rule.locked ~= false and (not rec.flags or not C.shut[id]) then unseen += 1 end
-		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.auto and C.auto[id]) and not (C.forced and C.forced[id]) then
-			local is = SLOW.door_kickable(rec.flags)
-			local list = SLOW.door_breachable(id) and yes or no
-			list[#list + 1] = string.format("%s %X", rec.name, bit32.band(rec.flags, 0xFFFFFF))
-			if not is and rule.kick ~= false then SLOW.SEALED[id] = true end
-			local want = rule.kick ~= false
-			if want and SLOW.SEALED[id] and bit32.band(rec.flags, 0x0200) ~= 0 and not C.kick_bits[id] then is = false end
-			if want == is then good += 1
-			else
-				bad[#bad + 1] = string.format("%s wants kick = %s, flags 0x%08X", rec.name, tostring(want), rec.flags)
-				if not C.kick_bits[id] then
-					asked = true
-					C.kick_bits[id] = { mask = 0x1FC0, value = want and 0x10C0 or 0 }
-					SLOW.door_flag_lock(id)
-				end
+		local loaded = rec and (rec.e ~= nil or (m.center and dist(x, y, z, m.x, m.y, m.z) < 20.0)) and C.shut[id]
+		if rule.locked == false or C.open[id] or (C.auto and C.auto[id]) or (C.forced and C.forced[id]) then return end
+		if not loaded then W.unseen += 1 return end -- a far door answers "no" without meaning it
+		C.kick_bits = C.kick_bits or {}
+		local name = rec.name or id
+		if rule.kick == false or SLOW.SEALED[id] then
+			if rule.kick ~= false then W.sealed[#W.sealed + 1] = name end
+			if SLOW.door_breachable(id) then
+				C.kick_bits[id] = { mask = 0x1FC0, value = 0 }
+				SLOW.door_flag_lock(id)
+				W.off[#W.off + 1] = name
 			end
+		elseif not SLOW.door_breachable(id) then
+			SLOW.SEALED[id] = true
+			W.sealed[#W.sealed + 1] = name
 		end
+		return
 	end
-	local line = string.format("doors: kick check %d: %d door(s) as wanted, %d not%s, %d not loaded yet", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or "", unseen)
+	-- round finished
+	R.walk = nil
+	local line = string.format("doors: kick check: game's kick switched off on %s; KICK DOOR prompt of the mod on %s; %d door(s) not loaded yet",
+		#W.off > 0 and table.concat(W.off, ", ") or "none", #W.sealed > 0 and table.concat(W.sealed, ", ") or "none", W.unseen)
 	if R.check_said ~= line then R.check_said = line LOGN.n = 0 log_(line) end
-	local told = "doors: the game says breachable: " .. (#yes > 0 and table.concat(yes, ", ") or "none") .. " | not: " .. (#no > 0 and table.concat(no, ", ") or "none")
-	if R.check_told ~= told then R.check_told = told LOGN.n = 0 log_(told) end
-	R.check_n += 1
-	if asked then R.check = 240
-	elseif unseen > 0 then R.check = 600 -- doors far away are not loaded: look again
-	else R.check = nil end
+	R.check = W.unseen > 0 and 600 or nil
 end
 function SLOW.door_free(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 0)
@@ -2237,7 +2234,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	if C.applied or SLOW.REST.closed then return end
 	C.applied = true
-	SLOW.REG.check, SLOW.REG.check_n = 120, 1
+	SLOW.REG.check, SLOW.REG.walk = 120, nil
 	C.forced = C.forced or {}
 	local held = {}
 	for _, m in C.doors do
@@ -2512,8 +2509,8 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 		if R.check then
 			R.check -= 1
 			if R.check <= 0 then
-				R.check = nil
-				SLOW.door_kick_check()
+				R.check = 5
+				SLOW.door_kick_check(x, y, z)
 				return
 			end
 		end
@@ -2724,16 +2721,15 @@ function SLOW.door_breachable(id: string): boolean
 	local ok, v = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", id)
 	return ok and v == true
 end
--- Doors the GAME seals (0x01000001 / 0x01000201 on their own). Only the game's own kick has the kick animation, so with kick = true they
--- are asked to take the exact flags a normal kickable door has close by. Where the game still says "not breachable" our KICK DOOR prompt
--- stands in, without animation. big_one.door_kick_prompt: "auto" = that, true = always ours, false = never ours.
+-- Doors the GAME seals (0x01000001 / 0x01000201 on their own): it never offers its kick there. With kick = true the mod puts its own
+-- KICK DOOR prompt on the handle (big_one.door_kick_prompt). Only the game's own kick has the kick animation; no clip name is known.
 SLOW.SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
 	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true } :: any
 function SLOW.door_kick_prompt(ped, m: any, x: number, y: number): ()
 	local C, id = SLOW.cards, m.door_id
 	local rule = SLOW.door_rule(id)
 	if not SLOW.SEALED[id] or rule.kick == false or rule.locked == false or not C.shut[id] or C.open[id] or (C.auto and C.auto[id]) or (C.forced and C.forced[id]) then return end
-	if CFG.door_kick_prompt == false or (CFG.door_kick_prompt ~= true and SLOW.door_breachable(id)) then return end
+	if CFG.door_kick_prompt == false then return end
 	local leaves = SLOW.door_leaves(m)
 	for _, o in leaves do if not SLOW.SEALED[o.door_id] and SLOW.door_rule(o.door_id).kick ~= false then return end end -- the other leaf has the game's kick
 	local q, fx, fy = C.pos[id] or m, -math.sin(m.h or 0), math.cos(m.h or 0)

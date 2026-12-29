@@ -400,8 +400,7 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
-		door_kick_prompt = "auto", -- kick = true on a door the game seals (D21, D22, D25): "auto" = KICK DOOR prompt of the mod only while the game says the
-		                           -- door cannot be breached; true = always the mod's prompt (no animation); false = only the game's kick
+		door_kick_prompt = true, -- kick = true on a door the game seals (D21, D22, D25): KICK DOOR prompt of the mod, opens it without a kick animation
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
