@@ -204,6 +204,19 @@ end
 merge_cfg(require("ZED_Bank_cop_deployments"))
 merge_cfg(require("ZED_Bank_alarms"))
 merge_cfg(require("ZED_Bank_drills"))
+-- ZED_Bank_settings.luau is the single, categorised settings file. It is merged LAST so its values
+-- override every default above; if it fails to load the built-in defaults stay in force.
+do
+	local ok_settings, settings = pcall(require, "ZED_Bank_settings")
+	if ok_settings and type(settings) == "table" then
+		for category, block in pairs(settings) do
+			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
+		end
+		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Bank_settings.luau loaded")
+	else
+		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Bank_settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
+	end
+end
 
 -- Normalize externally edited CFG values once at load. Invalid values fall back
 -- to the shipped defaults; bounded values cannot create unbounded scans/spawns.

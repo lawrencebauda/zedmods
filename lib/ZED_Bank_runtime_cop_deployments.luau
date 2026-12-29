@@ -77,9 +77,9 @@ end
 -- costliest per-frame native here and only start running once the player is wanted, so each entity's
 -- result is cached for LOS_CACHE_FRAMES frames (~0.2 s at 60 fps) instead of being cast every frame.
 local FRAME = 0
-local LOS_CACHE_FRAMES = 12
+local function LOS_CACHE_FRAMES(): number return math.clamp(math.floor(tonumber(CFG.zone_los_cache_frames) or 12), 1, 120) end
 local function cached_los(holder: any, ped: any, target: any): boolean
-	if holder.los_frame and FRAME - holder.los_frame < LOS_CACHE_FRAMES then return holder.los_value == true end
+	if holder.los_frame and FRAME - holder.los_frame < LOS_CACHE_FRAMES() then return holder.los_value == true end
 	local ok_los, clear = pcall(nat, N.HAS_CLEAR_LOS, ped, target, true, true)
 	holder.los_frame, holder.los_value = FRAME, ok_los and clear == true
 	return holder.los_value
@@ -195,7 +195,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 		if CFG.responding_unit_esp ~= true then return end
 		if ent == nil or seen[ent] or not exists_once(ent) then return end
 		seen[ent] = true
-		if #items >= 12 then return end
+		if #items >= math.clamp(math.floor(tonumber(CFG.zone_esp_max_labels) or 12), 1, 60) then return end
 		if not no_blip then debug_cop_esp_add(ent, colour) end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
 		if type(ex) ~= "number" then return end
@@ -451,19 +451,26 @@ local function cruiser_upgrade(vehicle: any): ()
 	end
 	-- +pct engine torque and shorter gearing (clamped by the game to [-99, +100]).
 	call("VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", math.clamp(tonumber(CFG.zone_cruiser_power_pct) or 60.0, 0.0, 100.0))
-	call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
-	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
-	call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
-	for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
+	if CFG.zone_cruiser_strong_body ~= false then
+		call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
+		call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
+	end
+	if CFG.zone_cruiser_bulletproof_tyres ~= false then
+		call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
+		for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
+	end
 	-- Protected fuel tank (Kerosene's "Full Armour" also does this): no tank damage, no tank fires.
-	call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", "h,b->", true)
-	call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
+	if CFG.zone_cruiser_fuel_protection ~= false then
+		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", "h,b->", true)
+		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
+	end
 	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
 	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
 	-- The game applies a fit a moment later (Kerosene checks 0.4 s after) and a part the fit native
 	-- accepts can still read 00000000 in its slot, so verification is delayed and uses
 	-- VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE (documented, h,u32->b) instead of a slot read-back.
 	local queued = {}
+	if CFG.zone_cruiser_armour_parts == false then log_("[ZED_BankHeist] pursuit cruiser upgraded: armour mod parts disabled in settings"); return end
 	for _, part in ipairs({
 		{ "bulletproof glass", 0xBF7DCC43, 0xB8F23806 },
 		{ "tyre armour",       0xC496B855, 0x814A5969 },
@@ -915,7 +922,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			if wanted_now > 0 then
 				O.pursuit_lost = O.pursuit_lost or 0.0
 				local los = false
-				if officer_distance <= 150.0 then
+				if officer_distance <= (tonumber(CFG.zone_pursuit_los_range) or 150.0) then
 					los = cached_los(O, O.ped, player_ped)
 				end
 				if los then
@@ -936,10 +943,10 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				elseif O.pursuit_engaged then
 					O.pursuit_lost += math.max(0.0, tonumber(step) or 0.0)
 				end
-				pursuing = O.pursuit_engaged == true and (O.pursuit_lost or 0.0) < 12.0
+				pursuing = O.pursuit_engaged == true and (O.pursuit_lost or 0.0) < (tonumber(CFG.zone_pursuit_lost_seconds) or 12.0)
 			elseif O.pursuit_engaged then
 				O.pursuit_lost = (O.pursuit_lost or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				pursuing = (O.pursuit_lost or 0.0) < 8.0
+				pursuing = (O.pursuit_lost or 0.0) < (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0)
 			end
 			if O.pursuit_engaged and not pursuing then
 				-- Pursuit over: resume the normal evacuation from scratch.
@@ -1055,7 +1062,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- had its active drive task repeatedly replaced.
 				-- Wait (up to 12 s) for the backup officer to climb back in before driving off.
 				local Pr = O.partner_rec
-				if Pr and not Pr.seated and not Pr.retreat_walking and zone_entity_exists(Pr.ped) and (O.retreat_hold or 0.0) < 12.0 then
+				if Pr and not Pr.seated and not Pr.retreat_walking and zone_entity_exists(Pr.ped) and (O.retreat_hold or 0.0) < (tonumber(CFG.zone_partner_board_wait) or 12.0) then
 					O.retreat_hold = (O.retreat_hold or 0.0) + delta
 					O.retreat_driving = false
 					O.retreat_task = true
@@ -1610,7 +1617,7 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 		-- the entity's world coordinates. Passing GET_ENTITY_COORDS here made the
 		-- aircraft seek an enormous offset and fly away from the player.
 		-- Keep the native pilot AI in control and hold a stable overhead pursuit position.
-		local pursuit_height = math.max(25.0, tonumber(CFG.zone_helicopter_pursuit_height) or 60.0)
+		local pursuit_height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
 		local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_CHASE[1], SLOW.N_TASK_HELI_CHASE[2],
 			H.pilot, player_ped, 0.0, 0.0, pursuit_height)
 		if not ok then
@@ -1718,7 +1725,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local radius = (Z.r or 25.0) + ((CFG.zone_helicopter_spawn_radius or 90.0) * range_multiplier)
 		local sx = Z.x + math.cos(angle) * radius
 		local sy = Z.y + math.sin(angle) * radius
-		local sz = Z.z + math.clamp(CFG.zone_helicopter_spawn_altitude or 48.0, 35.0, 60.0)
+		local sz = Z.z + math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0)
 		local req_ok, req = pcall(vise.native.call, SLOW.N_CREATE_VEHICLE_TRACKED[1], SLOW.N_CREATE_VEHICLE_TRACKED[2],
 			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, angle + math.pi)
 		if not req_ok or type(req) ~= "number" or req == 0 then

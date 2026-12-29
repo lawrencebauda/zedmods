@@ -63,6 +63,13 @@ return function(E: any): any
 			"ZED_Bank_sounds/vault_song_4.wav",
 		},
 	}
+	-- Overrides from the single settings file (section big_one); built-in values stay if it is missing.
+	do
+		local ok_set, settings = pcall(require, "ZED_Bank_settings")
+		if ok_set and type(settings) == "table" and type(settings.big_one) == "table" then
+			for key, value in pairs(settings.big_one) do BIG_CFG[key] = value end
+		end
+	end
 	local BIG_S = {
 		mode = "idle",
 		alarm_off = {},

@@ -49,19 +49,19 @@ return {
 	zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 	zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 	zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier
-	zone_helicopter_spawn_altitude = 48.0, -- initial airborne spawn height above the bank centre
+	zone_helicopter_spawn_altitude = 30.0, -- initial airborne spawn height above the bank centre
 	zone_helicopter_min_clearance = 55, -- legacy setting; use zone_helicopter_max_height/min_height below
 	zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
 	zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 	zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
-	zone_helicopter_altitude = 42.0, -- orbit height above the bank centre (metres); ESP uses this exact value
-	zone_helicopter_max_height = 85, -- native maximum flight height above terrain/obstructions
+	zone_helicopter_altitude = 25.0, -- orbit height above the bank centre (metres); ESP uses this exact value
+	zone_helicopter_max_height = 60, -- native maximum flight height above terrain/obstructions
 	zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 	zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 	zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
 	zone_helicopter_pursuit_speed = 42.0, -- cruise speed while following a wanted player
 	zone_helicopter_pursuit_radius = 32.0, -- preferred distance from the wanted player
-	zone_helicopter_pursuit_height = 60.0, -- TASK_HELI_CHASE vertical offset above the followed player (metres)
+	zone_helicopter_pursuit_height = 35.0, -- TASK_HELI_CHASE vertical offset above the followed player (metres)
 	zone_helicopter_pursuit_max_height = 85, -- maximum pursuit flight height
 	zone_helicopter_pursuit_min_height = 35, -- minimum pursuit clearance
 	zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
