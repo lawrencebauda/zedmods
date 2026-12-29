@@ -47,7 +47,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.23"
+local MOD_VERSION = "1.0.24"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -1563,13 +1563,13 @@ local function btn(key: string, pad: string): string
 end
 
 local function audio_accepted(ok: boolean, result: any): boolean
-	-- VISE builds may return boolean true instead of an audio handle.
+	-- VISE v1.2.1 returns a numeric id from play_at and a boolean from play.
 	-- A successful pcall alone is NOT proof that the audio request was accepted.
-	return ok and (result == true or (type(result) == "number" and result > 0)
-		or (type(result) == "string" and result ~= ""))
+	return ok and (result == true or (type(result) == "number" and result > 0))
 end
 local function audio_has_handle(result: any): boolean
-	return type(result) == "number" or type(result) == "string"
+	-- Only play_at returns a stoppable playback id; play() returns a boolean.
+	return type(result) == "number" and result > 0
 end
 local function audio_stop_handle(id: any): ()
 	-- Never pass boolean true to audio.stop: some VISE builds use it as the
