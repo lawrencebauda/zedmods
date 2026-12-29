@@ -806,6 +806,21 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 end
 
 
+-- ============================================================================
+-- PROTECTED FEATURE: GTA VI NATIVE POLICE HELICOPTER MAP BLIP
+-- This block is the dedicated, verified implementation for the helicopter's
+-- REAL GTA VI MAP blip. Preserve it during all BHM/AI edits and bug fixes.
+-- Do NOT replace it with a custom HUD marker, generic entity-blip native,
+-- coordinate-only blip, or a different blip style/attachment sequence.
+-- Required working sequence:
+--   1) MAP::BLIP_ADD_FOR_COORDS using blip_style_cop_persistent (0xE793A75A)
+--   2) HUD::SET_BLIP_SPRITE using blip_heli (0xF41EFBB0)
+--   3) 0x62918CED7CBC0752 attachment using mode 0x48C76438, flags 0, enabled=true
+-- BLIP_ADD_FOR_ENTITY returns 0 in plugin calls; do not switch back to it.
+-- Keep creation, attachment, handle storage (H.map_blip), and removal paired.
+-- If changing this feature is explicitly requested, modify ONLY this isolated
+-- section and its matching spawn call; preserve the native sequence above.
+-- ============================================================================
 local function zone_helicopter_blip_remove(H: any): ()
 	if H.map_blip and H.map_blip > 0 then
 		local b = buffer.create(4)
@@ -815,6 +830,8 @@ local function zone_helicopter_blip_remove(H: any): ()
 	H.map_blip = nil
 end
 
+-- PROTECTED FEATURE: keep this helper paired with zone_helicopter_blip_remove
+-- and the spawn-time invocation below. See the protection contract above.
 local function zone_helicopter_blip_create(Z: any, H: any): boolean
 	if H.map_blip and H.map_blip > 0 then
 		local ok, exists = pcall(vise.native.call,
@@ -1012,6 +1029,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.pilot, H.pilot_req = entity, nil
+		-- PROTECTED FEATURE CALL: this creates the actual GTA VI native map icon.
+		-- Do not remove, defer, or replace it when changing helicopter spawn logic.
 		zone_helicopter_blip_create(Z, H)
 		pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
@@ -1096,8 +1115,9 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- GTA VI exclusively controls the native police helicopter map blip:
-		-- no BHM-created marker, visibility override, range fade, or post-chase handoff.
+		-- The native GTA VI map icon is created/attached only by the protected
+		-- zone_helicopter_blip_create() helper above. This block controls the
+		-- separate custom HUD cue; do not conflate the two marker systems.
 		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
 			H._marker_los, H._marker_raw_los = blip_los, clear_los
 			log_(string.format("[bhm] helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
