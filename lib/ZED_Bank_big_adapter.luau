@@ -655,11 +655,18 @@ end
 		persist_kit()
 		big_log("mission-owned NPCs, prompts, audio and map marker cleaned up")
 	end
+	local function player_changed(): ()
+		unload()
+		pcall(E.SLOW.zone_clear, 99)
+		pcall(BIG_SLOW.big_fresh, "player character changed")
+		BIG_SLOW.HEIST.calm = 0.0
+	end
 	return {
 		ready = true,
 		tick = tick,
 		breach_soon = breach_soon,
 		unload = unload,
+		player_changed = player_changed,
 		set_language = set_language,
 		set_music_path = function(path: string)
 			if type(path) ~= "string" or path == "" then return false end
