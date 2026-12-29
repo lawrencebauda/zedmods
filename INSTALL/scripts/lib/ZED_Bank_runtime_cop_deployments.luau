@@ -422,13 +422,21 @@ if UI then
 		local function faded_prompts(Draw: any): number
 			local before = Draw.count()
 			local okp, pad = pcall(SLOW.hand_pad)
+			local mx: any, my: any, mz: any = nil, nil, nil
 			for _, P in pairs(SLOW.WP or {}) do
 				local F = P.fade
-				if F then
+				if F and (F.left > 0 or (F.a or 0.0) > 0.0) then
+					if mx == nil then
+						local ped = player()
+						if ped ~= nil then mx, my, mz = nat(N.GET_ENTITY_COORDS, ped, true) end
+					end
 					F.left = math.max(0, F.left - 1)
-					F.a = math.clamp((F.a or 0.0) + (F.left > 0 and 0.12 or -0.2), 0.0, 1.0) -- in and out softly
+					-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off
+					local reach = (tonumber(CFG.faded_prompt_range) or 1.5) + (F.near and 0.2 or 0.0)
+					F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
+					F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and 0.12 or -0.25), 0.0, 1.0) -- in softly, out in 4 frames
 				end
-				if F and F.a > 0.0 then
+				if F and (F.a or 0.0) > 0.0 then
 					local INK, KEY, WORDS = { 12, 12, 14, 0.9 * F.a }, { 92, 96, 100, 0.95 * F.a }, { 112, 110, 108, F.a }
 					local ok, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
 					local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)

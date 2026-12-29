@@ -72,6 +72,7 @@ return {
 		native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
+		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version

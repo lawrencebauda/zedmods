@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.26: faded prompt no longer blinks while people load, key box F with the keyboard") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.27: faded prompt only within 1.5 m (faded_prompt_range)") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
