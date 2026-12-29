@@ -404,6 +404,7 @@ return {
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
 		guard_calm_seconds = 8.0, -- stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
+		card_esp = true, -- gold marker, distance and floor of the cards you still need (security card, blank card) and of the computer that writes the blank one
 		-- BOUNDARY ESP: dotted outline of every zone of the bank on your floor, one colour per kind:
 		--   green = public | light green = public stairs | yellow = staff only | orange = staff stairs | blue = office | purple = security office
 		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.

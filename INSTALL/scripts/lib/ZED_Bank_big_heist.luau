@@ -2879,6 +2879,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local off = C.office
 	if off and not C.have.card2 and math.abs(z - off.z) < 1.5 and math.sqrt((x - off.x) ^ 2 + (y - off.y) ^ 2) < 1.3 then
 		local fx, fy = -math.sin(off.h or 0), math.cos(off.h or 0)
+		if not C.have.blank and (C.told_blank or 0) <= SLOW.FR.n then -- once a minute: what is missing and where it lies
+			C.told_blank = SLOW.FR.n + 3600
+			for _, m in C.list do
+				if SLOW.CARD_KIND[m.kind] == "blank" then
+					local w = SLOW.where_text(x, y, z, m)
+					ACQ.tell("Blank card needed", "It lies " .. w, true, "This computer writes the server card. Find the blank keycard first: " .. w .. ".")
+				end
+			end
+		end
 		if world_prompt("card", 90, { x = off.x + fx * 0.6, y = off.y + fy * 0.6, z = off.z, h = 0.0 }, 0.0, 0.15,
 			SLOW.try_locked("big_card") and "SYSTEM LOCKED" or C.have.blank and "WRITE THE SERVER CARD" or "BLANK CARD NEEDED", 1 / 60) and C.have.blank and not SLOW.try_locked("big_card") then
 			wp_drop("card")
@@ -3118,8 +3127,28 @@ function SLOW.room_esp_build(): ()
 	for i = 1, 48 do ring[i] = { x = -960.6 + 45.0 * math.cos(i / 24 * math.pi), y = -1241.0 + 45.0 * math.sin(i / 24 * math.pi) } end
 	row("redzone", 5.6, ring, 3.0, 0.0)
 end
+-- CARD FINDER (big_one.card_esp): the cards she still needs and the computer that writes the blank one, with distance and floor.
+function SLOW.where_text(x: number, y: number, z: number, m: any): string
+	local up = m.z - z
+	return string.format("%d m, %s", math.floor(math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) + 0.5), up > 2.6 and "upstairs" or up < -2.6 and "downstairs" or "this floor")
+end
+function SLOW.card_goals(x: number, y: number, z: number): any
+	local C, out = SLOW.cards, {}
+	if CFG.card_esp ~= true or SLOW.REST.closed then return out end
+	for _, m in C.list or {} do
+		local role = SLOW.CARD_KIND[m.kind]
+		if role and not C.have[role] and not (role == "blank" and C.have.card2) then
+			out[#out + 1] = { x = m.x, y = m.y, z = m.z + 0.25, name = SLOW.CARD_NAME[role], text = SLOW.where_text(x, y, z, m) }
+		end
+	end
+	if C.office and C.have.blank and not C.have.card2 then
+		out[#out + 1] = { x = C.office.x, y = C.office.y, z = C.office.z + 0.3, name = "CARD WRITER", text = SLOW.where_text(x, y, z, C.office) }
+	end
+	return out
+end
 function SLOW.room_esp_fill(x: number, y: number, z: number): ()
 	local R = SLOW.ROOM_ESP
+	R.items = (x + 960.6) ^ 2 + (y + 1241.0) ^ 2 < 3600.0 and SLOW.card_goals(x, y, z) or {}
 	R.on = CFG.room_esp == true
 	local root = getmetatable(SLOW :: any)
 	root = root and root.__index

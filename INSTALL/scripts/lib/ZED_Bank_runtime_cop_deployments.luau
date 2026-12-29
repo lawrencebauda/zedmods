@@ -462,7 +462,7 @@ if UI then
 			end
 			-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Bank_big_heist.luau).
 			local RE = SLOW.room_esp_data
-			if SLOW.big_ui == true and RE and RE.on and #RE.list > 0 then
+			if SLOW.big_ui == true and RE and (#RE.list > 0 or (RE.items and #RE.items > 0)) then
 				local COL = {
 					public = { 60, 255, 90, 1 }, stairs = { 170, 255, 60, 1 }, staff = { 255, 225, 40, 1 }, backstairs = { 255, 140, 30, 1 },
 					office = { 70, 140, 255, 1 }, security = { 200, 90, 255, 1 }, server = { 40, 225, 255, 1 }, vault = { 255, 50, 50, 1 },
@@ -506,8 +506,19 @@ if UI then
 							end
 						end
 					end
-					UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
-						{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside })
+					-- card finder: the name on the spot itself, and a line at the bottom that also helps when it is behind her or on another floor
+					for i, it in ipairs(RE.items or {}) do
+						if i > 3 then break end
+						local gold = { 255, 200, 60, 1 }
+						local u, v = spot(it.x, it.y, it.z)
+						if u and v then
+							Draw.shape("circle", u - 5, v - 5, 10, 10, gold)
+							UI.text(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
+						end
+						UI.text(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
+					end
+					if RE.on then UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
+						{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
 				end
 			end
 			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
