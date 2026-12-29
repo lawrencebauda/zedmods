@@ -673,16 +673,65 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		local officer_exists = zone_entity_exists(O.ped)
 		local vehicle_exists = zone_entity_exists(O.vehicle)
 		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
+		-- LIVE PURSUIT OVERRIDE: an officer who has (or very recently had) clear line of
+		-- sight to a WANTED player is not evacuated. GTA's native police AI owns them:
+		-- one TASK_COMBAT_PED hand-off + SET_PED_KEEP_TASK, and the awareness/suspicion
+		-- states (curious -> search -> engage) run natively. They go back to the normal
+		-- withdrawal only after the stars are gone (8 s) or sight has been lost for 12 s.
+		local pursuing = false
+		if officer_exists and px ~= nil and player_ped then
+			local wanted_now = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+			if wanted_now > 0 then
+				O.pursuit_lost = O.pursuit_lost or 0.0
+				local los = false
+				if officer_distance <= 150.0 then
+					local ok_los, clear = pcall(nat, N.HAS_CLEAR_LOS, O.ped, player_ped, true, true)
+					los = ok_los and clear == true
+				end
+				if los then
+					O.pursuit_lost = 0.0
+					if not O.pursuit_engaged then
+						O.pursuit_engaged = true
+						pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
+						pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
+						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
+						local ok_c = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
+						O.phase = "combat"
+						-- Drop any half-finished withdrawal so it restarts clean afterwards.
+						O.retreat_boarding, O.retreat_walking, O.retreat_driving = false, false, false
+						O.retreat_boarding_attempts, O.retreat_target_x = 0, nil
+						log_(string.format("pursuit: officer has line of sight to wanted player; withdrawal suspended, native police AI engaged (accepted=%s); bank=%d",
+							tostring(ok_c), Z.i))
+					end
+				elseif O.pursuit_engaged then
+					O.pursuit_lost += math.max(0.0, tonumber(step) or 0.0)
+				end
+				pursuing = O.pursuit_engaged == true and (O.pursuit_lost or 0.0) < 12.0
+			elseif O.pursuit_engaged then
+				O.pursuit_lost = (O.pursuit_lost or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				pursuing = (O.pursuit_lost or 0.0) < 8.0
+			end
+			if O.pursuit_engaged and not pursuing then
+				-- Pursuit over: resume the normal evacuation from scratch.
+				O.pursuit_engaged, O.pursuit_lost = false, 0.0
+				O.retreat_timer, O.retreat_boarding_timer = 0.0, 0.0
+				log_("pursuit ended; officer resumes withdrawal; bank=" .. tostring(Z.i))
+			end
+		end
+		O.pursuing = pursuing
 		-- Do not apply the 175m cleanup to a responder who has not boarded yet:
 		-- the player may be far from the bank, making the spawned cruiser appear
 		-- outside the cleanup radius before the natural enter-vehicle task finishes.
 		-- Keep the pair alive through boarding; cleanup becomes eligible after a
 		-- confirmed withdrawal drive, the on-foot fallback, or vehicle loss.
 		local cleanup_ready = O.retreat_driving == true or O.retreat_walking == true or not vehicle_exists
-		if not officer_exists or (officer_distance >= cruiser_threshold and cleanup_ready) then
+		if not officer_exists or (officer_distance >= cruiser_threshold and cleanup_ready and not pursuing) then
 			delete_entity(O.ped)
 			table.remove(Z.officers, idx)
 			log_(string.format("withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
+		elseif pursuing then
+			pending = true
+			O.retreat_task = true
 		else
 			pending = true
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
@@ -942,7 +991,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		local boarding_in_progress = false
 		for _, O in ipairs(Z.officers or {}) do
 			if O.vehicle == vehicle and zone_entity_exists(O.ped)
-				and O.retreat_driving ~= true and O.retreat_walking ~= true then
+				and (O.pursuing == true or (O.retreat_driving ~= true and O.retreat_walking ~= true)) then
 				boarding_in_progress = true
 				break
 			end
