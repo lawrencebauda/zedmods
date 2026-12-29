@@ -64,15 +64,19 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist category: Inventory
-return function(page, c)
+local Core = require("ZED_Bank_core")
+local Hud = require("ZED_Bank_hud")
+local Shop = require("ZED_Bank_shop")
+
+return function(page: any): ()
 	page:add_action("give_kit", "Give me the vault kit now",
-		"Skips Yasmani: the drill and " .. c.CFG.kit_gift_charges .. " charges, right now.", function()
-			if c.KIT.drill then
-				c.notice("Bank Heist Mod", "You already have the vault kit (" .. c.KIT.charges .. " charges).")
+		"Skips Yasmani: the drill and " .. Core.CFG.kit_gift_charges .. " charges, right now.", function()
+			if Shop.KIT.drill then
+				Hud.notice("Bank Heist Mod", "You already have the vault kit (" .. Shop.KIT.charges .. " charges).")
 				return
 			end
-			c.YAS.at_counter = false
-			c.yas_give()
-			c.log_("settings: vault kit given from the menu")
+			Shop.YAS.at_counter = false
+			Shop.yas_give()
+			Core.log("settings: vault kit given from the menu")
 		end)
 end

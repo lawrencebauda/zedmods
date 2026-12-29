@@ -64,12 +64,14 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist category: Debug & Visuals
-return function(page, c)
+local Core = require("ZED_Bank_core")
+
+return function(page: any): ()
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
 		"Draws bank boundary diagnostics. Off by default; bank boundary logic remains active.",
-		c.SLOW.debug == true, function(on)
-			c.SLOW.debug = on
-			c.SLOW.save_settings()
-			c.log_("boundary overlay " .. (on and "on" or "off"))
+		Core.SLOW.debug == true, function(on)
+			Core.SLOW.debug = on
+			Core.SLOW.save_settings()
+			Core.log("boundary overlay " .. (on and "on" or "off"))
 		end)
 end

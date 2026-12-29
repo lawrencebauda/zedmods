@@ -64,12 +64,15 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist category: Mission
-return function(page, c)
+local Core = require("ZED_Bank_core")
+local Shop = require("ZED_Bank_shop")
+
+return function(page: any): ()
 	page:add_toggle("story_done", "Skip the mission check (VCIA Takedown done)",
 		"On: Yasmani texts you without waiting for VCIA Takedown. For saves past it, or with the story finished.",
-		c.STORY.done, function(on)
-			c.STORY.done, c.STORY.t, c.STORY.clear = on, 10.0, 0
-			c.SLOW.save_settings()
-			c.log_("settings: mission check skipped = " .. tostring(on))
+		Shop.STORY.done, function(on)
+			Shop.STORY.done, Shop.STORY.t, Shop.STORY.clear = on, 10.0, 0
+			Core.SLOW.save_settings()
+			Core.log("settings: mission check skipped = " .. tostring(on))
 		end)
 end

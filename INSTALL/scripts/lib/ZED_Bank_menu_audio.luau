@@ -52,31 +52,33 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist category: Audio
-return function(page, c)
-	page:add_action("drill_volume", c.SLOW.vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
-		local nxt = c.SLOW.vols[1]
-		for i, v in ipairs(c.SLOW.vols) do
-			if c.CFG.drill_sound_volume > v + 0.001 then
+local Core = require("ZED_Bank_core")
+
+return function(page: any): ()
+	page:add_action("drill_volume", Core.SLOW.vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
+		local nxt = Core.SLOW.vols[1]
+		for i, v in ipairs(Core.SLOW.vols) do
+			if Core.CFG.drill_sound_volume > v + 0.001 then
 				nxt = v
 				break
 			end
-			if i == #c.SLOW.vols then nxt = c.SLOW.vols[1] end
+			if i == #Core.SLOW.vols then nxt = Core.SLOW.vols[1] end
 		end
-		c.CFG.drill_sound_volume = nxt
-		page:set_label("drill_volume", c.SLOW.vol_label())
-		c.SLOW.save_settings()
+		Core.CFG.drill_sound_volume = nxt
+		page:set_label("drill_volume", Core.SLOW.vol_label())
+		Core.SLOW.save_settings()
 	end)
-	page:add_action("hack_volume", c.SLOW.hack_vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
-		local nxt = c.SLOW.vols[1]
-		for i, v in ipairs(c.SLOW.vols) do
-			if c.CFG.hack_sound_volume > v + 0.001 then
+	page:add_action("hack_volume", Core.SLOW.hack_vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
+		local nxt = Core.SLOW.vols[1]
+		for i, v in ipairs(Core.SLOW.vols) do
+			if Core.CFG.hack_sound_volume > v + 0.001 then
 				nxt = v
 				break
 			end
-			if i == #c.SLOW.vols then nxt = c.SLOW.vols[1] end
+			if i == #Core.SLOW.vols then nxt = Core.SLOW.vols[1] end
 		end
-		c.CFG.hack_sound_volume = nxt
-		page:set_label("hack_volume", c.SLOW.hack_vol_label())
-		c.SLOW.save_settings()
+		Core.CFG.hack_sound_volume = nxt
+		page:set_label("hack_volume", Core.SLOW.hack_vol_label())
+		Core.SLOW.save_settings()
 	end)
 end

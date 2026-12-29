@@ -27,6 +27,8 @@ VODKA\                                   (VISE root)
     │   ├── ZED_Bank_shop.luau            [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
     │   ├── ZED_Bank_vaults.luau          [repo]  REQUIRED the eight banks, their borders and vault doors
     │   ├── ZED_Bank_bank_state.luau      [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves
+    │   ├── ZED_Bank_drilling.luau        [repo]  REQUIRED the drill on the vault door, the ring mini-game
+    │   ├── ZED_Bank_menu.luau            [repo]  REQUIRED pages in the VISE menu, changing keys, moving borders
     │   ├── ZED_Bank_settings.luau        [repo]  REQUIRED single settings file (every switch)
     │   ├── ZED_Bank_alarms.luau          [repo]  fallback config
     │   ├── ZED_Bank_drills.luau          [repo]  fallback config

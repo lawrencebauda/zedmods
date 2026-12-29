@@ -98,7 +98,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.33: shop, vaults and bank state in their own files (nothing else changed)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.34: drilling and menu in their own files (nothing else changed)") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -127,7 +127,7 @@ end
 
 -- Yasmani: lib/ZED_Bank_shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
 local Shop = require("ZED_Bank_shop")
-local KIT, YAS, COUNTER, HAND, STORY, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.STORY, Shop.PICK_SPOT
+local KIT, YAS, COUNTER, HAND, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.PICK_SPOT
 local yas_say, yas_give, yas_tick, yas_open_list = Shop.yas_say, Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
 -- The banks and their vault doors: lib/ZED_Bank_vaults.luau
 local Vaults = require("ZED_Bank_vaults")
@@ -154,176 +154,9 @@ local DrillModule = require("ZED_Bank_runtime_drills")
 local Drill = DrillModule()
 local DRILL_DICT, DRILL_CLIPS = Drill.DRILL_DICT, Drill.DRILL_CLIPS
 local DRILL_ENTER, DRILL_EXIT = Drill.DRILL_ENTER, Drill.DRILL_EXIT
-local j32, ANIM_VARIANTS, ANIM_BLEND = Drill.j32, Drill.ANIM_VARIANTS, Drill.ANIM_BLEND
+local j32 = Drill.j32
 local anim_params, ANIM_STATE = Drill.anim_params, Drill.ANIM_STATE
-local wait_clip, play_drill_anim = Drill.wait_clip, Drill.play_drill_anim
-
-local DRILL_PROP_KEY = Core.DRILL_PROP_KEY
-local DRILL_PROP_CLIP = "drill_loop_drill"
-local PROP = { ent = nil, at = nil, fresh = nil :: boolean? }
-local ANCHOR = nil
-local function anchor_offset(side: number, fwd: number, up: number): (number, number, number)
-	local a = ANCHOR :: any
-	local fx, fy = -math.sin(a.h), math.cos(a.h)
-	local rx, ry = math.cos(a.h), math.sin(a.h)
-	return a.x + rx * side + fx * fwd, a.y + ry * side + fy * fwd, a.z + up
-end
-
-local ROT_DEG: boolean? = nil
-do
-	local ok, u = pcall(vise.storage.get, "rot_unit")
-	if ok and u == "deg" then ROT_DEG = true else ROT_DEG = false end
-end
-local function apply_drill_rot(h, ped_heading: number): ()
-	local yaw = ped_heading + math.rad(CFG.drill_yaw)
-	nat(N.SET_ENTITY_HEADING, h, yaw)
-	if CFG.drill_pitch == 0 and CFG.drill_roll == 0 then return end
-	if ROT_DEG == nil then
-		vise.wait(0)
-		local _, _, rz0 = nat(N.GET_ROT, h, 2)
-		local yd = math.deg(yaw)
-		if type(rz0) == "number" then
-			local dd = (rz0 - yd) % 360
-			if math.abs(rz0) > 6.3 or ((dd < 2 or dd > 358) and math.abs(yd) > 20) then
-				ROT_DEG = true
-			elseif math.abs(math.abs((rz0 - yaw + math.pi) % (2 * math.pi) - math.pi)) < 0.03 and math.abs(yaw) > 0.4 then
-				ROT_DEG = false
-			end
-			if ROT_DEG ~= nil then
-				pcall(vise.storage.set, "rot_unit", ROT_DEG and "deg" or "rad")
-				log_("drill rotation unit: " .. (ROT_DEG and "degrees" or "radians"))
-			end
-		end
-	end
-	local degrees = ROT_DEG ~= false
-	local rz = degrees and math.deg(yaw) or yaw
-	local pt, rl = CFG.drill_pitch, CFG.drill_roll
-	if not degrees then pt, rl = math.rad(pt), math.rad(rl) end
-	pcall(vise.native.call, N.SET_ROT[1], N.SET_ROT[2], h, pt, rl, rz, 2, true)
-end
-
-local function spawn_drill_prop(ped): ()
-	if not CFG.drill_prop then return end
-	local okr, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
-	if not okr or not res then
-		log_("drill prop: VISE::_CREATE_OBJECT not available (VISE older than 0.5.2)")
-		return
-	end
-	do
-		local ax, ay, az = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(ax) ~= "number" then return end
-		local hh = ANCHOR and ANCHOR.h or (nat(N.GET_ENTITY_HEADING, ped) or 0.0)
-		ANCHOR = { x = ax, y = ay, z = az, h = hh }
-		local v = S.vault and VAULTS[S.vault]
-		if v then
-			local rx, ry = math.cos(v.door.h), math.sin(v.door.h)
-			local lat = (ax - v.door.x) * rx + (ay - v.door.y) * ry - CFG.stand_side
-			if math.abs(lat) > 0.05 then
-				ANCHOR.x, ANCHOR.y, ANCHOR.h = ax - lat * rx, ay - lat * ry, v.door.h
-				nat(N.SET_COORDS, ped, ANCHOR.x, ANCHOR.y, az, false, false, false, 0.0)
-				nat(N.SET_ENTITY_HEADING, ped, v.door.h)
-				if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
-					nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1 }))
-				end
-				log_(string.format("kneel: sideways correction %.2f m", -lat))
-			end
-		end
-	end
-	local px, py, pz = anchor_offset(CFG.drill_side, CFG.drill_fwd, CFG.drill_up)
-	local ox, oy, oz = ANCHOR.x, ANCHOR.y, ANCHOR.z
-	do
-		Vaults.last_hit = nil
-		Vaults.ray_flags = -1
-		find_door(ped, { x = ox, y = oy, z = oz, h = ANCHOR.h })
-		Vaults.ray_flags = nil
-		local hp = Vaults.last_hit
-		if hp and (hp[1] ~= 0 or hp[2] ~= 0) then
-			local dx, dy = hp[1] - ox, hp[2] - oy
-			local d = math.sqrt(dx * dx + dy * dy)
-			if d > 0.1 and d < 2.5 then
-				px, py = hp[1] - dx / d * CFG.drill_gap, hp[2] - dy / d * CFG.drill_gap
-				if CFG.kneel_dist and math.abs(d - CFG.kneel_dist) > 0.15 then
-					local kx, ky = hp[1] - dx / d * CFG.kneel_dist, hp[2] - dy / d * CFG.kneel_dist
-					nat(N.SET_COORDS, ped, kx, ky, oz, false, false, false, 0.0)
-					nat(N.SET_ENTITY_HEADING, ped, ANCHOR.h)
-					ANCHOR.x, ANCHOR.y = kx, ky
-					if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
-						nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1 }))
-					end
-					log_(string.format("kneel: moved from %.2f to %.2f m", d, CFG.kneel_dist))
-				end
-				px, py = px + math.cos(ANCHOR.h) * CFG.drill_side, py + math.sin(ANCHOR.h) * CFG.drill_side
-				log_(string.format("drill prop: surface %.2f m ahead", d))
-			end
-		end
-	end
-	if nat(N.CREATE_OBJECT, DRILL_PROP_KEY, px, py, pz, false) ~= 1 then
-		log_("drill prop: spawn request refused")
-		return
-	end
-	for _ = 1, 180 do
-		vise.wait(0)
-		local h = nat(N.CLOSEST_OBJ, px, py, pz, 0.3, DRILL_PROP_KEY, "0x0000000000000000", true)
-			or nat(N.CLOSEST_OBJ, px, py, pz, 0.3, DRILL_PROP_KEY, "0x0000000000000000", false)
-		if h and vise.native.handle_valid(h) then
-			PROP.ent, PROP.at = h, { px, py, pz }
-			nat(N.FREEZE, h, true)
-			apply_drill_rot(h, ANCHOR.h)
-			nat(N.SET_COLLISION, h, false, false, false)
-			nat(N.PLAY_SCRIPTED_ANIM, h, anim_params(j32(DRILL_DICT), j32(DRILL_PROP_CLIP), { name = "loop", dur = -1, flags = 1 }))
-			log_(string.format("drill prop: placed at (%.2f, %.2f, %.2f)", px, py, pz))
-			for _ = 1, 10 do vise.wait(0) end
-			log_("drill prop: own clip playing=" .. tostring(nat(N.IS_PLAYING_ANIM, h, j32(DRILL_DICT), j32(DRILL_PROP_CLIP), 3)))
-			PROP.fresh = true
-			return
-		end
-	end
-	log_("drill prop: spawned object not found")
-end
-
-local DEFAULT_FIT = {}
-local function load_drill_fit(): ()
-	DEFAULT_FIT = { side = CFG.drill_side, up = CFG.drill_up, gap = CFG.drill_gap, yaw = CFG.drill_yaw,
-		pitch = CFG.drill_pitch, roll = CFG.drill_roll }
-end
-local function use_drill_fit(v): ()
-	local f = (v and type(v.fit) == "table") and v.fit or DEFAULT_FIT
-	for k, c in pairs({ side = "drill_side", up = "drill_up", gap = "drill_gap", yaw = "drill_yaw", pitch = "drill_pitch", roll = "drill_roll" }) do
-		local x = f[k]
-		CFG[c] = type(x) == "number" and x or DEFAULT_FIT[k]
-	end
-end
-
-local function remove_drill_prop(): ()
-	local h = PROP.ent
-	PROP.ent = nil
-	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
-		nat(N.DELETE_OBJECT, buffer.fromstring(h))
-	end
-end
-
-local function stop_drill_anim(ped, finished: any): ()
-	remove_drill_prop()
-	if ANIM_STATE.playing and ped then
-		local dh = j32(DRILL_DICT)
-		if not finished then nat(N.STOP_ANIM_TASK, ped, dh, j32(ANIM_STATE.clip), ANIM_BLEND) end
-		if finished then
-			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, j32(DRILL_EXIT), { name = "exit", dur = -1, flags = 0 }))
-			local h = (ANCHOR and ANCHOR.h) or ANIM_STATE.heading
-			wait_clip(ped, dh, j32(DRILL_EXIT), 0.95, finished == "cancel" and CFG.cancel_exit_seconds or 4.0, h)
-		end
-	end
-	ANIM_STATE.playing = false
-	ANIM_STATE.heading = nil
-	ANCHOR = nil
-end
-
-local MG = { a = 0.0, b = 0.0, za = 0.5, zb = 0.5, da = 1, db = -1, heat = 0.0, jam = 0.0, ina = false, inb = false, pad = nil :: boolean? }
-local RNG = 12345
-local function rnd(): number
-	RNG = (RNG * 1103515245 + 12345) % 2147483648
-	return RNG / 2147483648
-end
+local play_drill_anim = Drill.play_drill_anim
 
 -- Keyboard and controller: lib/ZED_Bank_input.luau
 local Input = require("ZED_Bank_input")
@@ -331,127 +164,11 @@ SLOW.key_just, SLOW.pad_val, SLOW.pad_label, SLOW.GLYPH = Input.key_just, Input.
 
 -- Every sound of the bank robberies: lib/ZED_Bank_sound.luau
 local Sound = require("ZED_Bank_sound")
-Sound.drill_at = function(): any return PROP.at end -- where the drill is, for the drill sounds
-local SHAKE_T = 0
-local function shake_drill(on: boolean): ()
-	local h, p = PROP.ent, PROP.at
-	if not (h and p) or CFG.drill_shake <= 0 then return end
-	SHAKE_T = SHAKE_T + 1
-	local a = on and CFG.drill_shake or 0
-	local ox = (rnd() - 0.5) * 2 * a
-	local oy = (rnd() - 0.5) * 2 * a
-	local oz = (rnd() - 0.5) * 2 * a
-	nat(N.SET_COORDS, h, p[1] + ox, p[2] + oy, p[3] + oz, false, false, false, 0.0)
-end
 
-local function mg_reset(): ()
-	MG.a, MG.b = 0.0, 0.0
-	MG.za, MG.zb = 0.3 + rnd() * 0.4, 0.3 + rnd() * 0.4
-	MG.da = (rnd() < 0.5) and -1 or 1
-	MG.db = (rnd() < 0.5) and -1 or 1
-	MG.heat, MG.jam = 0.0, 0.0
-end
-
-local function mg_tick(dt: number): string
-	local half = CFG.mg_zone / 2
-	local left = Input.key_name(CFG.key_ring_left) or (CFG.mg_mouse and Input.key_vk(0x02))
-	local right = Input.key_name(CFG.key_ring_right) or (CFG.mg_mouse and Input.key_vk(0x01))
-	local lt, rt = SLOW.pad_val(CFG.pad_ring_left), SLOW.pad_val(CFG.pad_ring_right)
-	local function follow(cur: number, target: number): number
-		local d = target - cur
-		local st = CFG.mg_pad_follow * dt
-		if math.abs(d) <= st then return target end
-		return cur + (d > 0 and st or -st)
-	end
-	if lt > 0.02 and not left then MG.a = follow(MG.a, lt)
-	else MG.a = math.clamp(MG.a + (left and CFG.mg_rise or -CFG.mg_fall) * dt, 0, 1) end
-	if rt > 0.02 and not right then MG.b = follow(MG.b, rt)
-	else MG.b = math.clamp(MG.b + (right and CFG.mg_rise or -CFG.mg_fall) * dt, 0, 1) end
-	MG.pressing = left or right or lt > 0.02 or rt > 0.02
-	if left or right then MG.pad = false elseif lt > 0.02 or rt > 0.02 then MG.pad = true end
-	MG.za = MG.za + MG.da * CFG.mg_drift * dt
-	MG.zb = MG.zb + MG.db * CFG.mg_drift * 1.3 * dt
-	if MG.za < half or MG.za > 1 - half or rnd() < 0.15 * dt then MG.da = -MG.da end
-	if MG.zb < half or MG.zb > 1 - half or rnd() < 0.15 * dt then MG.db = -MG.db end
-	MG.za = math.clamp(MG.za, half, 1 - half)
-	MG.zb = math.clamp(MG.zb, half, 1 - half)
-	MG.ina = math.abs(MG.a - MG.za) <= half
-	MG.inb = math.abs(MG.b - MG.zb) <= half
-	if MG.jam > 0 then
-		MG.jam = MG.jam - dt
-		return TEXT.drill_jam_wait
-	end
-	if MG.ina and MG.inb then
-		S.progress = math.min(1.0, S.progress + dt / CFG.mg_seconds)
-		MG.heat = math.max(0, MG.heat - CFG.mg_heat_down * dt)
-	else
-		local out = (MG.ina and 0 or 1) + (MG.inb and 0 or 1)
-		MG.heat = MG.heat + CFG.mg_heat_up * out * dt
-		if MG.heat >= 1 then
-			MG.heat = 0
-			MG.jam = CFG.mg_jam_seconds
-			MG.jammed_now = true
-			S.progress = math.max(0, S.progress - 0.10)
-			if not (UI and CFG.native_gauges) then toast(TEXT.drill_jam_toast) else log_("the drill jammed") end
-		end
-	end
-	return string.format(TEXT.drill_progress, math.floor(S.progress * 100),
-		Input.btn(CFG.key_ring_left, CFG.pad_ring_left), Input.btn(CFG.key_ring_right, CFG.pad_ring_right), Input.btn(CFG.key_stop, CFG.pad_stop))
-end
-
+-- The drill, her drilling, the two rings: lib/ZED_Bank_drilling.luau. Drilling.anchor (where she kneels) changes, so it is always read there.
+local Drilling = require("ZED_Bank_drilling")
+local PROP, MG = Drilling.PROP, Drilling.MG
 Hud.gauges(MG) -- drill rings, hacking, messages
-
-local function stop_drilling(ped, reason: string, graceful: boolean?): ()
-	Sound.stop()
-	local exit = graceful == true and ped ~= nil and ANIM_STATE.playing
-	stop_drill_anim(ped, exit and "cancel")
-	if exit then
-		nat(N.STOP_ANIM_TASK, ped, j32(DRILL_DICT), j32(DRILL_EXIT), ANIM_BLEND)
-	end
-	if ped then
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
-	S.mode = "idle"
-	S.vault = nil
-	if reason ~= "" then
-		local why = string.match(reason, " %- (.+)%.?$")
-		ACQ.tell(TEXT.drill_stopped, why and string.gsub(why, "%.$", "") or nil, false, reason)
-	end
-end
-
-local function open_vault(ped, vi: number): ()
-	local v = VAULTS[vi]
-	Sound.stop()
-	stop_drill_anim(ped, true)
-	if CFG.drill_anim then
-		nat(N.STOP_ANIM_TASK, ped, j32(DRILL_DICT), j32(DRILL_EXIT), ANIM_BLEND)
-	else
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
-	SLOW.paid_vaults = SLOW.paid_vaults or {}
-	if CFG.kit_required and not SLOW.paid_vaults[tostring(vi)] then
-		KIT.charges = math.max(0, KIT.charges - 1)
-	end
-	SLOW.paid_vaults[tostring(vi)] = nil
-	SLOW.paid = nil
-	S.vault_progress[vi] = nil
-	Shop.save_kit()
-	local _now = (os and os.time and os.time()) or (os and os.clock and math.floor(os.clock())) or math.floor(SLOW.t or 0)
-	SLOW.cooldown[tostring(vi)] = _now + CFG.robbery_cooldown_seconds
-	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
-	if not S.alarm_off[vi] and not SLOW.heist.rung[vi] then
-		-- Opening an armed vault starts the alarm/countdown only. Wanted stars
-		-- are granted exclusively by the active red-zone entry handler below.
-		ACQ.tell(TEXT.vault_open, TEXT.vault_alarm, true, TEXT.vault_alarm_long)
-	else
-		ACQ.tell(TEXT.vault_open, TEXT.vault_silent, false, TEXT.vault_silent_long)
-	end
-	S.robbed[vi] = true
-	S.pending_open = vi
-	S.mode = "idle"
-	S.vault = nil
-	S.progress = 0.0
-end
 
 local RACK_KEYS = { "0x1D76C3A09945F3A7" }
 
@@ -612,322 +329,7 @@ if UI then
 	end)
 end
 
-SLOW.vols = { 1.0, 0.75, 0.5, 0.25, 0.1, 0.0 }
-SLOW.menu_t = 0.0
-SLOW.SLOTS = {
-	{ id = "drill", name = "Start drilling" },
-	{ id = "ring_left", name = "Left ring" },
-	{ id = "ring_right", name = "Right ring" },
-	{ id = "stop", name = TEXT.drill_stop_hint },
-	{ id = "interact", name = "Interact (Yasmani, alarm, hold-drill)" },
-}
-SLOW.DEF = {} :: { [string]: string }
-for _, sl in SLOW.SLOTS do
-	SLOW.DEF["key_" .. sl.id], SLOW.DEF["pad_" .. sl.id] = CFG["key_" .. sl.id], CFG["pad_" .. sl.id]
-end
-SLOW.KEYS = { "SPACE", "SHIFT", "CTRL", "LALT", "TAB", "CAPSLOCK", "MOUSE3", "MOUSE4", "MOUSE5",
-	"NUMPAD0", "NUMPAD1", "NUMPAD2", "NUMPAD3", "NUMPAD4", "NUMPAD5", "NUMPAD6", "NUMPAD7", "NUMPAD8", "NUMPAD9",
-	"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" } :: { string }
-for c = string.byte("A"), string.byte("Z") do
-	local ch = string.char(c)
-	if not string.find("WASD", ch, 1, true) then table.insert(SLOW.KEYS, 1, ch) end
-end
-for d = 0, 9 do table.insert(SLOW.KEYS, tostring(d)) end
-SLOW.PADS = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
-function SLOW.bind_extra(): ()
-	if SLOW.ex_k == CFG.key_interact and SLOW.ex_p == CFG.pad_interact then return end
-	SLOW.ex_k, SLOW.ex_p = CFG.key_interact, CFG.pad_interact
-	pcall(UI.input.bind, "extra", { CFG.key_interact }, { CFG.pad_interact }, CFG.key_interact, CFG.pad_interact)
-end
-function SLOW.load_keys(keys: any): ()
-	local OLD = { key_ring_left = "Q", key_ring_right = "E", key_stop = "X", key_drill = "F",
-		pad_ring_left = "LT", pad_ring_right = "RT", pad_stop = "B", pad_drill = "Y" }
-	for k, e in keys do
-		if type(k) == "string" and SLOW.DEF[k] ~= nil then
-			if type(e) == "table" and type(e.v) == "string" and e.v ~= "" and e.file == SLOW.DEF[k] then
-				CFG[k] = e.v
-			elseif type(e) == "string" and e ~= "" and e ~= OLD[k] and SLOW.DEF[k] == OLD[k] then
-				CFG[k] = e
-			end
-		end
-	end
-end
-function SLOW.save_settings(): ()
-	local keys = {}
-	for k, def in SLOW.DEF do
-		if CFG[k] ~= def then keys[k] = { v = CFG[k], file = def } end
-	end
-	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys,
-		debug_overlay = SLOW.debug == true })
-end
-function SLOW.vol_label(): string
-	local v = CFG.drill_sound_volume
-	return v <= 0 and "Drill sound: off" or string.format("Drill sound: %d%%", math.floor(v * 100 + 0.5))
-end
-function SLOW.hack_vol_label(): string
-	local v = CFG.hack_sound_volume
-	return v <= 0 and "Hack sound: off" or string.format("Hack sound: %d%%", math.floor(v * 100 + 0.5))
-end
-function SLOW.key_label(sl: any): string
-	if SLOW.cap and SLOW.cap.slot == sl then return sl.name .. ": hold the new key or button..." end
-	return string.format("%s: %s  /  %s", sl.name, tostring(CFG["key_" .. sl.id]), SLOW.pad_label(tostring(CFG["pad_" .. sl.id])))
-end
-function SLOW.relabel(): ()
-	local page = SLOW.page
-	if not page then return end
-	for _, sl in SLOW.SLOTS do page:set_label("key_" .. sl.id, SLOW.key_label(sl)) end
-end
-SLOW.PAGES = {
-	{ id = "door", name = "Vault door (location)", loc = true },
-	{ id = "pc", name = "Security PC (location)", loc = true },
-	{ id = "server", name = "Server rack (location)", loc = true },
-	{ id = "box", name = "Green vault box", sizes = { { "protect_width", "Width", 0.25, 1, 20 }, { "protect_depth", "Depth", 0.25, 1, 20 } } },
-	{ id = "door", name = "Yellow drill start ring", sizes = { { "door_radius", "Radius", 0.25, 0.5, 5 } } },
-	{ id = "cancel", name = "Orange drill cancel ring", sizes = { { "cancel_radius", "Radius", 0.25, 0.5, 8 } } },
-	{ id = "pc", name = "Cyan security PC ring", sizes = { { "pc_radius", "Radius", 0.2, 0.4, 5 } } },
-	{ id = "leave", name = "Purple witness ring", sizes = { { "leave_radius", "Radius", 10, 50, 300 } } },
-}
-SLOW.bank, SLOW.refresh, SLOW.size_def = 1, {}, {}
-for _, pg in SLOW.PAGES do
-	for _, sz in pg.sizes or {} do SLOW.size_def[sz[1]] = CFG[sz[1]] end
-end
-function SLOW.redraw(): ()
-	for _, f in SLOW.refresh do f() end
-end
--- locations move the vault's own point; boundaries only move their offset
-function SLOW.move(pg: any, axis: string, d: number): ()
-	local v = VAULTS[SLOW.bank]
-	if not v then return end
-	if pg.loc then
-		local t = v[pg.id]
-		if not t then return end
-		t[axis] += d
-		if t.hit then t.hit[axis] += d end
-		v.moved = v.moved or {}
-		v.moved[pg.id] = v.moved[pg.id] or { x = 0, y = 0, z = 0 }
-		v.moved[pg.id][axis] += d
-	else
-		v.off = v.off or {}
-		v.off[pg.id] = v.off[pg.id] or { x = 0, y = 0, z = 0 }
-		v.off[pg.id][axis] += d
-	end
-	SLOW.redraw()
-end
-function SLOW.value(pg: any, axis: string): string
-	local v = VAULTS[SLOW.bank]
-	if not v or (pg.id == "pc" and not v.pc) or (pg.loc and not v[pg.id]) then return "-" end
-	local t = pg.loc and v[pg.id] or SLOW.spot(v, pg.id)
-	return string.format("%.2f", t[axis])
-end
-function SLOW.xyz_save(): ()
-	local out = { sizes = {}, banks = {} }
-	for k, def in SLOW.size_def do out.sizes[k] = { v = CFG[k], file = def } end
-	for i, v in ipairs(VAULTS) do
-		if v.off or v.moved then
-			out.banks[tostring(i)] = { off = v.off, moved = v.moved }
-			for kind, set in { offset = v.off, moved = v.moved } do
-				for name, o in set or {} do
-					vise.log(string.format("[ZED_BankHeist] xyz: bank %d %s %s = %.2f, %.2f, %.2f", i, name, kind, o.x, o.y, o.z))
-				end
-			end
-		end
-	end
-	for k in SLOW.size_def do vise.log(string.format("[ZED_BankHeist] size: %s = %.2f", k, CFG[k])) end
-	local ok = pcall(vise.storage.set, "xyz", out)
-	notice("ZED_BankHeist", ok and "Positions and sizes saved." or "Could not save.")
-end
--- back to the file's values for the selected bank and this page
-function SLOW.xyz_reset(pg: any): ()
-	local v = VAULTS[SLOW.bank]
-	if not v then return end
-	if pg.loc then
-		local m = v.moved and v.moved[pg.id]
-		if m then
-			for _, axis in { "x", "y", "z" } do SLOW.move(pg, axis, -m[axis]) end
-			v.moved[pg.id] = nil
-		end
-	elseif v.off then
-		v.off[pg.id] = nil
-	end
-	for _, sz in pg.sizes or {} do CFG[sz[1]] = SLOW.size_def[sz[1]] end
-	SLOW.redraw()
-end
-function SLOW.xyz_load(): ()
-	local ok, saved = pcall(vise.storage.get, "xyz")
-	if ok and type(saved) == "table" then
-		for k, e in saved.sizes or {} do
-			if SLOW.size_def[k] and math.abs(e.file - SLOW.size_def[k]) < 0.001 then CFG[k] = e.v end
-		end
-		for i, b in saved.banks or {} do
-			local v = VAULTS[tonumber(i) :: number]
-			if v then
-				v.off = b.off
-				v.moved = b.moved
-				for name, m in b.moved or {} do
-					local t = v[name]
-					if t then
-						for _, axis in { "x", "y", "z" } do
-							t[axis] += m[axis]
-							if t.hit then t.hit[axis] += m[axis] end
-						end
-					end
-				end
-			end
-		end
-	end
-	SLOW.redraw()
-end
-function SLOW.xyz_menu(bridge: any): ()
-	for n, pg in SLOW.PAGES do
-		local page = bridge:add_menu("ZED_Bank_xyz_" .. n, "ZED_BankHeist: " .. pg.name, "X = east, Y = north, Z = up (metres)")
-		local function bank_label(): string return "Bank " .. SLOW.bank .. " of " .. #VAULTS .. " (select to change)" end
-		page:add_action("bank", bank_label(), "Which bank's values you are editing.", function()
-			SLOW.bank = SLOW.bank % math.max(1, #VAULTS) + 1
-			SLOW.redraw()
-		end)
-		table.insert(SLOW.refresh, function() page:set_label("bank", bank_label()) end)
-		local function row(id: string, label: () -> string, run: () -> ())
-			page:add_action(id, label(), "Applies at once. Press Save to keep it.", run)
-			table.insert(SLOW.refresh, function() page:set_label(id, label()) end)
-		end
-		for _, axis in { "x", "y", "z" } do
-			for _, d in { 0.1, -0.1 } do
-				row(axis .. (d > 0 and "_up" or "_down"),
-					function() return string.format("%s %s 0.1   (now %s)", string.upper(axis), d > 0 and "+" or "-", SLOW.value(pg, axis)) end,
-					function() SLOW.move(pg, axis, d) end)
-			end
-		end
-		for _, sz in pg.sizes or {} do
-			local key, name, step, lo, hi = sz[1], sz[2], sz[3], sz[4], sz[5]
-			for _, dir in { 1, -1 } do
-				row(key .. (dir > 0 and "_up" or "_down"),
-					function() return string.format("%s %s %s   (now %.2f, all banks)", name, dir > 0 and "+" or "-", tostring(step), CFG[key]) end,
-					function()
-						CFG[key] = math.clamp(CFG[key] + dir * step, lo, hi)
-						SLOW.redraw()
-					end)
-			end
-		end
-		page:add_action("save", "Save", "Keeps all positions and sizes after a restart.", SLOW.xyz_save)
-		page:add_action("reset", "Reset this page", "Back to the values in ZED_Bank.luau. Press Save to keep that.", function() SLOW.xyz_reset(pg) end)
-	end
-end
-do
-	SLOW.debug = CFG.debug_overlay == true
-	local okd, saved = pcall(vise.storage.get, "settings")
-	if okd and type(saved) == "table" then
-		if saved.story_done == true then STORY.done = true end
-		if type(saved.drill_volume) == "number" then CFG.drill_sound_volume = math.clamp(saved.drill_volume, 0, 1) end
-		if type(saved.hack_volume) == "number" then CFG.hack_sound_volume = math.clamp(saved.hack_volume, 0, 1) end
-		if type(saved.keys) == "table" then SLOW.load_keys(saved.keys) end
-		SLOW.bind_extra()
-		SLOW.rebind = true
-	end
-	local okm, MB = pcall(require, "menu_bridge")
-	if okm and type(MB) == "table" and type((vise :: any).menu) == "table" then
-		local okb, err = pcall(function()
-			local bridge = MB.new()
-			local page = bridge:add_menu("bank_heist_mod", "ZED_BankHeist", "ZED_BankHeist settings are separated by category.")
-			SLOW.bridge, SLOW.page = bridge, page
-
-			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
-			local mission = bridge:add_menu("ZED_Bank_cat_mission", "ZED_BankHeist: Mission", "Story progression and mission access.")
-			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "ZED_BankHeist: Inventory", "Vault equipment and supplies.")
-			local audio = bridge:add_menu("ZED_Bank_cat_audio", "ZED_BankHeist: Audio", "Sound volume controls.")
-			local debug = bridge:add_menu("ZED_Bank_cat_debug", "ZED_BankHeist: Debug & Visuals", "Diagnostic overlays and visual debugging.")
-			local controls = bridge:add_menu("ZED_Bank_cat_controls", "ZED_BankHeist: Controls", "Keyboard and controller bindings.")
-
-			local MissionMenu = require("ZED_Bank_menu_mission")
-			local InventoryMenu = require("ZED_Bank_menu_inventory")
-			local AudioMenu = require("ZED_Bank_menu_audio")
-			local DebugMenu = require("ZED_Bank_menu_debug")
-			local ControlsMenu = require("ZED_Bank_menu_controls")
-			local menu_context = {
-				STORY = STORY, SLOW = SLOW, CFG = CFG, KIT = KIT, YAS = YAS,
-				yas_give = yas_give, notice = notice, log_ = log_,
-			}
-			MissionMenu(mission, menu_context)
-			InventoryMenu(inventory, menu_context)
-			AudioMenu(audio, menu_context)
-			DebugMenu(debug, menu_context)
-			ControlsMenu(controls, menu_context)
-
-			SLOW.xyz_menu(bridge)
-			bridge:sync(true)
-		end)
-		if not okb then
-			SLOW.bridge, SLOW.page = nil, nil
-			log_("settings menu not available: " .. tostring(err))
-		end
-	end
-end
-function SLOW.capture_tick(dt: number): ()
-	local c = SLOW.cap
-	if not c then return end
-	c.t -= dt
-	if c.t <= 0 then
-		SLOW.cap = nil
-		SLOW.relabel()
-		notice("ZED_BankHeist", "No new key for " .. c.slot.name .. ": it stays " .. tostring(CFG["key_" .. c.slot.id]) .. " / "
-			.. tostring(CFG["pad_" .. c.slot.id]) .. ".")
-		return
-	end
-	local found, pad = nil :: string?, false
-	for _, k in SLOW.KEYS do
-		if Input.key_name(k) then
-			found = k
-			break
-		end
-	end
-	if not found and Input.pad_on() then
-		for _, b in SLOW.PADS do
-			if SLOW.pad_val(b) > 0.5 then
-				found, pad = b, true
-				break
-			end
-		end
-	end
-	if found and found == c.cand and pad == c.pad then
-		c.hold += dt
-	else
-		c.cand, c.pad, c.hold = found, pad, 0.0
-	end
-	if found and c.hold >= 1.0 then
-		CFG[(pad and "pad_" or "key_") .. c.slot.id] = found
-		SLOW.cap, SLOW.rebind = nil, true
-		SLOW.relabel()
-		SLOW.save_settings()
-		log_("settings: " .. c.slot.name .. " = " .. found)
-		notice("ZED_BankHeist", c.slot.name .. " is now " .. found .. ".")
-	end
-end
-function SLOW.menu_tick(dt: number): ()
-	local b = SLOW.bridge
-	if not b then return end
-	SLOW.capture_tick(dt)
-	SLOW.bind_extra()
-	SLOW.menu_t += dt
-	if SLOW.menu_t < 1.0 then return end
-	SLOW.menu_t = 0.0
-	pcall(function()
-		b:poll()
-		if SLOW.page then SLOW.page:set_toggle("story_done", STORY.done) end
-		b:sync()
-	end)
-end
-function SLOW.pad_log(): ()
-	local inp = vise.input :: any
-	local okc, c = pcall(inp.pad_connected)
-	local function q(f: any): string
-		if type(f) ~= "function" then return "?" end
-		local ok, v = pcall(f)
-		return ok and tostring(v) or "?"
-	end
-	SLOW.pad_seen = okc and c == true
-	log_(string.format("controller: connected=%s backend=%s type=%s name=%s", tostring(okc and c), q(inp.pad_backend),
-		q(inp.pad_type), q(inp.pad_name)))
-end
-pcall(SLOW.pad_log)
+require("ZED_Bank_menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
 
 -- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
 -- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
@@ -973,8 +375,8 @@ vise.on_tick(function(dt: number)
 		Sound.stop()
 		Sound.alarm_stop()
 		Sound.hack_stop()
-		remove_drill_prop()
-		ANIM_STATE.playing, ANIM_STATE.heading, ANCHOR = false, nil, nil
+		Drilling.remove_drill_prop()
+		ANIM_STATE.playing, ANIM_STATE.heading, Drilling.anchor = false, nil, nil
 		S.mode, S.vault, S.pending_open, S.progress = "idle", nil, nil, 0.0
 		if SLOW.fixed("reset_paid") then SLOW.paid = nil end
 		for _, t in { S.server_ent, S.server_looked, OPENED } do table.clear(t) end
@@ -1291,8 +693,8 @@ vise.on_tick(function(dt: number)
 					end
 					S.mode = "drilling"
 					S.vault = vi
-					use_drill_fit(v)
-					mg_reset()
+					Drilling.use_drill_fit(v)
+					Drilling.mg_reset()
 					if CFG.drill_anim and CFG.anim_back ~= 0 and not placed_start then
 						local bx, by, bz = nat(N.OFFSET_IN_WORLD, ped, 0.0, -CFG.anim_back, 0.0)
 						if type(bx) == "number" then
@@ -1302,10 +704,10 @@ vise.on_tick(function(dt: number)
 					end
 					do
 						local ax, ay, az = nat(N.GET_ENTITY_COORDS, ped, true)
-						ANCHOR = type(ax) == "number" and { x = ax, y = ay, z = az, h = v.door.h } or nil
+						Drilling.anchor = type(ax) == "number" and { x = ax, y = ay, z = az, h = v.door.h } or nil
 					end
 					if play_drill_anim(ped) then
-						spawn_drill_prop(ped)
+						Drilling.spawn_drill_prop(ped)
 					else
 						nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
 					end
@@ -1315,7 +717,7 @@ vise.on_tick(function(dt: number)
 		end
 	elseif S.mode == "drilling" then
 		local cur = VAULTS[S.vault]
-		local lh = ANCHOR and ANCHOR.h or ANIM_STATE.heading
+		local lh = Drilling.anchor and Drilling.anchor.h or ANIM_STATE.heading
 		if CFG.lock_heading and lh and ANIM_STATE.playing then
 			local now = nat(N.GET_ENTITY_HEADING, ped)
 			if type(now) == "number" then
@@ -1332,7 +734,7 @@ vise.on_tick(function(dt: number)
 			end
 		end
 		if not cur or SLOW.to(cur, "cancel", x, y, z) > CFG.cancel_radius then
-			stop_drilling(ped, TEXT.drill_moved)
+			Drilling.stop_drilling(ped, TEXT.drill_moved)
 		elseif (function()
 			local clash = SLOW.fixed("key_clash")
 			local function hit(k: string): boolean
@@ -1344,9 +746,9 @@ vise.on_tick(function(dt: number)
 			end
 			return Input.pad_just(CFG.pad_stop) and not (clash and CFG.pad_stop == CFG.pad_drill)
 		end)() then
-			stop_drilling(ped, TEXT.drill_stopped_long, true)
+			Drilling.stop_drilling(ped, TEXT.drill_stopped_long, true)
 		elseif CFG.drill_minigame then
-			local mg_line = mg_tick(dt or 0)
+			local mg_line = Drilling.mg_tick(dt or 0)
 			if not (UI and CFG.native_gauges) then lines[#lines + 1] = mg_line end
 			Sound.listener()
 			PROP.fresh = nil
@@ -1371,19 +773,19 @@ vise.on_tick(function(dt: number)
 			else
 				Sound.loop(Sound.DRILL.cur)
 			end
-			shake_drill(MG.jam <= 0)
+			Drilling.shake_drill(MG.jam <= 0)
 			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] then
 				SLOW.trip_vault_alarm(S.vault, ped, x, y, z, false, false)
 				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
 			end
-			if S.progress >= 1.0 then open_vault(ped, S.vault) end
+			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
 		elseif (Input.key_name(CFG.key_drill) or Input.pad_down(CFG.pad_drill)) then
 			S.progress = math.min(1.0, S.progress + (dt or 0) / CFG.drill_seconds)
 			SLOW.hold_paused, SLOW.hold_t = false, 0.3
 			Sound.listener()
 			Sound.loop("drill_run")
 			PROP.fresh = nil
-			shake_drill(true)
+			Drilling.shake_drill(true)
 			if ANIM_STATE.playing then
 				ANIM_STATE.check = (ANIM_STATE.check or 0) + (dt or 0)
 				if ANIM_STATE.check >= 1.0 then
@@ -1399,11 +801,11 @@ vise.on_tick(function(dt: number)
 				SLOW.trip_vault_alarm(S.vault, ped, x, y, z, false, false)
 				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
 			end
-			if S.progress >= 1.0 then open_vault(ped, S.vault) end
+			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
 		else
 			SLOW.hold_paused, SLOW.hold_t = true, 0.3
 			Sound.stop()
-			shake_drill(false)
+			Drilling.shake_drill(false)
 		end
 	end
 
@@ -1814,7 +1216,7 @@ SLOW.xyz_load()
 State.load_state()
 pcall(vise.storage.set, "alarm_guard", 0)
 Shop.load_kit()
-load_drill_fit()
+Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	if BIG and BIG.ready then pcall(BIG.unload) end
 	Sound.alarm_stop()

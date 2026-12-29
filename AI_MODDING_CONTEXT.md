@@ -102,7 +102,8 @@ A new file/plugin/event/storage key without the prefix is a bug.
 `Core.CFG` (settings), `Core.N` + `Core.nat` (natives), `Core.log`, `Core.dist`, `Core.player`, and the shared state `Core.SLOW`,
 `Core.S`, `Core.VAULTS`. On top of it stand `ZED_Bank_input` (keyboard, controller), `ZED_Bank_sound`, `ZED_Bank_custom_prompt` (every
 prompt the mod shows), `ZED_Bank_hud` (everything else drawn on the screen), `ZED_Bank_evacuation`, `ZED_Bank_shop` (Yasmani),
-`ZED_Bank_vaults` (the eight banks) and `ZED_Bank_bank_state` (what stays after a robbery or a loaded save). How each is used is at its top.
+`ZED_Bank_vaults` (the eight banks), `ZED_Bank_bank_state` (what stays after a robbery or a loaded save), `ZED_Bank_drilling` and
+`ZED_Bank_menu`. How each is used is at its top. `ZED_Bank.luau` itself is the main loop: what runs, and in which order.
 
 - Which vaults are paid is not kept over a restart or reload. That is on purpose, do not "fix" it (`Shop.save_kit`).
 
