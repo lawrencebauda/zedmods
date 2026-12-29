@@ -591,11 +591,42 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	end
 	local function retreat_target(entity, extra)
 		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
-		local dx, dy = x - (px or Z.x), y - (py or Z.y)
+		local origin_x, origin_y = px or Z.x, py or Z.y
+		local dx, dy = x - origin_x, y - origin_y
 		local length = math.sqrt(dx * dx + dy * dy)
 		if length < 1.0 then dx, dy = x - Z.x, y - Z.y; length = math.sqrt(dx * dx + dy * dy) end
 		if length < 1.0 then dx, dy, length = 1.0, 0.0, 1.0 end
-		return x + dx / length * extra, y + dy / length * extra, z
+		dx, dy = dx / length, dy / length
+
+		-- A radial point can land inside a building, behind a blocked road, or
+		-- somewhere the vehicle pathfinder cannot reach. Resolve the withdrawal
+		-- destination onto the road graph and choose the farthest valid outward
+		-- node, rather than repeatedly sending stalled cruisers to the same
+		-- arbitrary off-road coordinate.
+		local best_x, best_y, best_z, best_distance = nil, nil, nil, -1.0
+		local current_player_distance = distance_from_player(entity)
+		local distances = { 140.0, 240.0, 360.0, 480.0, math.max(520.0, tonumber(extra) or 650.0) }
+		for _, distance in ipairs(distances) do
+			local qx, qy = origin_x + dx * distance, origin_y + dy * distance
+			local pos, heading = buffer.create(16), buffer.create(4)
+			local ok, found = pcall(vise.native.call,
+				SLOW.N_GET_CLOSEST_VEHICLE_NODE[1], SLOW.N_GET_CLOSEST_VEHICLE_NODE[2],
+				qx, qy, z, pos, heading, 1, 3.0, 0)
+			if ok and found == true then
+				local nx, ny, nz = buffer.readf32(pos, 0), buffer.readf32(pos, 4), buffer.readf32(pos, 8)
+				local player_distance = dist(nx, ny, nz, origin_x, origin_y, pz or z)
+				local vehicle_distance = dist(nx, ny, nz, x, y, z)
+				if player_distance >= current_player_distance + 80.0 and vehicle_distance >= 60.0
+					and player_distance > best_distance then
+					best_x, best_y, best_z, best_distance = nx, ny, nz, player_distance
+				end
+			end
+		end
+		if best_x then
+			return best_x, best_y, best_z
+		end
+		-- Keep the old radial fallback if the native road-node lookup fails.
+		return x + dx * (tonumber(extra) or 650.0), y + dy * (tonumber(extra) or 650.0), z
 	end
 	local pending = false
 	for idx = #(Z.officers or {}), 1, -1 do
