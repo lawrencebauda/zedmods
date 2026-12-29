@@ -643,48 +643,6 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 end
 
 
-local function zone_helicopter_blip_remove(H: any): ()
-	if H.blip and H.blip > 0 then
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, H.blip)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
-	H.blip, H.blip_attached = nil, false
-end
-
-local function zone_helicopter_blip_create(Z: any, H: any): boolean
-	if H.blip and H.blip > 0 then
-		local exists_ok, exists = pcall(vise.native.call,
-			SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], H.blip)
-		if exists_ok and exists == true then return true end
-		H.blip, H.blip_attached = nil, false
-	end
-	if not zone_entity_exists(H.vehicle) then return false end
-	local police_style = 0xA0ED772A -- joaat("blip_style_cop"), verified GTA VI style
-	local helicopter_icon = 0xF41EFBB0 -- joaat("blip_heli"), verified GTA VI icon
-	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then return false end
-	local ok, blip_id = pcall(vise.native.call,
-		SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], police_style, hx, hy, hz)
-	if not ok or type(blip_id) ~= "number" or blip_id <= 0 then
-		log_("[bhm] GTA VI police helicopter map-blip creation failed: " .. tostring(blip_id))
-		return false
-	end
-	H.blip, H.blip_attached = blip_id, false
-	local sprite_ok, sprite_err = pcall(vise.native.call,
-		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], blip_id, helicopter_icon, true)
-	if not sprite_ok then
-		log_("[bhm] helicopter map-blip sprite assignment failed: " .. tostring(sprite_err))
-		zone_helicopter_blip_remove(H)
-		return false
-	end
-	pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], blip_id, 1.25)
-	pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], blip_id, 0)
-	log_(string.format("[bhm] native helicopter map blip created; id=%s style=blip_style_cop sprite=blip_heli bank=%s",
-		tostring(blip_id), tostring(Z.i)))
-	return true
-end
-
 -- One non-combat Buzzard patrol per active red zone.
 -- The custom HUD cue is LOS-gated; the native map blip latches after first sighting.
 
@@ -692,7 +650,6 @@ local function zone_helicopter_delete(H: any): ()
 	if not H then return end
 	tracked_release(H.vehicle_req)
 	tracked_release(H.pilot_req)
-	zone_helicopter_blip_remove(H)
 	if H.pilot and zone_entity_exists(H.pilot) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
 	end
@@ -781,7 +738,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
 				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false,
-				blip_spotted = false, report_cooldown = 0.0, wanted_lost_timer = 0.0,
+				report_cooldown = 0.0, wanted_lost_timer = 0.0,
 				native_search_report_timer = 0.0, native_search_was_visible = false, native_search_report_warned = false }
 		log_("[bhm] Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
 		return
@@ -882,7 +839,6 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local in_range = blip_los and marker_distance < fade_end
 		local range_alpha = if in_range then 1.0 - far else 0.0
 		local wanted_for_blip = tonumber(nat(N.GET_WANTED, player_ped)) or 0
-		if wanted_for_blip > 0 and clear_los then H.blip_spotted = true end
 		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
 		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
 		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
@@ -911,23 +867,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
 			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
 		}
-		-- Our custom native-coordinate blip is used only for the active pursuit.
-		-- Once GTA's wanted state has cleared and the chase grace period expires,
-		-- remove our marker and hand all post-chase visibility back to the game.
-		if not H.blip_native_handoff then
-			if not H.blip or H.blip <= 0 then zone_helicopter_blip_create(Z, H) end
-			if H.blip and H.blip > 0 then
-				pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], H.blip, hx, hy, hz)
-				local map_visible = H.blip_spotted == true
-				local map_alpha = if map_visible then 255 else 0
-				pcall(vise.native.call, SLOW.N_SET_BLIP_ALPHA[1], SLOW.N_SET_BLIP_ALPHA[2], H.blip, map_alpha)
-				pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], H.blip, 1.25)
-				if H._map_blip_visible ~= map_visible then
-					H._map_blip_visible = map_visible
-					log_("[bhm] native helicopter map blip " .. (map_visible and "shown: first clear sighting; latched for active chase" or "hidden: no initial sighting"))
-				end
-			end
-		end
+		-- GTA VI exclusively controls the native police helicopter map blip:
+		-- no BHM-created marker, visibility override, range fade, or post-chase handoff.
 		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
 			H._marker_los, H._marker_raw_los = blip_los, clear_los
 			log_(string.format("[bhm] helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
@@ -952,13 +893,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		-- return to patrol after a sustained clean state, not a transient zero-star tick.
 		if H.wanted_lost_timer >= 8.0 then
 			H.spotted, H.suspicion, H.wanted_lost_timer = false, 0.0, 0.0
-			H.blip_spotted = false
 			H.target_ped = nil
-			if not H.blip_native_handoff then
-				zone_helicopter_blip_remove(H)
-				H.blip_native_handoff = true
-				log_("[bhm] helicopter pursuit ended; custom map blip removed, post-chase visibility handed to GTA VI")
-			end
 		end
 	else
 		H.suspicion = 0.0
