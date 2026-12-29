@@ -197,11 +197,11 @@ function SLOW.zone_blink(Z: any, dt: number)
 	if Z.blink_elapsed < interval then return end
 	Z.blink_elapsed -= interval
 	if not Z.blink_hidden then
-		zone_blip_set_alpha(Z, 0)
+		zone_blip_set_hidden(Z, true)
 		Z.blink_hidden = true
 		log_(string.format("red-zone blink: bank=%d hidden remaining=%.2fs cadence=%.2fs (same blip)", Z.i, Z.left, interval))
 	else
-		zone_blip_set_alpha(Z, 255)
+		zone_blip_set_hidden(Z, false)
 		Z.blink_hidden = false
 		log_(string.format("red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs (same blip)", Z.i, Z.left, interval))
 	end
