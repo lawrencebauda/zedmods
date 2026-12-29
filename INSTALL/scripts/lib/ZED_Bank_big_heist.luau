@@ -2621,7 +2621,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 		if gap >= range or (CFG.door_esp_same_floor == true and math.abs(z - m.z) > 2.5) then
 			rec.row = nil
 		elseif rec.row and gap > 20.0 and (D.fills + n) % 4 ~= 0 then
-			rec.row.d = dist(x, y, z, rec.row.x, rec.row.y, rec.row.z)
+			rec.row.d = dist(x, y, z, rec.row.x, rec.row.y, rec.row.z - 0.65)
 			list[#list + 1] = rec.row
 		else
 			local h = tonumber(m.h) or 0.0
@@ -2646,7 +2646,8 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			if kicked then state = state .. " KICKED" end
 			local d = dist(x, y, z, wx, wy, wz)
 			local off = rec.off
-			list[#list + 1] = { x = wx, y = wy, z = wz, d = d, open = not (locked and ratio <= 0.08), snap = snap,
+			list[#list + 1] = { x = wx, y = wy, z = wz + 0.65, d = d, -- above the handle, clear of the prompts
+				 open = not (locked and ratio <= 0.08), snap = snap,
 				name = rec.name, text = rec.name .. " " .. state, line2 = (locked or rec.kind == "card") and opens or rec.kind == "new" and "NOT IN LIST" or "FREE",
 				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
 				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
@@ -2705,6 +2706,23 @@ function SLOW.door_handle(id: string, side: number, fx: number, fy: number): any
 	local wx, wy, wz = nat(N.OFFSET_IN_WORLD, rec.e, hx, (lo[2] + hi[2]) / 2, lo[3] + 1.0)
 	if type(wx) ~= "number" or type(wy) ~= "number" or type(wz) ~= "number" then return nil end
 	return { x = wx + fx * side * 0.08, y = wy + fy * side * 0.08, z = wz, h = 0.0 }
+end
+-- Doors from the scan are listed by the middle of the door only. Their object is what a short ray through that middle hits; it has to
+-- be as big as a door leaf and hang next to that spot.
+function SLOW.door_object(ped, m: any, x: number, y: number): ()
+	local rec = SLOW.DESP.by[m.door_id]
+	if not rec or rec.e or not m.center or (rec.ray_t or 0) > SLOW.FR.n then return end
+	rec.ray_t = SLOW.FR.n + 30
+	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
+	local side = ((x - m.x) * fx + (y - m.y) * fy) >= 0 and 1 or -1
+	local e = SLOW.ray(ped, m.x + fx * side * 0.8, m.y + fy * side * 0.8, m.z, m.x - fx * side * 0.4, m.y - fy * side * 0.4, m.z)
+	if e == nil or not vise.native.handle_valid(e) then return end
+	local model = tostring(nat(N.GET_ENTITY_MODEL, e))
+	local w, d, h = SLOW.gar_size(model)
+	local ex, ey = nat(N.GET_ENTITY_COORDS, e, true)
+	if type(ex) == "number" and math.max(w, d) > 0.6 and math.max(w, d) < 2.6 and h > 1.7 and h < 3.6 and (ex - m.x) ^ 2 + (ey - m.y) ^ 2 < 2.0 then
+		SLOW.door_bind(rec, e, model)
+	end
 end
 -- Both leaves of a double door.
 function SLOW.door_leaves(m: any): any
@@ -2913,9 +2931,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	-- The original door prompt of the heist: on the card reader next to the door, or on the door when it has none.
-	-- Additions: the per-door switches of big_one.doors, the snap gun, and no "... NEEDED" on doors she can kick (it would hide the kick,
-	-- the game shows only one prompt per button).
+	-- The door prompt sits exactly on the handle, where the game puts its own BREAK OPEN: at the same spot the game stacks the two into one
+	-- list (seen in game 2026-12-30: ours on F, BREAK OPEN on R). Anywhere else on the door they float apart.
+	-- A kickable door she has nothing for shows only the game's prompt, or KICK DOOR from us where the game seals the door.
 	local best, bd, bn = nil, 1.8, 0
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
@@ -2933,6 +2951,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local card = rule.keycard ~= false and C.have[best.role] == true
 	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
 	local have = card or snap
+	SLOW.door_object(ped, best, x, y)
 	if not have and rule.kick ~= false then
 		SLOW.door_kick_prompt(ped, best, x, y) -- only on doors the game seals; elsewhere its own kick prompt shows
 		return
@@ -2942,14 +2961,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
-	local pad = SLOW.pad_side(best, q, fx, fy, side)
-	local lx, ly = 0.0, 0.0
-	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
-	local spot = pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
-		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local hit = world_prompt("card", 3000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0), spot,
-		0.0, pad and 0.0 or 0.25, have and ((pad and card and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
-	if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
+	local handle = SLOW.door_handle(best.door_id, side, fx, fy)
+	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
+	local hit = world_prompt("card", 3000 + bn * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, have and "USE " .. name or name .. " NEEDED", 1 / 60)
 	if hit and have then
 		wp_drop("card")
 		local function unlock(): ()
@@ -2959,11 +2973,6 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					SLOW.door_free(m.door_id)
 				end
 			end
-		end
-		if card then
-			local to = pad or q
-			nat(N.SET_ENTITY_HEADING, ped, math.atan2(-(to.x - x), to.y - y) % (2 * math.pi))
-			pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
 		end
 		if not C.open[best.door_id] then unlock() end
 		LOGN.n = 0
