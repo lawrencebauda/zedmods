@@ -574,10 +574,16 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				-- A wanted player can be outside the red-zone radius after earning stars elsewhere;
 				-- responding officers must still pursue instead of reverting to local patrol.
 				if CFG.zone_player_engage and wanted > 0 then
-					if O.phase ~= "combat" or O.patrol_timer >= 3.0 then
+					-- Hand the officer to GTA's native combat/awareness AI ONCE. Re-issuing
+					-- TASK_COMBAT_PED every few seconds restarted the task and officers never
+					-- reached their curious/search/engage states even with clear line of sight.
+					if O.phase ~= "combat" and player_ped and zone_entity_exists(player_ped) then
 						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
 						local ok_combat = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
-						if ok_combat then O.phase, O.patrol_timer = "combat", 0.0 end
+						if ok_combat then
+							O.phase, O.patrol_timer = "combat", 0.0
+							log_("wanted response: native police AI engaged player; GTA awareness retained; bank=" .. tostring(Z.i))
+						end
 					end
 				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
 					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
@@ -973,7 +979,21 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
-			if not H.retreat_task and zone_entity_exists(H.pilot) then
+			-- Red-zone expiry does not end a live pursuit: while the player is wanted and
+			-- this pilot has identified them, leave GTA's native chase AI in control and
+			-- withdraw only after the stars (plus the 8 s search grace) are gone.
+			local keep_chasing = false
+			if H.spotted == true and px ~= nil then
+				local wanted_now = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+				if wanted_now > 0 then
+					H.wanted_lost_timer = 0.0
+					keep_chasing = true
+				else
+					H.wanted_lost_timer = (tonumber(H.wanted_lost_timer) or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+					keep_chasing = H.wanted_lost_timer < 8.0
+				end
+			end
+			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
 				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
 				local null_handle = string.rep(string.char(0), 16)
 				H.retreat_task = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2],
