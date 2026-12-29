@@ -7,7 +7,7 @@ return {
 	pc_radius = 1.2,               -- how close to the security PC you must be to cut the alarm there
 	pc_seconds = 4,                -- hold E this long at the security PC to cut the vault alarm
 	heist_seconds = 10,           -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
-	red_zone_seconds = 10,        -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload BHM
+	red_zone_seconds = 30,        -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload BHM
 	zone_blink_start = 4.0,       -- begin blinking with four seconds remaining
 	zone_blink_speed = 0.35,      -- normal warning blink cadence during the final 4-2 seconds
 	zone_blink_urgent_speed = 0.12, -- faster blink cadence during the final 2 seconds
