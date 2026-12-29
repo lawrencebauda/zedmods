@@ -2828,6 +2828,7 @@ SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: an
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
 SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
 SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
+SLOW.N_GET_ENTITY_SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }
 SLOW.N_FORGET = { "0x765EEACC6CBCDD50", "h,u32,h->" }
 -- red zone: a red circle on the minimap over the bank. Walking into it: stars and the alarm again
 SLOW.fades = {}
