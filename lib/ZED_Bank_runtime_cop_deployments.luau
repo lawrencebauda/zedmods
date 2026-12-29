@@ -732,6 +732,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					O.retreat_stationary_timer = (O.retreat_stationary_timer or 0.0) + delta
 				else
 					O.retreat_stationary_timer = 0.0
+					if actual_speed > 3.0 then O.retreat_stationary_count = 0 end
 				end
 				local player_distance = distance_from_player(O.vehicle)
 				-- Hold one road-node destination for the whole withdrawal. Comparing
@@ -761,14 +762,34 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				local reached_target = target_distance <= 28.0
 				local stuck = (O.retreat_progress_timer or 0.0) >= 8.0
 				local stationary = (O.retreat_stationary_timer or 0.0) >= 3.0
-				if (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0)
+				O.retreat_reverse_t = math.max(0.0, (O.retreat_reverse_t or 0.0) - delta)
+				if O.retreat_reverse_t > 0.0 then
+					-- Backing out of a wedge: let the reverse task run; re-route when it ends.
+					O.retreat_driving = false
+					O.retreat_route_retry_cooldown = 0.0
+				elseif (O.retreat_stationary_count or 0) >= 4 and (O.retreat_reverse_tries or 0) < 3 then
+					-- Route reissues and new nodes did not free the cruiser: reverse out.
+					-- TASK_VEHICLE_DRIVE_TO_COORD mode 2 = reverse (VISE re-docs: auto-ORs DF_DriveInReverse).
+					O.retreat_stationary_count = 0
+					O.retreat_reverse_tries = (O.retreat_reverse_tries or 0) + 1
+					local bx, by, bz = nat(N.OFFSET_IN_WORLD, O.vehicle, 0.0, -14.0, 0.0)
+					if type(bx) == "number" then
+						local r_ok, r_res = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+							O.ped, O.vehicle, bx, by, bz, 6.0, 2, O.vehicle_model or 0x4A107770FE63D53A,
+							CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
+						O.retreat_reverse_t = 3.0
+						O.retreat_stationary_timer = 0.0
+						log_(string.format("cruiser withdrawal: wedged; reversing out (try %d, accepted=%s); bank=%d",
+							O.retreat_reverse_tries, tostring(r_ok and r_res ~= false), Z.i))
+					end
+				elseif (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0)
 					or stationary or stuck or reached_target then
 					-- Reissue the same route after a short stationary stall. Only
 					-- choose a new road node after the longer no-progress timeout.
 					if stationary then O.retreat_stationary_count = (O.retreat_stationary_count or 0) + 1 end
 					-- A cruiser still motionless after two reissues is blocked: pick a new node.
-					if stuck or reached_target or (O.retreat_stationary_count or 0) >= 2 then
-						O.retreat_stationary_count = 0
+					if stuck or reached_target or (O.retreat_stationary_count or 0) == 2 then
+						if stuck or reached_target then O.retreat_stationary_count = 0 end
 						tx, ty, tz = retreat_target(O.vehicle, 900.0)
 						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
 					end

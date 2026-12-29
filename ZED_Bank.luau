@@ -3016,6 +3016,13 @@ function SLOW.evac_tick(dt: number): ()
 			if E.scan_accum >= scan_interval and (E.scan_left > 0 or redzone_active) then
 				E.scan_accum -= scan_interval
 				if E.scan_left > 0 then E.scan_left = math.max(0.0, E.scan_left - scan_interval) end
+				if E.scan_left <= 0 and not E.window_logged then
+					E.window_logged = true
+					local guards = 0
+					for _ in pairs(E.guards or {}) do guards += 1 end
+					log_(string.format("civilian evacuation: initial discovery window closed bank=%d civilians=%d guards_alerted=%d",
+						bank_index, E.count, guards))
+				end
 				if redzone_active then
 					-- Alternate bank and zone seeds: never sweep every bank vertex and
 					-- a red-zone tile in the same frame.
