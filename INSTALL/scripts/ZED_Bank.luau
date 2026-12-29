@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.27: faded prompt only within 1.5 m (faded_prompt_range)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.28: faded prompt goes darker while its button is held") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
@@ -3439,6 +3439,12 @@ function SLOW.hand_pad(): boolean
 		H.pad = math.abs(pad_axis("LX")) > 0.4 or math.abs(pad_axis("LY")) > 0.4 or pad_down("A") or pad_down("B") or pad_down("X") or pad_down("Y")
 	end
 	return H.pad
+end
+-- Is the button of a faded prompt held right now? F, or with a controller in hand one of its four face buttons.
+function SLOW.hand_held(): boolean
+	local ok, down = pcall(vise.input.is_down, "F")
+	if ok and down == true then return true end
+	return SLOW.HAND.pad and (pad_down("A") or pad_down("B") or pad_down("X") or pad_down("Y"))
 end
 local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP, UI=UI })

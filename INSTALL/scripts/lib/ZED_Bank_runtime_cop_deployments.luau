@@ -422,6 +422,7 @@ if UI then
 		local function faded_prompts(Draw: any): number
 			local before = Draw.count()
 			local okp, pad = pcall(SLOW.hand_pad)
+			local okh, held = pcall(SLOW.hand_held)
 			local mx: any, my: any, mz: any = nil, nil, nil
 			for _, P in pairs(SLOW.WP or {}) do
 				local F = P.fade
@@ -437,7 +438,10 @@ if UI then
 					F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and 0.12 or -0.25), 0.0, 1.0) -- in softly, out in 4 frames
 				end
 				if F and (F.a or 0.0) > 0.0 then
-					local INK, KEY, WORDS = { 12, 12, 14, 0.9 * F.a }, { 92, 96, 100, 0.95 * F.a }, { 112, 110, 108, F.a }
+					F.press = math.clamp((F.press or 0.0) + (okh and held == true and 0.34 or -0.2), 0.0, 1.0)
+					local lit = 1.0 - 0.55 * F.press -- darker as long as its button is held
+					local INK = { 12 * lit, 12 * lit, 14 * lit, 0.9 * F.a }
+					local KEY, WORDS = { 92 * lit, 96 * lit, 100 * lit, 0.95 * F.a }, { 112 * lit, 110 * lit, 108 * lit, F.a }
 					local ok, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
 					local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
 					if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
