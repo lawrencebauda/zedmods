@@ -1929,6 +1929,17 @@ local function mir_ring_arc(Draw: any, pic: any, cx: number, cy: number, R: numb
 	end
 end
 local function mir_ring_load_one(): ()
+	-- Prefer the main HUD's already-loaded atlases (decoded once, same textures).
+	local shared = SLOW.GRING
+	if shared and shared.fill and shared.zone then
+		MIR_LOAD_RING.fill, MIR_LOAD_RING.zone = shared.fill, shared.zone
+		MIR_LOAD_RING.next = #MIR_RING_FILES + 1
+		return
+	end
+	if SLOW.ring_ready then
+		pcall(SLOW.ring_ready, 1 / 60)
+		return
+	end
 	if MIR_LOAD_RING.next > #MIR_RING_FILES then return end
 	local g = (vise :: any).gameui
 	if not (g and g.picture_load) then MIR_LOAD_RING.next = #MIR_RING_FILES + 1 return end

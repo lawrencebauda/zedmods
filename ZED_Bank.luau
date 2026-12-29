@@ -1962,9 +1962,9 @@ if UI then
 				GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n }
 				GRING.load_index += 1
 				GRING.attempts = 0
-				-- Ring atlases are 2048x2048. Load them at most once per half-second,
-				-- and only from the active drill-minigame HUD (not during hacking/toasts).
-				GRING.wait = 0.5
+				-- One 2048x2048 atlas per step; short gap keeps the stable look appearing fast
+				-- without decoding two atlases in the same frame.
+				GRING.wait = 0.15
 			else
 				GRING.attempts += 1
 				GRING.wait = 1.0
@@ -1976,6 +1976,8 @@ if UI then
 			end
 			return GRING.fill ~= nil and GRING.zone ~= nil
 		end
+		-- Shared with the Big One camera-chip loader so the atlases are decoded once.
+		SLOW.GRING, SLOW.ring_ready = GRING, ring_ready
 		local RQ_C, RQ_UV = { 0, 0, 0, 1 }, { 0, 0, 0, 0 }
 		local function rq_cell(pic: any, x: number, y: number, R: number, q: number, anchor: number, n: number, kk: number, a: number, c: any)
 			if kk < 1 then return end
@@ -2084,6 +2086,7 @@ if UI then
 			if UI.busy and UI.busy() then return end
 			ACQ.t = math.max(0, ACQ.t - dt)
 			set_ready(dt)
+			ring_ready(dt)
 			local age = ACQ.len - ACQ.t
 			local a_in = math.clamp(age / math.max(0.01, CFG.fade_in_seconds), 0, 1)
 			local a_out = math.clamp(ACQ.t / math.max(0.01, CFG.fade_out_seconds), 0, 1)
@@ -2191,6 +2194,7 @@ if UI then
 			if UI.busy and UI.busy() then return end
 			if HACK.done > 0 then HACK.done = math.max(0, HACK.done - dt) end
 			set_ready(dt)
+			ring_ready(dt)
 			local fin = not HACK.on
 			local t = fin and 1 or math.clamp(HACK.t, 0, 1)
 			local fade = fin and math.min(shown, math.clamp(HACK.done / math.max(0.01, CFG.fade_out_seconds), 0, 1)) or shown
@@ -2267,6 +2271,7 @@ if UI then
 			local shown = SLOW.ease("drillbar", active, dt)
 			if shown <= 0 or (UI.busy and UI.busy()) then return end
 			set_ready(dt)
+			ring_ready(dt)
 			local p = math.clamp(S.progress, 0, 1)
 			local cx, cy = Draw.width() / 2, Draw.height() / 2
 			local D, T = 104, 104 * 5 / 64
