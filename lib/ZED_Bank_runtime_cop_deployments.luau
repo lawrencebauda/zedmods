@@ -91,9 +91,9 @@ local function zone_entity_exists(ent: any): boolean
 end
 
 local function responding_unit_esp_sync(dt: number?): ()
-	-- These diagnostic switches are intentionally source-edit-only. They are
-	-- not VISE menu settings and are hard-locked off in the shipped build.
-	CFG.responding_unit_esp = false
+	-- Responding-unit ESP (officers, cruisers, helicopter) is ON via
+	-- CFG.responding_unit_esp. The helicopter-path dots and all-bank red-zone
+	-- test circles stay hard-locked off.
 	CFG.zone_helicopter_path_esp = false
 	CFG.redzone_esp = false
 	if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then
@@ -330,8 +330,7 @@ end
 if UI then
 	pcall(function()
 		UI.hud(function(_dt: number)
-			-- Diagnostic dots/labels are source-edit-only and locked off.
-			CFG.responding_unit_esp = false
+			-- Unit labels follow CFG.responding_unit_esp; path dots stay locked off.
 			CFG.zone_helicopter_path_esp = false
 			if (UI.busy and UI.busy()) then return end
 			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
@@ -780,7 +779,12 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					elseif not seated_in_cruiser then
 						-- Six-argument GTA VI task. Allow seven seconds for the
 						-- approach + door/seat animation before retrying.
-						if not O.retreat_boarding or O.retreat_boarding_timer >= 7.0 then
+						-- Issue once, then give the task a 3 s grace window before the
+						-- activity query may declare it dead (a task started this frame is
+						-- not reliably reported active yet). Reissuing every frame
+						-- restarted the animation and officers never boarded.
+						local first_issue = (O.retreat_boarding_attempts or 0) == 0
+						if first_issue or O.retreat_boarding_timer >= (O.retreat_boarding and 7.0 or 3.0) then
 							local enter_ok, enter_result = pcall(vise.native.call,
 								"TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
 								O.ped, O.vehicle, 8000, -1, 2.0, 0)
@@ -805,7 +809,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 								"PED::IS_PED_GETTING_INTO_A_VEHICLE", "h->b", O.ped)
 						end
 						if task_query_ok then
-							O.retreat_boarding = enter_task_active == true
+							O.retreat_boarding = enter_task_active == true or O.retreat_boarding_timer < 3.0
 					elseif not O.retreat_task_query_warning then
 						O.retreat_task_query_warning = true
 						log_("cruiser withdrawal: enter-task activity query unavailable; 20s fallback will prevent a stranded officer; bank=" .. tostring(Z.i))

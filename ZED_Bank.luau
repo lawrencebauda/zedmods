@@ -1707,7 +1707,7 @@ local function snd_alarm(x: number, y: number, z: number): ()
 	snd_alarm_stop()
 	local vol = math.clamp(CFG.alarm_sound_volume or 0.7, 0.0, 1.0)
 	if vol <= 0 then return end
-	for _, path in ipairs({ "ZED_Bank_sounds/bank-zone.wav", "ZED_Bank_sounds/bank_zone.wav" }) do
+	for _, path in ipairs({ "ZED_Bank_sounds/bank_zone.wav", "ZED_Bank_sounds/bank-zone.wav" }) do
 		if type(vise.audio.play_at) == "function" then
 			local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 8, far = 90, volume = vol })
 			if audio_has_handle(result) then
