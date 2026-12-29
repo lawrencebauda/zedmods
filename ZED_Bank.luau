@@ -3976,6 +3976,17 @@ function SLOW.pad_log(): ()
 end
 pcall(SLOW.pad_log)
 
+-- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
+-- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
+local BIG = require("ZED_Bank_big_adapter")({
+	SLOW = SLOW, N = N, KIT = KIT, WP = WP, SHOP = SHOP,
+	log_ = log_, nat = nat, dist = dist, player = player,
+	anim_once = anim_once, anim_params = anim_params, j32 = j32,
+	pad_axis = pad_axis, pad_down = pad_down, pad_just = pad_just, pad_on = pad_on,
+	notice = notice, toast = toast, world_prompt = world_prompt, wp_drop = wp_drop,
+	yas_say = yas_say, VAULTS = VAULTS,
+})
+
 local function ZED_Bank_perf_clock(): number?
 	if type(os) == "table" and type(os.clock) == "function" then
 		local ok, value = pcall(os.clock)
@@ -4009,6 +4020,13 @@ vise.on_tick(function(dt: number)
 	if not ped then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return end
+	local big_perf_phase = ZED_Bank_perf_clock()
+	if BIG and BIG.ready then
+		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
+		if not ok_big then log_("[Big One] tick failed: " .. tostring(err_big)) end
+	end
+	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
+
 
 	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
@@ -4565,6 +4583,7 @@ vise.on_tick(function(dt: number)
 		local rv = VAULTS[i]
 		if done and rv and SLOW.to(rv, "leave", x, y, z) > CFG.leave_radius then
 			S.robbed[i] = nil
+			if BIG and BIG.ready then pcall(BIG.breach_soon) end
 			if not S.reported and not S.job_wanted then
 				SLOW.absolve_wait = true
 			end
@@ -4845,6 +4864,7 @@ pcall(vise.storage.set, "alarm_guard", 0)
 load_kit()
 load_drill_fit()
 vise.on_unload(function(reason)
+	if BIG and BIG.ready then pcall(BIG.unload) end
 	snd_alarm_stop()
 	snd_hack_stop()
 	SLOW.zone_clear()
