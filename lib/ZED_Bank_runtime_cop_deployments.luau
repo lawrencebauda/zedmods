@@ -628,6 +628,17 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		-- Keep the old radial fallback if the native road-node lookup fails.
 		return x + dx * (tonumber(extra) or 650.0), y + dy * (tonumber(extra) or 650.0), z
 	end
+	-- Seat state independent of handle-string equality. PED::IS_PED_IN_VEHICLE
+	-- (h,h,b,b,b->b) and VEHICLE::IS_VEHICLE_SEAT_FREE (h,i32->b) are both
+	-- disasm-verified for GTA VI 1.0.2.1 in the VISE natives table. Returns
+	-- (ped_inside_cruiser, cruiser_driver_seat_taken) or (false, false).
+	local function native_seat_state(O: any): (boolean, boolean)
+		local in_ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b",
+			O.ped, O.vehicle, false, false, false)
+		if not (in_ok and inside == true) then return false, false end
+		local free_ok, free = pcall(vise.native.call, "VEHICLE::IS_VEHICLE_SEAT_FREE", "h,i32->b", O.vehicle, -1)
+		return true, free_ok and free == false
+	end
 	local pending = false
 	for idx = #(Z.officers or {}), 1, -1 do
 		local O = Z.officers[idx]
@@ -657,6 +668,18 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				local driver_ok, driver_ped = pcall(vise.native.call,
 					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
 				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
+				if not in_vehicle then
+					-- Handle-string comparison can miss an officer who really is at the wheel.
+					local inside, seat_taken = native_seat_state(O)
+					if inside and seat_taken then
+						in_vehicle = true
+						if not O.retreat_seat_fallback_logged then
+							O.retreat_seat_fallback_logged = true
+							log_(string.format("cruiser withdrawal: driver confirmed by native seat check (handle compare failed: vehicle_ok=%s driver_ok=%s); bank=%d",
+								tostring(vehicle_ok), tostring(driver_ok), Z.i))
+						end
+					end
+				end
 				if vehicle_ok and ped_vehicle == O.vehicle and not driver_ok and not O.retreat_driver_check_warning then
 					O.retreat_driver_check_warning = true
 					log_("cruiser withdrawal: driver-seat verification unavailable; holding evacuation until confirmed; bank=" .. tostring(Z.i))
@@ -759,6 +782,15 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
 					local seated_in_cruiser = vehicle_ok and ped_vehicle == O.vehicle
 					local confirmed_driver = seated_in_cruiser and driver_ok and driver_ped == O.ped
+					if not confirmed_driver then
+						local inside, seat_taken = native_seat_state(O)
+						if inside then
+							seated_in_cruiser = true
+							-- Only one officer is assigned to each cruiser, so an occupied
+							-- driver seat with this officer inside is this officer.
+							if seat_taken then confirmed_driver = true end
+						end
+					end
 					if confirmed_driver then
 						O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
 						O.retreat_boarding_attempts = 0
@@ -783,6 +815,12 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						-- activity query may declare it dead (a task started this frame is
 						-- not reliably reported active yet). Reissuing every frame
 						-- restarted the animation and officers never boarded.
+						if (O.retreat_boarding_attempts or 0) >= 3 and not O.retreat_stall_logged then
+							O.retreat_stall_logged = true
+							log_(string.format("cruiser withdrawal: boarding stalled; vehicle_ok=%s same_vehicle=%s driver_ok=%s task160=%s bank=%d",
+								tostring(vehicle_ok), tostring(vehicle_ok and ped_vehicle == O.vehicle),
+								tostring(driver_ok), tostring(O.retreat_boarding), Z.i))
+						end
 						local first_issue = (O.retreat_boarding_attempts or 0) == 0
 						if first_issue or O.retreat_boarding_timer >= (O.retreat_boarding and 7.0 or 3.0) then
 							local enter_ok, enter_result = pcall(vise.native.call,
