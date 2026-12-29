@@ -2870,6 +2870,12 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if not E or E.peds[ped] or not evac_valid_ped(ped) then return end
 	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(px) ~= "number" then return end
+	-- The player and the responding police are never evacuated.
+	if ped == player() then return end
+	local ZP = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
+	if ZP and ZP.cops then
+		for _, cop in ipairs(ZP.cops) do if cop == ped then return end end
+	end
 	local teller = evac_is_teller(ped)
 	local inside = SLOW.in_bank(v, px, py, pz) or evac_inside_active_zone(bank_index, px, py)
 	if not inside and teller then
@@ -2990,12 +2996,12 @@ local function evac_scan_bank(bank_index: number): ()
 			minx, maxx = math.min(minx, pt.x), math.max(maxx, pt.x)
 			miny, maxy = math.min(miny, pt.y), math.max(maxy, pt.y)
 		end
-		local step_m, grid = 3.5, {}
+		local step_m, grid = 3.0, {}
 		local gx = minx
-		while gx <= maxx and #grid < 80 do
+		while gx <= maxx and #grid < 200 do
 			local gy = miny
-			while gy <= maxy and #grid < 80 do
-				if SLOW.in_bank(v, gx, gy, cz) then table.insert(grid, { x = gx, y = gy, z = cz, r = 6.0 }) end
+			while gy <= maxy and #grid < 200 do
+				if SLOW.in_bank(v, gx, gy, cz) then table.insert(grid, { x = gx, y = gy, z = cz, r = 2.2 }) end
 				gy += step_m
 			end
 			gx += step_m
@@ -3008,7 +3014,10 @@ local function evac_scan_bank(bank_index: number): ()
 	if #points == 0 then return end
 	-- Three probes per pass keeps native bursts small while covering the footprint
 	-- within the initial window and the red-zone scan cadence.
-	for _ = 1, 3 do
+	-- Small probe radius (2.2 m on a 3 m grid): the closest ped to a probe is then a DIFFERENT ped
+	-- from probe to probe, so already-ordered civilians stop shadowing the ones behind them.
+	-- The first sweep after the alarm runs 8 probes per pass, then 3 while the zone stays active.
+	for _ = 1, (E.scan_left or 0) > 0 and 8 or 3 do
 		local index = math.max(1, math.min(#points, E.scan_index or 1))
 		local point = points[index]
 		E.scan_index = (index % #points) + 1
@@ -3156,6 +3165,11 @@ function SLOW.evac_tick(dt: number): ()
 						if type(px) == "number" then
 							local inside_bank = SLOW.in_bank(v, px, py, pz)
 							local inside_zone = evac_inside_active_zone(bank_index, px, py)
+							if state.teller and not inside_bank and not inside_zone then
+								-- A teller keeps being driven out until clearly away from the bank.
+								local tcx, tcy = SLOW.center(v, "bank")
+								inside_bank = (px - tcx) ^ 2 + (py - tcy) ^ 2 <= 30.0 * 30.0
+							end
 							if not inside_bank and not inside_zone then
 								pcall(NpcDirector.set_ambient_wander, ped)
 								E.peds[ped] = nil
