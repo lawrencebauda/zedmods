@@ -2178,17 +2178,21 @@ function SLOW.door_lock(m: any): ()
 		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
 	end
 end
--- Lock request. snap_gun = true also asks for the door kind on which the game offers its OWN snap gun with the mini-game. Raw flags measured
--- in this bank: X26, where it does, 0x..1CC3; the vault floor's doors that only break open 0x..1FC1; sealed doors 0x..0001. The VISE notes
--- give 0x..1FC3 for the houses and garages one can burgle. So a door that breaks open gets the missing bit 2, a sealed one the whole
--- pattern. UNVERIFIED: "doors: snap gun:" in vise.log tells what the door has afterwards and whether the game shows a prompt there.
+-- Lock request with the door kind that belongs to the switches. Raw flags measured in this bank: 0x..1FC3 = the game offers its own snap gun
+-- (mini-game) and BREAK OPEN, as on burgled houses (seen working on D3, D4); 0x..1FC1 = only BREAK OPEN; 0x..0001 = sealed, no prompt, does
+-- not give way. ALL these bits are named every time: the game keeps bits that a new request does not mention, so D9 / D10 stayed breakable
+-- after snap_gun was switched off (log 2026-12-30).
+--   snap_gun = true                  0x1FC3 (kick = false: a kicked door shuts again, see door_forced)
+--   snap_gun = false, kick = true    0x1FC1, sealed doors stay sealed (the game has no kick there)
+--   both false                       0x0001: cannot be picked, kicked or rammed
 SLOW.DOOR_SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
 	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true,
 	["0xA8922091492D71AA"] = true } :: any
 function SLOW.door_shut(id: string): ()
-	local ask = SLOW.door_rule(id).snap_gun ~= false and (SLOW.DOOR_SEALED[id] and 0x1FC2 or 0x2) or 0
+	local rule = SLOW.door_rule(id)
+	local kind = rule.snap_gun ~= false and 0x1FC2 or rule.kick ~= false and not SLOW.DOOR_SEALED[id] and 0x1FC0 or 0
 	nat(N.DOOR_LOCK_STATE, id, 1)
-	nat(N.DOOR_FLAGS, id, true, 1 + ask, 1 + ask, 0)
+	nat(N.DOOR_FLAGS, id, true, 0x1FC3, 1 + kind, 0)
 end
 function SLOW.door_free(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 0)
@@ -2348,8 +2352,8 @@ function SLOW.door_forced(ped, m: any): boolean
 		if (C.slam[id] or 0) <= SLOW.FR.n then
 			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. (picked and " was picked, but snap_gun = false: shut and locked again" or " was kicked, but kick = false: shut and locked again")) end
 			C.slam[id] = SLOW.FR.n + 20
-			SLOW.door_shut(id)
-			nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+			C.shut[id] = nil -- a door flagged as locked refuses to swing: door_lock closes it first and locks it the moment it is shut
+			SLOW.door_lock(m)
 		end
 		return false
 	end

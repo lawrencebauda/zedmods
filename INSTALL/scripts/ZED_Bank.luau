@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.10: card finder (security card, blank card, card writer)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.11: doors with snap_gun = false and kick = false are sealed, no ramming") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
