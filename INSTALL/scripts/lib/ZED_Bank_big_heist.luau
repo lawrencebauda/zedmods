@@ -690,7 +690,7 @@ function SLOW.big_fresh(why: string): ()
 	log_("big bank: back to the start, " .. why)
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
-	C.have, C.open, C.shut, C.try, C.fall = {}, {}, {}, {}, {}
+	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2124,7 +2124,19 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		for _, m in C.doors do
 			if dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 				local id = m.door_id
-				if C.open[id] then
+				C.forced = C.forced or {}
+				-- A locked card door that is found unlocked or swung open without our card/keypad flow was forced (kicked):
+				-- raise the alarm and leave it open. Re-locking it every second made the door slam shut again.
+				if C.shut[id] and not C.open[id] and not C.forced[id] then
+					local was_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
+					if was_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.15) then
+						C.forced[id] = true
+						LOGN.n = 0
+						log_(string.format("cards: door %s was forced (locked %s, ratio %s): alarm, door stays open", id, tostring(was_locked), tostring(ratio)))
+						SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+					end
+				end
+				if C.open[id] or C.forced[id] then
 					nat(N.DOOR_LOCK_STATE, id, 0)
 					nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
 				else
@@ -2727,6 +2739,21 @@ function SLOW.eye_order(ped, n: any, L: any): ()
 		pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", L.e, ped, 0, "0x0000000000000000")
 	end
 end
+-- The game's own robbery-site alarm (siren, bank lockdown) for the Big One, once per run, unless the alarm was cut at the
+-- security PC. Same native the eight banks use (_TRIGGER_ROBBERY_SITE_ALARM, u32 site id from the nearest robbery site).
+function SLOW.native_alarm(): ()
+	local C = SLOW.cards
+	if C.native_alarm then return end
+	local site = nat({ "0x9CC1940246AC4957", "v3,f32,b,b->u32" }, -966.0, -1242.0, 0.0, 120.0, false, false)
+	LOGN.n = 0
+	if type(site) == "number" and site > 0 and site < 4294967295 then
+		C.native_alarm = true
+		nat({ "0x458EBEB961382E0A", "u32->" }, site)
+		log_("Big One: the game's own bank alarm triggered, site " .. tostring(site))
+	else
+		log_("Big One: no robbery site found for the game's own alarm (" .. tostring(site) .. ")")
+	end
+end
 function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	local E, P = SLOW.EYE, SLOW.NPC
 	if E.alarm then return end
@@ -2735,6 +2762,7 @@ function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	LOGN.n = 0
 	log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and SLOW.npc_name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED))))
 	ACQ.tell(cut and "The guards are after you" or "Alarm", line, true, "Alarm: " .. line)
+	if not cut then SLOW.native_alarm() end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
 		if type(w) ~= "number" or w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
