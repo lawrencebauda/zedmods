@@ -1,25 +1,51 @@
-# GTA VI Mod — AI / Modder Context (Authoritative)
+# GTA VI + VISE Mod — AI / Modder Context (Authoritative)
 
 **Project:** ZED_BankHeist  
 **Game:** Grand Theft Auto VI (GTA VI), single-player  
-**Scripting runtime:** VISE (VI Script Extender)
+**Mod framework/runtime:** VISE (VI Script Extender) — use the latest upstream version  
+**VISE repository:** https://github.com/letilav0/VISE
 
-## Non-negotiable project identity
+## Mandatory project identity
 
-This is a **GTA VI mod**. It is **not** a GTA V, GTA Online, or FiveM mod.
+This is a **GRAND THEFT AUTO VI MOD BUILT FOR VISE**. It is NOT a GTA V, GTA Online, or FiveM mod.
 
-For every inquiry, code review, implementation, debugging session, or proposed change:
+This instruction applies to every AI inquiry, code review, debugging session, implementation, refactor, documentation change, and contribution in this repository.
 
-- Use GTA VI APIs, native hashes, signatures, task behavior, entity handles, and runtime semantics only.
-- Use the VISE SDK/runtime and this repository's existing wrappers and conventions as primary references.
+## Mandatory VISE version policy
+
+- Use the **latest version available on the official VISE repository's `main` branch**: https://github.com/letilav0/VISE
+- Do not assume an old release, cached SDK, copied API snippet, or remembered VISE behavior is current.
+- At the start of each inquiry that depends on VISE behavior, inspect the live upstream VISE repository and its current SDK/docs. Check the current `main` commit and relevant files.
+- Treat upstream `main` as the latest development source unless the user explicitly pins the project to a particular release or commit.
+- If the local installed VISE runtime differs from upstream `main`, identify the mismatch. Do not silently claim a newer API is available in the user's installed runtime.
+- Never invent VISE APIs, Luau globals, native hashes, signatures, task indices, or runtime behavior. Verify them in the current VISE source/SDK and this project's actual integration.
+- Record the upstream commit used when a change depends on a specific VISE API. Re-check upstream before future changes; do not treat the recorded commit as permanently latest.
+
+**Upstream snapshot checked for this instruction update:** `d6c6ff2f68edd11b2ecbb37ee2e9849e6f02a056` on `main`, dated 2026-12-29. This is a traceability reference only; always check the live branch for newer commits.
+
+## GTA VI compatibility rules
+
+- Use GTA VI APIs, native hashes, signatures, task behavior, entity handles, memory layouts, and runtime semantics only.
+- Use VISE SDK/runtime documentation and this repository's existing wrappers and conventions as primary references.
 - Never copy GTA V/FiveM natives, namespaces, hashes, signatures, offsets, scripting assumptions, or examples into this project merely because names look similar.
-- Independently verify every proposed native and signature against the targeted GTA VI runtime before using it.
-- Preserve existing ZED_BankHeist scenarios, deployment flows, integrations, configuration, and working behavior unless the user explicitly requests a change.
-- Treat the **STABLE - BEFORE MERGE - ORIGINAL DESIGN.zip** as a historical behavior reference when relevant; do not mistake its contents for GTA V code.
+- Do not assume GTA V compatibility. Independently verify every proposed native and signature against the targeted GTA VI runtime and the current VISE implementation.
+- If a requested behavior is described using GTA V terminology, translate the desired behavior—not the GTA V implementation—and establish the correct GTA VI/VISE method first.
+- Clearly mark anything that cannot be verified. Do not present guesses as tested facts.
 
-## Required reference
+## Preserve the existing mod
 
-- VISE: https://github.com/letilav0/VISE
-- VISE Luau SDK definitions: https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau
+- Preserve existing ZED_BankHeist scenarios, deployment flows, integrations, configuration, UI, assets, and working behavior unless the user explicitly requests a change.
+- Inspect related source files and existing runtime flows before editing. Keep changes integrated; do not create disconnected replacement implementations.
+- Treat **STABLE - BEFORE MERGE - ORIGINAL DESIGN.zip** as a historical behavior reference when relevant, not as evidence of GTA V APIs.
+- Distinguish implemented, source-verified, build-tested, and in-game-tested results.
 
-**Instruction to AI assistants and modders:** If a request or external example mentions GTA V, first establish whether the relevant behavior/API is genuinely supported by GTA VI. Do not silently port GTA V assumptions into ZED_BankHeist. When uncertain, inspect the GTA VI VISE definitions and current project implementation, then clearly mark anything not verified.
+## Official VISE references
+
+- Main repository (latest upstream): https://github.com/letilav0/VISE
+- Luau SDK definitions: https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau
+- Modding guide: https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md
+- Luau cookbook: https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md
+- Gameplay libraries: https://github.com/letilav0/VISE/blob/main/docs/gameplay-libs.md
+- Changelog: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
+
+**Instruction to every AI assistant and modder:** Before answering or changing code, recognize this repository as a GTA VI mod that uses VISE, check the latest relevant VISE source/docs, and use GTA VI + VISE-compatible APIs only. Never confuse this project with GTA V/FiveM.
