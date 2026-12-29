@@ -1,4 +1,4 @@
--- BHM category: Debug & Visuals
+-- ZED_BankHeist category: Debug & Visuals
 return function(page, c)
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
 		"Draws bank boundary diagnostics. Off by default; bank boundary logic remains active.",
