@@ -50,12 +50,20 @@ Music:
   You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
   lib/ZED_Bank_big_adapter.luau.
 
-Optional dependency:
-  The upstream companion bhm-heist.asi is not bundled. The core Luau mission,
-  card progression, guards/staff, basement breach, locker loot and ZED police
-  deployment handoff do not require it. The optional whole-stack bag-capacity
-  reduction/plugin-side stack reporting is not available without a compatible
-  companion binary.
+Optional companion plugins (in plugins/, built from Bank Heist Mod by SIEMIPIER):
+  plugins/bhm-heist.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
+                               bhm_heist / bhm_heist_here / bhm_heist_bag / bhm_heist_stacks. The upstream script
+                               sends those once a second; this mod's Luau does not send them yet, so the plugin
+                               stays idle here (it does nothing without the script).
+  plugins/bhm-alarm-guard.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
+                               key "alarm_guard" from scripts\.data\bhm.json; this mod stores it in
+                               scripts\.data\ZED_Bank.json, so the guard never turns on for this mod.
+  cards/bhm-cards.bin + vicerpf.exe: custom keycard models for the game archive (otherwise the game's keycards are used).
+The core Luau mission works without any of them.
+
+Credit: The Big One is adapted from Bank Heist Mod by SIEMIPIER,
+https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0). It has been changed (ported to ZED_BankHeist, optimised).
+Bank Heist Mod's licence requires this credit on every page where this work is offered.
 
 Integration notes:
   - Big One mission/persistence state is isolated from the eight standard banks.
