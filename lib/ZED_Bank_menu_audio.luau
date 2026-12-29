@@ -1,3 +1,15 @@
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
 -- ZED_BankHeist category: Audio
 return function(page, c)
 	page:add_action("drill_volume", c.SLOW.vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
