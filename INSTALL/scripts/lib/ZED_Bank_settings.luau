@@ -400,6 +400,9 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
+		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks when he sees you within this distance
+		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
+		guard_calm_seconds = 8.0, -- stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.

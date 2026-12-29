@@ -3427,61 +3427,92 @@ function SLOW.eye_order(ped, n: any, L: any): ()
 			L.gun = true
 			pcall(vise.native.call, "WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED", "h,u32,u32->", L.e, 0xADBC0C67, 0x066532DD)
 		end
-		L.mode, L.blind, L.look, L.hunt = "ready", 0.0, 0.0, nil -- what he does now is decided in eye_hunt, by what he can see
+		L.mode, L.lost, L.look, L.goal = "ready", 0.0, 0.0, nil -- what he does now is decided in eye_hunt, by what he can see
 	elseif calm or math.random() < 0.35 then
 		pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", L.e, -1, ped, 0)
 	else
 		pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", L.e, ped, 0, "0x0000000000000000")
 	end
 end
--- A guard after the alarm. He fights only while he can see her: ordered to fight somebody behind walls or on another floor, the game made him
--- shoot at nothing. Out of sight for 2.5 s he goes to where she was last seen or heard by anyone, and shoots again when he sees her there.
-function SLOW.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number): ()
+-- A guard after the alarm: the model of the responding officers at the other banks (lib/ZED_Bank_runtime_cop_deployments.luau, pursuit).
+--   sees her          -> handed to the game's own police AI ONCE (alert, keep task, combat). Never ordered again while engaged: repeating the
+--                        order restarted the task, and the game's curious / search / engage states never ran.
+--   sight lost        -> the game keeps searching on its own for guard_lost_seconds, then the pursuit is over
+--   pursuit over      -> investigates where she was last seen or heard, then searches the area around it
+--   stars cleared     -> after guard_calm_seconds back to his post; from then on he only attacks in restricted areas
+-- A guard who has not seen her is never ordered to fight (that made them shoot at walls).
+function SLOW.eye_go(L: any, x: number, y: number, z: number, pace: number): ()
+	local ok, why = pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", L.e, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0)
+	if not ok then log_("eyes: search order failed: " .. tostring(why)) end
+end
+function SLOW.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number, free: boolean): ()
 	local E = SLOW.EYE
 	L.look = (L.look or 0) - step
 	if L.look > 0 then return end
 	L.look = 0.3
 	if SLOW.gar_call("0xA7E3A4AAB81B1688", "h->b", L.e) == true then return end -- falling or on the floor
+	local calm = E.starred == true and (E.clear or 0) >= (tonumber(CFG.guard_calm_seconds) or 8.0)
 	local dx, dy = x - ex, y - ey
 	local d = math.sqrt(dx * dx + dy * dy)
 	local sees = false
-	if d < 45.0 and math.abs(z - ez) < 4.0 then
+	if d < (tonumber(CFG.guard_sight_range) or 45.0) and math.abs(z - ez) < 4.0 and not (calm and free) then
 		local h = tonumber(nat(N.GET_ENTITY_HEADING, L.e)) or 0.0
-		if L.mode == "fight" or d < 8.0 or (dx * -math.sin(h) + dy * math.cos(h)) / d > 0.0 then
+		if L.mode == "engaged" or d < 8.0 or (dx * -math.sin(h) + dy * math.cos(h)) / d > 0.0 then
 			local ok, clear = pcall(vise.native.call, "ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY", "h,h,b,b->b", L.e, ped, true, true)
 			sees = ok and clear == true
 		end
 	end
+	local name = SLOW.npc_name(n)
 	if sees then
-		E.last, L.blind = { x = x, y = y, z = z }, 0.0
-		L.order_t = (L.order_t or 0) - 0.3
-		if L.mode ~= "fight" or L.order_t <= 0 then
-			local okc, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", L.e, ped)
-			if not (okc and on == true) then
-				local ok, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", L.e, ped, 0, 16, 0, 0)
-				if not ok then log_("eyes: fighting order failed: " .. tostring(why)) end
-			end
-			if L.mode ~= "fight" then LOGN.n = 0 log_(string.format("eyes: %s sees her at %.0f m and attacks", SLOW.npc_name(n), d)) end
-			L.mode, L.order_t, L.hunt = "fight", 4.0, nil
+		E.last, L.lost = { x = x, y = y, z = z }, 0.0
+		local hand = L.mode ~= "engaged"
+		if not hand then
+			-- only if the game itself dropped the fight for 5 s although he sees her
+			local ok, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", L.e, ped)
+			L.idle = ok and on ~= true and (L.idle or 0) + 0.3 or 0.0
+			hand = L.idle >= 5.0
+		end
+		if hand then
+			pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", L.e, 3)
+			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", L.e, true)
+			pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", L.e, 1.0)
+			local ok, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", L.e, ped, 0, 0, 0, 0)
+			LOGN.n = 0
+			log_(ok and string.format("eyes: %s sees her at %.0f m, the game's police AI takes over%s", name, d, L.mode == "engaged" and " again" or "") or "eyes: fighting order failed: " .. tostring(why))
+			L.mode, L.idle, L.goal = "engaged", 0.0, nil
 		end
 		return
 	end
-	L.blind = (L.blind or 0) + 0.3
-	if L.mode == "fight" then
-		if L.blind < 2.5 then return end
+	if L.mode == "engaged" then
+		L.lost = (L.lost or 0) + 0.3
+		if not calm and L.lost < (tonumber(CFG.guard_lost_seconds) or 12.0) then return end
 		LOGN.n = 0
-		log_("eyes: " .. SLOW.npc_name(n) .. " lost sight of her, stops shooting and goes where she was last seen")
+		log_("eyes: " .. name .. (calm and ": the stars are gone, pursuit over" or ": pursuit over, sight lost, he checks where she was last seen"))
+		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", L.e, false)
+		L.mode, L.goal = "hunt", nil
 	end
-	L.mode = "hunt"
-	local T = E.last
+	L.wait_t = (L.wait_t or 0) - 0.3
+	if calm then
+		if L.mode ~= "post" then
+			L.mode, L.goal = "post", nil
+			if dist(ex, ey, ez, n.x, n.y, n.z) > 2.0 then SLOW.eye_go(L, n.x, n.y, n.z, 1.0) end
+		end
+		return
+	end
+	local T, G = E.last, L.goal
 	if not T then return end
-	L.hunt_t = (L.hunt_t or 0) - 0.3
-	local G = L.hunt
-	if (G and dist(G.x, G.y, G.z, T.x, T.y, T.z) < 3.0) or L.hunt_t > 0 then return end
-	L.hunt, L.hunt_t = T, 2.0
-	-- same walking order as the patrols, at running pace; it also ends the fight with somebody he cannot see
-	local ok, why = pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", L.e, T.x, T.y, T.z, 2.0, string.rep("\0", 16), false, 0, -1.0)
-	if not ok then log_("eyes: search order failed: " .. tostring(why)) end
+	if not G or L.mode == "post" or (dist(G.x, G.y, G.z, T.x, T.y, T.z) > 3.0 and L.wait_t <= 0) then
+		L.mode, L.goal, L.wait_t, L.way = "hunt", T, 2.0, 0.0
+		SLOW.eye_go(L, T.x, T.y, T.z, 2.0)
+		return
+	end
+	L.way = (L.way or 0) + 0.3
+	if (L.mode == "hunt" and (dist(ex, ey, ez, T.x, T.y, T.z) < 3.0 or L.way > 25.0)) or (L.mode == "search" and L.way > 24.0) then
+		L.mode, L.way = "search", 0.0
+		-- searching = the officers' foot patrol, in a smaller circle: around the last sighting, or around himself if he could not get there
+		local near = dist(ex, ey, ez, T.x, T.y, T.z) < 12.0
+		pcall(vise.native.call, "TASK::TASK_WANDER_IN_AREA", "h,v3,f32,f32,f32,b->", L.e, near and T.x or ex, near and T.y or ey, near and T.z or ez, 12.0, 2.0, 10.0, false)
+	end
 end
 -- The game's own robbery-site alarm (siren, bank lockdown) for the Big One, once per run, unless the alarm was cut at the
 -- security PC. Same native the eight banks use (_TRIGGER_ROBBERY_SITE_ALARM, u32 site id from the nearest robbery site).
@@ -3503,6 +3534,7 @@ function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)
+	E.starred, E.clear = nil, 0.0
 	E.last = type(lx) == "number" and type(ly) == "number" and type(lz) == "number" and { x = lx, y = ly, z = lz } or nil -- the alarm tells where
 	local cut = SLOW.cards.alarm_cut == true
 	LOGN.n = 0
@@ -3571,6 +3603,9 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local free, kind = SLOW.eye_zone(x, y, z)
 	local seen = nil
 	local hot = (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 or SLOW.BANG.loud ~= nil
+	if E.alarm then -- stars seen since the alarm, and for how long they are gone again
+		if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 then E.starred, E.clear = true, 0.0 else E.clear = (E.clear or 0) + step end
+	end
 	local caller = E.call and P.live[E.call]
 	if E.call and (not caller or E.dead[E.call] or not SLOW.npc_ok(caller.e)) then E.call = nil end
 	for n, L in P.live do
@@ -3611,7 +3646,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if not L.busy then SLOW.eye_order(ped, n, L)
 			elseif SLOW.EYE_GUARD[n.kind] then
 				if shot and not E.quiet then E.last = { x = x, y = y, z = z } end -- loud shots give her away
-				if not L.mode then SLOW.eye_order(ped, n, L) else SLOW.eye_hunt(ped, n, L, x, y, z, ex, ey, ez, step) end
+				if not L.mode then SLOW.eye_order(ped, n, L) else SLOW.eye_hunt(ped, n, L, x, y, z, ex, ey, ez, step, free) end
 			end
 			continue
 		end
