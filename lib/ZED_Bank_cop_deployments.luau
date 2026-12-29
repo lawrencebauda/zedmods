@@ -71,9 +71,6 @@ return {
 	zone_parking_offset = 4.0, -- move final parking target toward the red-zone centre to pull the cruiser off the road edge
 	zone_parking_separation = 15.0, -- minimum metres between cruiser parking nodes so units do not share an endpoint
 	zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
-	zone_dismount_max_speed = 0.35, -- require the cruiser to be nearly stationary before asking the officer to exit
-	zone_dismount_stable_seconds = 0.75, -- how long the cruiser must remain stationary before dismount
-	zone_dismount_retry_seconds = 1.5, -- retry the native dismount task while the officer remains seated
 	zone_foot_patrol_refresh = 24.0, -- seconds between foot patrol task refreshes
 	zone_foot_patrol_move_rate = 1.15, -- jog pace for officers patrolling an active alarm scene
 	zone_player_engage = true, -- engage wanted players inside this active red zone
