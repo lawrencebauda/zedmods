@@ -1,3 +1,16 @@
+AI / MODDER CONTEXT — GTA VI + LATEST VISE (MANDATORY)
+=========================================================
+This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
+Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
+Official VISE repository: https://github.com/letilav0/VISE
+Use the latest upstream VISE main branch. For every inquiry involving VISE,
+check the live repository, current SDK and relevant documentation first.
+Do not rely on stale releases, cached examples, remembered APIs or assumptions.
+Use verified GTA VI + VISE APIs only; never copy GTA V/FiveM natives or behavior.
+Preserve existing ZED_BankHeist scenarios, integrations and deployment flows.
+If installed VISE differs from upstream main, identify the version mismatch.
+=========================================================
+
 AI / MODDER CONTEXT — GTA VI ONLY
 =================================
 This repository is a GRAND THEFT AUTO VI single-player mod built for VISE.
