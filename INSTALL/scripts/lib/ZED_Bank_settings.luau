@@ -418,7 +418,6 @@ return {
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- PROMPTS: as in the original mod, on the card reader (or on the door without one): TAP / USE the card or "... NEEDED"; plus USE SNAP GUN.
-		-- While the game itself offers BREAK OPEN and she has nothing for the door, only the game's prompt shows.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.

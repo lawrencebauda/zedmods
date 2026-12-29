@@ -2828,11 +2828,6 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
 	local have = card or snap
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
-	-- The one difference to the original prompt besides the snap gun: "... NEEDED" stays away while the game offers BREAK OPEN, it hid it.
-	if not have and rule.kick ~= false then
-		local okb, can = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", best.door_id) -- OBJECT::_IS_BREACHABLE_DOOR
-		if okb and can == true then return end
-	end
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
