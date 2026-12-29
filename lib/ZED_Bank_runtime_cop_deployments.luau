@@ -659,7 +659,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				end
 			end
 			if in_vehicle then
-				O.retreat_boarding, O.retreat_boarding_timer, O.retreat_walking = false, 0.0, false
+				O.retreat_boarding, O.retreat_boarding_timer, O.retreat_walking, O.retreat_boarding_attempted = false, 0.0, false, false
 				-- A successful native call only means the task was accepted; it does
 				-- not prove the cruiser is moving. Track real speed and displacement.
 				local delta = math.max(0.0, tonumber(step) or 0.0)
@@ -722,14 +722,19 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 				-- Let the native enter task finish without resetting its approach.
 				-- If the officer cannot reach the driver seat, switch to a foot retreat.
-				if zone_entity_exists(O.vehicle) and not O.retreat_boarding and not O.retreat_walking then
-					local enter_ok, enter_result = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
-						O.ped, O.vehicle, 10000, -1, 2.0, 0)
-					O.retreat_boarding = enter_ok and enter_result ~= false
-					O.retreat_boarding_timer = 0.0
-					log_("cruiser withdrawal boarding " .. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
-						.. "; bank=" .. tostring(Z.i))
-				elseif O.retreat_boarding and O.retreat_boarding_timer >= 12.0 then
+				if not O.retreat_boarding_attempted and not O.retreat_walking then
+					O.retreat_boarding_attempted = true
+					if zone_entity_exists(O.vehicle) then
+						local enter_ok, enter_result = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
+							O.ped, O.vehicle, 10000, -1, 2.0, 0)
+						O.retreat_boarding = enter_ok and enter_result ~= false
+						O.retreat_boarding_timer = if O.retreat_boarding then 0.0 else 12.0
+						log_("cruiser withdrawal boarding " .. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
+							.. "; bank=" .. tostring(Z.i))
+					else
+						O.retreat_boarding_timer = 12.0
+					end
+				elseif O.retreat_boarding_attempted and O.retreat_boarding_timer >= 12.0 then
 					O.retreat_boarding = false
 					pcall(nat, N.CLEAR_TASKS, O.ped, false, false)
 					local tx, ty, tz = retreat_target(O.ped, 500.0)
