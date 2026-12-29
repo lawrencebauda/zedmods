@@ -763,14 +763,21 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						-- genuine boarding window, use the already-verified GTA VI
 						-- SET_PED_INTO_VEHICLE native to place this tracked officer in
 						-- the assigned cruiser's driver seat, then verify on the next tick.
+						-- Cancel the patrol/combat/approach task that can keep the
+						-- officer rooted beside the cruiser. VISE-verified GTA VI
+						-- CLEAR_PED_TASKS_IMMEDIATELY is a 3-argument native.
+						local clear_ok, clear_err = pcall(vise.native.call,
+							"TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", O.ped, false, false)
+						-- SET_PED_INTO_VEHICLE is void: pcall success is not proof
+						-- of seating. The next tick must verify both vehicle and seat.
 						local seat_ok, seat_result = pcall(vise.native.call,
 							SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2],
 							O.ped, O.vehicle, -1)
 						O.retreat_boarding_timer = 0.0
 						O.retreat_seat_attempts = (O.retreat_seat_attempts or 0) + 1
-						log_("cruiser withdrawal: direct driver-seat fallback "
-							.. (seat_ok and seat_result ~= false and "accepted" or ("failed: " .. tostring(seat_result)))
-							.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_seat_attempts))
+						log_("cruiser withdrawal: task clear " .. (clear_ok and "accepted" or ("failed: " .. tostring(clear_err)))
+							.. "; direct driver-seat call " .. (seat_ok and seat_result ~= false and "sent" or ("failed: " .. tostring(seat_result)))
+							.. string.format("; bank=%d attempt=%d (seat confirmation pending)", Z.i, O.retreat_seat_attempts))
 					elseif not seated_in_cruiser and (not O.retreat_boarding or O.retreat_boarding_timer >= 8.0) then
 						-- Do not reissue TASK_ENTER_VEHICLE while its approach/animation
 						-- is running; repeated calls cancel the officer's own entry task.
