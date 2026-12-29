@@ -40,7 +40,8 @@ VODKA\                                   (VISE root)
     │   ├── ZED_Bank_menu_audio.luau / _controls / _debug / _inventory / _mission.luau  [repo]
     │   ├── ZED_Bank_custom_prompt.luau   [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
     │   ├── ZED_Bank_big_adapter.luau     [repo]  Big One (Sinfrontera) loader
-    │   ├── ZED_Bank_big_heist.luau       [repo]  Big One mission
+    │   ├── ZED_Bank_big_heist.luau       [repo]  Big One: loads its nine parts; lift, vault music, map marker
+    │   ├── ZED_Bank_big_data / _loot / _cards / _puzzles / _doors / _door_esp / _rooms / _people / _breach.luau  [repo]  REQUIRED, the parts
     │   ├── ZED_Bank_big_words.luau       [repo]  Big One texts
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)

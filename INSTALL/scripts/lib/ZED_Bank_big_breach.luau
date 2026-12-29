@@ -1,0 +1,370 @@
+-- ============================================================================
+-- ZED_Bank BIG ONE: BREACH - the breaching charge: Yasmani sells it, placing it on the vault door, the countdown, the blast, the loud part after it.
+--   SLOW.bang_tick(...)  every tick        SLOW.bang_draw(...)  the countdown        SLOW.breach_ready() / breach_take()  getting the charge
+-- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
+-- A part of the Big One: only ZED_Bank_big_heist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- tables (settings: big_one in ZED_Bank_settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
+-- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
+-- ============================================================================
+return function(E: any): ()
+local ACQ = E.ACQ
+local CFG = E.CFG
+local KIT = E.KIT
+local LOGN = E.LOGN
+local MAP = E.MAP
+local N = E.N
+local S = E.S
+local SLOW = E.SLOW
+local TR = E.TR
+local WP = E.WP
+local YAS = E.YAS
+local anim_once = E.anim_once
+local dist = E.dist
+local log_ = E.log_
+local nat = E.nat
+local notice = E.notice
+local player = E.player
+local save_kit = E.save_kit
+local world_prompt = E.world_prompt
+local wp_drop = E.wp_drop
+local yas_say = E.yas_say
+
+SLOW.BANG = { id = "0x2CBB0CADF6E3B17B", key = "0xB2B62A11DCDF59C3", own = "0xB104056CCBBF555F", game = "0xB2B62A11DCDF59C3", secs = 10.0, chk = 0 } :: any
+function SLOW.breach_ready(): ()
+	local K = KIT :: any
+	K.big = true
+	if not K.gift then K.gift, K.order = true, (K.order or 0) + 1 end
+	save_kit()
+	YAS.packs = nil
+	SLOW.yas_text(SLOW.BIG_WORDS)
+	log_("breach: Yasmani sells the breaching charge now")
+end
+function SLOW.breach_soon(): ()
+	local K = KIT :: any
+	if K.big or K.soon or not KIT.drill then
+		log_("breach: no second message now (" .. (K.big and "he already sells the charge" or K.soon and "it is on its way" or "she has no drill") .. ")")
+		return
+	end
+	K.soon = true
+	save_kit()
+	log_("breach: first vault done, Yasmani writes soon")
+end
+SLOW.soon_t, SLOW.soon_n = 40.0, 0.0
+function SLOW.breach_wait(dt: number): ()
+	local K = KIT :: any
+	if not K.soon or K.big then return end
+	SLOW.soon_n += dt
+	if SLOW.soon_n < 1.0 then return end
+	local ped = player()
+	if ped and (tonumber(nat(N.GET_WANTED, ped)) or 0) == 0 and S.mode == "idle" then SLOW.soon_t -= SLOW.soon_n end
+	SLOW.soon_n = 0.0
+	if SLOW.soon_t <= 0 then
+		SLOW.soon_t = 40.0
+		K.soon = false
+		SLOW.breach_ready()
+	end
+end
+function SLOW.breach_take(): ()
+	local K = KIT :: any
+	K.breach, K.order = (K.breach or 0) + (K.order or 0), 0
+	save_kit()
+	log_("breach: charge taken from his counter, she has " .. K.breach)
+	if YAS.at_counter then YAS.pick = true else SLOW.breach_taken() end
+end
+function SLOW.breach_taken(): ()
+	yas_say("Stick it on, then run. I mean it.")
+	ACQ.tell("BREACHING CHARGE ACQUIRED", TR.f("YOU HAVE %d", (KIT :: any).breach or 0), false, "You have the breaching charge.")
+end
+SLOW.PH = { msg = { 0x7F8BA80D, 0x86F5101F } } :: any
+function SLOW.yas_chat(n: number, words: string): boolean
+	local h = SLOW.PH.msg[n]
+	local ok, set = pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", h, TR.t(words))
+	if not (ok and set == true) then log_("phone: his words cannot be put on the message") return false end
+	local okg, had = pcall(vise.storage.get, "phone_chat")
+	had = okg and type(had) == "table" and had or {}
+	if had["m" .. n] then return true end
+	local oka, added = pcall(vise.native.call, "VISE::_ADD_TEXT_MESSAGE", "u32->b", h)
+	log_(string.format("phone: message %d into his chat: %s", n, tostring(oka and added)))
+	if oka and added == true then
+		had["m" .. n] = true
+		pcall(vise.storage.set, "phone_chat", had)
+		return true
+	end
+	pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", h)
+	return false
+end
+function SLOW.yas_text(words: string): ()
+	local n = words == SLOW.BIG_WORDS and 2 or 1
+	local okc, chat = pcall(vise.storage.get, "phone_real_chat")
+	if okc and chat == true then SLOW.yas_chat(n, words) end
+	local function z(t: string): buffer
+		local b = buffer.create(#t + 1)
+		buffer.writestring(b, 0, t)
+		return b
+	end
+	local ok, id = pcall(vise.native.call, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
+		vise.joaat("bhm_yasmani"), z("Yasmani"), z("Yasmani"), z(TR.t(words)), 1, 0, 8000)
+	local shown = ok and type(id) == "number" and id > 0
+	log_("phone: banner " .. (shown and "shown" or "not shown (" .. tostring(id) .. "), card notice instead"))
+	if not shown then notice("Yasmani", words) end
+end
+function SLOW.phone_words(): ()
+	local ok, had = pcall(vise.storage.get, "phone_chat")
+	if not ok or type(had) ~= "table" then return end
+	for n, w in { CFG.yasmani_words, SLOW.BIG_WORDS } do
+		if had["m" .. n] then pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", SLOW.PH.msg[n], TR.t(w)) end
+	end
+end
+SLOW.BIG_WORDS = "Heard about the vault. Nice work. I got something bigger for you now, come by."
+function SLOW.bang_ratio(): number
+	return math.abs(tonumber(nat(N.DOOR_GET_RATIO, SLOW.BANG.id)) or 0)
+end
+function SLOW.bang_look(): any
+	local V = SLOW.BANG
+	if not V.look then
+		local ok, d = pcall(vise.storage.get, "heist_charge")
+		V.look = ok and type(d) == "table" and { v = 2, own = d.own == true, back = d.v == 2 and d.back == true, down = d.v == 2 and d.down == true, up = d.v == 2 and d.up == true } or { v = 2, own = false, back = false, down = false, up = false }
+	end
+	V.key = V.look.own and V.own or V.game
+	return V.look
+end
+function SLOW.bang_pose(e: any, p: any): string
+	local V = SLOW.BANG
+	local K = SLOW.bang_look()
+	local out = (p.h + math.pi) % (2 * math.pi)
+	if K.own then
+		nat(N.SET_COORDS, e, p.x, p.y, p.z, false, false, false, 0.0)
+		nat(N.SET_ENTITY_HEADING, e, out)
+		return "our own"
+	end
+	return SLOW.flat_pose(e, V.key, p, out, K.up == K.back, K.down, K.up)
+end
+function SLOW.bang_find(ped, p: any): any
+	for _, o in SLOW.scan_near(ped, p.x, p.y, p.z, 0.8) do
+		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.BANG.key and nat(N.IS_MISSION_ENT, o.e) == true then return o.e end
+	end
+	return nil
+end
+function SLOW.bang_remove(ped): ()
+	local V = SLOW.BANG
+	local e = V.ent
+	if not (e and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then e = V.at and SLOW.bang_find(ped, V.at) or nil end
+	if e then nat(N.DELETE_OBJECT, buffer.fromstring(e)) end
+	V.ent = nil
+end
+function SLOW.bang_spot(ped, m: any): any
+	local h = m.h or 0.0
+	local fx, fy, up = -math.sin(h), math.cos(h), 0.25
+	local function probe(side: number): any
+		local ax, ay = m.x + fy * side, m.y - fx * side
+		local _, hp = SLOW.ray(ped, ax, ay, m.z + up, ax + fx * 2.5, ay + fy * 2.5, m.z + up)
+		return hp
+	end
+	local a, l, r = probe(0), probe(-0.12), probe(0.12)
+	local p = { x = m.x + fx * 0.7, y = m.y + fy * 0.7, z = m.z + up, h = h, hit = a ~= nil }
+	if a then p.x, p.y = a.x, a.y end
+	if l and r then
+		local flat = math.atan2(r.y - l.y, r.x - l.x)
+		local off = (flat - h + math.pi) % (2 * math.pi) - math.pi
+		if math.abs(off) < 0.5 then p.h = flat end
+	end
+	return p
+end
+function SLOW.bang_alpha(a: number): ()
+	if SLOW.BANG.ent then SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", SLOW.BANG.ent, a, false) end
+end
+function SLOW.bang_ghost(ped, m: any): ()
+	local V = SLOW.BANG
+	V.tries = (V.tries or 0) + 1
+	local p = SLOW.bang_spot(ped, m)
+	V.at = p
+	SLOW.bang_look()
+	local how = ""
+	nat(N.REQ_MODEL, V.key, false)
+	for _ = 1, 90 do
+		if nat(N.MODEL_LOADED, V.key) == true then break end
+		vise.wait(0)
+	end
+	V.loaded = nat(N.MODEL_LOADED, V.key) == true
+	if V.loaded then
+		V.ent = SLOW.bang_find(ped, p)
+		if not V.ent then
+			nat(N.CREATE_OBJECT, V.key, p.x, p.y, p.z, false)
+			for _ = 1, 30 do
+				vise.wait(0)
+				V.ent = SLOW.bang_find(ped, p)
+				if V.ent then break end
+			end
+		end
+	end
+	if V.ent then
+		nat(N.FREEZE, V.ent, true)
+		nat(N.SET_COLLISION, V.ent, false, false, false)
+		how = SLOW.bang_pose(V.ent, p)
+		SLOW.bang_alpha(110)
+	end
+	LOGN.n = 0
+	log_(string.format("breach: door face %s at %.2f, %.2f, %.2f, heading %.2f, preview %s (%s)", p.hit and "found" or "not found", p.x, p.y, p.z, p.h,
+		V.ent and "there" or V.loaded and "did not spawn" or "not loaded", how))
+	if not V.loaded and not V.told then
+		V.told = true
+		SLOW.say_dev(not V.look.own and "The game's charge did not load. Pick our own one in F9." or "The charge model is not loaded. Close the game completely and start it again.")
+	end
+end
+function SLOW.bang_place(ped, m: any): ()
+	local V, K = SLOW.BANG, KIT :: any
+	V.busy = true
+	wp_drop("card")
+	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
+	nat(N.SET_COORDS, ped, m.x, m.y, m.z, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, ped, m.h or 0.0)
+	vise.wait(0)
+	V.at = V.at or SLOW.bang_spot(ped, m)
+	pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, true)
+	K.breach = math.max(0, (K.breach or 0) - 1)
+	save_kit()
+	V.t, V.busy = V.secs, nil
+	LOGN.n = 0
+	log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
+	ACQ.tell("Charge armed", "Get away from the door", true, "Charge armed. Get away from the door!")
+end
+function SLOW.bang_blow(ped): ()
+	local V, C = SLOW.BANG, SLOW.cards
+	local p = V.at
+	V.t, V.blown, V.opening, V.dir, V.tries = nil, true, 600, 1.0, 0
+	SLOW.bang_remove(ped)
+	SLOW.EYE.boom = true
+	local ok, why = pcall(vise.native.call, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", p.x + math.sin(p.h) * 0.1, p.y - math.cos(p.h) * 0.1, p.z, 58, 1.0, true, false, 1.0)
+	LOGN.n = 0
+	log_("breach: explosion " .. (ok and "called" or "failed: " .. tostring(why)))
+	if C.alarm_cut then
+		ACQ.tell("Vault open", "The alarm stayed silent", false, "The vault is open. The alarm stayed silent.")
+	else
+		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		V.loud, V.loud_t, V.loud_n = 12.0, 1.0, 0
+		ACQ.tell("Vault open", "The alarm went off", true, "The vault is open and the alarm went off!")
+	end
+end
+function SLOW.bang_shut(ped): ()
+	local V = SLOW.BANG
+	SLOW.bang_remove(ped)
+	V.t, V.blown, V.opening, V.tries, V.loud = nil, nil, nil, 0, nil
+	nat(N.DOOR_SET_RATIO, V.id, 0.0, false, 2)
+	V.shutting = 180
+	SLOW.song_stop()
+end
+function SLOW.bang_loud(ped, dt: number): ()
+	local V = SLOW.BANG
+	V.loud -= dt
+	V.loud_t -= dt
+	if V.loud_t > 0 then return end
+	V.loud_t = 1.0
+	local cap, w = tonumber(nat(N.GET_MAX_WANTED)), tonumber(nat(N.GET_WANTED, ped)) or 0
+	LOGN.n = 0
+	log_(string.format("breach: police check: stars %d, highest allowed %s, score %s, asked again %d times", w, tostring(cap), tostring(nat(N.WANTED_SCORE, ped)), V.loud_n))
+	if cap == 0 then
+		V.loud = nil
+		SLOW.say_dev("The wanted level is locked at 0. Is Never Wanted on in the VISE menu?")
+	elseif w < CFG.wanted_on_alarm then
+		V.loud_n += 1
+		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+	end
+	if V.loud and V.loud <= 0 then V.loud = nil end
+end
+function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local V = SLOW.BANG
+	if V.loud then SLOW.bang_loud(ped, dt) end
+	if V.t then
+		V.t -= dt
+		local p = V.at
+		if math.sin(V.t * (V.t < 3 and 22 or 9)) > 0 then
+			SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", p.x + math.sin(p.h) * 0.25, p.y - math.cos(p.h) * 0.25, p.z, 255, 30, 20, 1.2, 5.0)
+		end
+		if V.t <= 0 then SLOW.bang_blow(ped) end
+		return
+	end
+	if V.opening then
+		V.opening -= 1
+		if V.opening % 30 == 29 then
+			nat(N.DOOR_LOCK_STATE, V.id, 0)
+			nat(N.DOOR_FLAGS, V.id, true, 0x380001, 0, 0)
+			nat(N.DOOR_SET_RATIO, V.id, V.dir, false, 2)
+		end
+		if V.opening == 420 and SLOW.bang_ratio() < 0.04 then V.dir = -1.0 log_("breach: did not move, trying the other way") end
+		if V.opening <= 0 then
+			V.opening = nil
+			LOGN.n = 0
+			log_(string.format("breach: door ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id))))
+		end
+		return
+	end
+	if V.shutting then
+		V.shutting -= 1
+		if V.shutting % 30 == 0 then nat(N.DOOR_SET_RATIO, V.id, 0.0, false, 2) end
+		if V.shutting <= 0 then
+			V.shutting = nil
+			nat(N.DOOR_LOCK_STATE, V.id, 1)
+			nat(N.DOOR_FLAGS, V.id, true, 1, 1, 0)
+			LOGN.n = 0
+			log_(string.format("breach: door closed again, ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id))))
+		end
+		return
+	end
+	if V.blown then
+		V.chk -= 1
+		if V.chk <= 0 then
+			V.chk = 20
+			local m = SLOW.cards.charge
+			if m and dist(x, y, z, m.x, m.y, m.z) < 60.0 then
+				if SLOW.bang_ratio() < 0.9 then
+					nat(N.DOOR_LOCK_STATE, V.id, 0)
+					nat(N.DOOR_FLAGS, V.id, true, 0x380001, 0, 0)
+				end
+				nat(N.DOOR_SET_RATIO, V.id, V.dir, false, 2)
+			end
+		end
+		return
+	end
+	WP.bang = WP.bang or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
+	WP.bang.want = false
+	local m = SLOW.cards.charge
+	if not m or V.busy then return end
+	if SLOW.REST.closed then if V.ent then SLOW.bang_remove(ped) end return end
+	local d = dist(x, y, z, m.x, m.y, m.z)
+	if d > 14.0 then V.tries = 0 end
+	V.chk -= 1
+	if V.chk <= 0 then V.chk = 30 V.closed = d < 20.0 and SLOW.bang_ratio() < 0.04 end
+	local have = ((KIT :: any).breach or 0) > 0
+	if V.ent and (not have or not V.closed or d > 14.0) then SLOW.bang_remove(ped) end
+	if have and V.closed and d < 9.0 then
+		if not V.ent and (V.tries or 0) < 3 then
+			V.busy = true
+			local ok, err = pcall(SLOW.bang_ghost, ped, m)
+			V.busy = nil
+			if not ok then log_("breach: preview: " .. tostring(err)) end
+			return
+		end
+		local p = V.at
+		if p then
+			SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", p.x + math.sin(p.h) * 0.3, p.y - math.cos(p.h) * 0.3, p.z, 90, 190, 255, 0.6, 2.5)
+		end
+	end
+	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on or not V.closed then return end
+	if math.abs(z - m.z) > 1.5 or math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) > 1.5 then return end
+	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
+	if world_prompt("bang", 1, { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0 }, 0.0, 0.25,
+		have and "PLACE THE CHARGE" or "BREACHING CHARGE NEEDED", 1 / 60) and have then
+		wp_drop("bang")
+		SLOW.bang_place(ped, m)
+	end
+end
+function SLOW.bang_draw(Draw: any): ()
+	local t = SLOW.BANG.t
+	if not t then return end
+	local mid = Draw.width() / 2
+	Draw.rect(mid - 110, 120, 220, 92, { 10, 12, 20, 0.8 })
+	Draw.rect(mid - 110, 120, math.floor(220 * math.clamp(t / SLOW.BANG.secs, 0, 1)), 4, { 226, 58, 52, 1 })
+	Draw.text(TR.t("GET AWAY"), mid, 138, { size = 13 / 0.7, face = "condensed", capline = true, color = { 240, 244, 248, 1 }, align = "center" })
+	Draw.text(tostring(math.max(0, math.ceil(t))), mid, 164, { size = 34 / 0.7, face = "heavy", capline = true, color = { 226, 58, 52, 1 }, align = "center" })
+end
+end

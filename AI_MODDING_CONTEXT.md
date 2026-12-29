@@ -111,3 +111,6 @@ prompt the mod shows), `ZED_Bank_hud` (everything else drawn on the screen), `ZE
   and the fallback configs; the shared files never require `ZED_Bank.luau`, a `runtime_*` file or the Big One.
 - `ZED_Bank.luau` must stay under 256 KiB and 200 top-level locals: put new shared code into a module.
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
+- The Big One is cut by topic into `ZED_Bank_big_<data|loot|cards|puzzles|doors|door_esp|rooms|people|breach>.luau`. `ZED_Bank_big_heist.luau`
+  loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_Bank_big_doors.luau`.
+- VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 55.

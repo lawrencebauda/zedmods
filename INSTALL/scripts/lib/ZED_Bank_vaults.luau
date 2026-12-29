@@ -8,7 +8,7 @@
 --   Vaults.find_door(ped, spot)               object in front of a spot; Vaults.ray_flags and Vaults.last_hit belong to it
 --   SLOW.in_bank(v, x, y, z), SLOW.in_box(v, x, y, z), SLOW.center / spot / to(v, "door" | "pc" | "bank" | ...)   borders of a bank
 --   SLOW.door_open(ped, i, v, dt)             is the vault door open               SLOW.shut_far / shut_near   close it when she has left
--- The big bank (Sinfrontera) has its own doors in ZED_Bank_big_heist.luau.
+-- The big bank (Sinfrontera) has its own doors in ZED_Bank_big_doors.luau.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================

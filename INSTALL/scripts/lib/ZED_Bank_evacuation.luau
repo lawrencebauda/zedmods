@@ -7,7 +7,7 @@
 --   SLOW.guard_hostile_tick(ped, x, y, z, wanted, dt)   guards attack a wanted player nearby
 --   SLOW.evac[bank]                           who is on the way out (nil = nothing going on)
 -- It uses SLOW.center and SLOW.in_bank (ZED_Bank.luau) and SLOW.heist.zones. Switches: civilian_* in ZED_Bank_settings.luau.
--- The people of the Big One have their own code in ZED_Bank_big_heist.luau.
+-- The people of the Big One have their own code in ZED_Bank_big_people.luau.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================

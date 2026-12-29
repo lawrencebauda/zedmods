@@ -424,7 +424,7 @@ if UI then
 			local Draw = UI.draw
 			local okf, spent = pcall(CustomPrompt.draw, Draw)
 			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
-			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
+			-- lib/ZED_Bank_big_door_esp.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
 			local DD = SLOW.door_esp_data
 			if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
 				local bx, by = buffer.create(4), buffer.create(4)
@@ -465,7 +465,7 @@ if UI then
 					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
 				end
 			end
-			-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Bank_big_heist.luau).
+			-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Bank_big_rooms.luau).
 			local RE = SLOW.room_esp_data
 			if SLOW.big_ui == true and RE and (#RE.list > 0 or (RE.items and #RE.items > 0)) then
 				local COL = {

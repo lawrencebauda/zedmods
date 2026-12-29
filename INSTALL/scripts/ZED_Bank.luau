@@ -98,7 +98,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.34: drilling and menu in their own files (nothing else changed)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.35: the Big One in nine parts (nothing else changed)") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
