@@ -4497,6 +4497,7 @@ vise.on_tick(function(dt: number)
 		end
 		for zi, Z in pairs(T.zones) do
 			Z.left -= step
+			SLOW.zone_appear_blink(Z, step)
 			SLOW.zone_blink(Z, step)
 			if Z.left <= 0 then
 				log_(string.format("[bhm] red zone expired: bank=%d configured_lifetime=%.1f s; removing active blips and patrol state", zi, CFG.red_zone_seconds))
