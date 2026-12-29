@@ -86,28 +86,49 @@ function SLOW.zone_esp_sync()
 	end
 end
 -- Blink the active red-zone circle during its final four seconds.
--- The final two seconds use a faster cadence to signal imminent expiration.
+-- Use the zone's own countdown (not wall-clock time), and log each visual
+-- transition so the runtime log proves whether the warning phase is reached.
 function SLOW.zone_blink(Z, dt: number)
-	local start_at = CFG.zone_blink_start or 4.0
-	if (Z.left or 0) > start_at then return end
-	Z.flip_t = (Z.flip_t or 0) + math.max(0.0, dt or 0.0)
-	local interval = (Z.left or 0) <= 2.0
-		and (CFG.zone_blink_urgent_speed or 0.12)
-		or (CFG.zone_blink_speed or 0.35)
-	interval = math.max(0.05, interval)
-	if Z.flip_t < interval then return end
-	Z.flip_t = 0
+	if not Z or type(Z.left) ~= "number" then return end
+	local start_at = math.max(0.0, tonumber(CFG.zone_blink_start) or 4.0)
+	if Z.left > start_at then
+		Z.blink_started = false
+		Z.blink_elapsed = 0.0
+		return
+	end
+	if not Z.blink_started then
+		Z.blink_started = true
+		Z.blink_elapsed = 0.0
+		Z.blink_hidden = false
+		log_(string.format("[bhm] red-zone blink started: bank=%d remaining=%.2fs", Z.i, Z.left))
+	end
+	Z.blink_elapsed = (Z.blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
+	local urgent = Z.left <= 2.0
+	local interval = urgent
+		and math.max(0.08, tonumber(CFG.zone_blink_urgent_speed) or 0.12)
+		or math.max(0.08, tonumber(CFG.zone_blink_speed) or 0.35)
+	if Z.blink_elapsed < interval then return end
+	Z.blink_elapsed -= interval
 	if not Z.blink_hidden then
-		Z.blink_hidden = true
+		-- Hide the current native radius blip.
 		for _, id in ipairs(Z.blips) do
 			local b = buffer.create(4)
 			buffer.writei32(b, 0, id)
-			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			local ok, err = pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			if not ok then log_("[bhm] red-zone blink remove failed: " .. tostring(err)) end
 		end
 		table.clear(Z.blips)
+		Z.blink_hidden = true
+		log_(string.format("[bhm] red-zone blink: bank=%d hidden remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
 	else
+		-- Restore the native radius circle using the exact same bank boundary.
 		Z.blink_hidden = false
-		if type(Z.show) == "function" then Z.show() end
+		if type(Z.show) == "function" then
+			Z.show()
+			log_(string.format("[bhm] red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs", Z.i, Z.left, interval))
+		else
+			log_(string.format("[bhm] red-zone blink restore failed: bank=%d (missing show callback)", Z.i))
+		end
 	end
 end
 -- DO NOT DISABLE THIS: creates the active red-zone state and its required minimap blip/circle.
