@@ -641,6 +641,20 @@ local function wlog(Z: any, O: any, msg: string): ()
 	log_(string.format("[WEAPON] bank=%s %s#%d phase=%s: %s", tostring(Z and Z.i), O.partner and "backup" or "lead",
 		O.uid, tostring(O.phase), msg))
 end
+-- Removes the officer's whole weapon library: the all-weapons native, every carry class
+-- (long guns 1, handguns 2, melee 3, throwable 4; _REMOVE_PED_WEAPONS_OF_TYPE takes the first
+-- carried weapon of a class, so it is repeated) and all ammo. Returns accepted native calls.
+local function cop_strip_everything(O: any): number
+	local accepted = 0
+	if pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true) then accepted += 1 end
+	for _ = 1, 3 do
+		for class = 1, 4 do
+			if pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, class, 0) then accepted += 1 end
+		end
+	end
+	if pcall(vise.native.call, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped) then accepted += 1 end
+	return accepted
+end
 local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if CFG.zone_cop_weapon == false then return end
 	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
@@ -662,11 +676,19 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
 	if not O.arm_stripped then
 		local before = officer_current_weapon(O)
-		local ok = pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
-		wlog(Z, O, string.format("default loadout stripped (accepted=%s); held before strip: %s", tostring(ok), weapon_name(before)))
+		local n_ok = cop_strip_everything(O)
+		wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted); held before strip: %s", n_ok, weapon_name(before)))
 		O.arm_stripped, O.arm_t = true, 0.0
 		return
 	end
+	-- Second sweep just before the give: catches anything the first pass queued/finished late.
+	if not O.arm_stripped2 and O.arm_t >= 0.4 then
+		local n_ok = cop_strip_everything(O)
+		O.arm_stripped2 = true
+		wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s", n_ok, weapon_name(officer_current_weapon(O))))
+		return
+	end
+	if not O.arm_stripped2 then return end
 	if not O.arm_given and O.arm_t < 0.5 then return end
 	if not O.arm_given then
 		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
