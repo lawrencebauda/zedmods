@@ -275,4 +275,43 @@ function SLOW.zone_make(i: number)
 	if SLOW.save_heat then SLOW.save_heat() end
 end
 
+-- Dedicated Big One red zone. It shares ZED's existing zone lifecycle and
+-- cruiser/helicopter dispatcher, but never aliases a normal bank index or
+-- calls zone_clear(), so the eight-bank scenarios remain untouched.
+function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius: number, px: number, py: number)
+	if CFG.red_zone_seconds <= 0 then return nil end
+	local existing = SLOW.heist.zones[i]
+	if existing then return existing end
+	local Z = {
+		i = i, x = cx, y = cy, z = cz, r = radius,
+		left = CFG.red_zone_seconds, armed = false, triggered = false,
+		big_one = true, blips = {}, dispatch_destinations = {},
+		officers = {}, cruisers = {}, cops = {}, spawn_state = nil,
+		spawn_cooldown = 0.0, spawn_angle = 0.0, helicopter = nil,
+		helicopter_cooldown = 0.0,
+	}
+	local within = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) <= radius
+	Z.triggered, Z.armed = within, not within
+	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, radius, false)
+	if ok and type(id) == "number" and id > 0 then
+		table.insert(Z.blips, id)
+		if not SLOW.zone_key then
+			local ok_key, key = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
+			if ok_key and type(key) == "number" then SLOW.zone_key = key end
+		end
+		if SLOW.zone_key then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key) end
+	else
+		log_("Big One red zone: native radius blip was not created: " .. tostring(id))
+	end
+	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
+	Z.appear_blink_done = not Z.appear_blink_active
+	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
+	Z.flip_t, Z.blink_hidden = 0, false
+	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
+	SLOW.heist.zones[i] = Z
+	log_(string.format("Big One dispatched through ZED red-zone lifecycle: id=%d centre=(%.1f, %.1f) radius=%.1f lifetime=%.1f",
+		i, cx, cy, radius, Z.left))
+	return Z
+end
+
 end
