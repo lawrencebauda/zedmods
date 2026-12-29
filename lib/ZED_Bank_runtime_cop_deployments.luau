@@ -1024,20 +1024,64 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	return true
 end
 
--- GTA VI 1.0.2.1 removed the classic GTA V SET_VEHICLE_COLOURS and
--- SET_VEHICLE_EXTRA_COLOURS natives. VISE documents the replacement as
--- catalog-backed paint mod items installed with VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE,
--- but this Luau mod has no verified black paint mod-item hash for the Buzzard.
--- Never call the removed natives or guess a catalog item hash.
+-- GTA VI 1.0.2.1 removed the classic GTA V colour setters. Paint is fitted
+-- with catalog mod items. These are the 34 named "Paint N" item hashes in the
+-- Buzzard's own model-part list (Kerosene data/vehicle_model_parts.txt +
+-- vehicle_parts.txt, build 1.0.2.1), not hashes borrowed from another vehicle.
+-- Resolve their actual RGB through the game's verified paint-RGB native and
+-- select the darkest item at runtime; never assume a numbered paint is black.
+local BUZZARD_PAINT_ITEMS = {
+	0x049E7BCC, 0x07446F7B, 0x0C791A3B, 0x0CB69A73, 0x1BAB7252, 0x201D1CB3,
+	0x2CAA6AFB, 0x349EBDE0, 0x3FEE5791, 0x43549B06, 0x4580220B, 0x4EC7ED18,
+	0x542EBF8B, 0x5EFDCEED, 0x5FA909BF, 0x654EB661, 0x77E58CA7, 0x7D8D706C,
+	0x8C773885, 0x98CC6299, 0x9ED12E4B, 0xA754ACA4, 0xAC499A0A, 0xADE2A827,
+	0xB248091C, 0xBA1CCE2D, 0xBE2AB100, 0xBF536A49, 0xC3A8A3FB, 0xC47597F9,
+	0xE2D87E86, 0xE8F50CF5, 0xFDCFC205, 0xFE99FBE0,
+}
 local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
 	if not H or not zone_entity_exists(H.vehicle) then return false end
-	if not H.black_paint_warning_logged then
-		H.black_paint_warning_logged = true
-		log_("helicopter black paint skipped: GTA VI removed legacy colour natives; "
-			.. "no verified Buzzard black paint item hash is available to this Luau script; bank="
-			.. tostring(bank_id))
+	if H.black_paint_done then return H.black_paint_applied == true end
+	H.black_paint_done = true
+
+	local rbuf, gbuf, bbuf = buffer.create(4), buffer.create(4), buffer.create(4)
+	local best_item, best_luma, best_r, best_g, best_b = nil, math.huge, nil, nil, nil
+	for _, item in ipairs(BUZZARD_PAINT_ITEMS) do
+		local ok, has_rgb = pcall(vise.native.call,
+			"VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b",
+			item, rbuf, gbuf, bbuf)
+		if ok and has_rgb == true then
+			local red = math.clamp(buffer.readi32(rbuf, 0), 0, 255)
+			local green = math.clamp(buffer.readi32(gbuf, 0), 0, 255)
+			local blue = math.clamp(buffer.readi32(bbuf, 0), 0, 255)
+			local luma = red * 0.2126 + green * 0.7152 + blue * 0.0722
+			if luma < best_luma then
+				best_item, best_luma = item, luma
+				best_r, best_g, best_b = red, green, blue
+			end
+		end
 	end
-	return false
+
+	-- Reject dark colours that are not genuinely near black.
+	if not best_item or math.max(best_r, best_g, best_b) > 40 then
+		log_("helicopter black paint unavailable: Buzzard kit scan found no near-black paint item; bank="
+			.. tostring(bank_id))
+		return false
+	end
+
+	local add_ok, add_result = pcall(vise.native.call,
+		"VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->",
+		H.vehicle, best_item, false)
+	if not add_ok then
+		log_("helicopter black paint fit failed: item=0x" .. string.format("%08X", best_item)
+			.. " error=" .. tostring(add_result) .. "; bank=" .. tostring(bank_id))
+		return false
+	end
+	H.black_paint_applied = true
+	H.black_paint_item = best_item
+	log_("helicopter black paint item fitted: item=0x" .. string.format("%08X", best_item)
+		.. string.format(" rgb=(%d,%d,%d)", best_r, best_g, best_b)
+		.. "; bank=" .. tostring(bank_id) .. " (native accepted; visual read-back unavailable)")
+	return true
 end
 
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
