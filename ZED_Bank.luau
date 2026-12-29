@@ -47,7 +47,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.21"
+local MOD_VERSION = "1.0.22"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -1596,25 +1596,33 @@ local function snd_stop(): ()
 	SND.id, SND.cur, SND.active = nil, "", false
 end
 local function snd_once(name: string): ()
-	if not snd_ok() or type(vise.audio.play_at) ~= "function" then return end
-	local x, y, z = snd_at()
-	if not x then return end
+	if not snd_ok() then return end
 	local path = "ZED_Bank_sounds/" .. name .. ".wav"
-	local ok, result = pcall(vise.audio.play_at, path, x, y, z,
-		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
-	if audio_accepted(ok, result) then return end
+	local x, y, z = snd_at()
+	local spatial_ok, spatial_result = false, nil
+	-- A missing drill-prop position must not suppress a one-shot sound. Try
+	-- spatial playback when coordinates exist, then always fall back to 2D.
+	if type(x) == "number" and type(y) == "number" and type(z) == "number"
+		and type(vise.audio.play_at) == "function" then
+		spatial_ok, spatial_result = pcall(vise.audio.play_at, path, x, y, z,
+			{ near = 3, far = 35, volume = CFG.drill_sound_volume })
+		if audio_accepted(spatial_ok, spatial_result) then return end
+	end
 	if type(vise.audio.play) == "function" then
-		local ok2, result2 = pcall(vise.audio.play, path)
-		if audio_accepted(ok2, result2) then
+		local flat_ok, flat_result = pcall(vise.audio.play, path)
+		if audio_accepted(flat_ok, flat_result) then
 			log_("[ZED_BankHeist] one-shot sound accepted via 2D fallback: " .. path
-				.. " result_type=" .. type(result2) .. " result=" .. tostring(result2))
+				.. " spatial=" .. tostring(spatial_result)
+				.. " result_type=" .. type(flat_result) .. " result=" .. tostring(flat_result))
 			return
 		end
-		log_("[ZED_BankHeist] one-shot sound failed: " .. path .. " 3D=" .. tostring(result)
-			.. " 2D=" .. tostring(result2))
+		log_("[ZED_BankHeist] one-shot sound failed: " .. path
+			.. " spatial_pcall=" .. tostring(spatial_ok) .. " spatial=" .. tostring(spatial_result)
+			.. " 2D_pcall=" .. tostring(flat_ok) .. " 2D=" .. tostring(flat_result))
 	else
-		log_("[ZED_BankHeist] one-shot sound failed: " .. path .. " pcall=" .. tostring(ok)
-			.. " result_type=" .. type(result) .. " result=" .. tostring(result))
+		log_("[ZED_BankHeist] one-shot sound failed: " .. path
+			.. " spatial_pcall=" .. tostring(spatial_ok) .. " spatial=" .. tostring(spatial_result)
+			.. " 2D playback API unavailable")
 	end
 end
 local function snd_loop(name: string): ()
@@ -1871,19 +1879,34 @@ if UI then
 				Draw.shape("circle", x - th / 2, y - th / 2, th, th, c)
 			end
 		end
-		local GRING = { fill = nil :: any, zone = nil :: any, drill = nil :: any, tries = 0, wait = 0.0, steps = 32, t = 0.0 }
+		local GRING = { fill = nil :: any, zone = nil :: any, drill = nil :: any,
+			load_index = 1, attempts = 0, wait = 0.0, steps = 32, t = 0.0 }
+		local GRING_ASSETS = { "fill", "zone", "drill" }
 		local function ring_ready(dt: number): boolean
 			if GRING.fill and GRING.zone and GRING.drill then return true end
 			local g = (vise :: any).gameui
-			if GRING.tries >= 5 or not (g and g.picture_load) then return false end
+			if not (g and g.picture_load) or GRING.load_index > #GRING_ASSETS then
+				return GRING.fill ~= nil and GRING.zone ~= nil
+			end
 			GRING.wait = GRING.wait - dt
 			if GRING.wait > 0 then return false end
-			GRING.wait, GRING.tries = 1.0, GRING.tries + 1
-			for _, n in { "fill", "zone", "drill" } do
-				if not GRING[n] then
-					local file = n == "drill" and "ZED_Bank_images/drill.png" or ("ZED_Bank_images/ring_" .. n .. ".png")
-					local ok, key = pcall(g.picture_load, file, "ZED_Bank_ring_" .. n)
-					if ok and type(key) == "string" then GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n } end
+			-- Decode only one texture per HUD frame. The two 2048x2048 ring
+			-- atlases previously decoded together and produced a 53 ms hitch.
+			local n = GRING_ASSETS[GRING.load_index]
+			local file = n == "drill" and "ZED_Bank_images/drill.png" or ("ZED_Bank_images/ring_" .. n .. ".png")
+			local ok, key = pcall(g.picture_load, file, "ZED_Bank_ring_" .. n)
+			if ok and type(key) == "string" then
+				GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n }
+				GRING.load_index += 1
+				GRING.attempts = 0
+				GRING.wait = 0.15
+			else
+				GRING.attempts += 1
+				GRING.wait = 1.0
+				if GRING.attempts >= 5 then
+					log_("[ZED_BankHeist] ring texture unavailable after 5 attempts: " .. file)
+					GRING.load_index += 1
+					GRING.attempts = 0
 				end
 			end
 			return GRING.fill ~= nil and GRING.zone ~= nil
@@ -3137,6 +3160,7 @@ if UI then
 		local arrow_uv = { 0, 0, 0, 0 }
 		local rotor = nil
 		local arrow = nil
+		local rotor_attempted, arrow_attempted = false, false
 		-- zone_entity_exists is private to the deployment module; the HUD must
 			-- validate the vehicle through ZED_BankHeist's own native wrapper instead.
 		local function hud_entity_exists(ent: any): boolean
@@ -3146,14 +3170,24 @@ if UI then
 			local ok_exists, exists = pcall(nat, N.ENTITY_EXISTS, ent)
 			return ok_exists and exists == true
 		end
-		local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Bank_images/heli_spin.png")
-		if ok_rotor then rotor = rotor_result end
-		local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Bank_images/arrow_spin.png")
-		if ok_arrow then arrow = arrow_result end
-		if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
-		if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
 		UI.hud(function(dt: number)
 			if UI.busy and UI.busy() then return end
+			-- Decode large HUD atlases on separate frames. Loading both in the
+			-- registration path caused avoidable 50-100 ms Luau startup hitches.
+			if not rotor_attempted then
+				rotor_attempted = true
+				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Bank_images/heli_spin.png")
+				if ok_rotor then rotor = rotor_result end
+				if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
+				return
+			end
+			if not arrow_attempted then
+				arrow_attempted = true
+				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Bank_images/arrow_spin.png")
+				if ok_arrow then arrow = arrow_result end
+				if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
+				return
+			end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
 			spin = (spin + frame_dt * SPIN_RPS) % 1.0
 			local heist = SLOW.heist
