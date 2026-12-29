@@ -643,13 +643,54 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 end
 
 
+local function zone_helicopter_blip_remove(H: any): ()
+	if H.map_blip and H.map_blip > 0 then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, H.map_blip)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	H.map_blip = nil
+end
+
+local function zone_helicopter_blip_create(Z: any, H: any): boolean
+	if H.map_blip and H.map_blip > 0 then
+		local ok, exists = pcall(vise.native.call,
+			SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], H.map_blip)
+		if ok and exists == true then return true end
+		H.map_blip = nil
+	end
+	if not zone_entity_exists(H.vehicle) then return false end
+	-- Attach the map blip to the helicopter entity so GTA tracks its position.
+	local police_style = 0xA0ED772A -- joaat("blip_style_cop")
+	local ok, bid = pcall(vise.native.call,
+		SLOW.N_BLIP_ADD_FOR_ENTITY[1], SLOW.N_BLIP_ADD_FOR_ENTITY[2],
+		police_style, H.vehicle, 0, 0, 0.0, 0.0, 0.0, false)
+	if not ok or type(bid) ~= "number" or bid <= 0 then
+		log_("[bhm] entity-attached helicopter blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid))
+		return false
+	end
+	local icon_ok, icon_err = pcall(vise.native.call,
+		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], bid, 0xF41EFBB0, true)
+	if not icon_ok then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		log_("[bhm] helicopter blip sprite assignment failed: " .. tostring(icon_err))
+		return false
+	end
+	H.map_blip = bid
+	log_("[bhm] GTA VI entity-attached police helicopter blip created; bank=" .. tostring(Z.i))
+	return true
+end
+
 -- One non-combat Buzzard patrol per active red zone.
--- The custom HUD cue is LOS-gated; the native map blip latches after first sighting.
+-- The custom HUD cue is LOS-gated; the map icon is attached to the helicopter entity.
 
 local function zone_helicopter_delete(H: any): ()
 	if not H then return end
 	tracked_release(H.vehicle_req)
 	tracked_release(H.pilot_req)
+	zone_helicopter_blip_remove(H)
 	if H.pilot and zone_entity_exists(H.pilot) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
 	end
@@ -784,6 +825,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.pilot, H.pilot_req = entity, nil
+		zone_helicopter_blip_create(Z, H)
 		pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
 		-- Reassert startup after the pilot takes the seat; the flight task then takes over.
