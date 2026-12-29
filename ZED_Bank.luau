@@ -3826,7 +3826,25 @@ function SLOW.pad_log(): ()
 end
 pcall(SLOW.pad_log)
 
+local function ZED_Bank_perf_clock(): number?
+	if type(os) == "table" and type(os.clock) == "function" then
+		local ok, value = pcall(os.clock)
+		if ok and type(value) == "number" then return value end
+	end
+	return nil
+end
+local function ZED_Bank_perf_report(label: string, started: number?): ()
+	if started == nil then return end
+	local ended = ZED_Bank_perf_clock()
+	if ended == nil then return end
+	local ms = (ended - started) * 1000.0
+	if ms >= 5.0 then
+		log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms))
+	end
+end
+
 vise.on_tick(function(dt: number)
+	local perf_start = ZED_Bank_perf_clock()
 	snd_success_flush()
 	WP.kit.want, WP.buy.want = false, false
 	if S.toast_t > 0 then S.toast_t = S.toast_t - (dt or 0) end
@@ -4532,12 +4550,17 @@ vise.on_tick(function(dt: number)
 			snd_timer_stop()
 		end
 		-- Evacuation is independent of red-zone creation and player distance.
+		local perf_phase = ZED_Bank_perf_clock()
 		SLOW.evac_tick(step)
+		ZED_Bank_perf_report("civilian evacuation", perf_phase)
 		-- Guards turn hostile only if the countdown hit zero with the player inside.
 		local gb = T.guard_bank
 		if gb and not T.rung[gb] then gb, T.guard_bank = nil, nil end
+		perf_phase = ZED_Bank_perf_clock()
 		SLOW.guard_hostile_tick(ped, x, y, z, gb ~= nil, step)
+		ZED_Bank_perf_report("hostile bank guards", perf_phase)
 		-- police sent to a bank whose timer ran out with the player inside (no red zone)
+		perf_phase = ZED_Bank_perf_clock()
 		for i, R in pairs(T.responses) do
 			R.left -= step
 			if R.left <= 0 or T.zones[i] then
@@ -4550,6 +4573,8 @@ vise.on_tick(function(dt: number)
 				run_zone_dispatch("helicopter", zone_spawn_helicopter, R, ped, step)
 			end
 		end
+		ZED_Bank_perf_report("response dispatch", perf_phase)
+		perf_phase = ZED_Bank_perf_clock()
 		for zi, Z in pairs(T.zones) do
 			if Z.retreating then
 				if type(zone_retreat_tick) == "function" and zone_retreat_tick(Z, ped, step) then
@@ -4603,6 +4628,7 @@ vise.on_tick(function(dt: number)
 			end
 			end
 		end
+		ZED_Bank_perf_report("red-zone dispatch and blink", perf_phase)
 
 		local fv = T.focus and VAULTS[T.focus]
 		for i, wait in pairs(T.fires) do
@@ -4635,7 +4661,9 @@ vise.on_tick(function(dt: number)
 	CFG.responding_unit_esp = false
 	CFG.zone_helicopter_path_esp = false
 	CFG.redzone_esp = false
+	perf_phase = ZED_Bank_perf_clock()
 	cop_exports.responding_unit_esp_sync(dt)
+	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
 	SLOW.native_audit_tick(dt)
 	SLOW.at = { x = x, y = y, z = z }
 	-- repair: a cap left at 0 (reload or crash while protected) would block every star
