@@ -65,13 +65,12 @@
 -- ============================================================================
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
 local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+local Hud = require("ZED_Bank_hud")
 
 return function(E)
  local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
- local SLOW, MAP = E.SLOW, E.MAP
- -- ui_kit is a local of the main script, not a global: it must be passed in. Without it
- -- every `if UI then` HUD block below (ESP labels, helicopter marker) was skipped.
- local UI: any = E.UI
+ local SLOW, MAP = Core.SLOW, E.MAP
+ local UI: any = Hud.UI -- nil without VISE's ui_kit: no labels then
 local CRUISER_MODELS = { "0x4A107770FE63D53A" } -- buffalo
 local CRUISER_PRESET = 0x1FD2CC6C -- exact VISE Menu preset: "buffalo:0x1FD2CC6C"
 local COP_PED_MODELS = {

@@ -68,7 +68,7 @@ local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log
 local Sound = require("ZED_Bank_sound")
 
 return function(E)
- local VAULTS, S, SLOW, save_state = E.VAULTS, E.S, E.SLOW, E.save_state
+ local VAULTS, S, SLOW, save_state = Core.VAULTS, Core.S, Core.SLOW, E.save_state
  local log_, snd_alarm = Core.log, Sound.alarm
 function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
 	local T = SLOW.heist

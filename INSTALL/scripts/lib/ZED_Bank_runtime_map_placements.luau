@@ -65,10 +65,11 @@
 -- ============================================================================
 -- ZED_BankHeist map placements: bank responses, boundaries, blips and active red zones.
 local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+local Hud = require("ZED_Bank_hud")
 
 return function(E)
  local CFG, log_ = Core.CFG, Core.log
- local LOOK, TEXT, VAULTS, SLOW = E.LOOK, E.TEXT, E.VAULTS, E.SLOW
+ local LOOK, TEXT, VAULTS, SLOW = Hud.LOOK, Hud.TEXT, Core.VAULTS, Core.SLOW
  local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
  local tracked_release = E.COP.tracked_release
  local zone_helicopter_delete = E.COP.zone_helicopter_delete

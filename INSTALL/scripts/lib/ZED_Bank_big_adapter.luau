@@ -64,9 +64,10 @@
 
 local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
 local Input = require("ZED_Bank_input")
+local Hud = require("ZED_Bank_hud")
 
 return function(E: any): any
-	local ROOT_SLOW = E.SLOW
+	local ROOT_SLOW = Core.SLOW
 	local ROOT_N = Core.N
 	local BIG_CFG = {
 		kit_required = true,
@@ -171,7 +172,7 @@ return function(E: any): any
 		local wanted = tonumber(requested_wanted)
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
-			local ok, zone = pcall(E.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
+			local ok, zone = pcall(Core.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
 				type(Core.CFG.bank_radius) == "number" and Core.CFG.bank_radius or 75.0, last_x, last_y)
 			if not ok then big_log("ZED deployment handoff failed: " .. tostring(zone)) end
 		end
@@ -505,10 +506,10 @@ end
 
 	local ACQ = {}
 	function ACQ.say(title: string, message: string?, warning: boolean?): ()
-		E.notice(title, (message or ""), warning == true)
+		Hud.notice(title, (message or ""), warning == true)
 	end
 	function ACQ.tell(title: string, subtitle: string?, warning: boolean?, plain: string): ()
-		E.notice(title, plain or subtitle or "", warning == true)
+		Hud.notice(title, plain or subtitle or "", warning == true)
 	end
 	local function big_save_state(): ()
 		local alarm, footage = {}, {}
@@ -531,10 +532,10 @@ end
 		UI = nil, UI_KEEP = BIG_UI_KEEP, VAULTS = BIG_VAULTS, WP = BIG_WP, YAS = BIG_YAS,
 		anim_once = E.anim_once, anim_params = E.anim_params, dist = dist, j32 = E.j32,
 		log_ = big_log, nat = big_nat, nearest_vault = function(...) return nil, nil, math.huge end,
-		notice = function(title, message) E.notice(title, message) end,
+		notice = function(title, message) Hud.notice(title, message) end,
 		pad_axis = Input.pad_axis, pad_down = Input.pad_down, pad_just = Input.pad_just, pad_on = Input.pad_on,
 		player = Core.player, save_kit = persist_kit, save_state = big_save_state,
-		toast = E.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = E.yas_say,
+		toast = Hud.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = E.yas_say,
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Bank_big_heist")
 	if not ok_module or type(module_or_error) ~= "function" then
@@ -589,7 +590,7 @@ end
 		big_log(string.format("criminal profile: %.1f -> %s", old, tostring(new)))
 		if type(new) == "number" and new > old then
 			local gained = math.max(1, math.floor(new - old + 0.5))
-			E.notice(title, TR.f("Criminal profile +%d", gained))
+			Hud.notice(title, TR.f("Criminal profile +%d", gained))
 			return true
 		end
 		return false
@@ -607,7 +608,7 @@ end
 		if (tonumber(Core.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or Core.nat(BIG_N.WITNESSES, ped) == true then return end
 		V.away = nil
 		if not V.clean then
-			E.notice("Getaway", "The cameras recorded the robbery")
+			Hud.notice("Getaway", "The cameras recorded the robbery")
 			V.rewarded = true
 			BIG_SLOW.rest_save()
 			return
@@ -615,7 +616,7 @@ end
 		if type(ROOT_SLOW.clean_crimes) == "function" then pcall(ROOT_SLOW.clean_crimes, ped, "Big One clean getaway") end
 		ROOT_SLOW.clean_left = 15
 		if not BIG_SLOW.reward(BIG_CFG.pro_points_big, "Big One clean getaway") then
-			E.notice("Clean getaway", "The cameras have nothing on you")
+			Hud.notice("Clean getaway", "The cameras have nothing on you")
 		end
 		V.rewarded = true
 		BIG_SLOW.rest_save()
@@ -755,7 +756,7 @@ end
 		local current = table.find(TR.order, TR.lang) or 1
 		TR.lang = TR.order[current % #TR.order + 1]
 		pcall(vise.storage.set, "zed_big_language", TR.lang)
-		E.notice("Big One language", TR.names[TR.lang])
+		Hud.notice("Big One language", TR.names[TR.lang])
 	end
 	local function restart_music(): ()
 		pcall(BIG_SLOW.song_stop)
@@ -765,14 +766,14 @@ end
 		BIG_CFG.vault_music = not BIG_CFG.vault_music
 		if BIG_CFG.vault_music then restart_music() else pcall(BIG_SLOW.song_stop) end
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
-		E.notice("Big One vault music", BIG_CFG.vault_music and "Enabled" or "Disabled")
+		Hud.notice("Big One vault music", BIG_CFG.vault_music and "Enabled" or "Disabled")
 	end
 	local function cycle_music(): ()
 		local current = table.find(BIG_CFG.music_choices, BIG_CFG.vault_music_path) or 1
 		BIG_CFG.vault_music_path = BIG_CFG.music_choices[current % #BIG_CFG.music_choices + 1]
 		restart_music()
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
-		E.notice("Big One vault music", "Selected: " .. BIG_CFG.vault_music_path)
+		Hud.notice("Big One vault music", "Selected: " .. BIG_CFG.vault_music_path)
 	end
 	local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		dt = math.max(0, math.min(tonumber(dt) or 0, 0.25))
@@ -860,7 +861,7 @@ end
 	end
 	local function player_changed(previous_ped: any?): ()
 		unload(previous_ped)
-		pcall(E.SLOW.zone_clear, 99)
+		pcall(Core.SLOW.zone_clear, 99)
 		pcall(BIG_SLOW.big_fresh, "player character changed")
 		BIG_SLOW.HEIST.calm = 0.0
 	end

@@ -7,6 +7,8 @@
 --   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
 --   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
+--   Core.SLOW           functions and values the files share (SLOW.evac_tick, SLOW.heist, ...)
+--   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_Bank.luau
 --   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_Bank.luau
 --
 -- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_Bank.luau or a runtime file here.
@@ -338,6 +340,28 @@ local function player(): unknown
 	if h ~= nil and vise.native.handle_valid(h) then return h end
 	return nil
 end
+
+-- SHARED STATE: the same three tables in every file. SLOW = functions and values the files share, S = the running robbery, VAULTS = the banks.
+local SLOW = { t = 0.0, ptext_n = -999, ptext = "", jn = 0, jv = false,
+	lines = {} :: { any }, badges = { alarm = false, cctv = false, drill = nil :: number? } }
+local S = {
+	mode = "idle",
+	progress = 0.0,
+	vault_progress = {} :: { [number]: number },
+	vault = nil,
+	alarm_off = {},
+	footage_off = {},
+	robbed = {},
+	server_ent = {},
+	server_looked = {},
+	hud_lines = {},
+	toast = nil,
+	toast_t = 0.0,
+	near_cash = false,
+	progress_vault = nil,
+	job_wanted = false,
+}
+Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
 
 Core.CFG, Core.N, Core.NATIVE_AUDIT = CFG, N, NATIVE_AUDIT
 Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
