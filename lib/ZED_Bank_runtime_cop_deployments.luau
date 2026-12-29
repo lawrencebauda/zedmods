@@ -661,16 +661,21 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					end
 					O.retreat_last_player_distance = player_distance
 				end
-				local stuck = O.retreat_progress_timer >= 3.0 and actual_speed < 1.0
-				if not O.retreat_driving or O.retreat_drive_retry >= 5.0 or stuck then
+				-- Do not replace a healthy drive task on a fixed timer: doing so
+				-- repeatedly cancels path following and made cruisers stop/start.
+				-- Replan only after four seconds with no outward progress.
+				local stuck = O.retreat_progress_timer >= 4.0
+				if not O.retreat_driving or stuck then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
-					local ok_drive, drive_err = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+					local call_ok, drive_result = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 45.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
 						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
-					O.retreat_driving = ok_drive
+					local accepted = call_ok and drive_result ~= false
+					O.retreat_driving = accepted
 					O.retreat_drive_retry = 0.0
 					O.retreat_progress_timer = 0.0
-					log_("cruiser withdrawal route " .. (ok_drive and "reissued" or ("failed: " .. tostring(drive_err)))
+					O.retreat_last_player_distance = player_distance
+					log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
 						.. string.format("; bank=%d speed=%.2fm/s stuck=%s", Z.i, actual_speed, tostring(stuck)))
 				elseif O.retreat_drive_retry >= 1.0 then
 					O.retreat_drive_retry = 0.0
