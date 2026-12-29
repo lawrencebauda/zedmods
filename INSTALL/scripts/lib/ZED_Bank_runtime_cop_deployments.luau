@@ -441,7 +441,8 @@ if UI then
 						if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
 							local sx, sy = px * Draw.width(), py * Draw.height()
 							local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
-							if not put(string.format("%s %dm", d.text, math.floor(d.d + 0.5)), sx, sy, colour) then break end
+							-- far doors show only their name (the colour tells the state), so every door fits into the sprite budget
+							if not put(d.d <= 15.0 and string.format("%s %dm", d.text, math.floor(d.d + 0.5)) or d.name, sx, sy, colour) then break end
 							shown += 1
 							-- the two nearest doors on screen also show how they open, where they are and their offset
 							if full < 2 and d.d <= DD.detail then

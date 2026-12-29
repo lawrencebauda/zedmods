@@ -391,9 +391,12 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
-		door_esp = true, -- labels on EVERY Big One door: D1-D14 = the list below, D15+ = free doors, V1 = vault, X = extra doors found. true/false
+		door_esp = true, -- labels on EVERY Big One door: D1-D14 = the list below, D15+ = free doors, V1 = vault, X = doors found by the scan. true/false
+		door_scan_key = "F8", -- DOOR SCAN: writes every door in a sphere around you to vise.log, new ones as a line ready to paste below ("" = no key)
+		door_scan_radius = 25.0, -- metres: size of that sphere
+		door_scan_auto = true, -- also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
-		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset
+		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, D2 ...) is what the ESP and the log show.
@@ -407,8 +410,9 @@ return {
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
 		--            card, snap gun, kick  -> all three true
 		-- id = the game's own number for that one door: do not change it. x, y, z, h = the spot and direction in front of the door,
-		-- for reference (they are only used for doors you add yourself). D21 is listed at the same spot as D20.
-		-- A door the game has but this list lacks is logged as "NEW door X1" with a line ready to paste here.
+		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D21 is listed at the same spot as D20.
+		-- MORE DOORS: press F8 (door_scan_key) near them, open vise.log, search "NEW, paste into", copy everything from { to },
+		-- into this list and change the switches. Until then they show in the ESP as X1, X2 ... "NOT IN LIST" and the mod leaves them alone.
 		-- The vault door (V1, id 0x2CBB0CADF6E3B17B) is not in this list: only the breaching charge opens it.
 		-- ----------------------------------------------------------------------------------------------------------
 		doors = {

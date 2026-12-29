@@ -188,6 +188,11 @@ return function(E: any): any
 	-- Robbery/reopen state read all over the Big One (card, vault money, breach, mission NPCs): closed =
 	-- the bank is shut after a robbery until the game-clock reopen; at/clean/rewarded/away/wiped are set later.
 	BIG_SLOW.REST = { closed = false, rewarded = false }
+	-- Values the vault money and the PC pose need; they were never defined here, so vm_tick stopped with "index nil with
+	-- 'BDC9610CA967B2BB'". Adapted from Bank Heist Mod v1.1.0 by SIEMIPIER.
+	BIG_SLOW.SG_ITEM = { BDC9610CA967B2BB = "7465B636", ["96CBFC2474941578"] = "26A61AB8", CD618C56171950A2 = "59D07DB0" }
+	BIG_SLOW.sg_no, BIG_SLOW.sg_wait = setmetatable({}, { __mode = "k" }) :: any, setmetatable({}, { __mode = "k" }) :: any
+	BIG_SLOW.POSE = BIG_SLOW.POSE or "ambient@scenarios@stand@counter@computer@female_a@average@base"
 	function BIG_SLOW.heist_near(x: number, y: number): boolean
 		return (x + 960) ^ 2 + (y + 1240) ^ 2 < 160000
 	end

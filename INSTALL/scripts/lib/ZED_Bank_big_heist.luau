@@ -2145,7 +2145,7 @@ function SLOW.door_own(marks: any): any
 	for _, m in marks do if type(m) == "table" and type(m.door_id) == "string" then known[m.door_id] = true end end
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
-			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == 2 and "card2" or "card1" }
+			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == 2 and "card2" or "card1", center = true }
 			SLOW.DOOR_OWN[d.id] = m
 			out[#out + 1] = m
 		end
@@ -2185,7 +2185,7 @@ function SLOW.door_forced(ped, m: any): boolean
 end
 -- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
 --   D1..D14 = the card doors, same numbers as big_one.doors in the settings file; D15.. = the free doors (entrances etc.);
---   V1 = the basement vault; X1.. = extra doors of the same models found in the building that have no mark in this file.
+--   V1 = the basement vault; X1.. = every other door the scan finds in the game's own door registry (see door_reg_*).
 -- LOCKED / UNLOCKED / OPEN is read live from the game. "offset" = middle of the real door object minus its mark in heist_marks.
 SLOW.DESP = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any
 function SLOW.door_near(x: number, y: number): boolean
@@ -2227,6 +2227,7 @@ end
 -- What opens the door while it is locked. Kicking is the game's own action on any locked card door; the vault only takes the charge.
 function SLOW.door_opens(rec: any): (string, boolean)
 	if rec.kind == "vault" then return "CHARGE ONLY", false end
+	if rec.kind == "new" then return SLOW.door_kickable(rec.flags) and "KICK / NOT IN LIST" or "SEALED / NOT IN LIST", false end
 	if rec.kind ~= "card" then return "NO KEY", false end
 	local r, how = SLOW.door_rule(rec.id), {}
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
@@ -2246,16 +2247,11 @@ function SLOW.door_claim(e: any): ()
 	if type(id) ~= "string" or id == "0x0000000000000000" then return end
 	id = "0x" .. string.upper(string.sub(id, 3))
 	local rec = D.by[id]
-	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
-	if not rec and type(ex) == "number" and (ex + 966) ^ 2 + (ey + 1242) ^ 2 < 2500 then
-		D.extra += 1
-		local h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
-		rec = { id = id, name = "X" .. D.extra, kind = "free", m = { x = ex, y = ey, z = ez, h = h } }
-		D.all[#D.all + 1], D.by[id] = rec, rec
-		LOGN.n = 0
-		log_(string.format('doors: NEW door %s, not in the settings list. To edit it, add this line to big_one.doors: { id = "%s", name = "%s", x = %.3f, y = %.3f, z = %.3f, h = %.3f, card = 1, locked = false, keycard = true, snap_gun = true, kick = true },', rec.name, id, rec.name, ex, ey, ez + 1.0, h))
-	end
-	if rec and rec.e ~= e then
+	if rec then SLOW.door_bind(rec, e, model) end
+end
+-- Remembers the object of a door and where the middle of its model is.
+function SLOW.door_bind(rec: any, e: any, model: string): ()
+	if rec.e ~= e then
 		rec.e, rec.model = e, model
 		local lo, hi = buffer.create(32), buffer.create(32)
 		if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
@@ -2282,40 +2278,158 @@ function SLOW.door_esp_find(ped, x: number, y: number, z: number): ()
 		end
 	end
 end
--- Looks for more doors of the same models around the player, a few objects per frame.
-function SLOW.door_esp_scan(x: number, y: number, z: number): ()
-	local D = SLOW.DESP
-	if not D.set then
-		D.wait -= 1
-		if D.wait > 0 then return end
-		local set = nat(N.ITEMSET_NEW, true)
-		if set == nil then D.wait = 600 return end
-		nat(N.NEAR_POINT, x, y, z, 15.0, set, D.kind)
-		D.set, D.at, D.size = set, 0, math.min(tonumber(nat(N.ITEMSET_SIZE, set)) or 0, 3000)
+-- DOOR SCAN. Every door of the map stands in one registry of the game (VISE docs, re-deep/world-doors-1.0.2.1.md): door id ->
+-- record with the lock flags and the object. It is only READ here, with vise.memory; no door native is called on unknown objects.
+-- Layout of build 1.0.2.1: count block at image+0x7C22880, object pool pointer at image+0xABBE2E8.
+SLOW.REG = { wait = 60 } :: any
+function SLOW.door_kickable(flags: number?): boolean
+	return flags ~= nil and bit32.band(flags, 0x1FC0) ~= 0
+end
+function SLOW.mem(at: number, size: number): any
+	local ok, b = pcall((vise :: any).memory.read, at, size)
+	return ok and b or nil
+end
+function SLOW.mem_ptr(b: any, off: number): number
+	return buffer.readu32(b, off + 4) * 4294967296 + buffer.readu32(b, off)
+end
+-- Starts one pass around a point. by_key = the player asked for it: every door in the sphere is written to the log.
+function SLOW.door_reg_start(x: number, y: number, z: number, radius: number, by_key: boolean): boolean
+	local R = SLOW.REG
+	if R.off then return false end
+	if not R.base then
+		local ok, v = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
+		R.base = ok and type((vise :: any).memory) == "table" and tonumber(v) or nil
 	end
-	for _ = 1, 40 do
-		if D.at >= D.size then break end
-		local item = nat(N.ITEMSET_AT, D.at, D.set)
-		D.at += 1
-		if item ~= nil then SLOW.door_claim(nat(N.ITEM_ENTITY, item)) end
+	local head = R.base and SLOW.mem(R.base + 0x7C22880, 16)
+	local pool = R.base and SLOW.mem(R.base + 0xABBE2E8, 8)
+	local groups, count = head and buffer.readu32(head, 0) or 0, head and buffer.readu32(head, 4) or 0
+	local first = head and SLOW.mem_ptr(head, 8) or 0
+	local ph = pool and SLOW.mem(SLOW.mem_ptr(pool, 0), 0x38)
+	if groups < 1 or groups > 65536 or bit32.band(groups, groups - 1) ~= 0 or count > groups * 16 or first < 65536 or not ph then
+		R.off = true
+		LOGN.n = 0
+		log_(string.format("doors: SCAN UNAVAILABLE in this game / VISE build (image base %s, %d groups, %d doors)", tostring(R.base), groups, count))
+		return false
 	end
-	if D.at >= D.size then
-		nat(N.ITEMSET_FREE, D.set)
-		D.set = nil
-		D.kind += 1
-		D.wait = 5
-		if D.kind > 4 then
-			D.kind, D.wait = 0, 300
-			D.passes += 1
-			local found, known = 0, 0
-			for _, rec in D.all do known += 1 if rec.e then found += 1 end end
-			if D.said ~= found .. "/" .. known then
-				D.said = found .. "/" .. known
-				LOGN.n = 0
-				log_(string.format("doors: %d of %d doors matched to their object in the world (%d not in the settings list)", found, known, D.extra))
+	R.items, R.stride, R.cap = SLOW.mem_ptr(ph, 0), buffer.readu32(ph, 8), buffer.readu32(ph, 12)
+	R.slots, R.mask = SLOW.mem_ptr(ph, 0x28), buffer.readu32(ph, 0x30)
+	local list = {}
+	for g = 0, groups - 1, 15 do
+		local n = math.min(15, groups - g)
+		local b = SLOW.mem(first + g * 0x110, n * 0x110)
+		if b then
+			for k = 0, n - 1 do
+				for i = 0, 15 do
+					local ctrl, at = buffer.readu8(b, k * 0x110 + i), k * 0x110 + 16 + i * 16
+					local lo = buffer.readu32(b, at)
+					if ctrl < 128 and ctrl == bit32.band(lo, 0x7F) then
+						list[#list + 1] = { lo = lo, hi = buffer.readu32(b, at + 4), rec = SLOW.mem_ptr(b, at + 8) }
+					end
+				end
 			end
 		end
 	end
+	R.list, R.at, R.hits, R.key = list, 0, {}, by_key
+	R.x, R.y, R.z, R.r = x, y, z, radius
+	return true
+end
+function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
+	local R, D = SLOW.REG, SLOW.DESP
+	-- one waiting door per frame: find its object, then its middle, heading and (new doors) the line for the settings file
+	local rec = R.queue and table.remove(R.queue)
+	if rec then SLOW.door_reg_bind(rec) end
+	if not R.list then
+		if R.off then return end
+		R.wait -= 1
+		if R.wait > 0 then return end
+		R.wait = 300
+		if CFG.door_scan_auto ~= false and SLOW.door_near(x, y) then SLOW.door_reg_start(x, y, z, tonumber(CFG.door_esp_range) or 80.0, false) end
+		return
+	end
+	for _ = 1, 120 do
+		if R.at >= #R.list then break end
+		R.at += 1
+		local d = R.list[R.at]
+		local b = d.rec > 65536 and SLOW.mem(d.rec, 0x38)
+		if b and buffer.readu32(b, 0x10) == d.lo and buffer.readu32(b, 0x14) == d.hi then
+			local h = buffer.readu32(b, 0x2C)
+			local idx = bit32.band(h, 0x1FFFF)
+			local slot = idx < R.cap and SLOW.mem(R.slots + idx * 4, 4)
+			local word = slot and buffer.readu32(slot, 0) or 0
+			if slot and bit32.band(word, R.mask) == R.mask and bit32.band(word, 0x07FE0000) == bit32.band(h, 0xFFFE0000) then
+				local o = SLOW.mem(R.items + idx * R.stride, 0x80)
+				if o and buffer.readu8(o, 0x30) == 4 then
+					local ox = buffer.readf32(o, 0x70) + 32.0 * buffer.readi16(o, 0x7C)
+					local oy = buffer.readf32(o, 0x74) + 32.0 * buffer.readi16(o, 0x7E)
+					local oz = buffer.readf32(o, 0x78)
+					if dist(R.x, R.y, R.z, ox, oy, oz) <= R.r then
+						R.hits[#R.hits + 1] = { id = string.format("0x%08X%08X", d.hi, d.lo), x = ox, y = oy, z = oz, flags = buffer.readu32(b, 0x34) }
+					end
+				end
+			end
+		end
+	end
+	if R.at < #R.list then return end
+	-- pass finished
+	local total, new, known = #R.list, 0, 0
+	R.list = nil
+	R.queue = R.queue or {}
+	if not R.names then
+		local ok, had = pcall(vise.storage.get, "zed_big_door_names")
+		R.names = ok and type(had) == "table" and had or {}
+	end
+	local top = 0
+	for _, n in R.names do top = math.max(top, tonumber(n) or 0) end
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and type(d.name) == "string" then top = math.max(top, tonumber(string.match(d.name, "^X(%d+)$")) or 0) end
+	end
+	local saved = false
+	for _, hit in R.hits do
+		local r = D.by[hit.id]
+		if not r and (R.key or (hit.x + 966) ^ 2 + (hit.y + 1242) ^ 2 < 2500) then
+			if not R.names[hit.id] then top += 1 R.names[hit.id] = top saved = true end
+			r = { id = hit.id, name = "X" .. tostring(R.names[hit.id]), kind = "new", fresh = true, m = { x = hit.x, y = hit.y, z = hit.z + 1.0, h = 0.0, center = true } }
+			D.all[#D.all + 1], D.by[hit.id] = r, r
+			D.extra += 1
+			new += 1
+		end
+		if r then
+			known += 1
+			r.flags, r.ox, r.oy, r.oz = hit.flags, hit.x, hit.y, hit.z
+			if R.key then r.report = true end
+			if (not r.e or r.report) and not table.find(R.queue, r) then table.insert(R.queue, r) end
+		end
+	end
+	if saved then pcall(vise.storage.set, "zed_big_door_names", R.names) end
+	D.passes += 1
+	if R.key or new > 0 then
+		LOGN.n = 0
+		log_(string.format("doors: SCAN of %.0f m around %.1f, %.1f, %.1f: %d door(s), %d new (the game knows %d on the map)", R.r, R.x, R.y, R.z, #R.hits, new, total))
+	end
+	if R.key then ACQ.tell("Door scan", string.format("%d doors within %d m, %d new", #R.hits, R.r, new), false, string.format("Door scan: %d doors, %d new. The list is in vise.log.", #R.hits, new)) end
+end
+function SLOW.door_reg_bind(rec: any): ()
+	local ok, e = pcall(vise.native.call, "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32->h", 2, rec.ox, rec.oy, rec.oz, 0.1)
+	if ok and e ~= nil and vise.native.handle_valid(e) then
+		SLOW.door_bind(rec, e, tostring(nat(N.GET_ENTITY_MODEL, e)))
+		if rec.m.center and rec.kind == "new" then
+			local mid = rec.mid or { 0.0, 0.0, 1.0 }
+			local cx, cy, cz = nat(N.OFFSET_IN_WORLD, e, mid[1], mid[2], mid[3])
+			if type(cx) == "number" and type(cy) == "number" and type(cz) == "number" then rec.m.x, rec.m.y, rec.m.z = cx, cy, cz end
+			rec.m.h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
+		end
+	end
+	if not rec.fresh and not rec.report then return end
+	local listed = SLOW.door_listed(rec.id) ~= nil or rec.kind == "vault"
+	local locked = bit32.band(rec.flags or 0, 1) == 1
+	LOGN.n = 0
+	if listed then
+		log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz))
+	else
+		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, x = %.3f, y = %.3f, z = %.3f, h = %.4f }, -- found by scan, flags 0x%08X, model %s',
+			rec.id, rec.name, tostring(locked), tostring(not locked or SLOW.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h, rec.flags or 0, tostring(rec.model)))
+	end
+	rec.fresh, rec.report = nil, nil
 end
 function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	local C, D = SLOW.cards, SLOW.DESP
@@ -2329,6 +2443,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 		if dist(x, y, z, m.x, m.y, m.z) < range then
 			local h = tonumber(m.h) or 0.0
 			local wx, wy, wz = m.x - math.sin(h) * 0.9, m.y + math.cos(h) * 0.9, m.z + 0.2
+			if m.center then wx, wy, wz = m.x, m.y, m.z end
 			if rec.e and not (vise.native.handle_valid(rec.e) and nat(N.ENTITY_EXISTS, rec.e) == true) then rec.e = nil end
 			if rec.e then
 				local mid = rec.mid or { 0.0, 0.0, 1.0 }
@@ -2348,7 +2463,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			local d = dist(x, y, z, wx, wy, wz)
 			local off = rec.off
 			list[#list + 1] = { x = wx, y = wy, z = wz, d = d, open = not (locked and ratio <= 0.08), snap = snap,
-				text = rec.name .. " " .. state, line2 = locked and opens or (rec.kind == "card" and opens or "FREE"),
+				name = rec.name, text = rec.name .. " " .. state, line2 = (locked or rec.kind == "card") and opens or rec.kind == "new" and "NOT IN LIST" or "FREE",
 				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
 				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
 			-- one full line per door in the log, again only when its state changes
@@ -2412,7 +2527,20 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
 		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then
 			SLOW.door_esp_find(ped, x, y, z)
-			SLOW.door_esp_scan(x, y, z)
+		end
+		if SLOW.DESP.all then
+			local key = CFG.door_scan_key
+			if type(key) == "string" and key ~= "" then
+				local okk, hit = pcall(vise.input.just_pressed, key)
+				if okk and hit == true then SLOW.REG.ask = true end
+			end
+			if SLOW.REG.ask and not SLOW.REG.list then
+				SLOW.REG.ask = nil
+				if not SLOW.door_reg_start(x, y, z, tonumber(CFG.door_scan_radius) or 25.0, true) then
+					ACQ.tell("Door scan", "Not available in this build", true, "The door scan is not available in this build.")
+				end
+			end
+			SLOW.door_reg_step(ped, x, y, z)
 		end
 	end
 	if C.t <= 0 then
@@ -2457,6 +2585,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					end
 				end
 				SLOW.keypad_tick(ped, m, dist(x, y, z, m.x, m.y, m.z))
+				if m.center then C.pos[id] = C.pos[id] or { x = m.x, y = m.y, z = m.z } end
 				if not C.pos[id] and dist(x, y, z, m.x, m.y, m.z) < 15.0 then
 					local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
 					local e, hp = SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x + fx * 4, m.y + fy * 4, m.z + 0.3)
