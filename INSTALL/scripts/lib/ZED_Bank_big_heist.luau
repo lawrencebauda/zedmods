@@ -2099,6 +2099,24 @@ function SLOW.pad_side(best: any, q: any, fx: number, fy: number, side: number):
 	end
 	return nil
 end
+-- Snap Gun (item 0xEE916660, Kerosene items.txt): opens any locked card door (never the vault) without a card.
+-- Natives from the VISE docs: _INVENTORY_GET_INVENTORY_ID_FROM_PED h->i32, _INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID i32,u32,b->u64.
+SLOW.SNAP = { t = -10.0, have = false, said = nil } :: any
+function SLOW.snap_have(ped): boolean
+	local S = SLOW.SNAP
+	local now = os.clock()
+	if now - S.t < 2.0 then return S.have end
+	S.t = now
+	local have = false
+	local ok, inv = pcall(vise.native.call, "0x5C09919CEC2DCB5D", "h->i32", ped)
+	if ok and type(inv) == "number" and inv >= 0 then
+		local ok2, q = pcall(vise.native.call, "0x0368842118780FA2", "i32,u32,b->u64", inv, 0xEE916660, false)
+		have = ok2 and (tonumber(q) or 0) > 0
+	end
+	if S.said ~= have then S.said = have LOGN.n = 0 log_("cards: snap gun in the inventory: " .. tostring(have)) end
+	S.have = have
+	return have
+end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
@@ -2242,8 +2260,10 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local q = C.pos[best.door_id]
 	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
-	local have = C.have[best.role] == true
-	local name = SLOW.CARD_NAME[best.role]
+	local card = C.have[best.role] == true
+	local snap = not card and SLOW.snap_have(ped)
+	local have = card or snap
+	local name = snap and "SNAP GUN" or SLOW.CARD_NAME[best.role]
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
@@ -2269,9 +2289,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
 		if not C.open[best.door_id] then unlock() end
 		LOGN.n = 0
-		ACQ.tell("Door unlocked", best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
+		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
 		C.t = 1
-		log_(string.format("cards: %s used on %s, locked now: %s", best.role, best.door_id, tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
+		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", best.role, best.door_id, tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
 	end
 end
 SLOW.ICON = { cams = { "0x079C51C137F8B7AF", "0x0851F3CE07336BD8", "0x0DBB54B0E7CB4895", "0x2B4C9BB29B6B2FD2", "0x2FB2CA84ED501FEE", "0x3142D7F86EBD196B",
