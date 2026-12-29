@@ -2186,14 +2186,22 @@ end
 -- (mini-game) and BREAK OPEN, as on burgled houses (seen working on D3, D4); 0x..1FC1 = only BREAK OPEN; 0x..0001 = sealed, no prompt, does
 -- not give way. ALL these bits are named every time: the game keeps bits that a new request does not mention, so D9 / D10 stayed breakable
 -- after snap_gun was switched off (log 2026-12-30).
---   snap_gun = true    0x1FC3 (picked or broken open)
---   snap_gun = false   0x1FC1 (only broken open). kick = true: it stays open, with alarm. kick = false: it can still be rammed, but it closes
---                      and locks itself again after door_relock_seconds (door_forced, C.relock).
+--   snap_gun = true                                  0x1FC3 (the game offers both; it cannot offer its snap gun without BREAK OPEN)
+--   snap_gun = false, kick or rammable = true        0x1FC1 (only broken open)
+--   snap_gun = false, kick = false, rammable = false 0x0001 sealed: does not give way
+-- What happens once it gave way is decided in door_forced: rammable = true -> closes and is locked again as soon as it is shut;
+-- kick = true -> alarm, and without rammable it stays open.
 SLOW.DOOR_SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
 	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true,
 	["0xA8922091492D71AA"] = true } :: any
+-- rammable = true / false. A line without it (older settings file) counts as rammable when kick = false.
+function SLOW.door_rams(rule: any): boolean
+	if rule.rammable == nil then return rule.kick == false end
+	return rule.rammable == true
+end
 function SLOW.door_shut(id: string): ()
-	local kind = SLOW.door_rule(id).snap_gun ~= false and 0x1FC2 or 0x1FC0
+	local rule = SLOW.door_rule(id)
+	local kind = rule.snap_gun ~= false and 0x1FC2 or (rule.kick ~= false or SLOW.door_rams(rule)) and 0x1FC0 or 0
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	nat(N.DOOR_FLAGS, id, true, 0x1FC3, 1 + kind, 0)
 end
@@ -2239,7 +2247,7 @@ function SLOW.door_sigs(): any
 	local out = {}
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" then
-			out[d.id] = string.format("%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick))
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)))
 		end
 	end
 	return out
@@ -2350,14 +2358,18 @@ function SLOW.door_forced(ped, m: any): boolean
 		log_(string.format("cards: %s opened with the game's own snap gun mini-game (ratio %s), no alarm", SLOW.door_name(id), tostring(ratio)))
 		return true
 	end
-	if picked or rule.kick == false then
-		-- Not allowed for good: it gave way, she may slip through, then it closes and locks again (door_lock runs every frame while C.closing is set).
-		local secs = math.clamp(tonumber(CFG.door_relock_seconds) or 1.0, 0.0, 60.0)
+	local rams = SLOW.door_rams(rule)
+	if picked or rams or rule.kick == false then
+		-- It gave way, but not for good: it closes and is locked the moment it is back in its place (door_lock runs every frame while C.closing is
+		-- set). Rammable: after door_relock_seconds. Not allowed at all (only possible with snap_gun = true): at once.
+		local secs = (rams or picked) and math.clamp(tonumber(CFG.door_relock_seconds) or 1.0, 0.0, 60.0) or 0.0
 		C.relock, C.closing = C.relock or {}, C.closing or {}
 		C.relock[id], C.closing[id] = SLOW.FR.n + math.floor(secs * 60), SLOW.FR.n
 		C.shut[id] = nil
 		LOGN.n = 0
-		log_(string.format("cards: %s was %s: it closes and locks again in %.1f s", SLOW.door_name(id), picked and "picked (snap_gun = false)" or "rammed (kick = false)", secs))
+		log_(string.format("cards: %s was %s: it closes in %.1f s and is locked again once it is shut%s", SLOW.door_name(id),
+			picked and "picked (snap_gun = false)" or rams and "rammed (rammable = true)" or "broken open (kick and rammable = false)", secs, not picked and rule.kick ~= false and ", alarm" or ""))
+		if not picked and rule.kick ~= false then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
 		return false
 	end
 	C.forced = C.forced or {}
@@ -2431,8 +2443,9 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
+	if SLOW.door_rams(r) then how[#how + 1] = "RAM" end
 	if #how == 0 then how[1] = "NOTHING" end
-	return table.concat(how, " / "), r.snap_gun ~= false or r.kick ~= false
+	return table.concat(how, " / "), r.snap_gun ~= false or r.kick ~= false or SLOW.door_rams(r)
 end
 -- Ties a door object to its line. Only objects whose MODEL is a known bank door model may be asked for a door id: the VISE
 -- docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
@@ -2640,7 +2653,7 @@ function SLOW.door_reg_bind(rec: any): ()
 	if listed then
 		log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz))
 	else
-		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", use = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
+		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", use = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, rammable = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
 			rec.id, rec.name, tostring(locked), tostring(not locked or SLOW.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h))
 		log_(string.format("doors: scan: %s flags 0x%08X, model %s", rec.name, rec.flags or 0, tostring(rec.model)))
 	end
