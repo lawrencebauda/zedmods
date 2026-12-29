@@ -2776,10 +2776,41 @@ local function evac_inside_active_zone(bank_index: number, px: number, py: numbe
 end
 
 local function evac_order_flee(ped: string): boolean
-	-- Full task clear is reserved for initial acquisition of a civilian.
-	pcall(NpcDirector.clear_tasks, ped, true)
+	-- Full task clear is reserved for initial acquisition (and stuck re-acquisition).
+	-- Seated/counter staff run scenario tasks that a plain flee does not break, and
+	-- staff are often spawned ignoring non-temporary events: unblock first, then
+	-- clear scenario + tasks (h,b,b verified; true,true also drops the scenario).
+	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
+	local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
+	if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
 	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
 	return ok_call and result == true
+end
+
+-- Bank security guards are exempt from fleeing but must react to the native alarm:
+-- inside the bank with the player they engage; otherwise they rush to the vault
+-- door to investigate. Re-evaluated at most every few seconds per guard.
+local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
+	local E = SLOW.evac[bank_index]
+	if not E then return end
+	E.guards = E.guards or {}
+	local G = E.guards[guard]
+	if G and G.t < 4.0 then return end
+	local gx, gy, gz = nat(N.GET_ENTITY_COORDS, guard, true)
+	if type(gx) ~= "number" then return end
+	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", guard, false)
+	local me = SLOW.ped
+	local mx, my, mz = nat(N.GET_ENTITY_COORDS, me, true)
+	local player_in_bank = type(mx) == "number" and (SLOW.in_bank(v, mx, my, mz) or evac_inside_active_zone(bank_index, mx, my))
+	if player_in_bank and type(me) == "string" and NpcDirector.set_combat_target(guard, me) then
+		if not G then log_("bank security: guard alerted by native alarm, engaging player; bank=" .. tostring(bank_index)) end
+	elseif v.door then
+		if not G then pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", guard, true, true) end
+		pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+			guard, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
+		if not G then log_("bank security: guard alerted by native alarm, investigating vault; bank=" .. tostring(bank_index)) end
+	end
+	E.guards[guard] = { t = 0.0 }
 end
 
 local function evac_reissue_flee(ped: string): boolean
@@ -2791,10 +2822,11 @@ end
 
 local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	local E = SLOW.evac[bank_index]
-	if not E or E.peds[ped] or not evac_valid_ped(ped) or evac_is_exempt(ped) then return end
+	if not E or E.peds[ped] or not evac_valid_ped(ped) then return end
 	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(px) ~= "number" then return end
 	if not SLOW.in_bank(v, px, py, pz) and not evac_inside_active_zone(bank_index, px, py) then return end
+	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	if evac_order_flee(ped) then
 		E.peds[ped] = { reissue = 0.0, check = 0.0 }
@@ -2832,11 +2864,16 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 	count = math.min(max_peds, math.max(0, math.floor(count)))
 	-- Bound expensive per-candidate validation/task work. Later scan passes
 	-- revisit the same seed and discover additional peds without one-frame bursts.
-	local candidate_budget = math.min(count, 8)
-	for index = 0, candidate_budget - 1 do
+	-- Already-tracked peds are skipped for free (they must not consume the
+	-- budget, or later peds - counter staff - are never reached).
+	local E = SLOW.evac[bank_index]
+	local fresh = 0
+	for index = 0, count - 1 do
 		local ped = buffer.readstring(nearby, 4 + index * 16, 16)
-		if vise.native.handle_valid(ped) then
+		if vise.native.handle_valid(ped) and not (E and E.peds[ped]) then
 			evac_add_candidate(bank_index, v, ped)
+			fresh += 1
+			if fresh >= 8 then break end
 		end
 	end
 	evac_add_candidate(bank_index, v, seed)
@@ -2899,7 +2936,7 @@ function SLOW.evac_start(bank_index: number): ()
 		scan_turn = false,
 		zone_scan_index = 1,
 	}
-	log_("civilian evacuation started for bank " .. tostring(bank_index) .. " (bank guards excluded)")
+	log_("civilian evacuation started for bank " .. tostring(bank_index) .. " (bank guards alerted, not evacuated)")
 	evac_scan_bank(bank_index)
 end
 
@@ -2993,6 +3030,12 @@ function SLOW.evac_tick(dt: number): ()
 					evac_scan_bank(bank_index)
 				end
 			end
+			if E.guards then
+				for g, G in pairs(E.guards) do
+					G.t += step
+					if G.t > 30.0 then E.guards[g] = nil end
+				end
+			end
 			-- Spread entity validity/coordinate/task natives across frames. The
 			-- previous all-at-once 0.5s sweep could issue 100+ native calls in one
 			-- tick when 64 civilians were tracked.
@@ -3017,7 +3060,22 @@ function SLOW.evac_tick(dt: number): ()
 								E.count = math.max(0, E.count - 1)
 							else
 								state.reissue = (state.reissue or 0.0) + elapsed
-								if state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
+								-- A civilian that has not moved is seated/at a counter or in a
+								-- scenario: re-acquire with a full clear, then walk them to the door.
+								local sp_ok, spd = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], ped)
+								if sp_ok and type(spd) == "number" and spd < 0.3 then
+									state.still = (state.still or 0.0) + elapsed
+								else
+									state.still = 0.0
+								end
+								if state.still >= 2.0 and (state.reacq or 0) < 3 then
+									state.still, state.reacq, state.reissue = 0.0, (state.reacq or 0) + 1, 0.0
+									evac_order_flee(ped)
+								elseif state.still >= 2.0 and v.door then
+									state.still = 0.0
+									pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+										ped, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
+								elseif state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
 									state.reissue = 0.0
 									evac_reissue_flee(ped)
 								end
