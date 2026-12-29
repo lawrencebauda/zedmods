@@ -4020,17 +4020,10 @@ vise.on_tick(function(dt: number)
 	if not ped then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return end
-	local big_perf_phase = ZED_Bank_perf_clock()
-	if BIG and BIG.ready then
-		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
-		if not ok_big then log_("[Big One] tick failed: " .. tostring(err_big)) end
-	end
-	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
-
-
 	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
 		log_("new player ped (save loaded or character switched): resetting the mod's session state")
+		if BIG and BIG.ready then pcall(BIG.player_changed) end
 		snd_stop()
 		snd_alarm_stop()
 		snd_hack_stop()
@@ -4050,6 +4043,13 @@ vise.on_tick(function(dt: number)
 		save_state()
 	end
 	SLOW.ped = ped
+
+	local big_perf_phase = ZED_Bank_perf_clock()
+	if BIG and BIG.ready then
+		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
+		if not ok_big then log_("[Big One] tick failed: " .. tostring(err_big)) end
+	end
+	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
 
 	if not FREED_ON_LOAD then
 		FREED_ON_LOAD = true
