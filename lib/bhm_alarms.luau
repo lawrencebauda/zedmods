@@ -11,6 +11,8 @@ return {
 	zone_blink_start = 4.0,       -- begin blinking with four seconds remaining
 	zone_blink_speed = 0.35,      -- normal warning blink cadence during the final 4-2 seconds
 	zone_blink_urgent_speed = 0.12, -- faster blink cadence during the final 2 seconds
+	zone_appear_blink_count = 2, -- number of complete hide/show blinks immediately when the red zone appears
+	zone_appear_blink_speed = 0.20, -- seconds between each hide/show transition; lower = faster arrival blink
 	native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
 	cctv_notice = true,            -- false = no notice
 	cctv_notice_title = "Security",
