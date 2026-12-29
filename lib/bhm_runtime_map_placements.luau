@@ -26,8 +26,18 @@ function SLOW.zone_retire(i: number)
 	Z.retreating = true
 	Z.retreat_elapsed = 0.0
 	if Z.spawn_state then
-		tracked_release(Z.spawn_state.vehicle_req)
-		tracked_release(Z.spawn_state.ped_req)
+		local P = Z.spawn_state
+		tracked_release(P.vehicle_req)
+		tracked_release(P.ped_req)
+		-- Keep any entity that completed its async spawn in the retirement tracker.
+		if P.vehicle then
+			Z.cruisers = Z.cruisers or {}
+			table.insert(Z.cruisers, P.vehicle)
+		end
+		if P.driver then
+			Z.cops = Z.cops or {}
+			table.insert(Z.cops, P.driver)
+		end
 		Z.spawn_state = nil
 	end
 	for _, id in ipairs(Z.blips or {}) do
