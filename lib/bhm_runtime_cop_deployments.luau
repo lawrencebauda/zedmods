@@ -577,6 +577,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	local px, py, pz = nil, nil, nil
 	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
 	local threshold = math.max(100.0, tonumber(CFG.zone_despawn_distance) or 450.0)
+	-- Ground responders have a shorter cleanup radius than the helicopter.
+	local cruiser_threshold = math.max(50.0, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0)
 	local function distance_from_player(entity)
 		if not entity or not zone_entity_exists(entity) then return math.huge end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
@@ -631,10 +633,10 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	local pending = false
 	for idx = #(Z.officers or {}), 1, -1 do
 		local O = Z.officers[idx]
-		if not zone_entity_exists(O.ped) or distance_from_player(O.ped) >= threshold then
+		if not zone_entity_exists(O.ped) or distance_from_player(O.ped) >= cruiser_threshold then
 			delete_entity(O.ped)
 			table.remove(Z.officers, idx)
-			log_(string.format("[bhm] withdrawing officer despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+			log_(string.format("[bhm] withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
 		else
 			pending = true
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
@@ -696,10 +698,10 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	end
 	for idx = #(Z.cruisers or {}), 1, -1 do
 		local vehicle = Z.cruisers[idx]
-		if not zone_entity_exists(vehicle) or distance_from_player(vehicle) >= threshold then
+		if not zone_entity_exists(vehicle) or distance_from_player(vehicle) >= cruiser_threshold then
 			delete_entity(vehicle)
 			table.remove(Z.cruisers, idx)
-			log_(string.format("[bhm] withdrawing cruiser despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+			log_(string.format("[bhm] withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
 		else
 			pending = true
 		end
