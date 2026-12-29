@@ -649,7 +649,13 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
 				local driver_ok, driver_ped = pcall(vise.native.call,
 					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
-				in_vehicle = vehicle_ok and ped_vehicle == O.vehicle and (not driver_ok or driver_ped == O.ped)
+				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
+				if vehicle_ok and ped_vehicle == O.vehicle and not driver_ok and not O.retreat_driver_check_warning then
+					O.retreat_driver_check_warning = true
+					log_("cruiser withdrawal: driver-seat verification unavailable; holding evacuation until confirmed; bank=" .. tostring(Z.i))
+				elseif driver_ok then
+					O.retreat_driver_check_warning = false
+				end
 				if ped_vehicle == O.vehicle and driver_ok and driver_ped ~= O.ped and not O.retreat_seat_warning then
 					O.retreat_seat_warning = true
 					log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i))
@@ -670,6 +676,11 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				local speed_ok, speed = pcall(vise.native.call,
 					SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
 				local actual_speed = speed_ok and tonumber(speed) or 0.0
+				if actual_speed < 0.5 then
+					O.retreat_stationary_timer = (O.retreat_stationary_timer or 0.0) + delta
+				else
+					O.retreat_stationary_timer = 0.0
+				end
 				local player_distance = distance_from_player(O.vehicle)
 				-- Hold one road-node destination for the whole withdrawal. Comparing
 				-- player distance frame-to-frame was defective: a 3m change in one
@@ -697,11 +708,18 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- meaningful progress for eight seconds, choose a new outward node.
 				local reached_target = target_distance <= 28.0
 				local stuck = (O.retreat_progress_timer or 0.0) >= 8.0
-				if (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0) or stuck or reached_target then
+				local stationary = (O.retreat_stationary_timer or 0.0) >= 3.0
+				if (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0)
+					or stationary or stuck or reached_target then
+					-- Reissue the same route after a short stationary stall. Only
+					-- choose a new road node after the longer no-progress timeout.
 					if stuck or reached_target then
 						tx, ty, tz = retreat_target(O.vehicle, 900.0)
 						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
 					end
+					local engine_ok, engine_result = pcall(vise.native.call,
+						SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2],
+						O.vehicle, true, true, false)
 					local call_ok, drive_result = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 45.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
 						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
@@ -709,11 +727,13 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					O.retreat_driving = accepted
 					O.retreat_route_retry_cooldown = accepted and 0.0 or 1.5
 					O.retreat_drive_retry = 0.0
+					O.retreat_stationary_timer = 0.0
 					O.retreat_progress_timer = 0.0
 					O.retreat_progress_sample_timer = 0.0
 					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
 					log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
-						.. string.format("; bank=%d speed=%.2fm/s stuck=%s target=%.1fm", Z.i, actual_speed, tostring(stuck), O.retreat_last_target_distance))
+						.. string.format("; bank=%d speed=%.2fm/s stationary=%s stuck=%s engine=%s target=%.1fm",
+							Z.i, actual_speed, tostring(stationary), tostring(stuck), tostring(engine_ok and engine_result ~= false), O.retreat_last_target_distance))
 				elseif O.retreat_drive_retry >= 5.0 then
 					O.retreat_drive_retry = 0.0
 					log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm target_distance=%.1fm",
@@ -749,7 +769,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						log_("cruiser withdrawal: officer return-to-cruiser "
 							.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
 							.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
-					elseif seated_in_cruiser and not confirmed_driver then
+					elseif seated_in_cruiser and driver_ok and driver_ped ~= O.ped then
 						-- A tracked-cruiser passenger cannot drive the evacuation. Ask
 						-- them to leave, then the next tick will request the driver seat.
 						if not O.retreat_passenger_exit_issued or O.retreat_boarding_timer >= 2.0 then
