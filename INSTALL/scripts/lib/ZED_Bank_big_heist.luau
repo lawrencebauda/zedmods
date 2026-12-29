@@ -1166,11 +1166,15 @@ function SLOW.card_spawn(ped, m: any): ()
 	local made, loaded_now = nil, nat(N.MODEL_LOADED, key) == true
 	if not e then
 		made = nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
-		for _ = 1, 30 do
+		-- The create call only queues the object; it can take longer than half a second to appear (30 frames was too few).
+		local waited = 0
+		for f = 1, 120 do
 			vise.wait(0)
+			waited = f
 			e = find()
 			if e then break end
 		end
+		if e then LOGN.n = 0 log_(string.format("cards: %s appeared after %d frames", m.kind, waited)) end
 	end
 	if not e then
 		-- Why a card is missing: was the model loaded, did the create call answer 1, and what does the scan see there?

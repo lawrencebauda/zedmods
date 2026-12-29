@@ -482,6 +482,9 @@ local function nat(entry, ...)
 			end
 		end
 		local where = #frames > 0 and table.concat(frames, " <- ") or "no debug info"
+		-- No stack here, so say what the call carried: its first arguments often name the caller (a position, a model key).
+		local a1, a2, a3, a4 = ...
+		where = where .. " | args: " .. tostring(a1) .. ", " .. tostring(a2) .. ", " .. tostring(a3) .. ", " .. tostring(a4)
 		local audit: any = NATIVE_AUDIT
 		if not audit.nil_seen then audit.nil_seen = {} end
 		if not audit.nil_seen[where] then
