@@ -418,7 +418,25 @@ local function cruiser_upgrade(vehicle: any): ()
 	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
 	call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
 	for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
-	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted", ok_n, total))
+	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
+	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
+	local fitted = {}
+	for _, part in ipairs({
+		{ "bulletproof glass", 0xBF7DCC43, 0xB8F23806 },
+		{ "tyre armour",       0xC496B855, 0x814A5969 },
+		{ "body armour",       0x76694229, 0x06F8B9A9 },
+	}) do
+		local slot, item = part[2], part[3]
+		local okc, cur = pcall(vise.native.call, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
+		if okc and type(cur) == "number" and cur ~= 0 and cur ~= slot and cur ~= item then
+			pcall(vise.native.call, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", vehicle, cur)
+		end
+		pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", vehicle, item, false)
+		local okr, now = pcall(vise.native.call, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
+		table.insert(fitted, string.format("%s=%s", part[1], (okr and now == item) and "on" or "unconfirmed"))
+	end
+	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; %s",
+		ok_n, total, table.concat(fitted, ", ")))
 end
 
 local function zone_spawn_fail(Z: any, why: string): ()
