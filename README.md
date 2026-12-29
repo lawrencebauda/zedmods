@@ -24,8 +24,12 @@ Needs GTA VI 1.0.2.1 and VISE 0.9+ (https://github.com/letilav0/VISE). Nothing o
 | `AI_MODDING_CONTEXT.md` | rules for AIs and modders (read first) |
 | `vise.log` | written by the game; stays at the repo root |
 
+## Thanks to our contributors
+**[sanjooo-wav](https://github.com/sanjooo-wav)**, thank you for providing commits to this mod
+([sanjooo-wav/zedmods](https://github.com/sanjooo-wav/zedmods)): taking the vault drill from Yasmani's counter, from the walk up to the
+desk to putting it in the bag (`ZED_Pickup.luau`).
+
 ## Credit
 The Big One is adapted (and changed) from **Bank Heist Mod by SIEMIPIER**,
 https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0). Keep this credit wherever the mod is offered.
-Taking the drill from Yasmani's counter (`ZED_Pickup.luau`) comes from https://github.com/sanjooo-wav/zedmods.
 Kerosene (https://github.com/ACDevkit/Kerosene) is only a reference database.

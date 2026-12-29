@@ -9,6 +9,7 @@
 --   SLOW.cooling(bank)                        seconds until this bank can be robbed again
 --   SLOW.mission_pause(dt)                    true while a story mission keeps the mod quiet
 --   SLOW.close_bank(bank), SLOW.close_tick(dt)      the game counts the bank as robbed too
+--   SLOW.getaway_start(bank) / getaway_tick / getaway_end   out in time: no stars for the alarm at zero
 --   SLOW.absolve_tick / clean_again / clean_crimes  no crime left after a clean getaway
 --   SLOW.save_heat / load_heat / clear_heat, SLOW.game_time(), SLOW.record(), SLOW.restore(now)
 -- Switches: fix = { ... }, robbery_cooldown_seconds, close_robbed_bank, pause_in_missions, remember_security in ZED_Settings.luau.
@@ -151,7 +152,7 @@ function SLOW.mission_pause(dt: number): boolean
 		log_("mission over: mod resumed")
 		return false
 	end
-	if not busy or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
+	if not busy or SLOW.out or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
 	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
 	SLOW.paused = true
 	log_("mission active: mod paused")
@@ -228,6 +229,52 @@ function SLOW.clean_crimes(ped, why: string): ()
 	if not SLOW.LOGQ or #gone > 0 then
 		log_("getaway: witnesses and crimes cleared (" .. why .. "); in a crime area " .. before .. " -> " .. areas())
 	end
+end
+
+-- OUT IN TIME: the countdown reached zero while she was outside the red zone, without stars. The bank's own alarm goes off all the same, and the
+-- GAME then gives her stars for it wherever she is (vise.log 2026-12-30, build .38). As long as the red zone lasts (at most 60 s) the wanted
+-- cap stays at 0 and stars that come through are taken back; at the end the crimes of this robbery are cleared. It ends early, with stars
+-- possible again, when she shoots or walks back into the red zone.
+SLOW.out = nil :: any
+function SLOW.getaway_start(vi: number): ()
+	local m = tonumber(nat(N.GET_MAX_WANTED)) or 0
+	SLOW.out = { vi = vi, left = 60.0, max = m > 0 and m or (GUARD.hold and GUARD.max or 5), job = S.job_wanted, taken = 0 }
+	SLOW.cap_flag = true
+	pcall(vise.storage.set, "cap_held", true) -- after a crash the main loop sets the cap back
+	nat(N.SET_MAX_WANTED, 0)
+	log_("timer expired with her outside the red zone of bank " .. vi .. ": no stars for this alarm")
+end
+function SLOW.getaway_end(why: string): ()
+	local O = SLOW.out
+	if not O then return end
+	SLOW.out = nil
+	nat(N.SET_MAX_WANTED, O.max)
+	log_(string.format("getaway: stars possible again (%s), taken back %d time(s)", why, O.taken))
+end
+-- true while the cap is held
+function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
+	local O = SLOW.out
+	if not O then return false end
+	local Z = SLOW.heist.zones[O.vi]
+	if nat(N.SHOOTING, ped) == true then SLOW.getaway_end("she shoots") return false end
+	if SLOW.heist.zones[99] then SLOW.getaway_end("alarm in the big bank") return false end
+	if Z and Z.armed and not Z.retreating and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r then
+		SLOW.getaway_end("back in the red zone")
+		return false
+	end
+	if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 then
+		nat(N.CLEAR_WANTED, ped)
+		S.job_wanted = O.job
+		O.taken += 1
+	end
+	O.left -= dt
+	if O.left <= 0 or not Z or Z.retreating then
+		SLOW.clean_crimes(ped, "she was outside when the timer ran out")
+		SLOW.getaway_end("the red zone is over")
+		return false
+	end
+	nat(N.SET_MAX_WANTED, 0)
+	return true
 end
 
 -- fixes: on/off key, and rolling the kit back when an older save is loaded

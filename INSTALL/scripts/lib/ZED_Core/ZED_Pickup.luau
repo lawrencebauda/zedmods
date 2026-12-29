@@ -1,6 +1,7 @@
 -- ============================================================================
 -- ZED_Bank PICKUP - taking the vault drill from Yasmani's counter: the walk up to the counter, slowing down, reaching for the drill (the put-down
--- animation run backwards), how it sits in her hand. From https://github.com/sanjooo-wav/zedmods (ZED_Bank_runtime_pickup.luau).
+-- animation run backwards), how it sits in her hand.
+-- CONTRIBUTED BY sanjooo-wav - thank you! https://github.com/sanjooo-wav, commit 5f9c59d of https://github.com/sanjooo-wav/zedmods
 --
 -- Only ZED_Shop.luau loads it; it adds to Shop.COUNTER:
 --   COUNTER.walk_up(ped)              she walks to the counter and lines up; false = could not get there

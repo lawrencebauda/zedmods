@@ -88,6 +88,8 @@
 -- ============================================================================
 -- ZED_BankHeist source credit: https://github.com/SIEMIPIER/Bank-Heist-Mod
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
+-- THANKS to sanjooo-wav (https://github.com/sanjooo-wav) for contributing commits to this mod (https://github.com/sanjooo-wav/zedmods):
+-- the scene of taking the vault drill from Yasmani's counter (lib/ZED_Core/ZED_Pickup.luau).
 local RELEASE = true
 local MOD_VERSION = "1.0.26"
 
@@ -98,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.38: no sound and no ring when she takes the drill") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.39: no stars when the timer runs out while she is outside the red zone") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -383,6 +385,7 @@ vise.on_tick(function(dt: number)
 		if not SLOW.fixed("keep_heat") then SLOW.clear_heat() end
 		HACK.on, HACK.t, HACK.done = false, 0.0, 0.0
 		if GUARD.hold then nat(N.SET_MAX_WANTED, GUARD.max) end
+		SLOW.getaway_end("new player ped")
 		GUARD.on, GUARD.hold = false, false
 		pcall(vise.storage.set, "alarm_guard", 0)
 		SLOW.absolve_wait, SLOW.clean_left = false, 0
@@ -1037,6 +1040,9 @@ vise.on_tick(function(dt: number)
 					local within_zone = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
 					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
 					Z.armed = not within_zone
+					if not within_zone and outside and w == 0 then
+						SLOW.getaway_start(i) -- out in time: the game's own stars for this alarm are held back
+					end
 					if within_zone then
 						-- Already inside the boundary: apply wanted response now.
 						local alarm_wanted = math.max(w, CFG.wanted_on_alarm or 4)
@@ -1107,6 +1113,7 @@ vise.on_tick(function(dt: number)
 			end
 		end
 		ZED_Bank_perf_report("response dispatch", perf_phase)
+		if SLOW.getaway_tick(ped, x, y, step) then hold_now = true end -- before the zones: walking back in ends it and gives the stars
 		perf_phase = ZED_Bank_perf_clock()
 		for zi, Z in pairs(T.zones) do
 			if Z.retreating then
@@ -1155,6 +1162,7 @@ vise.on_tick(function(dt: number)
 					if not Z.triggered or (SLOW.fixed("zone_repeat") and w < CFG.wanted_on_alarm) then
 						Z.triggered = true
 						nat(N.SET_WANTED, ped, math.max(w, CFG.wanted_on_alarm))
+						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
 						ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true)
 					end
 				end
@@ -1226,6 +1234,7 @@ vise.on_unload(function(reason)
 	if BIG and BIG.ready then pcall(BIG.unload) end
 	Sound.alarm_stop()
 	Sound.hack_stop()
+	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
 	SLOW.zone_clear()
 	if GUARD.hold and vise.native.available() then
 		pcall(vise.native.call, N.SET_MAX_WANTED[1], N.SET_MAX_WANTED[2], GUARD.max)
