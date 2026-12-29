@@ -401,6 +401,7 @@ return {
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		door_kick_prompt = true, -- kick = true on a door the game seals (D21, D22, D25): KICK DOOR prompt of the mod
+		door_both_prompts = false, -- true = with a card / snap gun show USE ... AND the game's BREAK OPEN below it; false = only USE ...
 		kick_recorder = true, -- records your last kick with the game's own BREAK OPEN (R) and writes its calls, handles and motion to vise.log
 		kick_replay = true, -- KICK DOOR plays that recorded kick; false = the door just opens
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
@@ -420,9 +421,9 @@ return {
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
-		-- PROMPTS: the game's own. With the right card or a snap gun the door unlocks while she stands at it and the game's handle prompt opens
-		-- it; with nothing, the game shows BREAK OPEN. The mod adds one only where the game has none: KICK DOOR on doors the game seals
-		-- (D21, D22, D25) and "... NEEDED" on locked doors that cannot be kicked.
+		-- PROMPTS: one per door, on the handle, and the door stays locked until it is used. With the right card or a snap gun: USE ... (the game's
+		-- BREAK OPEN is switched off there meanwhile, see door_both_prompts). With nothing: the game's BREAK OPEN, KICK DOOR on doors the game
+		-- seals (D21, D22, D25), or "... NEEDED" on locked doors that cannot be kicked.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
