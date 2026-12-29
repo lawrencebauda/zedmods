@@ -691,7 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
-	C.closing = {}
+	C.closing, C.auto = {}, {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -857,6 +857,7 @@ function SLOW.keypad_find(ped, m: any): any
 			end
 		end
 	end
+	if m.center then return nil end -- a door added from the scan: the object list above has already told there is no reader
 	local n, small, seen = 0, nil, {}
 	for up = -0.1, 0.7, 0.1 do
 		for deg = -72, 72, 3 do
@@ -2186,7 +2187,8 @@ function SLOW.door_flag_lock(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	nat(N.DOOR_FLAGS, id, true, 1 + (k and k.mask or 0), 1 + (k and k.value or 0), 0)
 end
--- Compares every controlled door with its "kick" switch after a read-only registry pass (once per start / settings save).
+-- Compares every controlled door with its "kick" switch. Asks VISE for these doors only (_DOOR_GET_INFO: found, flags, ratio, target);
+-- walking the registry of 1250 doors for it cost a visible hitch each time.
 function SLOW.door_kick_check(): ()
 	local C, R, D = SLOW.cards, SLOW.REG, SLOW.DESP
 	local good, bad, unseen, asked = 0, {}, 0, false
@@ -2194,8 +2196,12 @@ function SLOW.door_kick_check(): ()
 	for _, m in C.doors do
 		local id = m.door_id
 		local rec, rule = D.by[id], SLOW.door_rule(id)
-		if rec and not rec.flags and rule.locked ~= false then unseen += 1 end
-		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.forced and C.forced[id]) then
+		if rec then
+			local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", id)
+			rec.flags = ok and found == true and type(flags) == "number" and flags or nil
+		end
+		if rec and rule.locked ~= false and (not rec.flags or not C.shut[id]) then unseen += 1 end
+		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.auto and C.auto[id]) and not (C.forced and C.forced[id]) then
 			local want, is = rule.kick ~= false, SLOW.door_kickable(rec.flags)
 			if want == is then good += 1
 			else
@@ -2496,19 +2502,19 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 	local rec = R.queue and table.remove(R.queue)
 	if rec then SLOW.door_reg_bind(rec) end
 	if not R.list then
-		if R.off then return end
 		if R.check then
 			R.check -= 1
 			if R.check <= 0 then
 				R.check = nil
-				R.checking = SLOW.door_reg_start(x, y, z, 60.0, false)
+				SLOW.door_kick_check()
 				return
 			end
 		end
+		if R.off or CFG.door_scan_auto == false then return end
 		R.wait -= 1
 		if R.wait > 0 then return end
 		R.wait = 300
-		if CFG.door_scan_auto ~= false and SLOW.door_near(x, y) then SLOW.door_reg_start(x, y, z, tonumber(CFG.door_esp_range) or 80.0, false) end
+		if SLOW.door_near(x, y) then SLOW.door_reg_start(x, y, z, tonumber(CFG.door_esp_range) or 80.0, false) end
 		return
 	end
 	for _ = 1, 120 do
@@ -2551,7 +2557,7 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 	local saved = false
 	for _, hit in R.hits do
 		local r = D.by[hit.id]
-		if not r and not R.checking and (R.key or (hit.x + 966) ^ 2 + (hit.y + 1242) ^ 2 < 2500) then
+		if not r and (R.key or (hit.x + 966) ^ 2 + (hit.y + 1242) ^ 2 < 2500) then
 			if not R.names[hit.id] then top += 1 R.names[hit.id] = top saved = true end
 			r = { id = hit.id, name = "X" .. tostring(R.names[hit.id]), kind = "new", fresh = true, m = { x = hit.x, y = hit.y, z = hit.z + 1.0, h = 0.0, center = true } }
 			D.all[#D.all + 1], D.by[hit.id] = r, r
@@ -2562,11 +2568,10 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 			known += 1
 			r.flags, r.ox, r.oy, r.oz = hit.flags, hit.x, hit.y, hit.z
 			if R.key then r.report = true end
-			if (not r.e or r.report) and (not R.checking or r.kind == "card") and not table.find(R.queue, r) then table.insert(R.queue, r) end
+			if (not r.e or r.report) and not table.find(R.queue, r) then table.insert(R.queue, r) end
 		end
 	end
 	if saved then pcall(vise.storage.set, "zed_big_door_names", R.names) end
-	if R.checking then R.checking = nil SLOW.door_kick_check() end
 	D.passes += 1
 	if R.key or new > 0 then
 		LOGN.n = 0
@@ -2687,91 +2692,64 @@ function SLOW.snap_have(ped): boolean
 	S.have = have
 	return have
 end
--- Where the handle of a door is: the edge of the door model away from the hinge (its origin), 1 m above its foot, on her side.
-function SLOW.door_handle(id: string, side: number, fx: number, fy: number): any
-	local rec = SLOW.DESP.by[id]
-	if not rec or not rec.e or not rec.lo or not vise.native.handle_valid(rec.e) or nat(N.ENTITY_EXISTS, rec.e) ~= true then return nil end
-	local lo, hi = rec.lo, rec.hi
-	local hx = math.abs(lo[1]) > math.abs(hi[1]) and lo[1] + 0.1 or hi[1] - 0.1
-	local wx, wy, wz = nat(N.OFFSET_IN_WORLD, rec.e, hx, (lo[2] + hi[2]) / 2, lo[3] + 1.0)
-	if type(wx) ~= "number" or type(wy) ~= "number" or type(wz) ~= "number" then return nil end
-	return { x = wx + fx * side * 0.08, y = wy + fy * side * 0.08, z = wz, h = 0.0 }
+-- NO PROMPT OF OURS AT DOORS. The game has its own handle interaction (open, kick) and shows one prompt per button; a second one from us
+-- only doubled or hid it, and its button cannot be changed (tested in game 2026-12-30: _SET_PLAYER_ACTION_PROMPT_SLOT_HASH does nothing).
+-- Instead a door she can open with what she carries is unlocked quietly while she stands at it, so the game offers its normal
+-- handle. Walking away without opening it locks it again. Doors she has nothing for stay locked: the game offers the kick, if allowed.
+function SLOW.door_ready(ped, m: any, q: any): ()
+	local C = SLOW.cards
+	C.auto = C.auto or {}
+	local gun: any = nil
+	for _, o in C.doors do -- both leaves of a double door
+		local id, p, rule = o.door_id, C.pos[o.door_id], SLOW.door_rule(o.door_id)
+		if p and not C.open[id] and not C.auto[id] and not (C.forced and C.forced[id]) and rule.locked ~= false and dist(q.x, q.y, m.z, p.x, p.y, o.z) < 2.5 then
+			local how = rule.keycard ~= false and C.have[o.role] == true and SLOW.CARD_NAME[o.role] or nil
+			if not how and rule.snap_gun ~= false then
+				if gun == nil then gun = SLOW.snap_have(ped) end
+				how = gun and "SNAP GUN" or nil
+			end
+			if how then
+				C.auto[id] = how
+				SLOW.door_free(id)
+			end
+		end
+	end
 end
--- How far the middle of the screen misses a point, in metres (large when the point is behind the camera).
-function SLOW.look_miss(p: any): number
-	local cx, cy, cz = nat(N.CAM_COORD)
-	local rx, _, rz = nat(N.CAM_ROT, 2)
-	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return 99.0 end
-	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
-	local dx, dy, dz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
-	local vx, vy, vz = p.x - cx, p.y - cy, p.z - cz
-	local along = vx * dx + vy * dy + vz * dz
-	if along <= 0 then return 99.0 end
-	return math.sqrt(math.max(0, vx * vx + vy * vy + vz * vz - along * along))
-end
--- TEST, once per start: can a world prompt get another button than the kick's? _SET_PLAYER_ACTION_PROMPT_SLOT_HASH (name and
--- meaning are only an estimate in the VISE docs) is tried on a throwaway prompt and the prompt's input is read back.
---   on = true: it can, every option of a kickable door is shown at once.   on = false: it cannot, see door_prompts.
-SLOW.PBTN = { on = nil, f = 0 } :: any
-SLOW.PBTN_HASH = { snap = 0xE3BF959B, card = 0x3B24C470 } :: any -- INPUT_CONTEXT_X, INPUT_CONTEXT_B
-function SLOW.prompt_button(id: number, hash: number): ()
-	pcall(vise.native.call, "0x948B0AEE2B0AB789", "i32,i32,u32->", id, 0, hash)
-end
-function SLOW.prompt_input(id: number): number?
-	local ok, v = pcall(vise.native.call, "0x53D9A003883D029E", "i32->i32", id)
-	return ok and type(v) == "number" and v or nil
-end
-function SLOW.prompt_test(spot: any): boolean
-	local T = SLOW.PBTN
-	T.f += 1
-	world_prompt("snap", 9000, spot, 0.0, 0.0, "USE SNAP GUN", 1 / 60)
-	local id = WP.snap.id
-	if T.id ~= id then T.id, T.before, T.f = id, nil, id and 0 or T.f end -- she walked off and came back: start over
-	if not id then
-		if T.f > 120 then T.on = false log_("doors: button test: no prompt could be made") end
-	elseif T.f >= 10 and not T.before then
-		T.before, T.f = SLOW.prompt_input(id) or 0, 10
-		SLOW.prompt_button(id, SLOW.PBTN_HASH.snap)
-	elseif T.before and T.f >= 20 then
-		local after = SLOW.prompt_input(id) or 0
-		T.on = after ~= T.before and after ~= 0 and T.before ~= 0 -- 0 = not in focus, says nothing about the button
+function SLOW.door_ready_tick(x: number, y: number, z: number): ()
+	local C = SLOW.cards
+	if not C.auto or next(C.auto) == nil then return end
+	local opened = nil
+	for _, m in C.doors do
+		local id = m.door_id
+		local how, p = C.auto[id], C.pos[id] or m
+		if how then
+			if math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0) > 0.05 then
+				opened = { m = m, how = how }
+			elseif math.abs(z - m.z) > 2.0 or (x - p.x) ^ 2 + (y - p.y) ^ 2 > 7.0 then
+				C.auto[id] = nil
+				SLOW.door_flag_lock(id)
+			end
+		end
+	end
+	if opened then
+		local a = C.pos[opened.m.door_id] or opened.m
+		for _, m in C.doors do
+			local p = C.pos[m.door_id] or m
+			if C.auto[m.door_id] and dist(a.x, a.y, opened.m.z, p.x, p.y, m.z) < 2.5 then C.open[m.door_id], C.auto[m.door_id] = true, nil end
+		end
 		LOGN.n = 0
-		log_(string.format("doors: button test: prompt input %s before, %s after: %s", tostring(T.before), tostring(after), T.on and "own buttons work, all options are shown at once" or "no change, the game shows the option she looks at"))
-		wp_drop("snap")
+		log_(string.format("cards: %s opened with the %s", SLOW.door_name(opened.m.door_id), string.lower(opened.how)))
 	end
-	return T.on ~= nil
-end
--- Every way to open this door that she has right now, each as a prompt of the game on its own spot. Returns the one she pressed.
-function SLOW.door_prompts(bn: number, options: any, kick: boolean): string?
-	local T, used = SLOW.PBTN, nil
-	if kick and T.on == nil and #options > 0 and not SLOW.prompt_test(options[1].spot) then return nil end
-	local best, miss = nil, nil
-	if kick and not T.on then
-		-- same button as the kick: only the option she looks at is offered, looking anywhere else leaves the game's kick prompt
-		for _, o in options do
-			local d = SLOW.look_miss(o.spot)
-			if d < (WP[o.slot].id and 0.4 or 0.28) and (not miss or d < miss) then best, miss = o, d end
-		end
-	end
-	for _, o in options do
-		if not kick or T.on or o == best then
-			if world_prompt(o.slot, bn + o.v, o.spot, 0.0, 0.0, o.text, 1 / 60) and o.use then used = o.slot end
-			local P = WP[o.slot]
-			if kick and T.on and P.id and P.button ~= P.id then P.button = P.id SLOW.prompt_button(P.id, SLOW.PBTN_HASH[o.slot]) end
-		end
-	end
-	return used
 end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
 	WP.card.want = false
-	WP.snap = WP.snap or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
-	WP.snap.want = false
 	C.t -= 1
 	if SLOW.card_adj then C.t = 60 end
 	do
 		SLOW.FR.n += 1
+		SLOW.door_ready_tick(x, y, z)
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
@@ -2779,7 +2757,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if next(C.shut) ~= nil then
 			for _, m in C.doors do
 				local id = m.door_id
-				if C.shut[id] and not C.open[id] and not (C.forced and C.forced[id]) and math.abs(z - m.z) < 4.0
+				if C.shut[id] and not C.open[id] and not (C.auto and C.auto[id]) and not (C.forced and C.forced[id]) and math.abs(z - m.z) < 4.0
 					and (x - m.x) ^ 2 + (y - m.y) ^ 2 < 100.0 and SLOW.door_rule(id).locked ~= false then
 					SLOW.door_forced(ped, m)
 				end
@@ -2829,7 +2807,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				if rule.locked == false then C.forced[id] = true end
 				-- Kicked doors are caught by the per-frame check above (within 10 m). Farther away a door that reads unlocked only
 				-- streamed out and back in: lock it again below instead of raising a false alarm.
-				if C.open[id] or C.forced[id] then
+				if C.open[id] or C.forced[id] or (C.auto and C.auto[id]) then
 					nat(N.DOOR_LOCK_STATE, id, 0)
 					nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
 				else
@@ -2909,64 +2887,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	local best, bd, bn = nil, 1.8, 0
-	for n, m in C.doors do
+	local best, bd = nil, 1.6
+	for _, m in C.doors do
 		local q = C.pos[m.door_id]
-		local r = SLOW.door_rule(m.door_id)
-		if q and not C.open[m.door_id] and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false) and math.abs(z - m.z) < 1.5 then
+		if q and not C.open[m.door_id] and math.abs(z - m.z) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
-			for _, sl in SLOW.PAD_SLOT do
-				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
-				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
-			end
-			if d < bd then best, bd, bn = m, d, n end
+			if d < bd then best, bd = m, d end
 		end
 	end
-	if not best then return end
-	local q = C.pos[best.door_id]
-	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
-	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
-	local rule = SLOW.door_rule(best.door_id)
-	local card = rule.keycard ~= false and C.have[best.role] == true
-	local gun = rule.snap_gun ~= false and SLOW.snap_have(ped)
-	local kick = rule.kick ~= false
-	local handle = SLOW.door_handle(best.door_id, side, fx, fy)
-	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local v = (side > 0 and 1 or 0) + (handle and 2 or 0)
-	local options = {}
-	if gun then options[1] = { slot = "snap", text = "USE SNAP GUN", spot = spot, v = v, use = true } end
-	if card then
-		-- alone the card sits on the handle; next to the snap gun it goes to the card reader, or above the handle without one
-		local at = spot
-		local pad = gun and SLOW.pad_side(best, q, fx, fy, side)
-		if pad then at = { x = pad.x + math.sin(pad.h) * 0.06, y = pad.y - math.cos(pad.h) * 0.06, z = pad.z, h = 0.0 }
-		elseif gun then at = { x = spot.x, y = spot.y, z = spot.z + 0.45, h = 0.0 } end
-		options[#options + 1] = { slot = "card", text = "USE " .. SLOW.CARD_NAME[best.role], spot = at, v = v + (gun and 4 or 0), use = true }
-	end
-	if #options == 0 and not kick then
-		options[1] = { slot = "card", text = (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role]) .. " NEEDED", spot = spot, v = v, use = false }
-	end
-	local pressed = SLOW.door_prompts(1000 + bn * 8, options, kick)
-	local hit, have, snap = pressed ~= nil, true, pressed == "snap"
-	if hit and have then
-		wp_drop("card")
-		wp_drop("snap")
-		local function unlock(): ()
-			for _, m in C.doors do
-				local o = C.pos[m.door_id]
-				if m.role == best.role and o and dist(q.x, q.y, best.z, o.x, o.y, m.z) < 2.5 then
-					C.open[m.door_id] = true
-					nat(N.DOOR_LOCK_STATE, m.door_id, 0)
-					nat(N.DOOR_FLAGS, m.door_id, true, 1, 0, 0)
-				end
-			end
-		end
-		unlock() -- no animation: the button-press clip was made for the keypads and looked wrong at a handle
-		LOGN.n = 0
-		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
-		C.t = 1
-		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", best.role, SLOW.door_name(best.door_id), tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
-	end
+	if best then SLOW.door_ready(ped, best, C.pos[best.door_id]) end
 end
 SLOW.ICON = { cams = { "0x079C51C137F8B7AF", "0x0851F3CE07336BD8", "0x0DBB54B0E7CB4895", "0x2B4C9BB29B6B2FD2", "0x2FB2CA84ED501FEE", "0x3142D7F86EBD196B",
 	"0x3922D4C307C838DF", "0x4B8E332D11BCDE52", "0x8F4D00657C5FF577", "0xA106BF227F316DB5", "0xE3AE032C9DD1E87F", "0xED0081B4F2435A9D", "0xF031198594174B3B" }, n = 0 } :: any
