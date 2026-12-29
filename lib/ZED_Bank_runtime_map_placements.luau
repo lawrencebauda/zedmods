@@ -51,8 +51,8 @@ function SLOW.zone_retire(i: number)
 		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
 	end
 	table.clear(Z.blips)
-	log_(string.format("red zone expired: bank=%d; scene closed, responding units withdrawing (despawn distance %.0fm)",
-		i, tonumber(CFG.zone_despawn_distance) or 450.0))
+	log_(string.format("red zone expired: bank=%d; scene closed, cruisers/drivers withdrawing (despawn %.0fm), helicopter (despawn %.0fm)",
+		i, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0, tonumber(CFG.zone_despawn_distance) or 450.0))
 end
 function SLOW.zone_clear(only: number?)
 	for vi, Z in pairs(SLOW.heist.zones) do
