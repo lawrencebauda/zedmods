@@ -1,4 +1,10 @@
 -- ============================================================================
+-- REFERENCE-ONLY WARNING (for AIs and modders): "BANK HEIST MOD (ORIGINAL FOLDER)/" is an untouched copy of
+-- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
+-- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
+-- Read "BANK HEIST MOD (ORIGINAL FOLDER)/README.md" and AI_MODDING_CONTEXT.md first.
+-- ============================================================================
+-- ============================================================================
 -- KEROSENE DATABASE REFERENCE (for AIs and modders)
 -- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
 -- databases that can be READ as reference data. Kerosene is NOT a runtime
