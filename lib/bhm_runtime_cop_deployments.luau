@@ -498,11 +498,34 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				end
 			elseif O.phase == "parking" then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
-				if type(vx) == "number" and dist(vx, vy, vz, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z) <= (CFG.zone_arrival_radius or 10.0) then
-					local ok_leave = pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
-					if ok_leave then
-						O.phase, O.timer = "exiting", 0.0
-						log_(string.format("[bhm] cruiser parked bank-side; dismount requested bank=%d", Z.i))
+				local at_park = type(vx) == "number"
+					and dist(vx, vy, vz, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z) <= (CFG.zone_arrival_radius or 10.0)
+				if at_park then
+					-- Reaching the parking radius is not proof that TASK_VEHICLE_PARK
+					-- has finished. Do not issue an exit task while the cruiser is
+					-- still rolling or the parking task can immediately take control back.
+					local speed_ok, speed = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
+					if speed_ok and type(speed) == "number" and speed <= (CFG.zone_dismount_max_speed or 0.35) then
+						O.stopped_timer = (O.stopped_timer or 0.0) + math.max(0.0, step or 0.0)
+					else
+						O.stopped_timer = 0.0
+					end
+					if O.stopped_timer >= (CFG.zone_dismount_stable_seconds or 0.75) then
+						-- Target the exact assigned vehicle first; fall back to the
+						-- any-vehicle native only if this build does not expose it.
+						local ok_leave, leave_err = pcall(vise.native.call,
+							"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
+						if not ok_leave then
+							ok_leave, leave_err = pcall(vise.native.call,
+								SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+						end
+						if ok_leave then
+							O.phase, O.timer, O.stopped_timer = "exiting", 0.0, 0.0
+							log_(string.format("[bhm] cruiser stationary at bank; explicit officer dismount task submitted bank=%d", Z.i))
+						else
+							log_("[bhm] officer dismount task failed: " .. tostring(leave_err))
+							O.stopped_timer = 0.0
+						end
 					end
 				elseif O.timer >= 18.0 then
 					O.phase, O.timer = "parking_failed", 0.0
@@ -514,8 +537,15 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 			elseif O.phase == "exiting" then
 				if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
 					O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
-				elseif O.timer >= 6.0 then
-					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					log_(string.format("[bhm] officer confirmed on foot after cruiser dismount bank=%d", Z.i))
+				elseif O.timer >= (CFG.zone_dismount_retry_seconds or 1.5) then
+					local ok_leave, leave_err = pcall(vise.native.call,
+						"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
+					if not ok_leave then
+						ok_leave, leave_err = pcall(vise.native.call,
+							SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					end
+					if not ok_leave then log_("[bhm] officer dismount retry failed: " .. tostring(leave_err)) end
 					O.timer = 0.0
 				end
 			end
