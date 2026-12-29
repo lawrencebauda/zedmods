@@ -2118,10 +2118,8 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	local C, D = SLOW.cards, SLOW.DESP
 	local old = #D.list
 	D.list = {}
-	if CFG.door_esp ~= true then
-		for id, h in (D.lab or {}) do pcall(h.remove, h) D.lab[id] = nil end
-		return
-	end
+	D.on = CFG.door_esp == true
+	if not D.on then return end
 	for n, m in C.doors do
 		if dist(x, y, z, m.x, m.y, m.z) < (tonumber(CFG.door_esp_range) or 80.0) then
 			local r = SLOW.door_rule(m.door_id)
@@ -2137,34 +2135,11 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 				snap = r.snap_gun ~= false, d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
 		end
 	end
-	local kit = D.kit
-	if kit then
-		D.lab = D.lab or {}
-		local want = {}
-		for _, d in D.list do
-			want[d.id] = true
-			local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
-			local h = D.lab[d.id]
-			if not h then
-				local okl, hl = pcall(kit.label, { x = d.x, y = d.y, z = d.z }, d.text, { distance = true, max_distance = tonumber(CFG.door_esp_label_range) or 12.0, color = colour })
-				if okl and hl then D.lab[d.id] = hl D.txt = D.txt or {} D.txt[d.id] = d.text else log_("doors: label failed: " .. tostring(hl)) end
-			elseif D.txt[d.id] ~= d.text then
-				D.txt[d.id] = d.text
-				pcall(h.set, h, { text = d.text, color = colour })
-			end
-		end
-		for id, h in D.lab do
-			if not want[id] then pcall(h.remove, h) D.lab[id] = nil end
-		end
-	end
 	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
 end
-do
-	-- Labels use the kit's own UI.label (a box with the words at a place in the world, drawn by the kit's world tracker).
-	local ok, kit = pcall(require, "ui_kit")
-	SLOW.DESP.kit = ok and type(kit) == "table" and type(kit.label) == "function" and kit or nil
-	log_("doors: ESP labels " .. (SLOW.DESP.kit and "use UI.label" or "unavailable (ui_kit.label missing)"))
-end
+-- Drawing: the label list is shared with the root script (ROOT_SLOW.door_esp_data); lib/ZED_Bank_runtime_cop_deployments.luau
+-- projects it and draws it in the same HUD callback as the responding-unit ESP (the method that is known to work).
+ROOT_SLOW.door_esp_data = SLOW.DESP
 SLOW.FR = { n = 0 } :: any
 SLOW.SNAP = { t = -1000, have = false, said = nil } :: any
 function SLOW.snap_have(ped): boolean
@@ -2209,15 +2184,6 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
-		-- Door markers drawn by the game itself every frame (same native the NPC editor uses, no UI sprites, so nothing
-		-- can hide them): green = open, orange = locked and the snap gun works, red = locked and no snap gun.
-		if CFG.door_esp == true then
-			for _, d in SLOW.DESP.list do
-				local r, g, b = 255, 60, 50
-				if d.open then r, g, b = 60, 255, 90 elseif d.snap then r, g, b = 255, 170, 40 end
-				SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", d.x, d.y, d.z, r, g, b, 0.7, 1.6)
-			end
-		end
 	end
 	if C.t <= 0 then
 		C.t = 60

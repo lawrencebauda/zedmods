@@ -418,8 +418,26 @@ if UI then
 		UI.hud(function(_dt: number)
 			-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
 			if (UI.busy and UI.busy()) then return end
-			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
 			local Draw = UI.draw
+			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
+			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
+			local DD = SLOW.door_esp_data
+			if DD and DD.on and DD.list and #DD.list > 0 then
+				table.sort(DD.list, function(a, b) return a.d < b.d end)
+				local bx, by = buffer.create(4), buffer.create(4)
+				for i = 1, math.min(#DD.list, 6) do
+					local d = DD.list[i]
+					local okp, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], d.x, d.y, d.z, bx, by)
+					if okp and vis == true then
+						local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
+						if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+							UI.text(d.text, px * Draw.width(), py * Draw.height(), { size = 14, face = "condensed", align = "center", capline = true,
+								tracking = 0.8, color = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 } })
+						end
+					end
+				end
+			end
+			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
 			for _, item in ipairs(SLOW.responding_esp_items) do
 				local x, y = item.x * Draw.width(), item.y * Draw.height()
 				local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
