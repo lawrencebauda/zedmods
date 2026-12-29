@@ -1121,12 +1121,18 @@ function SLOW.card_spawn(ped, m: any): ()
 	local C = SLOW.cards
 	local key = SLOW.CARD_LOOKS[SLOW.card_look(m)][1]
 	C.try[m.kind] = (C.try[m.kind] or 0) + 1
-	nat(N.REQ_MODEL, key, false)
-	for _ = 1, 90 do
-		if nat(N.MODEL_LOADED, key) == true then break end
-		vise.wait(0)
+	-- Our custom card models only exist when the card archive is installed. After one failed load, skip the
+	-- 90-frame wait for them for the rest of the session and go straight to the game's keycard.
+	local own_skip = SLOW.CARD_LOOKS[SLOW.card_look(m)].own and SLOW.CARD_OWN_MISSING == true
+	if not own_skip then
+		nat(N.REQ_MODEL, key, false)
+		for _ = 1, 90 do
+			if nat(N.MODEL_LOADED, key) == true then break end
+			vise.wait(0)
+		end
 	end
-	if SLOW.CARD_LOOKS[SLOW.card_look(m)].own and nat(N.MODEL_LOADED, key) ~= true then
+	if SLOW.CARD_LOOKS[SLOW.card_look(m)].own and (own_skip or nat(N.MODEL_LOADED, key) ~= true) then
+		SLOW.CARD_OWN_MISSING = true
 		LOGN.n = 0
 		log_("cards: our own model for " .. m.kind .. " did not load, using the game's keycard")
 		C.fall[m.kind] = true

@@ -161,6 +161,15 @@ return function(E: any): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	-- Startup audit: every N.* key the Big One code uses must resolve (BIG_N falls back to the main script's N).
+	-- A missing one makes nat() return nil and logs "native entry is nil"; this names it instead.
+	do
+		local missing = {}
+		for _, key in { "ANIM_DICT_LOADED", "ATTACH", "ATTACHED_TO", "CAM_COORD", "CAM_ROT", "CLEAR_TASKS", "CLOSEST_OBJ", "CREATE_OBJECT", "DELETE_OBJECT", "DETACH", "DOOR_FLAGS", "DOOR_FROM_ENTITY", "DOOR_GET_RATIO", "DOOR_IS_LOCKED", "DOOR_LOCK_STATE", "DOOR_SET_RATIO", "ENTITY_EXISTS", "FREEZE", "GET_ENTITY_COORDS", "GET_ENTITY_HEADING", "GET_ENTITY_MODEL", "GET_MAX_WANTED", "GET_SELECTED_WEAPON", "GET_WANTED", "IS_ATTACHED", "IS_MISSION_ENT", "IS_PLAYING_ANIM", "LOS_PROBE", "MODEL_LOADED", "OBJ_EXISTS", "PED_BONE", "PLAY_SCRIPTED_ANIM", "REQ_ANIM_DICT", "REQ_MODEL", "SET_COLLISION", "SET_COORDS", "SET_CURRENT_WEAPON", "SET_ENTITY_HEADING", "SET_ROT", "SET_VISIBLE", "SET_WANTED", "SHAPE_RESULT", "SHOOTING", "STOP_ANIM_TASK", "WANTED_SCORE" } do
+			if BIG_N[key] == nil then missing[#missing + 1] = key end
+		end
+		if #missing > 0 then big_log("native table audit: undefined N keys: " .. table.concat(missing, ", ")) end
+	end
 	-- Robbery/reopen state read all over the Big One (card, vault money, breach, mission NPCs): closed =
 	-- the bank is shut after a robbery until the game-clock reopen; at/clean/rewarded/away/wiped are set later.
 	BIG_SLOW.REST = { closed = false, rewarded = false }
