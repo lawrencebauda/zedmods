@@ -4499,6 +4499,7 @@ vise.on_tick(function(dt: number)
 			Z.left -= step
 			SLOW.zone_blink(Z, step)
 			if Z.left <= 0 then
+				log_(string.format("[bhm] red zone expired: bank=%d configured_lifetime=%.1f s; removing active blips and patrol state", zi, CFG.red_zone_seconds))
 				SLOW.zone_clear(zi)
 			else
 				-- Spawn bank patrols as soon as this red zone exists. This runs
