@@ -363,7 +363,7 @@ end
 
 
 		function SLOW.fill_scan(ped: any, x: number, y: number, z: number, dt: number): ()
-			if SLOW.BANG and SLOW.BANG.blown then
+			if SLOW.BANG and SLOW.BANG.blown and not SLOW.REST.closed then
 				if nat(N.SHOOTING, ped) == true then
 					local model, hit = aim_ray(ped)
 					if hit and model == SLOW.FILL.wall then SLOW.fill_shot(hit) end
