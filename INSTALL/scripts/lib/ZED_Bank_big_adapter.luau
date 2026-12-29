@@ -800,7 +800,7 @@ end
 		run("cards", BIG_SLOW.card_tick, ped, x, y, z)
 		-- The main script only clears unused prompts near its own vaults, so at the Big One an old door prompt stayed registered after
 		-- she walked away and kept hiding the game's kick prompt.
-		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
+		for _, slot in { "card", "snap" } do if BIG_WP[slot].id and not BIG_WP[slot].want then big_wp_drop(slot) end end
 		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then BIG_SLOW.WIRE.on = false end
 		pcall(BIG_SLOW.reader_lights, x, y, z)
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)
@@ -851,6 +851,7 @@ end
 		if BIG_SLOW.fill_clear then pcall(BIG_SLOW.fill_clear) end
 		pcall(BIG_SLOW.mark_drop)
 		pcall(big_wp_drop, "card")
+		pcall(big_wp_drop, "snap")
 		pcall(big_wp_drop, "bang")
 		pcall(big_wp_drop, "charge")
 		big_save_state()

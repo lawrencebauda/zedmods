@@ -2189,7 +2189,7 @@ end
 -- Compares every controlled door with its "kick" switch after a read-only registry pass (once per start / settings save).
 function SLOW.door_kick_check(): ()
 	local C, R, D = SLOW.cards, SLOW.REG, SLOW.DESP
-	local good, bad, unseen = 0, {}, 0
+	local good, bad, unseen, asked = 0, {}, 0, false
 	C.kick_bits = C.kick_bits or {}
 	for _, m in C.doors do
 		local id = m.door_id
@@ -2200,7 +2200,8 @@ function SLOW.door_kick_check(): ()
 			if want == is then good += 1
 			else
 				bad[#bad + 1] = string.format("%s wants kick = %s, flags 0x%08X", rec.name, tostring(want), rec.flags)
-				if R.check_n == 1 then
+				if not C.kick_bits[id] then
+					asked = true
 					C.kick_bits[id] = want and { mask = 0x10C0, value = 0x10C0 } or { mask = 0x1FC0, value = 0 }
 					SLOW.door_flag_lock(id)
 				end
@@ -2209,8 +2210,9 @@ function SLOW.door_kick_check(): ()
 	end
 	local line = string.format("doors: kick check %d: %d door(s) as set, %d not%s, %d not loaded yet", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or "", unseen)
 	if R.check_said ~= line then R.check_said = line LOGN.n = 0 log_(line) end
-	if R.check_n == 1 and #bad > 0 then R.check_n, R.check = 2, 240
-	elseif unseen > 0 then R.check_n, R.check = 1, 600 -- doors far away are not loaded: look again
+	R.check_n += 1
+	if asked then R.check = 240
+	elseif unseen > 0 then R.check = 600 -- doors far away are not loaded: look again
 	else R.check = nil end
 end
 function SLOW.door_free(id: string): ()
@@ -2707,10 +2709,65 @@ function SLOW.look_miss(p: any): number
 	if along <= 0 then return 99.0 end
 	return math.sqrt(math.max(0, vx * vx + vy * vy + vz * vz - along * along))
 end
+-- TEST, once per start: can a world prompt get another button than the kick's? _SET_PLAYER_ACTION_PROMPT_SLOT_HASH (name and
+-- meaning are only an estimate in the VISE docs) is tried on a throwaway prompt and the prompt's input is read back.
+--   on = true: it can, every option of a kickable door is shown at once.   on = false: it cannot, see door_prompts.
+SLOW.PBTN = { on = nil, f = 0 } :: any
+SLOW.PBTN_HASH = { snap = 0xE3BF959B, card = 0x3B24C470 } :: any -- INPUT_CONTEXT_X, INPUT_CONTEXT_B
+function SLOW.prompt_button(id: number, hash: number): ()
+	pcall(vise.native.call, "0x948B0AEE2B0AB789", "i32,i32,u32->", id, 0, hash)
+end
+function SLOW.prompt_input(id: number): number?
+	local ok, v = pcall(vise.native.call, "0x53D9A003883D029E", "i32->i32", id)
+	return ok and type(v) == "number" and v or nil
+end
+function SLOW.prompt_test(spot: any): boolean
+	local T = SLOW.PBTN
+	T.f += 1
+	world_prompt("snap", 9000, spot, 0.0, 0.0, "USE SNAP GUN", 1 / 60)
+	local id = WP.snap.id
+	if T.id ~= id then T.id, T.before, T.f = id, nil, id and 0 or T.f end -- she walked off and came back: start over
+	if not id then
+		if T.f > 120 then T.on = false log_("doors: button test: no prompt could be made") end
+	elseif T.f >= 10 and not T.before then
+		T.before, T.f = SLOW.prompt_input(id) or 0, 10
+		SLOW.prompt_button(id, SLOW.PBTN_HASH.snap)
+	elseif T.before and T.f >= 20 then
+		local after = SLOW.prompt_input(id) or 0
+		T.on = after ~= T.before and after ~= 0 and T.before ~= 0 -- 0 = not in focus, says nothing about the button
+		LOGN.n = 0
+		log_(string.format("doors: button test: prompt input %s before, %s after: %s", tostring(T.before), tostring(after), T.on and "own buttons work, all options are shown at once" or "no change, the game shows the option she looks at"))
+		wp_drop("snap")
+	end
+	return T.on ~= nil
+end
+-- Every way to open this door that she has right now, each as a prompt of the game on its own spot. Returns the one she pressed.
+function SLOW.door_prompts(bn: number, options: any, kick: boolean): string?
+	local T, used = SLOW.PBTN, nil
+	if kick and T.on == nil and #options > 0 and not SLOW.prompt_test(options[1].spot) then return nil end
+	local best, miss = nil, nil
+	if kick and not T.on then
+		-- same button as the kick: only the option she looks at is offered, looking anywhere else leaves the game's kick prompt
+		for _, o in options do
+			local d = SLOW.look_miss(o.spot)
+			if d < (WP[o.slot].id and 0.4 or 0.28) and (not miss or d < miss) then best, miss = o, d end
+		end
+	end
+	for _, o in options do
+		if not kick or T.on or o == best then
+			if world_prompt(o.slot, bn + o.v, o.spot, 0.0, 0.0, o.text, 1 / 60) and o.use then used = o.slot end
+			local P = WP[o.slot]
+			if kick and T.on and P.id and P.button ~= P.id then P.button = P.id SLOW.prompt_button(P.id, SLOW.PBTN_HASH[o.slot]) end
+		end
+	end
+	return used
+end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
 	WP.card.want = false
+	WP.snap = WP.snap or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
+	WP.snap.want = false
 	C.t -= 1
 	if SLOW.card_adj then C.t = 60 end
 	do
@@ -2871,21 +2928,29 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
 	local rule = SLOW.door_rule(best.door_id)
 	local card = rule.keycard ~= false and C.have[best.role] == true
-	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
-	local have = card or snap
-	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
-	-- One prompt of the game, on the handle. The game's kick prompt uses the same button and only one of the two can show, so on a
-	-- kickable door ours is there only while she looks at the handle: look at the handle = card / snap gun, look elsewhere = kick.
-	-- With nothing in hand a kickable door gets no prompt of ours at all.
+	local gun = rule.snap_gun ~= false and SLOW.snap_have(ped)
+	local kick = rule.kick ~= false
 	local handle = SLOW.door_handle(best.door_id, side, fx, fy)
 	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local hit = false
-	local shown = WP.card.id ~= nil
-	if rule.kick == false or (have and SLOW.look_miss(spot) < (shown and 0.4 or 0.28)) then
-		hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, have and "USE " .. name or name .. " NEEDED", 1 / 60)
+	local v = (side > 0 and 1 or 0) + (handle and 2 or 0)
+	local options = {}
+	if gun then options[1] = { slot = "snap", text = "USE SNAP GUN", spot = spot, v = v, use = true } end
+	if card then
+		-- alone the card sits on the handle; next to the snap gun it goes to the card reader, or above the handle without one
+		local at = spot
+		local pad = gun and SLOW.pad_side(best, q, fx, fy, side)
+		if pad then at = { x = pad.x + math.sin(pad.h) * 0.06, y = pad.y - math.cos(pad.h) * 0.06, z = pad.z, h = 0.0 }
+		elseif gun then at = { x = spot.x, y = spot.y, z = spot.z + 0.45, h = 0.0 } end
+		options[#options + 1] = { slot = "card", text = "USE " .. SLOW.CARD_NAME[best.role], spot = at, v = v + (gun and 4 or 0), use = true }
 	end
+	if #options == 0 and not kick then
+		options[1] = { slot = "card", text = (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role]) .. " NEEDED", spot = spot, v = v, use = false }
+	end
+	local pressed = SLOW.door_prompts(1000 + bn * 8, options, kick)
+	local hit, have, snap = pressed ~= nil, true, pressed == "snap"
 	if hit and have then
 		wp_drop("card")
+		wp_drop("snap")
 		local function unlock(): ()
 			for _, m in C.doors do
 				local o = C.pos[m.door_id]

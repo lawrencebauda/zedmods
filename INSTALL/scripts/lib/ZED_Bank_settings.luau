@@ -418,8 +418,8 @@ return {
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
-		-- PROMPTS: the game's own prompt sits on the door handle. On a door that can also be kicked look at the handle for the card / snap
-		-- gun and away from it for the kick (the game shows only one of the two at a time).
+		-- PROMPTS are the game's own. Everything you can use on a door gets one: the Snap Gun on the handle, the card on the handle (or on
+		-- the card reader when you also carry a Snap Gun), the kick where the game puts it. Look at the one you want.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
