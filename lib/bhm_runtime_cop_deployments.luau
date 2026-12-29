@@ -608,8 +608,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			pending = true
 			if not O.retreat_task then
 				if zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
-					local enter_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,f32,i32,i32,f32->",
-						O.ped, O.vehicle, 8000.0, -1, 1, 2.0)
+					local enter_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32,i32->",
+						O.ped, O.vehicle, 8000, -1, 2.0, 1, 0)
 					O.retreat_boarding = enter_ok
 				end
 				O.retreat_task, O.retreat_timer = true, 0.0
@@ -620,7 +620,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				if not O.retreat_driving then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
 					local ok_drive = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
-						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 35.0, 1, O.vehicle_model or 0,
+						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 35.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
 						CFG.zone_cruiser_driving_style or 786487, 5.0, -1.0)
 					O.retreat_driving = ok_drive
 				end
@@ -735,7 +735,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 				table.insert(Z.cops, P.driver)
 				Z.officers = Z.officers or {}
 				if not P.officer_recorded then
-					table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, target_x = P.target_x, target_y = P.target_y, target_z = P.target_z, park_x = P.park_x or P.target_x, park_y = P.park_y or P.target_y, park_z = P.park_z or P.target_z, park_h = P.park_h or P.target_h or 0.0, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
+					table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, vehicle_model = P.vehicle_model, target_x = P.target_x, target_y = P.target_y, target_z = P.target_z, park_x = P.park_x or P.target_x, park_y = P.park_y or P.target_y, park_z = P.park_z or P.target_z, park_h = P.park_h or P.target_h or 0.0, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
 					P.officer_recorded = true
 				end
 				if CFG.responding_unit_esp == true then
