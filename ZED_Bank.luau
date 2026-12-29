@@ -4450,7 +4450,7 @@ pcall(SLOW.pad_log)
 -- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
 -- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
 local BIG = require("ZED_Bank_big_adapter")({
-	SLOW = SLOW, N = N, KIT = KIT, WP = WP, SHOP = SHOP,
+	SLOW = SLOW, N = N, KIT = KIT, WP = WP, SHOP = SHOP, CFG = CFG,
 	log_ = log_, nat = nat, dist = dist, player = player,
 	anim_once = anim_once, anim_params = anim_params, j32 = j32,
 	pad_axis = pad_axis, pad_down = pad_down, pad_just = pad_just, pad_on = pad_on,
