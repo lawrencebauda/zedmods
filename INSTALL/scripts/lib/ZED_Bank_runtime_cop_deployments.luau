@@ -1376,6 +1376,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			-- Red-zone expiry does not end a live pursuit: while the player is wanted and
 			-- this pilot has identified them, leave GTA's native chase AI in control and
 			-- withdraw only after the stars (plus the 8 s search grace) are gone.
+			SLOW.heli_mark(Z, H, player_ped, step)
 			local keep_chasing = false
 			if H.spotted == true and px ~= nil then
 				local wanted_now = tonumber(nat(N.GET_WANTED, player_ped)) or 0
@@ -1387,6 +1388,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					keep_chasing = H.wanted_lost_timer < 8.0
 				end
 			end
+			if not keep_chasing then H.spotted = false end -- chase over: the HUD cue follows the line of sight again
 			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
 				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
 				local null_handle = string.rep(string.char(0), 16)
@@ -1784,6 +1786,100 @@ local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
 	return true
 end
 
+-- HUD cue and map icon of the helicopter, for as long as it exists: while the red zone runs (zone_helicopter tick) AND while it withdraws or
+-- keeps chasing after the zone expired (zone_retreat_tick). Before, the cue froze at its last value when the zone ended.
+function SLOW.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
+	-- Map icon: looked at once a second, made again when the game dropped it. MAP::DOES_BLIP_EXIST only answers for blips of the calling
+	-- script and VISE ticks run under several, so the coordinates are asked: 0, 0, 0 = gone (VISE docs, game-ui-framework.md).
+	H.blip_watch = (H.blip_watch or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+	if H.blip_watch >= 1.0 and (H.blip_remade or 0) < 20 then
+		H.blip_watch = 0.0
+		local ok, bx, by = false, nil, nil
+		if H.map_blip and H.map_blip > 0 then ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", H.map_blip) end
+		if not H.map_blip or (ok and (type(bx) ~= "number" or (bx == 0 and by == 0))) then
+			H.blip_remade = (H.blip_remade or 0) + 1
+			zone_helicopter_blip_remove(H)
+			local made = zone_helicopter_blip_create(Z, H)
+			log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i)))
+		end
+	end
+	-- Show the helicopter icon regardless of wanted state. Fade its scale with
+	-- distance and fully remove it outside the HUD cue radius; recreate it if the
+	-- player comes back into range. The attached blip follows the aircraft itself.
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	local px, py, pz = nil, nil, nil
+	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
+		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
+		local marker_distance = dist(hx, hy, hz, px, py, pz)
+		-- LOS still drives the custom HUD cue and native police reports, but the
+		-- native map blip uses a one-way sighting latch: once a wanted player is
+		-- first seen, keep the aircraft visible for the complete chase/search.
+		local clear_los = zone_helicopter_has_visual(H, player_ped)
+		local los_step = math.max(0.0, tonumber(step) or 0.0)
+		if H.blip_los_candidate ~= clear_los then
+			H.blip_los_candidate = clear_los
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		if H.blip_los_stable == nil then H.blip_los_stable = false end
+		if H.blip_los_stable ~= H.blip_los_candidate then
+			H.blip_los_candidate_elapsed = math.max(0.0, tonumber(H.blip_los_candidate_elapsed) or 0.0) + los_step
+			if H.blip_los_candidate_elapsed >= 0.12 then
+				H.blip_los_stable = H.blip_los_candidate
+				H.blip_los_candidate_elapsed = 0.0
+			end
+		else
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		-- As the note above says: once the pilot has identified her, the cue stays for the whole chase / search. It used to follow every
+		-- lost line of sight, so it flickered inside the bank and vanished.
+		local blip_los = H.blip_los_stable == true or H.spotted == true
+		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
+		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
+		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
+		local in_range = blip_los and marker_distance < fade_end
+		local range_alpha = if in_range then 1.0 - far else 0.0
+		local wanted_for_blip = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
+		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
+		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
+		local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
+		local project_ok, on_screen = pcall(vise.native.call,
+			SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], hx, hy, hz, sx_buf, sy_buf)
+		on_screen = project_ok and on_screen == true
+		local bearing = 0.0
+		if not on_screen then
+			local dx_s, dy_s = 0.0, 0.0
+			local cam_ok, cam_rx, _, cam_rz = pcall(nat, N.CAM_ROT, 2) -- "CAM::GET_GAMEPLAY_CAM_ROT" does not exist: a failed lookup every frame
+			if cam_ok and type(cam_rx) == "number" and type(cam_rz) == "number" and marker_distance > 0.001 then
+				local pitch, yaw = cam_rx, cam_rz -- radians in this build
+				if math.abs(pitch) > 6.3 or math.abs(yaw) > 6.3 then pitch, yaw = math.rad(pitch), math.rad(yaw) end
+				local cp, sp, cyr, syr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+				local inv_d = 1.0 / marker_distance
+				local tx, ty, tz = (hx - px) * inv_d, (hy - py) * inv_d, (hz - pz) * inv_d
+				dx_s = cyr * tx + syr * ty
+				dy_s = -(syr * sp * tx - cyr * sp * ty + cp * tz)
+			end
+			if math.abs(dx_s) > 0.0001 or math.abs(dy_s) > 0.0001 then
+				bearing = math.atan2(dx_s, -dy_s)
+			end
+		end
+		H.mark = {
+			anchor_x = cx, anchor_y = cy, visible = on_screen, offscreen = not on_screen,
+			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
+			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
+		}
+		-- The native GTA VI map icon is created/attached only by the protected
+		-- zone_helicopter_blip_create() helper above. This block controls the
+		-- separate custom HUD cue; do not conflate the two marker systems.
+		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
+			H._marker_los, H._marker_raw_los = blip_los, clear_los
+			log_(string.format("helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
+				tostring(clear_los), tostring(blip_los), marker_distance))
+		end
+	end
+end
+
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
@@ -1880,79 +1976,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		return
 	end
 	if not H.black_paint_done then zone_helicopter_apply_black(H, Z.i) end
-	-- Show the helicopter icon regardless of wanted state. Fade its scale with
-	-- distance and fully remove it outside the HUD cue radius; recreate it if the
-	-- player comes back into range. The attached blip follows the aircraft itself.
-	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	local px, py, pz = nil, nil, nil
-	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
-	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
-		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
-		local marker_distance = dist(hx, hy, hz, px, py, pz)
-		-- LOS still drives the custom HUD cue and native police reports, but the
-		-- native map blip uses a one-way sighting latch: once a wanted player is
-		-- first seen, keep the aircraft visible for the complete chase/search.
-		local clear_los = zone_helicopter_has_visual(H, player_ped)
-		local los_step = math.max(0.0, tonumber(step) or 0.0)
-		if H.blip_los_candidate ~= clear_los then
-			H.blip_los_candidate = clear_los
-			H.blip_los_candidate_elapsed = 0.0
-		end
-		if H.blip_los_stable == nil then H.blip_los_stable = false end
-		if H.blip_los_stable ~= H.blip_los_candidate then
-			H.blip_los_candidate_elapsed = math.max(0.0, tonumber(H.blip_los_candidate_elapsed) or 0.0) + los_step
-			if H.blip_los_candidate_elapsed >= 0.12 then
-				H.blip_los_stable = H.blip_los_candidate
-				H.blip_los_candidate_elapsed = 0.0
-			end
-		else
-			H.blip_los_candidate_elapsed = 0.0
-		end
-		local blip_los = H.blip_los_stable == true
-		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
-		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
-		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
-		local in_range = blip_los and marker_distance < fade_end
-		local range_alpha = if in_range then 1.0 - far else 0.0
-		local wanted_for_blip = tonumber(nat(N.GET_WANTED, player_ped)) or 0
-		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
-		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
-		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
-		local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
-		local project_ok, on_screen = pcall(vise.native.call,
-			SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], hx, hy, hz, sx_buf, sy_buf)
-		on_screen = project_ok and on_screen == true
-		local bearing = 0.0
-		if not on_screen then
-			local dx_s, dy_s = 0.0, 0.0
-			local cam_ok, cam_rx, _, cam_rz = pcall(nat, N.CAM_ROT, 2) -- "CAM::GET_GAMEPLAY_CAM_ROT" does not exist: a failed lookup every frame
-			if cam_ok and type(cam_rx) == "number" and type(cam_rz) == "number" and marker_distance > 0.001 then
-				local pitch, yaw = cam_rx, cam_rz -- radians in this build
-				if math.abs(pitch) > 6.3 or math.abs(yaw) > 6.3 then pitch, yaw = math.rad(pitch), math.rad(yaw) end
-				local cp, sp, cyr, syr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
-				local inv_d = 1.0 / marker_distance
-				local tx, ty, tz = (hx - px) * inv_d, (hy - py) * inv_d, (hz - pz) * inv_d
-				dx_s = cyr * tx + syr * ty
-				dy_s = -(syr * sp * tx - cyr * sp * ty + cp * tz)
-			end
-			if math.abs(dx_s) > 0.0001 or math.abs(dy_s) > 0.0001 then
-				bearing = math.atan2(dx_s, -dy_s)
-			end
-		end
-		H.mark = {
-			anchor_x = cx, anchor_y = cy, visible = on_screen, offscreen = not on_screen,
-			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
-			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
-		}
-		-- The native GTA VI map icon is created/attached only by the protected
-		-- zone_helicopter_blip_create() helper above. This block controls the
-		-- separate custom HUD cue; do not conflate the two marker systems.
-		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
-			H._marker_los, H._marker_raw_los = blip_los, clear_los
-			log_(string.format("helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
-				tostring(clear_los), tostring(blip_los), marker_distance))
-		end
-	end
+	SLOW.heli_mark(Z, H, player_ped, step)
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
 	-- Recognition is a latched state, not a one-frame mirror of wanted stars.
