@@ -15,10 +15,15 @@ function SLOW.response_clear(i: number)
 end
 function SLOW.response_make(i: number)
 	if not VAULTS[i] then return end
-	SLOW.response_clear(i)
+	-- A response is single-flight per bank. Repeated alarm callbacks must not
+	-- discard an in-progress async spawn and start another cruiser request.
+	local existing = SLOW.heist.responses[i]
+	if existing then return existing end
 	local cx, cy, cz, r = SLOW.redzone_coords(i)
-	SLOW.heist.responses[i] = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds,
-		spawn_cooldown = 0.0, dispatch_destinations = {}, officers = {} }
+	local response = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds,
+		spawn_cooldown = 0.0, dispatch_destinations = {}, officers = {}, cruisers = {}, cops = {} }
+	SLOW.heist.responses[i] = response
+	return response
 end
 function SLOW.zone_retire(i: number)
 	local Z = SLOW.heist.zones[i]
@@ -208,9 +213,23 @@ function SLOW.zone_make(i: number)
 	if existing then
 		return existing
 	end
+	-- Preserve a response that may already have an async cruiser/helicopter
+	-- request in flight. Remove it from the response registry before zone_clear
+	-- so single-zone cleanup cannot release its request IDs.
+	local pending_response = SLOW.heist.responses[i]
+	if pending_response then SLOW.heist.responses[i] = nil end
 	SLOW.zone_clear(if SLOW.fixed("multi_zone") then i else nil)
 	local cx, cy, cz, r = SLOW.redzone_coords(i)
-	local Z = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds, armed = false, triggered = false, blips = {} :: { number }, dispatch_destinations = {}, officers = {} }
+	local Z = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds, armed = false, triggered = false,
+		blips = {} :: { number }, dispatch_destinations = pending_response and pending_response.dispatch_destinations or {},
+		officers = pending_response and pending_response.officers or {},
+		cruisers = pending_response and pending_response.cruisers or {},
+		cops = pending_response and pending_response.cops or {},
+		spawn_state = pending_response and pending_response.spawn_state or nil,
+		spawn_cooldown = pending_response and pending_response.spawn_cooldown or 0.0,
+		spawn_angle = pending_response and pending_response.spawn_angle or 0.0,
+		helicopter = pending_response and pending_response.helicopter or nil,
+		helicopter_cooldown = pending_response and pending_response.helicopter_cooldown or 0.0 }
 	local function red(what: string, ok: boolean, id: any)
 		if not ok or type(id) ~= "number" or id == 0 then
 			log_("red zone: " .. what .. " was not made: " .. tostring(id))
