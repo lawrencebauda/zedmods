@@ -1,4 +1,4 @@
--- BHM alarm transition and dispatch trigger.
+-- ZED_BankHeist alarm transition and dispatch trigger.
 return function(E)
  local VAULTS, S, SLOW, log_, snd_alarm, save_state = E.VAULTS, E.S, E.SLOW, E.log_, E.snd_alarm, E.save_state
 function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
