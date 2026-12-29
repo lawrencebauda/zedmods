@@ -47,7 +47,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.24"
+local MOD_VERSION = "1.0.25"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -1571,6 +1571,22 @@ local function audio_has_handle(result: any): boolean
 	-- Only play_at returns a stoppable playback id; play() returns a boolean.
 	return type(result) == "number" and result > 0
 end
+local AUDIO_PROBES = {}
+local function audio_probe_add(path: string, result: any): ()
+	if audio_has_handle(result) then table.insert(AUDIO_PROBES, { path = path, id = result, wait = 0.08 }) end
+end
+local function audio_probe_tick(dt: number): ()
+	if type(vise.audio) ~= "table" or type(vise.audio.playing) ~= "function" then return end
+	for i = #AUDIO_PROBES, 1, -1 do
+		local probe = AUDIO_PROBES[i]
+		probe.wait -= math.max(0.0, tonumber(dt) or 0.0)
+		if probe.wait <= 0.0 then
+			local ok, active = pcall(vise.audio.playing, probe.id)
+			log_("[ZED_BankHeist] audio playback probe: " .. probe.path .. " active=" .. tostring(ok and active == true))
+			table.remove(AUDIO_PROBES, i)
+		end
+	end
+end
 local function audio_stop_handle(id: any): ()
 	-- Never pass boolean true to audio.stop: some VISE builds use it as the
 	-- success result when no stoppable playback handle is exposed.
@@ -1606,7 +1622,9 @@ local function snd_once(name: string): ()
 		and type(vise.audio.play_at) == "function" then
 		spatial_ok, spatial_result = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 3, far = 35, volume = CFG.drill_sound_volume })
-		if audio_accepted(spatial_ok, spatial_result) then return end
+		if audio_has_handle(spatial_result) then audio_probe_add(path, spatial_result); return end
+		log_("[ZED_BankHeist] spatial one-shot rejected: " .. path .. " result=" .. tostring(spatial_result))
+		return
 	end
 	if type(vise.audio.play) == "function" then
 		local flat_ok, flat_result = pcall(vise.audio.play, path)
@@ -1675,12 +1693,14 @@ local function snd_alarm(x: number, y: number, z: number): ()
 	for _, path in ipairs({ "ZED_Bank_sounds/bank-zone.wav", "ZED_Bank_sounds/bank_zone.wav" }) do
 		if type(vise.audio.play_at) == "function" then
 			local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 8, far = 90, volume = vol })
-			if audio_accepted(ok, result) then
-				ALARM_SND.id = if audio_has_handle(result) then result else nil
-				log_("[ZED_BankHeist] bank alarm request accepted: 3D " .. path .. " result_type="
-					.. type(result) .. " result=" .. tostring(result))
+			if audio_has_handle(result) then
+				ALARM_SND.id = result
+				audio_probe_add(path, result)
+				log_("[ZED_BankHeist] bank alarm request accepted: 3D id=" .. tostring(result))
 				return
 			end
+			log_("[ZED_BankHeist] bank alarm spatial playback rejected: " .. path .. " result=" .. tostring(result))
+			return
 		end
 		if type(vise.audio.play) == "function" then
 			local ok2, result2 = pcall(vise.audio.play, path)
@@ -1708,12 +1728,14 @@ local function snd_hack(x: number, y: number, z: number): ()
 	if vol <= 0 then return end
 	if type(vise.audio.play_at) == "function" then
 		local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 30, volume = vol })
-		if audio_accepted(ok, result) then
-			HACK_SND.id = if audio_has_handle(result) then result else nil
-			log_("[ZED_BankHeist] security PC sound request accepted: 3D result_type="
-				.. type(result) .. " result=" .. tostring(result))
+		if audio_has_handle(result) then
+			HACK_SND.id = result
+			audio_probe_add(path, result)
+			log_("[ZED_BankHeist] security PC sound request accepted: 3D id=" .. tostring(result))
 			return
 		end
+		log_("[ZED_BankHeist] security PC spatial playback rejected: " .. path .. " result=" .. tostring(result))
+		return
 	end
 	if type(vise.audio.play) == "function" then
 		local ok2, result2 = pcall(vise.audio.play, path)
@@ -1746,13 +1768,16 @@ local function snd_timer(vi: number?, x: number?, y: number?, z: number?): ()
 		and type(y) == "number" and type(z) == "number" then
 		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 2, far = 35, volume = vol })
-		if audio_accepted(ok3, result3) then
-			TIMER_SND.id = if audio_has_handle(result3) then result3 else nil
+		if audio_has_handle(result3) then
+			TIMER_SND.id = result3
 			TIMER_SND.played, TIMER_SND.vi = true, vi
-			log_("[ZED_BankHeist] timer sound request accepted: 3D " .. path
-				.. " result_type=" .. type(result3) .. " result=" .. tostring(result3))
+			audio_probe_add(path, result3)
+			log_("[ZED_BankHeist] timer sound request accepted: 3D id=" .. tostring(result3))
 			return
 		end
+		TIMER_SND.played, TIMER_SND.vi = false, nil
+		log_("[ZED_BankHeist] timer sound spatial playback rejected: " .. path .. " result=" .. tostring(result3))
+		return
 	end
 	if type(vise.audio.play) == "function" then
 		local ok, result = pcall(vise.audio.play, path)
@@ -1783,11 +1808,13 @@ local function snd_success_play(x: number?, y: number?, z: number?): ()
 		and type(y) == "number" and type(z) == "number" then
 		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 2, far = 35, volume = vol })
-		if audio_accepted(ok3, result3) then
-			log_("[ZED_BankHeist] success sound request accepted: 3D result_type="
-				.. type(result3) .. " result=" .. tostring(result3))
+		if audio_has_handle(result3) then
+			audio_probe_add(path, result3)
+			log_("[ZED_BankHeist] success sound request accepted: 3D id=" .. tostring(result3))
 			return
 		end
+		log_("[ZED_BankHeist] success sound spatial playback rejected: " .. path .. " result=" .. tostring(result3))
+		return
 	end
 	if type(vise.audio.play) == "function" then
 		local ok2, result2 = pcall(vise.audio.play, path)
@@ -3609,7 +3636,12 @@ if UI then
 	vise.on_tick(function(dt: number)
 		UI_KEEP = math.max(0, UI_KEEP - (dt or 0))
 		if FAR.on and UI_KEEP <= 0 then return end
+		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
 		pcall(UI.tick, dt)
+		if type(ui_started) == "number" and type(os) == "table" and type(os.clock) == "function" then
+			local ui_ms = (os.clock() - ui_started) * 1000.0
+			if ui_ms >= 5.0 then log_(string.format("[ZED_BankHeist] Luau phase hitch: UI.tick %.2fms", ui_ms)) end
+		end
 	end)
 end
 
@@ -3961,11 +3993,14 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 end
 
 vise.on_tick(function(dt: number)
+	audio_probe_tick(dt or 0)
 	snd_success_flush()
 	WP.kit.want, WP.buy.want = false, false
 	if S.toast_t > 0 then S.toast_t = S.toast_t - (dt or 0) end
 	if (S.obj_t or 0) > 0 then S.obj_t -= (dt or 0) end
+	local menu_perf_phase = ZED_Bank_perf_clock()
 	SLOW.menu_tick(dt or 0)
+	ZED_Bank_perf_report("menu and capture", menu_perf_phase)
 	if not SLOW.pad_seen and SLOW.menu_t == 0.0 and pad_on() then pcall(SLOW.pad_log) end
 	if not vise.native.available() then return end
 	local ped = player()
