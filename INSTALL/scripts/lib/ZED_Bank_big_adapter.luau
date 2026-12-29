@@ -798,6 +798,9 @@ end
 		-- The optional ASI bag bridge and upstream garage helper are intentionally
 		-- not called. They are not needed for the core Big One access progression.
 		run("cards", BIG_SLOW.card_tick, ped, x, y, z)
+		-- The main script only clears unused prompts near its own vaults, so at the Big One an old door prompt stayed registered after
+		-- she walked away and kept hiding the game's kick prompt.
+		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
 		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then BIG_SLOW.WIRE.on = false end
 		pcall(BIG_SLOW.reader_lights, x, y, z)
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)

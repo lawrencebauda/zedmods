@@ -400,8 +400,7 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
-		door_key = "E", -- uses the card / snap gun on a door that can also be kicked (the kick keeps the game's own button)
-		door_pad = "DPAD_RIGHT", -- the same on a controller
+		door_prompt_button = "X", -- kickable doors: button of the game's second prompt (USE SNAP GUN / CARD), "A", "B", "X" or "Y"; must differ from the kick's
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.

@@ -2173,6 +2173,7 @@ function SLOW.door_lock(m: any): ()
 	SLOW.door_flag_lock(id)
 	if first then
 		C.shut[id] = true
+		SLOW.REG.check, SLOW.REG.check_n = 120, 1
 		LOGN.n = 0
 		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
 	end
@@ -2679,6 +2680,38 @@ function SLOW.snap_have(ped): boolean
 	S.have = have
 	return have
 end
+-- A prompt of the game's own prompt manager with a button we choose, so it can stand next to the kick prompt. vise.gameui.prompt
+-- returns the game's prompt handle (made with INPUT_CONTEXT_A); the game's _UI_PROMPT_SET_CONTROL_ACTION then changes the button.
+SLOW.SIDE = { n = -100, wait = 0 } :: any
+SLOW.SIDE_BUTTON = { A = 0x5181713D, X = 0xE3BF959B, Y = 0xD51B784F, B = 0x3B24C470 } :: any -- INPUT_CONTEXT_A / X / Y / B
+function SLOW.side_prompt_hide(): ()
+	local P = SLOW.SIDE
+	if P.id then pcall((vise :: any).gameui.prompt_hide, P.id) end
+	P.id, P.text = nil, nil
+end
+function SLOW.side_prompt(text: string): boolean
+	local P, ui = SLOW.SIDE, (vise :: any).gameui
+	P.n = SLOW.FR.n
+	if P.id and P.text ~= text then SLOW.side_prompt_hide() end
+	if not P.id then
+		P.wait -= 1
+		if P.wait > 0 or type(ui) ~= "table" then return false end
+		local ok, id, why = pcall(ui.prompt, text)
+		if not ok or type(id) ~= "number" then
+			P.wait = 120
+			if not P.said then P.said = true LOGN.n = 0 log_("doors: the game refused the second prompt: " .. tostring(ok and why or id)) end
+			return false
+		end
+		P.id, P.text = id, text
+		local button = SLOW.SIDE_BUTTON[tostring(CFG.door_prompt_button)] or SLOW.SIDE_BUTTON.X
+		local okb, answer = pcall(vise.native.call, "0x6B5F7DA74ACAD48B", "i32,u32->i32", id, button)
+		if not P.told then P.told = true LOGN.n = 0 log_(string.format("doors: second prompt '%s' shown, button %s: %s, %s", text, tostring(CFG.door_prompt_button or "X"), tostring(okb), tostring(answer))) end
+		return false
+	end
+	local ok, pressed, why = pcall(ui.prompt_pressed, P.id)
+	if ok and pressed == false and why ~= nil then P.id, P.text = nil, nil return false end -- the game dropped it: made again next frame
+	return ok and pressed == true
+end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
@@ -2687,6 +2720,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if SLOW.card_adj then C.t = 60 end
 	do
 		SLOW.FR.n += 1
+		if SLOW.SIDE.id and SLOW.FR.n - SLOW.SIDE.n > 2 then SLOW.side_prompt_hide() end
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
@@ -2851,32 +2885,21 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
 	local spot = pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	-- The game shows ONE prompt at a time and its kick prompt uses the same button as ours. So our real prompt only appears when
-	-- the door can be opened with something she has AND cannot be kicked. In every other case a plain text line tells what the door
-	-- needs, and the card / snap gun has a button of its own (door_key / door_pad), so the game's kick prompt stays usable.
+	-- Only the game's own prompts here. It shows one prompt per button, and its kick prompt shares the button of our door prompt:
+	--   door that cannot be kicked: our prompt sits on the door / keypad (USE ... or ... NEEDED)
+	--   kickable door, card or snap gun in hand: a second game prompt on another button (door_prompt_button) next to the kick prompt
+	--   kickable door, nothing in hand: nothing of ours, the kick prompt stands alone (the door ESP tells what the door needs)
 	local hit = false
-	if have and rule.kick == false then
+	if rule.kick == false then
 		hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0), spot,
-			0.0, pad and 0.0 or 0.25, (pad and "TAP " or "USE ") .. name, 1 / 60)
-		if pad and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
-	else
-		if WP.card.id then wp_drop("card") end
-		local key, button = type(CFG.door_key) == "string" and CFG.door_key or "E", type(CFG.door_pad) == "string" and CFG.door_pad or "DPAD_RIGHT"
-		local line
-		if have then
-			line = (pad_on() and "[" .. string.gsub(button, "_", " ") .. "]  " or "[" .. key .. "]  ") .. "USE " .. name .. "   -   OR KICK THE DOOR"
-			local okk, down = pcall(vise.input.just_pressed, key)
-			hit = okk and down == true or pad_just(button) == true
-		else
-			local needs = {}
-			if rule.keycard ~= false then needs[#needs + 1] = SLOW.CARD_NAME[best.role] end
-			if rule.snap_gun ~= false then needs[#needs + 1] = "SNAP GUN" end
-			line = table.concat(needs, " OR ") .. " NEEDED" .. (rule.kick ~= false and "   -   OR KICK THE DOOR" or "")
-		end
-		SLOW.DESP.hint, SLOW.DESP.hint_t = line, 6
+			0.0, pad and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
+		if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
+	elseif have then
+		hit = SLOW.side_prompt("USE " .. name)
 	end
 	if hit and have then
 		wp_drop("card")
+		SLOW.side_prompt_hide()
 		local function unlock(): ()
 			for _, m in C.doors do
 				local o = C.pos[m.door_id]
