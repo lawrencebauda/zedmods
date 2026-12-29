@@ -3969,6 +3969,45 @@ function SLOW.close_tick(dt: number): ()
 		end
 	end
 end
+-- During a game (story) mission the mod stays out of the way: no prompts, no wanted cap. A robbery that is already
+-- running goes on. Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER. Toggle: CFG.pause_in_missions (default on).
+function SLOW.mission_pause(dt: number): boolean
+	SLOW.mclock = (SLOW.mclock or 0) + dt
+	SLOW.mission_t = (SLOW.mission_t or 0) - dt
+	if SLOW.mission_t <= 0 then
+		SLOW.mission_t = 0.5
+		local st = (vise :: any).story
+		if CFG.pause_in_missions ~= false and type(st) == "table" and type(st.is_mission_active) == "function" then
+			local ok, on = pcall(st.is_mission_active)
+			if ok and on == true then SLOW.mission_seen = SLOW.mclock end
+		end
+	end
+	local busy = SLOW.mission_seen ~= nil and SLOW.mclock - SLOW.mission_seen < 3.0
+	if SLOW.paused then
+		if busy then return true end
+		SLOW.paused = false
+		log_("mission over: mod resumed")
+		return false
+	end
+	if not busy or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
+	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
+	SLOW.paused = true
+	log_("mission active: mod paused")
+	if GUARD.hold then
+		GUARD.hold = false
+		nat(N.SET_MAX_WANTED, GUARD.max)
+	end
+	if GUARD.on then
+		GUARD.on = false
+		pcall(vise.storage.set, "alarm_guard", 0)
+	end
+	for slot, P in WP do if P.id then wp_drop(slot) end end
+	pcall(yas_shop_close)
+	pcall(yas_tick, false, false, false)
+	S.hud_lines, STATUS.lines, STATUS.badges = {}, {}, nil
+	ACQ.t, ACQ.m.t, S.toast_t, S.obj_t = 0, 0, 0, 0
+	return true
+end
 SLOW.dopen = {}
 function SLOW.door_open(ped, vi: number, v, dt: number): boolean
 	local c = SLOW.dopen[vi]
@@ -4495,6 +4534,7 @@ vise.on_tick(function(dt: number)
 		end
 	end
 	if not NAMES_RESOLVED then pcall(resolve_names) end
+	if SLOW.mission_pause(dt or 0) then return end
 	FAR.t = FAR.t + (dt or 0)
 	if FAR.t >= 0.5 then
 		FAR.t = 0.0
