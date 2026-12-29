@@ -735,15 +735,15 @@ local function cop_strip_step(O: any, pass: number): boolean
 	local i = (O[key] or 0) + 1
 	O[key] = i
 	local ok
-	if i == 1 then
-		ok = pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
-	elseif i <= 13 then
-		ok = pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 2) % 4) + 1, 0)
+	-- (PED::_REMOVE_PED_ALL_WEAPONS used to be step 1: VISE does not know that name, so it never did anything and the failed
+	-- lookup showed as a ~43 ms hitch per officer.)
+	if i <= 12 then
+		ok = pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 1) % 4) + 1, 0)
 	else
 		ok = pcall(vise.native.call, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped)
 	end
 	if ok then O[acc] = (O[acc] or 0) + 1 end
-	return i >= 14
+	return i >= 13
 end
 local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if CFG.zone_cop_weapon == false then return end
@@ -1289,14 +1289,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						-- active. Check task 160 (enter vehicle) before deciding whether
 						-- to keep waiting; otherwise an accepted-but-aborted task leaves
 						-- retreat_boarding=true forever and suppresses the stable fallback.
+						-- (PED::GET_IS_TASK_ACTIVE is not a name VISE knows; it always failed and this check did the work.)
 						local task_query_ok, enter_task_active = pcall(vise.native.call,
-							"PED::GET_IS_TASK_ACTIVE", "h,i32->b", O.ped, 160)
-						if not task_query_ok then
-							-- Secondary GTA VI state check for runtimes that do not expose
-							-- GET_IS_TASK_ACTIVE through the native resolver.
-							task_query_ok, enter_task_active = pcall(vise.native.call,
-								"PED::IS_PED_GETTING_INTO_A_VEHICLE", "h->b", O.ped)
-						end
+							"PED::IS_PED_GETTING_INTO_A_VEHICLE", "h->b", O.ped)
 						if task_query_ok then
 							O.retreat_boarding = enter_task_active == true or O.retreat_boarding_timer < 3.0
 					elseif not O.retreat_task_query_warning then
@@ -1930,9 +1925,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local bearing = 0.0
 		if not on_screen then
 			local dx_s, dy_s = 0.0, 0.0
-			local cam_ok, cam_rx, _, cam_rz = pcall(vise.native.call, "CAM::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
+			local cam_ok, cam_rx, _, cam_rz = pcall(nat, N.CAM_ROT, 2) -- "CAM::GET_GAMEPLAY_CAM_ROT" does not exist: a failed lookup every frame
 			if cam_ok and type(cam_rx) == "number" and type(cam_rz) == "number" and marker_distance > 0.001 then
-				local pitch, yaw = math.rad(cam_rx), math.rad(cam_rz)
+				local pitch, yaw = cam_rx, cam_rz -- radians in this build
+				if math.abs(pitch) > 6.3 or math.abs(yaw) > 6.3 then pitch, yaw = math.rad(pitch), math.rad(yaw) end
 				local cp, sp, cyr, syr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
 				local inv_d = 1.0 / marker_distance
 				local tx, ty, tz = (hx - px) * inv_d, (hy - py) * inv_d, (hz - pz) * inv_d
