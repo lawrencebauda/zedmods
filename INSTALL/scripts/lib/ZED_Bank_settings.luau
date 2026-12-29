@@ -400,12 +400,6 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
-		door_kick_prompt = true, -- kick = true on a door the game seals (D21, D22, D25): KICK DOOR prompt of the mod
-		door_both_prompts = false, -- true = with a card / snap gun show USE ... AND the game's BREAK OPEN below it; false = only USE ...
-		snap_recorder = true, -- watches the game's own snap gun mini-game anywhere in the world and writes its calls to vise.log
-		snap_recorder_key = "F6", -- press just before using the snap gun to record 30 seconds by hand; "" = off
-		kick_recorder = true, -- records your last kick with the game's own BREAK OPEN (R) and writes its calls, handles and motion to vise.log
-		kick_replay = true, -- KICK DOOR plays that recorded kick; false = the door just opens
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
@@ -423,9 +417,8 @@ return {
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
-		-- PROMPTS: one per door, on the handle, and the door stays locked until it is used. With the right card or a snap gun: USE ... (the game's
-		-- BREAK OPEN is switched off there meanwhile, see door_both_prompts). With nothing: the game's BREAK OPEN, KICK DOOR on doors the game
-		-- seals (D21, D22, D25), or "... NEEDED" on locked doors that cannot be kicked.
+		-- PROMPTS: as in the original mod, on the card reader (or on the door without one): TAP / USE the card or "... NEEDED"; plus USE SNAP GUN.
+		-- While the game itself offers BREAK OPEN and she has nothing for the door, only the game's prompt shows.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
