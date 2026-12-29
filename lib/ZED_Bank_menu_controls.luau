@@ -1,4 +1,4 @@
--- BHM category: Controls
+-- ZED_BankHeist category: Controls
 return function(page, c)
 	for _, sl in c.SLOW.SLOTS do
 		page:add_action("key_" .. sl.id, c.SLOW.key_label(sl),
