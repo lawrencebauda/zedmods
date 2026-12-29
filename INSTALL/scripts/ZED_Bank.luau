@@ -477,6 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
+log_("BUILD 2026-12-30.1: no mod prompt on doors with the game's own USE SNAP GUN / BREAK OPEN") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
