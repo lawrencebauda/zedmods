@@ -414,12 +414,7 @@ end
 	local ok_lang, saved_lang = pcall(vise.storage.get, "zed_big_language")
 	if ok_lang and type(saved_lang) == "string" and table.find(TR.order, saved_lang) then
 		TR.lang = saved_lang
-	else
-		local ok_game, game_lang = pcall(vise.native.call, "0x397CA033246E825A", "->i32")
-		if ok_game and type(game_lang) == "number" then
-			if game_lang == 1 then TR.lang = "fr" elseif game_lang == 2 then TR.lang = "de" elseif game_lang == 4 or game_lang == 11 then TR.lang = "es" end
-		end
-	end
+	end -- default English; do not invoke natives during script initialization
 
 	local ACQ = {}
 	function ACQ.say(title: string, message: string?, warning: boolean?): ()
