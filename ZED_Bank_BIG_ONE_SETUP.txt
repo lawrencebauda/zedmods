@@ -16,10 +16,17 @@ module directly.
 Controls:
   F10  Cycle Big One language: English -> German -> French -> Spanish
   F11  Toggle Big One vault music
+  F12  Cycle the selected vault music track
 
 Music:
-  Put your own supported audio file in ZED_Bank_sounds/vault_song.wav, or edit
-  BIG_CFG.vault_music_path in lib/ZED_Bank_big_adapter.luau. Music starts disabled.
+  Add your own supported files in ZED_Bank_sounds:
+    vault_song.wav
+    vault_song_2.wav
+    vault_song_3.wav
+    vault_song_4.wav
+  F12 cycles these paths; F11 enables/disables playback. Music starts disabled.
+  You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
+  lib/ZED_Bank_big_adapter.luau.
 
 Optional dependency:
   The upstream companion bhm-heist.asi is not bundled. The core Luau mission,
