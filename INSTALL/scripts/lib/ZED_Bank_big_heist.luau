@@ -691,7 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
-	C.closing, C.auto = {}, {}
+	C.closing, C.auto, C.swing = {}, {}, {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2179,9 +2179,8 @@ function SLOW.door_lock(m: any): ()
 		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
 	end
 end
--- Lock request. For a door whose "kick" switch differs from how the game has the door, the request also carries the bits that
--- differ between kickable (0x010010C3) and sealed (0x01000001) locked doors in the VISE docs. UNVERIFIED: the log line
--- "doors: kick check" tells whether the game took them over.
+-- Lock request. Where the game must not offer its kick (kick = false, or a sealed door that has our prompt) the request also clears
+-- the bits that differ between kickable (0x010010C3) and sealed (0x01000001) locked doors in the VISE docs.
 function SLOW.door_flag_lock(id: string): ()
 	local k = SLOW.cards.kick_bits and SLOW.cards.kick_bits[id]
 	nat(N.DOOR_LOCK_STATE, id, 1)
@@ -2202,19 +2201,21 @@ function SLOW.door_kick_check(): ()
 		end
 		if rec and rule.locked ~= false and (not rec.flags or not C.shut[id]) then unseen += 1 end
 		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.auto and C.auto[id]) and not (C.forced and C.forced[id]) then
-			local want, is = rule.kick ~= false, SLOW.door_kickable(rec.flags)
+			local is = SLOW.door_kickable(rec.flags)
+			if not is and rule.kick ~= false then SLOW.SEALED[id] = true end
+			local want = rule.kick ~= false and not SLOW.SEALED[id]
 			if want == is then good += 1
 			else
-				bad[#bad + 1] = string.format("%s wants kick = %s, flags 0x%08X", rec.name, tostring(want), rec.flags)
+				bad[#bad + 1] = string.format("%s should have no kick of the game, flags 0x%08X", rec.name, rec.flags)
 				if not C.kick_bits[id] then
 					asked = true
-					C.kick_bits[id] = want and { mask = 0x10C0, value = 0x10C0 } or { mask = 0x1FC0, value = 0 }
+					C.kick_bits[id] = { mask = 0x1FC0, value = 0 }
 					SLOW.door_flag_lock(id)
 				end
 			end
 		end
 	end
-	local line = string.format("doors: kick check %d: %d door(s) as set, %d not%s, %d not loaded yet", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or "", unseen)
+	local line = string.format("doors: kick check %d: %d door(s) as wanted, %d not%s, %d not loaded yet", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or "", unseen)
 	if R.check_said ~= line then R.check_said = line LOGN.n = 0 log_(line) end
 	R.check_n += 1
 	if asked then R.check = 240
@@ -2692,7 +2693,71 @@ function SLOW.snap_have(ped): boolean
 	S.have = have
 	return have
 end
--- NO PROMPT OF OURS AT DOORS. The game has its own handle interaction (open, kick) and shows one prompt per button; a second one from us
+-- Where the handle of a door is: the edge of the door model away from the hinge (its origin), 1 m above its foot, on her side.
+function SLOW.door_handle(id: string, side: number, fx: number, fy: number): any
+	local rec = SLOW.DESP.by[id]
+	if not rec or not rec.e or not rec.lo or not vise.native.handle_valid(rec.e) or nat(N.ENTITY_EXISTS, rec.e) ~= true then return nil end
+	local lo, hi = rec.lo, rec.hi
+	local hx = math.abs(lo[1]) > math.abs(hi[1]) and lo[1] + 0.1 or hi[1] - 0.1
+	local wx, wy, wz = nat(N.OFFSET_IN_WORLD, rec.e, hx, (lo[2] + hi[2]) / 2, lo[3] + 1.0)
+	if type(wx) ~= "number" or type(wy) ~= "number" or type(wz) ~= "number" then return nil end
+	return { x = wx + fx * side * 0.08, y = wy + fy * side * 0.08, z = wz, h = 0.0 }
+end
+-- Both leaves of a double door.
+function SLOW.door_leaves(m: any): any
+	local C, out = SLOW.cards, {}
+	local a = C.pos[m.door_id] or m
+	for _, o in C.doors do
+		local p = C.pos[o.door_id] or o
+		if o.role == m.role and dist(a.x, a.y, m.z, p.x, p.y, o.z) < 2.5 then out[#out + 1] = o end
+	end
+	return out
+end
+-- Doors the GAME seals never get a kick prompt from it, whatever flags are requested (seen in game on D22, 2026-12-30). With kick = true
+-- they get one from us; there is no prompt of the game it could double. These heist doors read 0x01000001 / 0x01000201 on their own:
+SLOW.SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
+	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true } :: any
+function SLOW.door_kick_prompt(ped, m: any, x: number, y: number): ()
+	local C, id = SLOW.cards, m.door_id
+	local rule = SLOW.door_rule(id)
+	if not SLOW.SEALED[id] or rule.kick == false or rule.locked == false or not C.shut[id] or C.open[id] or (C.auto and C.auto[id]) or (C.forced and C.forced[id]) then return end
+	local leaves = SLOW.door_leaves(m)
+	for _, o in leaves do if not SLOW.SEALED[o.door_id] and SLOW.door_rule(o.door_id).kick ~= false then return end end -- the other leaf has the game's kick
+	local q, fx, fy = C.pos[id] or m, -math.sin(m.h or 0), math.cos(m.h or 0)
+	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
+	local handle = SLOW.door_handle(id, side, fx, fy)
+	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = m.z, h = 0.0 }
+	local n = table.find(C.doors, m) or 0
+	if not world_prompt("card", 1000 + n * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, "KICK DOOR", 1 / 60) then return end
+	wp_drop("card")
+	C.forced, C.swing = C.forced or {}, C.swing or {}
+	for _, o in leaves do
+		if SLOW.door_rule(o.door_id).kick ~= false then
+			C.forced[o.door_id] = true
+			C.swing[o.door_id] = { t = 0, dir = 1.0 }
+			SLOW.door_free(o.door_id)
+		end
+	end
+	LOGN.n = 0
+	log_("cards: " .. SLOW.door_name(id) .. " kicked in with our prompt (sealed by the game): alarm, door stays open")
+	SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+end
+-- Swings a kicked sealed door open; when it does not move one way it goes the other.
+function SLOW.door_swing_tick(): ()
+	local C = SLOW.cards
+	if not C.swing or next(C.swing) == nil then return end
+	for id, w in table.clone(C.swing) do
+		w.t += 1
+		local ratio = math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0)
+		if w.t == 40 and ratio < 0.05 then w.dir = -1.0 end
+		if w.t % 20 == 3 then nat(N.DOOR_SET_RATIO, id, w.dir, false, 2) end
+		if ratio > 0.9 or w.t > 180 then
+			C.swing[id] = nil
+			if ratio < 0.05 then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. " is unlocked but did not swing open by itself") end
+		end
+	end
+end
+-- NO SECOND PROMPT WHERE THE GAME HAS ONE. The game has its own handle interaction (open, kick) and shows one prompt per button; a second one from us
 -- only doubled or hid it, and its button cannot be changed (tested in game 2026-12-30: _SET_PLAYER_ACTION_PROMPT_SLOT_HASH does nothing).
 -- Instead a door she can open with what she carries is unlocked quietly while she stands at it, so the game offers its normal
 -- handle. Walking away without opening it locks it again. Doors she has nothing for stay locked: the game offers the kick, if allowed.
@@ -2750,6 +2815,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	do
 		SLOW.FR.n += 1
 		SLOW.door_ready_tick(x, y, z)
+		SLOW.door_swing_tick()
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
@@ -2895,7 +2961,10 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			if d < bd then best, bd = m, d end
 		end
 	end
-	if best then SLOW.door_ready(ped, best, C.pos[best.door_id]) end
+	if best then
+		SLOW.door_ready(ped, best, C.pos[best.door_id])
+		SLOW.door_kick_prompt(ped, best, x, y)
+	end
 end
 SLOW.ICON = { cams = { "0x079C51C137F8B7AF", "0x0851F3CE07336BD8", "0x0DBB54B0E7CB4895", "0x2B4C9BB29B6B2FD2", "0x2FB2CA84ED501FEE", "0x3142D7F86EBD196B",
 	"0x3922D4C307C838DF", "0x4B8E332D11BCDE52", "0x8F4D00657C5FF577", "0xA106BF227F316DB5", "0xE3AE032C9DD1E87F", "0xED0081B4F2435A9D", "0xF031198594174B3B" }, n = 0 } :: any

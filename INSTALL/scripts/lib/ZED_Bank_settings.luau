@@ -420,6 +420,7 @@ return {
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- NO EXTRA PROMPTS: carry the right card or a Snap Gun and the door unlocks while you stand at it, then use the game's own door
 		-- handle. Walk away and it locks again. With nothing to open it, the game offers the kick (kick = true) or nothing at all.
+		-- Doors the game itself seals (D22 for example) have no kick of the game; with kick = true the mod puts KICK DOOR on the handle.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
