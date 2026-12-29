@@ -1,4 +1,4 @@
--- BHM runtime drill-animation subsystem.
+-- ZED_BankHeist runtime drill-animation subsystem.
 return function(E)
  local CFG, N, log_, nat = E.CFG, E.N, E.log_, E.nat
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
