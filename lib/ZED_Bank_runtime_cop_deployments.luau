@@ -623,6 +623,14 @@ local function cop_arm_tick(O: any, dt: number): ()
 	if O.arm_done or CFG.zone_cop_weapon == false then return end
 	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
 	O.arm_t = (O.arm_t or 0.0) + dt
+	-- Strip the default loadout first (PED::_REMOVE_PED_ALL_WEAPONS h,b,b->; the two flags'
+	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
+	if not O.arm_stripped then
+		pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
+		O.arm_stripped, O.arm_t = true, 0.0
+		return
+	end
+	if not O.arm_given and O.arm_t < 0.5 then return end
 	if not O.arm_given then
 		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
 		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
