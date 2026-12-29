@@ -813,7 +813,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					end
 					-- After 20 seconds, only keep waiting if GTA confirms that the
 					-- boarding task is genuinely active. Never warp or force-seat.
-					if O.retreat_timer >= 20.0 and task_query_ok and enter_task_active ~= true
+					if O.retreat_timer >= 20.0 and (not task_query_ok or enter_task_active ~= true)
 						and not O.retreat_walking then
 							local tx, ty, tz = retreat_target(O.ped, 500.0)
 							local walk_ok, walk_err = pcall(vise.native.call,
