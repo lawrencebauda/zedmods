@@ -121,7 +121,7 @@ return function(E: any): any
 	function BIG_SLOW.heist_doors(_x: number, _y: number, _z: number): () end
 
 	function BIG_SLOW.scan_near(ped: any, x: number, y: number, z: number, radius: number): { any }
-		local player_model = tostring(E.nat(BIG_N.GET_ENTITY_MODEL, ped))
+		
 		local found, seen = {}, {}
 		for kind = 0, 4 do
 			local set = E.nat(BIG_N.ITEMSET_NEW, true)
@@ -136,7 +136,7 @@ return function(E: any): any
 						local ex, ey, ez = E.nat(BIG_N.GET_ENTITY_COORDS, entity, true)
 						ex, ey, ez = tonumber(ex) or 0, tonumber(ey) or 0, tonumber(ez) or 0
 						local key = string.format("%s %.3f %.3f %.3f", model, ex, ey, ez)
-						if model ~= player_model and not seen[key] then
+						if entity ~= ped and not seen[key] then
 							seen[key] = true
 							found[#found + 1] = { e = entity, m = model, x = ex, y = ey, z = ez,
 								d = E.dist(x, y, z, ex, ey, ez) }
