@@ -5,7 +5,7 @@ local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE v1.2.0 guarded civilian behavior presets
 local MOD_VERSION = "1.0.17"
 
--- VISE Luau does not guarantee math.clamp; provide the standard helper for all BHM modules.
+-- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
 	math.clamp = function(value, minimum, maximum)
 		return math.max(minimum, math.min(value, maximum))
@@ -3097,7 +3097,7 @@ if UI then
 		local rotor = nil
 		local arrow = nil
 		-- zone_entity_exists is private to the deployment module; the HUD must
-			-- validate the vehicle through BHM's own native wrapper instead.
+			-- validate the vehicle through ZED_BankHeist's own native wrapper instead.
 		local function hud_entity_exists(ent: any): boolean
 			if ent == nil or type(vise.native.handle_valid) ~= "function" then return false end
 			local ok_handle, valid_handle = pcall(vise.native.handle_valid, ent)
@@ -3728,11 +3728,11 @@ do
 			SLOW.bridge, SLOW.page = bridge, page
 
 			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
-			local mission = bridge:add_menu("ZED_Bank_cat_mission", "BHM: Mission", "Story progression and mission access.")
-			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "BHM: Inventory", "Vault equipment and supplies.")
-			local audio = bridge:add_menu("ZED_Bank_cat_audio", "BHM: Audio", "Sound volume controls.")
-			local debug = bridge:add_menu("ZED_Bank_cat_debug", "BHM: Debug & Visuals", "Diagnostic overlays and visual debugging.")
-			local controls = bridge:add_menu("ZED_Bank_cat_controls", "BHM: Controls", "Keyboard and controller bindings.")
+			local mission = bridge:add_menu("ZED_Bank_cat_mission", "ZED_BankHeist: Mission", "Story progression and mission access.")
+			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "ZED_BankHeist: Inventory", "Vault equipment and supplies.")
+			local audio = bridge:add_menu("ZED_Bank_cat_audio", "ZED_BankHeist: Audio", "Sound volume controls.")
+			local debug = bridge:add_menu("ZED_Bank_cat_debug", "ZED_BankHeist: Debug & Visuals", "Diagnostic overlays and visual debugging.")
+			local controls = bridge:add_menu("ZED_Bank_cat_controls", "ZED_BankHeist: Controls", "Keyboard and controller bindings.")
 
 			local MissionMenu = require("ZED_Bank_menu_mission")
 			local InventoryMenu = require("ZED_Bank_menu_inventory")
@@ -4846,7 +4846,7 @@ function SLOW.load_heat()
 	end
 end
 function SLOW.clear_heat()
-	-- Stop active BHM audio handles when an older save is restored.
+	-- Stop active ZED_BankHeist audio handles when an older save is restored.
 	pcall(snd_timer_stop)
 	pcall(snd_alarm_stop)
 	pcall(snd_hack_stop)
