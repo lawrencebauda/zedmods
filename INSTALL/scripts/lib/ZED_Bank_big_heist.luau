@@ -2189,11 +2189,12 @@ end
 -- Compares every controlled door with its "kick" switch after a read-only registry pass (once per start / settings save).
 function SLOW.door_kick_check(): ()
 	local C, R, D = SLOW.cards, SLOW.REG, SLOW.DESP
-	local good, bad = 0, {}
+	local good, bad, unseen = 0, {}, 0
 	C.kick_bits = C.kick_bits or {}
 	for _, m in C.doors do
 		local id = m.door_id
 		local rec, rule = D.by[id], SLOW.door_rule(id)
+		if rec and not rec.flags and rule.locked ~= false then unseen += 1 end
 		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.forced and C.forced[id]) then
 			local want, is = rule.kick ~= false, SLOW.door_kickable(rec.flags)
 			if want == is then good += 1
@@ -2206,9 +2207,11 @@ function SLOW.door_kick_check(): ()
 			end
 		end
 	end
-	LOGN.n = 0
-	log_(string.format("doors: kick check %d: %d door(s) as set, %d not%s", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or ""))
-	if R.check_n == 1 and #bad > 0 then R.check_n, R.check = 2, 240 else R.check = nil end
+	local line = string.format("doors: kick check %d: %d door(s) as set, %d not%s, %d not loaded yet", R.check_n, good, #bad, #bad > 0 and ": " .. table.concat(bad, "; ") or "", unseen)
+	if R.check_said ~= line then R.check_said = line LOGN.n = 0 log_(line) end
+	if R.check_n == 1 and #bad > 0 then R.check_n, R.check = 2, 240
+	elseif unseen > 0 then R.check_n, R.check = 1, 600 -- doors far away are not loaded: look again
+	else R.check = nil end
 end
 function SLOW.door_free(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 0)
@@ -2404,6 +2407,8 @@ function SLOW.door_bind(rec: any, e: any, model: string): ()
 		rec.e, rec.model = e, model
 		local lo, hi = buffer.create(32), buffer.create(32)
 		if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
+			rec.lo = { buffer.readf32(lo, 0), buffer.readf32(lo, 4), buffer.readf32(lo, 8) }
+			rec.hi = { buffer.readf32(hi, 0), buffer.readf32(hi, 4), buffer.readf32(hi, 8) }
 			rec.mid = { (buffer.readf32(lo, 0) + buffer.readf32(hi, 0)) / 2, (buffer.readf32(lo, 4) + buffer.readf32(hi, 4)) / 2,
 				(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
 		end
@@ -2555,7 +2560,7 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 			known += 1
 			r.flags, r.ox, r.oy, r.oz = hit.flags, hit.x, hit.y, hit.z
 			if R.key then r.report = true end
-			if (not r.e or r.report) and not R.checking and not table.find(R.queue, r) then table.insert(R.queue, r) end
+			if (not r.e or r.report) and (not R.checking or r.kind == "card") and not table.find(R.queue, r) then table.insert(R.queue, r) end
 		end
 	end
 	if saved then pcall(vise.storage.set, "zed_big_door_names", R.names) end
@@ -2680,37 +2685,27 @@ function SLOW.snap_have(ped): boolean
 	S.have = have
 	return have
 end
--- A prompt of the game's own prompt manager with a button we choose, so it can stand next to the kick prompt. vise.gameui.prompt
--- returns the game's prompt handle (made with INPUT_CONTEXT_A); the game's _UI_PROMPT_SET_CONTROL_ACTION then changes the button.
-SLOW.SIDE = { n = -100, wait = 0 } :: any
-SLOW.SIDE_BUTTON = { A = 0x5181713D, X = 0xE3BF959B, Y = 0xD51B784F, B = 0x3B24C470 } :: any -- INPUT_CONTEXT_A / X / Y / B
-function SLOW.side_prompt_hide(): ()
-	local P = SLOW.SIDE
-	if P.id then pcall((vise :: any).gameui.prompt_hide, P.id) end
-	P.id, P.text = nil, nil
+-- Where the handle of a door is: the edge of the door model away from the hinge (its origin), 1 m above its foot, on her side.
+function SLOW.door_handle(id: string, side: number, fx: number, fy: number): any
+	local rec = SLOW.DESP.by[id]
+	if not rec or not rec.e or not rec.lo or not vise.native.handle_valid(rec.e) or nat(N.ENTITY_EXISTS, rec.e) ~= true then return nil end
+	local lo, hi = rec.lo, rec.hi
+	local hx = math.abs(lo[1]) > math.abs(hi[1]) and lo[1] + 0.1 or hi[1] - 0.1
+	local wx, wy, wz = nat(N.OFFSET_IN_WORLD, rec.e, hx, (lo[2] + hi[2]) / 2, lo[3] + 1.0)
+	if type(wx) ~= "number" or type(wy) ~= "number" or type(wz) ~= "number" then return nil end
+	return { x = wx + fx * side * 0.08, y = wy + fy * side * 0.08, z = wz, h = 0.0 }
 end
-function SLOW.side_prompt(text: string): boolean
-	local P, ui = SLOW.SIDE, (vise :: any).gameui
-	P.n = SLOW.FR.n
-	if P.id and P.text ~= text then SLOW.side_prompt_hide() end
-	if not P.id then
-		P.wait -= 1
-		if P.wait > 0 or type(ui) ~= "table" then return false end
-		local ok, id, why = pcall(ui.prompt, text)
-		if not ok or type(id) ~= "number" then
-			P.wait = 120
-			if not P.said then P.said = true LOGN.n = 0 log_("doors: the game refused the second prompt: " .. tostring(ok and why or id)) end
-			return false
-		end
-		P.id, P.text = id, text
-		local button = SLOW.SIDE_BUTTON[tostring(CFG.door_prompt_button)] or SLOW.SIDE_BUTTON.X
-		local okb, answer = pcall(vise.native.call, "0x6B5F7DA74ACAD48B", "i32,u32->i32", id, button)
-		if not P.told then P.told = true LOGN.n = 0 log_(string.format("doors: second prompt '%s' shown, button %s: %s, %s", text, tostring(CFG.door_prompt_button or "X"), tostring(okb), tostring(answer))) end
-		return false
-	end
-	local ok, pressed, why = pcall(ui.prompt_pressed, P.id)
-	if ok and pressed == false and why ~= nil then P.id, P.text = nil, nil return false end -- the game dropped it: made again next frame
-	return ok and pressed == true
+-- How far the middle of the screen misses a point, in metres (large when the point is behind the camera).
+function SLOW.look_miss(p: any): number
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local rx, _, rz = nat(N.CAM_ROT, 2)
+	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return 99.0 end
+	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
+	local dx, dy, dz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
+	local vx, vy, vz = p.x - cx, p.y - cy, p.z - cz
+	local along = vx * dx + vy * dy + vz * dz
+	if along <= 0 then return 99.0 end
+	return math.sqrt(math.max(0, vx * vx + vy * vy + vz * vz - along * along))
 end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
@@ -2720,7 +2715,6 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if SLOW.card_adj then C.t = 60 end
 	do
 		SLOW.FR.n += 1
-		if SLOW.SIDE.id and SLOW.FR.n - SLOW.SIDE.n > 2 then SLOW.side_prompt_hide() end
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
@@ -2735,7 +2729,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
-		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then
+		if SLOW.DESP.all and SLOW.door_near(x, y) then
 			SLOW.door_esp_find(ped, x, y, z)
 		end
 		if SLOW.DESP.all then
@@ -2880,26 +2874,18 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
 	local have = card or snap
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
-	local pad = SLOW.pad_side(best, q, fx, fy, side)
-	local lx, ly = 0.0, 0.0
-	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
-	local spot = pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
-		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	-- Only the game's own prompts here. It shows one prompt per button, and its kick prompt shares the button of our door prompt:
-	--   door that cannot be kicked: our prompt sits on the door / keypad (USE ... or ... NEEDED)
-	--   kickable door, card or snap gun in hand: a second game prompt on another button (door_prompt_button) next to the kick prompt
-	--   kickable door, nothing in hand: nothing of ours, the kick prompt stands alone (the door ESP tells what the door needs)
+	-- One prompt of the game, on the handle. The game's kick prompt uses the same button and only one of the two can show, so on a
+	-- kickable door ours is there only while she looks at the handle: look at the handle = card / snap gun, look elsewhere = kick.
+	-- With nothing in hand a kickable door gets no prompt of ours at all.
+	local handle = SLOW.door_handle(best.door_id, side, fx, fy)
+	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
 	local hit = false
-	if rule.kick == false then
-		hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0), spot,
-			0.0, pad and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
-		if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
-	elseif have then
-		hit = SLOW.side_prompt("USE " .. name)
+	local shown = WP.card.id ~= nil
+	if rule.kick == false or (have and SLOW.look_miss(spot) < (shown and 0.4 or 0.28)) then
+		hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, have and "USE " .. name or name .. " NEEDED", 1 / 60)
 	end
 	if hit and have then
 		wp_drop("card")
-		SLOW.side_prompt_hide()
 		local function unlock(): ()
 			for _, m in C.doors do
 				local o = C.pos[m.door_id]
@@ -2910,10 +2896,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
-		local to = pad or q
-		nat(N.SET_ENTITY_HEADING, ped, math.atan2(-(to.x - x), to.y - y) % (2 * math.pi))
-		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
-		if not C.open[best.door_id] then unlock() end
+		unlock() -- no animation: the button-press clip was made for the keypads and looked wrong at a handle
 		LOGN.n = 0
 		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
 		C.t = 1
