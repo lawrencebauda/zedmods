@@ -721,36 +721,37 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				end
 			else
 				O.retreat_driving = false
-				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				-- Let the native enter task finish without resetting its approach.
-				-- If the officer cannot reach the driver seat, switch to a foot retreat.
-				if not O.retreat_boarding_attempted and not O.retreat_walking then
-					O.retreat_boarding_attempted = true
-					if zone_entity_exists(O.vehicle) then
-						local enter_ok, enter_result = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
-							O.ped, O.vehicle, 10000, -1, 2.0, 0)
-						O.retreat_boarding = enter_ok and enter_result ~= false
-						O.retreat_boarding_timer = if O.retreat_boarding then 0.0 else 12.0
-						log_("cruiser withdrawal boarding " .. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
+				O.retreat_boarding = false
+				O.retreat_exit_timer = (O.retreat_exit_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				-- The red-zone cleanup must send officers OUT of their cruisers, not
+				-- ask them to board again. Some units never reach the driver seat and
+				-- the old enter-vehicle loop left them visibly sitting in the scene.
+				local still_in_vehicle = nat(SLOW.N_IN_VEHICLE, O.ped, false) == true
+				if still_in_vehicle then
+					if not O.retreat_exit_issued or O.retreat_exit_timer >= 2.0 then
+						local leave_ok, leave_result = pcall(vise.native.call,
+							"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
+						if not leave_ok then
+							leave_ok, leave_result = pcall(vise.native.call,
+								SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+						end
+						O.retreat_exit_issued = leave_ok and leave_result ~= false
+						O.retreat_exit_timer = 0.0
+						log_("red-zone cleanup: officer exit task " .. (O.retreat_exit_issued and "reissued" or ("failed: " .. tostring(leave_result)))
 							.. "; bank=" .. tostring(Z.i))
-					else
-						O.retreat_boarding_timer = 12.0
 					end
-				elseif O.retreat_boarding_attempted and O.retreat_boarding_timer >= 12.0 then
-					O.retreat_boarding = false
-					pcall(nat, N.CLEAR_TASKS, O.ped, false, false)
-					local tx, ty, tz = retreat_target(O.ped, 500.0)
-					local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
-						"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
-					O.retreat_walking = walk_ok
-					local driver_ok, driver_ped = pcall(vise.native.call,
-						"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
-					if zone_entity_exists(O.vehicle) and (not driver_ok or not zone_entity_exists(driver_ped)) then
-						delete_entity(O.vehicle)
-						log_("abandoned empty withdrawing cruiser deleted; bank=" .. tostring(Z.i))
+				else
+					if not O.retreat_walking then
+						pcall(nat, N.CLEAR_TASKS, O.ped, false, false)
+						local tx, ty, tz = retreat_target(O.ped, 500.0)
+						local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
+							"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+						O.retreat_walking = walk_ok and walk_err ~= false
+						O.retreat_exit_issued = false
+						O.retreat_exit_timer = 0.0
+						log_("red-zone cleanup: officer confirmed out of cruiser; on-foot retreat "
+							.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
 					end
-					log_("cruiser withdrawal boarding timed out; officer switched to on-foot retreat "
-						.. (walk_ok and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
 				end
 			end
 			O.retreat_task = true
