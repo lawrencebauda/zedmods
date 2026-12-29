@@ -4704,7 +4704,7 @@ end
 function SLOW.save_heat()
 	if not SLOW.heat_loaded or not SLOW.fixed("save_heat") then return end
 	-- Persist the configured duration so a CFG edit can invalidate stale saved countdowns.
-	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, zones = {}, timers = {}, timer_sound_played = TIMER_SND.played, timer_sound_vi = TIMER_SND.vi }
+	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, red_zone_duration = CFG.red_zone_seconds, zones = {}, timers = {}, timer_sound_played = TIMER_SND.played, timer_sound_vi = TIMER_SND.vi }
 	for i, Z in pairs(SLOW.heist.zones) do
 		table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered })
 	end
@@ -4739,10 +4739,20 @@ function SLOW.load_heat()
 	TIMER_SND.id = nil
 	TIMER_SND.played = h.timer_sound_played == true
 	TIMER_SND.vi = h.timer_sound_vi
+	-- A changed configured red-zone lifetime must also update zones restored
+	-- from persistent heat state; otherwise their saved old countdown wins.
+	local red_zone_duration_changed = tonumber(h.red_zone_duration) ~= tonumber(CFG.red_zone_seconds)
 	for _, e in h.zones or {} do
 		SLOW.zone_make(e.i)
 		local Z = SLOW.heist.zones[e.i]
-		if Z then Z.left, Z.triggered, Z.flips = e.left, e.triggered, 0 end
+		if Z then
+			Z.left = red_zone_duration_changed and math.max(1, tonumber(CFG.red_zone_seconds) or 600) or e.left
+			Z.triggered, Z.flips = e.triggered, 0
+		end
+	end
+	if red_zone_duration_changed then
+		log_(string.format("red-zone timer: saved duration %s s -> CFG.red_zone_seconds %s s; active zones rebased",
+			tostring(h.red_zone_duration or "legacy"), tostring(CFG.red_zone_seconds)))
 	end
 end
 function SLOW.clear_heat()
