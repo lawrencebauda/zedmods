@@ -617,16 +617,53 @@ end
 
 -- Responding officers carry the Fairview Kalinga .50 (0x29EB8AE0, same hash space as the
 -- Klose K17 in VISE's give-item docs; catalogue from Kerosene data/weapons.txt, build 1.0.2.1).
--- VISE::_GIVE_ITEM_TO_PED is asynchronous: give once, read back a few frames later, equip.
--- Default fit (2) swaps the stock pistol out. Everything is pcall-wrapped.
-local function cop_arm_tick(O: any, dt: number): ()
-	if O.arm_done or CFG.zone_cop_weapon == false then return end
+-- VISE::_GIVE_ITEM_TO_PED is asynchronous: strip, give, read back a few frames later, equip.
+-- Every acquisition step and every later weapon change is logged per officer ("[WEAPON] ..."),
+-- so the log shows exactly what each responding unit holds and when it changes.
+local WEAPON_NAMES: { [number]: string } = {
+	[0x29EB8AE0] = "Kalinga .50",
+	[0x5875B5DC] = "Klose K17",
+}
+local OFFICER_UID = 0
+local function weapon_name(hash: any): string
+	if type(hash) ~= "number" or hash == 0 then return "none/unarmed" end
+	return string.format("0x%08X%s", hash, WEAPON_NAMES[hash] and (" " .. WEAPON_NAMES[hash]) or " (stock/unknown)")
+end
+-- Current weapon hash via WEAPON::GET_CURRENT_PED_WEAPON (h,u64 out*,i32,b->b); nil if unreadable.
+local function officer_current_weapon(O: any): number?
+	local out = buffer.create(8)
+	local ok, res = pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", O.ped, out, 0, true)
+	if not ok or res == nil then return nil end
+	return buffer.readu32(out, 0)
+end
+local function wlog(Z: any, O: any, msg: string): ()
+	O.uid = O.uid or (function() OFFICER_UID += 1; return OFFICER_UID end)()
+	log_(string.format("[WEAPON] bank=%s %s#%d phase=%s: %s", tostring(Z and Z.i), O.partner and "backup" or "lead",
+		O.uid, tostring(O.phase), msg))
+end
+local function cop_arm_tick(Z: any, O: any, dt: number): ()
+	if CFG.zone_cop_weapon == false then return end
 	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+	-- Transition monitor: poll every 1.5 s and log each change of the held weapon.
+	O.w_poll = (O.w_poll or 0.0) + dt
+	if O.w_poll >= 1.5 then
+		O.w_poll = 0.0
+		local cur = officer_current_weapon(O)
+		if cur == nil then
+			if not O.w_unreadable then O.w_unreadable = true; wlog(Z, O, "current weapon unreadable (GET_CURRENT_PED_WEAPON refused)") end
+		elseif cur ~= O.w_last then
+			wlog(Z, O, string.format("weapon transition: %s -> %s", O.w_last == nil and "(first read)" or weapon_name(O.w_last), weapon_name(cur)))
+			O.w_last = cur
+		end
+	end
+	if O.arm_done then return end
 	O.arm_t = (O.arm_t or 0.0) + dt
 	-- Strip the default loadout first (PED::_REMOVE_PED_ALL_WEAPONS h,b,b->; the two flags'
 	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
 	if not O.arm_stripped then
-		pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
+		local before = officer_current_weapon(O)
+		local ok = pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
+		wlog(Z, O, string.format("default loadout stripped (accepted=%s); held before strip: %s", tostring(ok), weapon_name(before)))
 		O.arm_stripped, O.arm_t = true, 0.0
 		return
 	end
@@ -634,19 +671,21 @@ local function cop_arm_tick(O: any, dt: number): ()
 	if not O.arm_given then
 		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
 		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
+		wlog(Z, O, string.format("give %s requested (attempt %d, call ok=%s, game accepted=%s)", weapon_name(weapon), O.arm_tries, tostring(ok), tostring(accepted)))
 		if not ok or accepted == 0 then O.arm_given = false; O.arm_done = (O.arm_tries >= 3) end
 		return
 	end
 	if O.arm_t < 1.5 then return end
 	O.arm_t = 0.0
 	local okh, has = pcall(vise.native.call, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
+	wlog(Z, O, string.format("acquisition check: HAS_PED_GOT_WEAPON(%s)=%s", weapon_name(weapon), okh and tostring(has) or "call failed"))
 	if okh and has == true then
-		pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
+		local oke = pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
-		log_("officer armed with Kalinga .50")
+		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)", weapon_name(weapon), tostring(oke)))
 	elseif (O.arm_tries or 0) >= 3 then
 		O.arm_done = true
-		log_("officer weapon swap unconfirmed (Kalinga .50 not reported by HAS_PED_GOT_WEAPON)")
+		wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them")
 	else
 		O.arm_given = false
 	end
@@ -669,7 +708,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			cop_arm_tick(O, math.max(0.0, step or 0.0))
+			cop_arm_tick(Z, O, math.max(0.0, step or 0.0))
 			if O.partner then
 				-- Backup officer: rides in the passenger seat, gets out when the lead
 				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
