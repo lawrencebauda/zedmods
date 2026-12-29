@@ -2753,6 +2753,18 @@ for _, model_name in {
 	end
 end
 
+-- Bank tellers (VISE ped catalog, "Service & Workers") are scripted counter staff:
+-- a plain TASK_FLEE_PED does not move them. They are walked straight to the door.
+local BANK_TELLER_HASHES: { [string]: boolean } = {}
+for _, model_name in {
+	"s_f_x_aa_banktellerhigh_00", "s_f_x_aa_banktellerlow_00", "s_f_x_aa_banktellermid_00",
+	"s_f_x_aa_fleecabankteller_00", "s_m_x_aa_banktellerhigh_00", "s_m_x_aa_banktellerlow_00",
+	"s_m_x_aa_banktellermid_00", "s_m_x_aa_fleecabankteller_00",
+} do
+	local ok_hash, hash = pcall(vise.mm3_64, model_name)
+	if ok_hash and type(hash) == "string" then BANK_TELLER_HASHES[string.upper(hash)] = true end
+end
+
 SLOW.evac = SLOW.evac or {}
 
 local function evac_valid_ped(ped: string): boolean
@@ -2775,7 +2787,12 @@ local function evac_inside_active_zone(bank_index: number, px: number, py: numbe
 	return dx * dx + dy * dy <= Z.r * Z.r
 end
 
-local function evac_order_flee(ped: string): boolean
+local function evac_is_teller(ped: string): boolean
+	local model = nat(N.GET_ENTITY_MODEL, ped)
+	return type(model) == "string" and BANK_TELLER_HASHES[string.upper(model)] == true
+end
+
+local function evac_order_flee(ped: string, v: any?): boolean
 	-- Full task clear is reserved for initial acquisition (and stuck re-acquisition).
 	-- Seated/counter staff run scenario tasks that a plain flee does not break, and
 	-- staff are often spawned ignoring non-temporary events: unblock first, then
@@ -2783,6 +2800,11 @@ local function evac_order_flee(ped: string): boolean
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
 	if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
+	if v and v.door and evac_is_teller(ped) then
+		local ok_walk = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+			ped, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
+		if ok_walk then return true end
+	end
 	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
 	return ok_call and result == true
 end
@@ -2828,8 +2850,9 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if not SLOW.in_bank(v, px, py, pz) and not evac_inside_active_zone(bank_index, px, py) then return end
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
-	if evac_order_flee(ped) then
-		E.peds[ped] = { reissue = 0.0, check = 0.0 }
+	if evac_order_flee(ped, v) then
+		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = evac_is_teller(ped) }
+		if E.peds[ped].teller then log_("civilian evacuation: bank teller ordered to the door; bank=" .. tostring(bank_index)) end
 		E.count += 1
 	end
 end
@@ -3105,14 +3128,14 @@ function SLOW.evac_tick(dt: number): ()
 								end
 								if state.still >= 2.0 and (state.reacq or 0) < 3 then
 									state.still, state.reacq, state.reissue = 0.0, (state.reacq or 0) + 1, 0.0
-									evac_order_flee(ped)
+									evac_order_flee(ped, v)
 								elseif state.still >= 2.0 and v.door then
 									state.still = 0.0
 									pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
 										ped, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
 								elseif state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
 									state.reissue = 0.0
-									evac_reissue_flee(ped)
+									if not state.teller then evac_reissue_flee(ped) end
 								end
 							end
 						end
