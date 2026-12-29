@@ -47,7 +47,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.20"
+local MOD_VERSION = "1.0.21"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -4699,7 +4699,7 @@ vise.on_tick(function(dt: number)
 	end
 	-- Diagnostic ESP switches are disabled in the immutable source config above.
 	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
-	perf_phase = ZED_Bank_perf_clock()
+	local perf_phase = ZED_Bank_perf_clock()
 	cop_exports.responding_unit_esp_sync(dt)
 	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
 	SLOW.native_audit_tick(dt)
