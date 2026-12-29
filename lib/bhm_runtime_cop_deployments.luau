@@ -709,26 +709,50 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 		H.map_blip = nil
 	end
 	if not zone_entity_exists(H.vehicle) then return false end
-	-- Attach the map blip to the helicopter entity so GTA tracks its position.
-	local police_style = 0xA0ED772A -- joaat("blip_style_cop")
-	local ok, bid = pcall(vise.native.call,
-		SLOW.N_BLIP_ADD_FOR_ENTITY[1], SLOW.N_BLIP_ADD_FOR_ENTITY[2],
-		police_style, H.vehicle, 0, 0, 0.0, 0.0, 0.0, false)
-	if not ok or type(bid) ~= "number" or bid <= 0 then
-		log_("[bhm] entity-attached helicopter blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid))
+
+	-- GTA VI's BLIP_ADD_FOR_ENTITY consistently returns 0 from plugin calls.
+	-- Create a real native map blip at the helicopter's current position, then
+	-- attach that blip to the helicopter with the game's native attachment call.
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then
+		log_("[bhm] helicopter blip creation failed: unable to read helicopter coordinates bank=" .. tostring(Z.i))
 		return false
 	end
+
+	-- This persistent police style is verified to draw from plugins; blip_style_cop does not.
+	local police_style = 0xE793A75A -- joaat("blip_style_cop_persistent")
+	local ok, bid = pcall(vise.native.call,
+		SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2],
+		police_style, hx, hy, hz)
+	if not ok or type(bid) ~= "number" or bid <= 0 then
+		log_("[bhm] native helicopter point-blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid))
+		return false
+	end
+
 	local icon_ok, icon_err = pcall(vise.native.call,
 		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], bid, 0xF41EFBB0, true)
 	if not icon_ok then
 		local b = buffer.create(4)
 		buffer.writei32(b, 0, bid)
 		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-		log_("[bhm] helicopter blip sprite assignment failed: " .. tostring(icon_err))
+		log_("[bhm] helicopter native blip sprite assignment failed: " .. tostring(icon_err))
 		return false
 	end
-	H.map_blip = bid
-	log_("[bhm] GTA VI entity-attached police helicopter blip created; bank=" .. tostring(Z.i))
+
+	-- Native entity attachment: (blip, entity, attachment mode, flags, enabled).
+	local attach_ok, attached = pcall(vise.native.call,
+		SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2],
+		bid, H.vehicle, 0x48C76438, 0, true)
+	if not attach_ok or type(attached) ~= "number" or attached <= 0 or attached == -1 then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		log_("[bhm] native helicopter blip entity attachment failed for bank " .. tostring(Z.i) .. ": " .. tostring(attached))
+		return false
+	end
+
+	H.map_blip = attached
+	log_("[bhm] GTA VI native helicopter blip created and entity-attached; bank=" .. tostring(Z.i))
 	return true
 end
 
