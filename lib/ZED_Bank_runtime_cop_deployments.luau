@@ -615,43 +615,6 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 	return true
 end
 
--- Responding officers carry the Fairview Kalinga .50 (0x29EB8AE0, same hash space as the
--- Klose K17 in VISE's give-item docs; catalogue from Kerosene data/weapons.txt, build 1.0.2.1).
--- VISE::_GIVE_ITEM_TO_PED is asynchronous: give once, read back a few frames later, equip.
--- Default fit (2) swaps the stock pistol out. Everything is pcall-wrapped.
-local function cop_arm_tick(O: any, dt: number): ()
-	if O.arm_done or CFG.zone_cop_weapon == false then return end
-	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
-	O.arm_t = (O.arm_t or 0.0) + dt
-	-- Strip the default loadout first (PED::_REMOVE_PED_ALL_WEAPONS h,b,b->; the two flags'
-	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
-	if not O.arm_stripped then
-		pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
-		O.arm_stripped, O.arm_t = true, 0.0
-		return
-	end
-	if not O.arm_given and O.arm_t < 0.5 then return end
-	if not O.arm_given then
-		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
-		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
-		if not ok or accepted == 0 then O.arm_given = false; O.arm_done = (O.arm_tries >= 3) end
-		return
-	end
-	if O.arm_t < 1.5 then return end
-	O.arm_t = 0.0
-	local okh, has = pcall(vise.native.call, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
-	if okh and has == true then
-		pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
-		O.arm_done = true
-		log_("officer armed with Kalinga .50")
-	elseif (O.arm_tries or 0) >= 3 then
-		O.arm_done = true
-		log_("officer weapon swap unconfirmed (Kalinga .50 not reported by HAS_PED_GOT_WEAPON)")
-	else
-		O.arm_given = false
-	end
-end
-
 local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	Z.officers = Z.officers or {}
 	armor_checks_tick(math.max(0.0, step or 0.0))
@@ -669,7 +632,6 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			cop_arm_tick(O, math.max(0.0, step or 0.0))
 			if O.partner then
 				-- Backup officer: rides in the passenger seat, gets out when the lead
 				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
