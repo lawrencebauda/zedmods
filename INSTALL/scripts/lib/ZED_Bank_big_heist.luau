@@ -2161,12 +2161,12 @@ function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
 	C.closing = C.closing or {}
 	local rule = SLOW.door_rule(id)
-	if rule.is_open == true and not rule.button then -- starts open: never locked, door_start_tick swings it open
+	if rule.is_open == true then -- starts open: never locked, door_start_tick swings it open
 		C.open[id], C.closing[id] = true, nil
 		SLOW.door_free(id)
 		return
 	end
-	if rule.button then -- closed but not blocked: the game's own wall button opens and shuts it
+	if rule.button and not SLOW.door_need(rule) then -- closed but not blocked: the game's own wall button opens and shuts it
 		C.shut[id], C.closing[id] = nil, nil
 		SLOW.door_free(id)
 		C.freed = C.freed or {}
@@ -2216,11 +2216,17 @@ function SLOW.door_rams(rule: any): boolean
 	if rule.rammable == nil then return rule.kick == false end
 	return rule.rammable == true
 end
+-- Does the line ask for anything before the door opens? With a prompt or wall button and everything switched off it is free from the start.
+function SLOW.door_need(rule: any): boolean
+	return rule.locked ~= false and (rule.keycard ~= false or rule.snap_gun ~= false or rule.kick ~= false or SLOW.door_rams(rule))
+end
 function SLOW.door_shut(id: string): ()
 	local rule = SLOW.door_rule(id)
 	local kind = rule.snap_gun ~= false and 0x1FC2 or (rule.kick ~= false or SLOW.door_rams(rule)) and 0x1FC0 or 0
 	nat(N.DOOR_LOCK_STATE, id, 1)
-	nat(N.DOOR_FLAGS, id, true, 0x1FC3, 1 + kind, 0)
+	-- 0x200000 goes with the lock in the game's own scripts (VISE notes); with it the wall button is blocked too
+	local more = rule.button and 0x200000 or 0
+	nat(N.DOOR_FLAGS, id, true, 0x1FC3 + more, 1 + kind + more, 0)
 end
 function SLOW.door_free(id: string): ()
 	local rule = SLOW.door_rule(id)
@@ -2340,7 +2346,7 @@ end
 function SLOW.door_use(m: any, why: string?): ()
 	local C = SLOW.cards
 	C.drive = C.drive or {}
-	if not SLOW.door_rule(m.door_id).button then C.open[m.door_id] = true end -- with a wall button it can be shut and opened again
+	C.open[m.door_id] = true -- unlocked from now on: the wall button works, and the prompt comes back whenever the door is shut
 	C.drive[m.door_id] = { t = 0, to = 1.0 }
 	SLOW.door_free(m.door_id)
 	LOGN.n = 0
@@ -2528,7 +2534,11 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	end
 	if rec.kind ~= "card" then return "NO KEY", false end
 	local r, how = SLOW.door_rule(rec.id), {}
-	if SLOW.door_words(r) then return "PROMPT: " .. string.upper(SLOW.door_words(r)) .. (r.button and " / WALL BUTTON" or ""), true end
+	if SLOW.door_words(r) then 
+		local open = string.upper(SLOW.door_words(r)) .. (r.button and " / WALL BUTTON" or "")
+		if not SLOW.door_need(r) or SLOW.cards.open[rec.id] then return "PROMPT: " .. open, true end
+		return (r.keycard ~= false and (rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") or "LOCKED") .. ", THEN " .. open, r.snap_gun ~= false or r.kick ~= false
+	end
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
@@ -3018,7 +3028,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
 		local r = SLOW.door_rule(m.door_id)
-		if q and not C.open[m.door_id] and not (C.forced and C.forced[m.door_id]) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt) and math.abs(z - m.z) < 1.5 then
+		if q and (r.prompt or not C.open[m.door_id] and not (C.forced and C.forced[m.door_id])) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt) and math.abs(z - m.z) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
 			for _, sl in SLOW.PAD_SLOT do
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
@@ -3039,9 +3049,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if math.abs(tonumber(nat(N.DOOR_GET_RATIO, best.door_id)) or 0.0) > 0.5 or (C.drive and C.drive[best.door_id]) then return end -- open or opening
 		local g = rule.prompt_at == "handle" and type(rule.handle) == "table" and rule.handle or nil
 		local px, py, pz = g and tonumber(g[1]) or best.center and best.x or q.x, g and tonumber(g[2]) or best.center and best.y or q.y, g and tonumber(g[3]) or best.z
-		if world_prompt("card", 7000 + bn * 2 + (side > 0 and 1 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0 }, 0.0, 0.0, words, 1 / 60) then
+		local id = best.door_id
+		local ready = C.open[id] == true or (C.forced and C.forced[id] == true) or not SLOW.door_need(rule) -- already unlocked, or nothing asked for
+		local holds = not ready and rule.keycard ~= false and C.have[best.role] == true
+		if not (ready or holds) and (rule.keycard == false or SLOW.door_native(id)) then return end -- the game's own prompts (snap gun, break open) are there
+		local go = ready or holds
+		if world_prompt("card", 7000 + bn * 4 + (side > 0 and 1 or 0) + (go and 2 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0 }, 0.0, 0.0,
+			go and words or SLOW.CARD_NAME[best.role] .. " NEEDED", 1 / 60) and go then
 			wp_drop("card")
-			SLOW.door_use(best)
+			SLOW.door_use(best, holds and "the " .. string.lower(SLOW.CARD_NAME[best.role]) .. ", unlocked from now on" or nil)
 		end
 		return
 	end

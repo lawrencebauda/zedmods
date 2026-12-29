@@ -438,10 +438,11 @@ return {
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- PROMPTS: USE SNAP GUN (with its mini-game) and BREAK OPEN are the game's own; snap_gun = true asks the game for them on that door. The mod
 		-- adds only the card (TAP / USE) and "... NEEDED" where the game offers nothing.
-		--   prompt    "OPEN" (or any words) = the door shows exactly this and opens when you use it, no card or tool needed; it stays open. Needs
-		--             locked = true. Leave it out for the normal prompts. X2 is the garage door in the basement.
-		--   button    { x, y, z } = this door has a wall button of the GAME there. The mod keeps the door unblocked so that button works (open and
-		--             shut); a sticky bomb or breaching charge at the door opens it too. The numbers only tell you where the button is.
+		--   prompt    "OPEN" (or any words) = the words shown once she may open the door; using it opens the door. The other switches still count:
+		--             keycard = true: "... NEEDED" until she has the card, then OPEN. After that the door stays unlocked.
+		--             keycard, snap_gun, kick, rammable all false: OPEN from the start, nothing needed. Needs locked = true.
+		--   button    { x, y, z } = this door has a wall button of the GAME there (X2, the garage door). It is blocked as long as the door is locked and
+		--             works from the moment it is unlocked. A sticky bomb or breaching charge at the door opens it in any case.
 		-- ANCHOR POINTS (x, y, z):
 		--   handle    the door handle. The GAME's own prompts (USE SNAP GUN, BREAK OPEN, open) always sit here; moving this does not move them
 		--   reader    the card reader next to the door; reader2 = the one on its other side. A door without these has no reader
@@ -481,7 +482,7 @@ return {
 			{ id = "0xFF6A138D1BA5A908", name = "D24", use = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
-			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = false, card = 1, snap_gun = false, kick = false, rammable = false, x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, prompt = "OPEN", button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
+			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = true,  card = 2, snap_gun = false, kick = false, rammable = false, x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, prompt = "OPEN", button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },
 			{ id = "0xE5C97112ADB02A14", name = "X4",  use = false, locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  x = -963.383, y = -1235.775, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -963.52, -1236.15, -0.12 } },
 			{ id = "0x7F46F70C393E0286", name = "X5",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -961.151, y = -1235.585, z = 0.002,  h = 4.3621, prompt_at = "auto", handle = { -961.29, -1235.96, -0.10 } },
