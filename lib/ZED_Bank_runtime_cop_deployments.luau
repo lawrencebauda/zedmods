@@ -743,10 +743,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				O.retreat_driving = false
 				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 				if zone_entity_exists(O.vehicle) and zone_entity_exists(O.ped) then
-					-- Preserve the original bank response lifecycle:
-					-- officers still approaching/parking remain in their cruiser and
-					-- immediately evacuate; officers who already dismounted to patrol
-					-- must re-enter their assigned cruiser before it withdraws.
+					-- Match the proven pre-merge boarding lifecycle: let GTA's
+					-- enter-vehicle task play naturally. Never teleport or instantly
+					-- clear the officer's task; reissuing too often resets the animation.
 					local vehicle_ok, ped_vehicle = pcall(vise.native.call,
 						"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
 					local driver_ok, driver_ped = pcall(vise.native.call,
@@ -756,43 +755,10 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					if confirmed_driver then
 						O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
 						O.retreat_boarding_attempts = 0
-						-- The next tick enters the normal tracked-cruiser drive-away branch.
-					elseif not seated_in_cruiser and O.retreat_boarding and O.retreat_boarding_timer >= 2.0 then
-						-- TASK_ENTER_VEHICLE can be accepted yet leave an officer
-						-- standing beside a parked cruiser indefinitely. After a short
-						-- genuine boarding window, use the already-verified GTA VI
-						-- SET_PED_INTO_VEHICLE native to place this tracked officer in
-						-- the assigned cruiser's driver seat, then verify on the next tick.
-						-- Cancel the patrol/combat/approach task that can keep the
-						-- officer rooted beside the cruiser. VISE-verified GTA VI
-						-- CLEAR_PED_TASKS_IMMEDIATELY is a 3-argument native.
-						local clear_ok, clear_err = pcall(vise.native.call,
-							"TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", O.ped, false, false)
-						-- SET_PED_INTO_VEHICLE is void: pcall success is not proof
-						-- of seating. The next tick must verify both vehicle and seat.
-						local seat_ok, seat_result = pcall(vise.native.call,
-							SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2],
-							O.ped, O.vehicle, -1)
-						O.retreat_boarding_timer = 0.0
-						O.retreat_seat_attempts = (O.retreat_seat_attempts or 0) + 1
-						log_("cruiser withdrawal: task clear " .. (clear_ok and "accepted" or ("failed: " .. tostring(clear_err)))
-							.. "; direct driver-seat call " .. (seat_ok and seat_result ~= false and "sent" or ("failed: " .. tostring(seat_result)))
-							.. string.format("; bank=%d attempt=%d (seat confirmation pending)", Z.i, O.retreat_seat_attempts))
-					elseif not seated_in_cruiser and (not O.retreat_boarding or O.retreat_boarding_timer >= 8.0) then
-						-- Do not reissue TASK_ENTER_VEHICLE while its approach/animation
-						-- is running; repeated calls cancel the officer's own entry task.
-						local enter_ok, enter_result = pcall(vise.native.call,
-							"TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
-							O.ped, O.vehicle, 10000, -1, 2.0, 0)
-						O.retreat_boarding = enter_ok and enter_result ~= false
-						O.retreat_boarding_timer = 0.0
-						O.retreat_boarding_attempts = (O.retreat_boarding_attempts or 0) + 1
-						log_("cruiser withdrawal: officer return-to-cruiser "
-							.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
-							.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
+						O.retreat_passenger_exit_issued = false
 					elseif seated_in_cruiser and driver_ok and driver_ped ~= O.ped then
-						-- A tracked-cruiser passenger cannot drive the evacuation. Ask
-						-- them to leave, then the next tick will request the driver seat.
+						-- The officer entered the assigned cruiser as a passenger.
+						-- Exit normally, then retry the driver's seat.
 						if not O.retreat_passenger_exit_issued or O.retreat_boarding_timer >= 2.0 then
 							local leave_ok = pcall(vise.native.call,
 								"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
@@ -802,6 +768,32 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 							end
 							O.retreat_passenger_exit_issued = leave_ok
 							O.retreat_boarding_timer = 0.0
+						end
+					elseif not seated_in_cruiser then
+						-- Six-argument GTA VI task. Allow seven seconds for the
+						-- approach + door/seat animation before retrying.
+						if not O.retreat_boarding or O.retreat_boarding_timer >= 7.0 then
+							local enter_ok, enter_result = pcall(vise.native.call,
+								"TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
+								O.ped, O.vehicle, 8000, -1, 2.0, 0)
+							O.retreat_boarding = enter_ok and enter_result ~= false
+							O.retreat_boarding_timer = 0.0
+							O.retreat_boarding_attempts = (O.retreat_boarding_attempts or 0) + 1
+							log_("cruiser withdrawal boarding "
+								.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
+								.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
+						end
+						-- If GTA cannot complete boarding after a reasonable window,
+						-- use the original stable-build on-foot evacuation fallback.
+						if O.retreat_timer >= 20.0 and not O.retreat_boarding and not O.retreat_walking then
+							local tx, ty, tz = retreat_target(O.ped, 500.0)
+							local walk_ok, walk_err = pcall(vise.native.call,
+								"TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+								O.ped, tx, ty, tz, 2.5, -1, 0.0)
+							O.retreat_walking = walk_ok and walk_err ~= false
+							log_("officer withdrawal on-foot task "
+								.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err)))
+								.. "; bank=" .. tostring(Z.i))
 						end
 					end
 				else
