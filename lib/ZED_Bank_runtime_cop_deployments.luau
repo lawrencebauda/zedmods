@@ -401,11 +401,32 @@ local function tracked_poll(req: any): (string, any)
 	return "pending", nil
 end
 
+-- Pursuit-grade cruiser: more torque / top speed, tougher body, bulletproof tyres.
+-- All natives are disasm-verified for GTA VI 1.0.2.1 in VISE's vehicle-physics docs.
+-- GTA VI has no integer mod indices; armour/engine shop items are catalogue hashes that
+-- can only be enumerated at runtime, so the verified tuning natives are used instead.
+local function cruiser_upgrade(vehicle: any): ()
+	if CFG.zone_cruiser_upgrade == false then return end
+	local ok_n, total = 0, 0
+	local function call(name: string, sig: string, ...: any): ()
+		total += 1
+		if pcall(vise.native.call, name, sig, vehicle, ...) then ok_n += 1 end
+	end
+	-- +pct engine torque and shorter gearing (clamped by the game to [-99, +100]).
+	call("VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", math.clamp(tonumber(CFG.zone_cruiser_power_pct) or 60.0, 0.0, 100.0))
+	call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
+	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
+	call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
+	for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
+	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted", ok_n, total))
+end
+
 local function zone_spawn_fail(Z: any, why: string): ()
 	local P = Z.spawn_state
 	if P then
 		tracked_release(P.vehicle_req)
 		tracked_release(P.ped_req)
+		tracked_release(P.partner_req)
 		-- If the cruiser exists but its officer could not be created, retain the
 		-- vehicle handle in the zone cap instead of spawning endless empty cars.
 		if P.vehicle and zone_entity_exists(P.vehicle) then
@@ -527,7 +548,23 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			if O.phase == "driving" and O.target_x then
+			if O.partner then
+				-- Backup officer: rides in the passenger seat, gets out when the lead
+				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
+				local lead_phase = O.leader and O.leader.phase
+				if O.phase == "riding" and (lead_phase == "exiting" or lead_phase == "patrol" or lead_phase == "combat") then
+					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					O.phase, O.timer = "exiting", 0.0
+				elseif O.phase == "exiting" then
+					if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+						O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
+						log_(string.format("backup officer on foot after cruiser dismount bank=%d", Z.i))
+					elseif O.timer >= 6.0 then
+						pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+						O.timer = 0.0
+					end
+				end
+			elseif O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
 					-- Stable pre-merge arrival flow: reach the assigned road node,
@@ -732,6 +769,35 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		elseif pursuing then
 			pending = true
 			O.retreat_task = true
+		elseif O.partner then
+			-- Backup officer during the withdrawal: climb back into the passenger seat
+			-- (natural enter task, retried every 7 s), then ride out with the lead; if the
+			-- cruiser is gone or 20 s pass without success, walk away on foot.
+			pending = true
+			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			local lead = O.leader
+			O.retreat_driving = lead ~= nil and lead.retreat_driving == true
+			local inside = false
+			if vehicle_exists then
+				local in_ok, is_in = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", O.ped, O.vehicle, false, false, false)
+				inside = in_ok and is_in == true
+			end
+			O.seated = inside
+			if inside then
+				O.retreat_boarding = false
+			elseif vehicle_exists and not O.retreat_walking and O.retreat_timer < 20.0 then
+				if not O.retreat_boarding or O.retreat_boarding_timer >= 7.0 then
+					local e_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->", O.ped, O.vehicle, 8000, 0, 2.0, 0)
+					O.retreat_boarding, O.retreat_boarding_timer = e_ok, 0.0
+				end
+			elseif not O.retreat_walking then
+				local tx, ty, tz = retreat_target(O.ped, 500.0)
+				local w_ok = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+				O.retreat_walking = w_ok
+				log_("backup officer withdrawal on foot; bank=" .. tostring(Z.i))
+			end
+			O.retreat_task = true
 		else
 			pending = true
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
@@ -794,6 +860,14 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- player distance frame-to-frame was defective: a 3m change in one
 				-- frame is virtually impossible, so every cruiser looked stuck and
 				-- had its active drive task repeatedly replaced.
+				-- Wait (up to 12 s) for the backup officer to climb back in before driving off.
+				local Pr = O.partner_rec
+				if Pr and not Pr.seated and not Pr.retreat_walking and zone_entity_exists(Pr.ped) and (O.retreat_hold or 0.0) < 12.0 then
+					O.retreat_hold = (O.retreat_hold or 0.0) + delta
+					O.retreat_driving = false
+					O.retreat_task = true
+					continue
+				end
 				local tx, ty, tz = O.retreat_target_x, O.retreat_target_y, O.retreat_target_z
 				if type(tx) ~= "number" or type(ty) ~= "number" or type(tz) ~= "number" then
 					tx, ty, tz = retreat_target(O.vehicle, 700.0)
@@ -1092,6 +1166,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 				pcall(vise.native.call, SLOW.N_MUTE_SIRENS[1], SLOW.N_MUTE_SIRENS[2], P.vehicle, false)
 				pcall(vise.native.call, SLOW.N_SET_SPECIAL_LIGHTS[1], SLOW.N_SET_SPECIAL_LIGHTS[2], P.vehicle, true)
 				pcall(vise.native.call, SLOW.N_SET_VEHICLE_LIGHTS[1], SLOW.N_SET_VEHICLE_LIGHTS[2], P.vehicle, 2)
+				cruiser_upgrade(P.vehicle)
 				local ok, req = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
 					P.cop_model, P.sx + 1.5, P.sy, P.sz, P.heading)
 				if not ok or type(req) ~= "number" or req == 0 then zone_spawn_fail(Z, "officer request rejected") return end
@@ -1129,11 +1204,49 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 					debug_cop_esp_add(P.driver, 1)
 				end
 				log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending"))
-				if P.route_started then
+				if P.route_started and not P.partner_roll then
 					Z.spawn_state = nil
 					Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
 				end
 			end
+			return
+		end
+		-- Optional partner: a second officer in the passenger seat (chance per cruiser).
+		if P.partner_roll and not P.partner_done and P.route_started then
+			P.partner_t = (P.partner_t or 0.0) + math.max(0.0, step or 0.0)
+			if not P.partner_req then
+				local partner_model = COP_PED_MODELS[((#Z.cruisers + 1) % #COP_PED_MODELS) + 1]
+				local okp, reqp = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
+					partner_model, P.sx - 1.5, P.sy, P.sz, P.heading)
+				if okp and type(reqp) == "number" and reqp ~= 0 then P.partner_req = reqp else P.partner_done = true end
+			else
+				local pst, pent = tracked_poll(P.partner_req)
+				if pst == "ready" then
+					P.partner_req, P.partner_done = nil, true
+					pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], pent, true)
+					pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], pent, P.vehicle, 0)
+					pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], pent, true)
+					table.insert(Z.cops, pent)
+					local leader
+					for _, Lr in ipairs(Z.officers or {}) do
+						if Lr.ped == P.driver then leader = Lr end
+					end
+					local rec = { ped = pent, vehicle = P.vehicle, vehicle_model = P.vehicle_model, partner = true, leader = leader,
+						phase = "riding", timer = 0.0, patrol_timer = 0.0 }
+					table.insert(Z.officers, rec)
+					if leader then leader.partner_rec = rec end
+					if CFG.responding_unit_esp == true then debug_cop_esp_add(pent, 1) end
+					log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i))
+				elseif pst == "failed" then
+					P.partner_req, P.partner_done = nil, true
+				end
+			end
+			if P.partner_t > 8.0 then P.partner_done = true end
+			return
+		end
+		if P.driver and P.route_started and P.partner_roll and P.partner_done then
+			Z.spawn_state = nil
+			Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
 			return
 		end
 		if P.driver and not P.route_started then
@@ -1172,7 +1285,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 		return
 	end
 	Z.spawn_state = { vehicle_req = req, vehicle_model = vehicle_model, cop_model = cop_model,
-		sx = sx, sy = sy, sz = sz, heading = heading }
+		sx = sx, sy = sy, sz = sz, heading = heading,
+		partner_roll = math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
 	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f) target=(%.1f,%.1f,%.1f)",
 		Z.i, req, tostring(vehicle_model), sx, sy, sz, Z.x, Z.y, Z.z))
 end

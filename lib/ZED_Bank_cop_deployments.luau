@@ -37,7 +37,10 @@ return {
 	civilian_redzone_reentry_block = true, -- repeatedly drive civilians back out while the bank red zone is active
 	civilian_evacuation_reissue_seconds = 2.0, -- reassert flee task if an ambient scenario interrupts it
 	zone_patrol_refresh = 5.0,     -- seconds between police patrol/response dispatches in an active red zone
-	zone_cruisers_max = 3,         -- max active cruiser responses per red zone
+	zone_cruisers_max = 4,         -- max active cruiser responses per red zone
+	zone_partner_chance = 0.5,     -- chance (0-1) that a cruiser carries a second officer (backup) in the passenger seat
+	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
+	zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
 	zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
 	zone_cruiser_despawn_distance = 175.0, -- despawn each withdrawing cruiser and its driver at this distance
 	zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
