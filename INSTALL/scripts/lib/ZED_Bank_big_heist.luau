@@ -1163,13 +1163,21 @@ function SLOW.card_spawn(ped, m: any): ()
 		end
 	end
 	local e = find()
+	local made, loaded_now = nil, nat(N.MODEL_LOADED, key) == true
 	if not e then
-		nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
+		made = nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
 		for _ = 1, 30 do
 			vise.wait(0)
 			e = find()
 			if e then break end
 		end
+	end
+	if not e then
+		-- Why a card is missing: was the model loaded, did the create call answer 1, and what does the scan see there?
+		local near = SLOW.scan_near(ped, m.x, m.y, m.z, 1.5)
+		LOGN.n = 0
+		log_(string.format("cards: %s not found after create: model %s loaded %s, create answered %s, %d object(s) within 1.5 m", m.kind,
+			key, tostring(loaded_now), tostring(made), #near))
 	end
 	if e then
 		C.ent[m.kind] = e
