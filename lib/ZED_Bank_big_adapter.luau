@@ -87,9 +87,9 @@ return function(E: any): any
 
 	local last_x, last_y, last_z = nil, nil, nil
 	local function big_nat(entry: any, ...): (any, any, any)
-		local args = table.pack(...)
-		local a, b, c = E.nat(entry, table.unpack(args, 1, args.n))
-		local wanted = tonumber(args[2])
+		local _ped, requested_wanted = ...
+		local a, b, c = E.nat(entry, ...)
+		local wanted = tonumber(requested_wanted)
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
 			local ok, zone = pcall(E.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
