@@ -422,6 +422,14 @@ if UI then
 			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
 			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
 			local DD = SLOW.door_esp_data
+			-- What the door in front of the player needs. Plain text, not a game prompt: a prompt here would hide the kick prompt.
+			if DD and DD.hint and (DD.hint_t or 0) > 0 then
+				DD.hint_t -= 1
+				local mid, y = Draw.width() / 2, Draw.height() - 190
+				local w = #DD.hint * 10.5 + 36
+				Draw.rect(mid - w / 2, y - 12, w, 40, { 0, 0, 0, 0.6 })
+				UI.text(DD.hint, mid, y, { size = 20, face = "condensed", align = "center", capline = true, tracking = 0.8, color = { 255, 255, 255, 1 } })
+			end
 			if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
 				local bx, by = buffer.create(4), buffer.create(4)
 				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
