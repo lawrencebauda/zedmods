@@ -1,3 +1,15 @@
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
 -- ZED_BankHeist alarm transition and dispatch trigger.
 return function(E)
  local VAULTS, S, SLOW, log_, snd_alarm, save_state = E.VAULTS, E.S, E.SLOW, E.log_, E.snd_alarm, E.save_state
