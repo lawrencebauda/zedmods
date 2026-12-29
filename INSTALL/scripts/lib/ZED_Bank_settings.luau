@@ -71,8 +71,7 @@ return {
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
-		prompt_grey = "auto", -- faded look of prompts you cannot use yet ("... NEEDED"): "auto" = the mod finds the right game call itself; if it looks
-		                      -- wrong try "inhibit", "hold" or "halt" (save to see it at once); "off" = no fading
+		prompt_grey = "auto", -- the mod's own prompts you cannot use yet ("... NEEDED") are switched off through the game; "off" = they look normal
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version
@@ -443,9 +442,10 @@ return {
 		--   prompt    "OPEN" (or any words) = the words shown once she may open the door; using it opens the door. The other switches still count:
 		--             keycard = true: "... NEEDED" until she has the card, then OPEN. After that the door stays unlocked.
 		--             keycard, snap_gun, kick, rammable all false: OPEN from the start, nothing needed. Needs locked = true.
-		--   button    { x, y, z, h } = this door has a wall button of the GAME; the numbers = where you stand in front of it and which way you look (X2, the
-		--             garage door). Its prompt then sits on that button. While the door is locked the button is blocked; once it is unlocked the
-		--             game's own prompt is there. A sticky bomb or breaching charge at the door opens it in any case.
+		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Only the game's own prompt is used, at its own
+		--             place. keycard = true: without the card its button is switched off; opened once with the card it stays unlocked.
+		--             keycard = false: anyone may use it. prompt, snap_gun, kick, rammable do nothing on such a door. A sticky bomb or
+		--             breaching charge at the door opens it in any case.
 		-- ANCHOR POINTS (x, y, z):
 		--   handle    the door handle. The GAME's own prompts (USE SNAP GUN, BREAK OPEN, open) always sit here; moving this does not move them
 		--   reader    the card reader next to the door; reader2 = the one on its other side. A door without these has no reader
@@ -485,7 +485,7 @@ return {
 			{ id = "0xFF6A138D1BA5A908", name = "D24", use = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
-			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = true,  card = 2, snap_gun = false, kick = false, rammable = false, x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, prompt = "OPEN", button = { -962.62, -1214.48, -1.13, 0.04 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
+			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = true,  card = 2, snap_gun = false, kick = false, rammable = false, x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },
 			{ id = "0xE5C97112ADB02A14", name = "X4",  use = false, locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  x = -963.383, y = -1235.775, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -963.52, -1236.15, -0.12 } },
 			{ id = "0x7F46F70C393E0286", name = "X5",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, x = -961.151, y = -1235.585, z = 0.002,  h = 4.3621, prompt_at = "auto", handle = { -961.29, -1235.96, -0.10 } },
