@@ -2101,6 +2101,57 @@ function SLOW.pad_side(best: any, q: any, fx: number, fy: number, side: number):
 end
 -- Snap Gun (item 0xEE916660, Kerosene items.txt): opens any locked card door (never the vault) without a card.
 -- Natives from the VISE docs: _INVENTORY_GET_INVENTORY_ID_FROM_PED h->i32, _INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID i32,u32,b->u64.
+-- Per-door rules come from settings big_one.doors (locked / keycard / snap_gun per door id). Missing door = all true.
+SLOW.DOOR_DEFAULT = { locked = true, keycard = true, snap_gun = true } :: any
+function SLOW.door_rule(id: string): any
+	local list = CFG.doors
+	if type(list) == "table" then
+		for _, d in list do
+			if type(d) == "table" and d.id == id then return d end
+		end
+	end
+	return SLOW.DOOR_DEFAULT
+end
+-- Door ESP (big_one.door_esp): label above every card door within 40 m: id number, LOCKED/UNLOCKED, what opens it.
+SLOW.DESP = { list = {}, n = 0 } :: any
+function SLOW.door_esp_fill(x: number, y: number, z: number): ()
+	local C, D = SLOW.cards, SLOW.DESP
+	D.list = {}
+	if CFG.door_esp ~= true then return end
+	for n, m in C.doors do
+		if dist(x, y, z, m.x, m.y, m.z) < 40.0 then
+			local r = SLOW.door_rule(m.door_id)
+			local open = r.locked == false or C.open[m.door_id] == true or (C.forced and C.forced[m.door_id] == true)
+			local how = {}
+			if r.keycard ~= false then how[#how + 1] = string.upper(m.role) end
+			if r.snap_gun ~= false then how[#how + 1] = "SNAP GUN" end
+			local p = C.pos[m.door_id]
+			D.list[#D.list + 1] = { x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
+				text = string.format("DOOR %d  %s  %s", n, open and "UNLOCKED" or "LOCKED", open and "" or (#how > 0 and table.concat(how, " / ") or "KICK ONLY")) }
+		end
+	end
+end
+do
+	local ok, kit = pcall(require, "ui_kit")
+	if ok and type(kit) == "table" and type(kit.hud) == "function" then
+		pcall(kit.hud, function(_dt: number)
+			local D = SLOW.DESP
+			if CFG.door_esp ~= true or #D.list == 0 or (kit.busy and kit.busy()) then return end
+			local W = SLOW.N_ESP_WORLD_TO_SCREEN
+			local bx, by = buffer.create(4), buffer.create(4)
+			for _, d in D.list do
+				local okp, vis = pcall(vise.native.call, W[1], W[2], d.x, d.y, d.z, bx, by)
+				if okp and vis == true then
+					local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
+					if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+						kit.text(d.text, px * kit.draw.width(), py * kit.draw.height(), { size = 14, face = "condensed", align = "center",
+							capline = true, tracking = 0.8, color = d.open and { 120, 255, 140, 1 } or { 255, 110, 100, 1 } })
+					end
+				end
+			end
+		end)
+	end
+end
 SLOW.SNAP = { t = -10.0, have = false, said = nil } :: any
 function SLOW.snap_have(ped): boolean
 	local S = SLOW.SNAP
@@ -2128,6 +2179,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		SLOW.card_read()
 		SLOW.big_leave(ped, x, y, z)
 		SLOW.card_sweep(ped, x, y, z)
+		SLOW.door_esp_fill(x, y, z)
 		for _, m in C.list do
 			local near = dist(x, y, z, m.x, m.y, m.z) < 30.0 and not SLOW.REST.closed
 			if SLOW.REST.closed and C.ent[m.kind] then SLOW.card_drop(m.kind) end
@@ -2143,6 +2195,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			if dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 				local id = m.door_id
 				C.forced = C.forced or {}
+				local rule = SLOW.door_rule(id)
+				if rule.locked == false then C.forced[id] = true end
 				-- A locked card door that is found unlocked or swung open without our card/keypad flow was forced (kicked):
 				-- raise the alarm and leave it open. Re-locking it every second made the door slam shut again.
 				if C.shut[id] and not C.open[id] and not C.forced[id] then
@@ -2247,7 +2301,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local best, bd, bn = nil, 1.8, 0
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
-		if q and not C.open[m.door_id] and math.abs(z - m.z) < 1.5 then
+		local r = SLOW.door_rule(m.door_id)
+		if q and not C.open[m.door_id] and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false) and math.abs(z - m.z) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
 			for _, sl in SLOW.PAD_SLOT do
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
@@ -2260,10 +2315,11 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local q = C.pos[best.door_id]
 	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
-	local card = C.have[best.role] == true
-	local snap = not card and SLOW.snap_have(ped)
+	local rule = SLOW.door_rule(best.door_id)
+	local card = rule.keycard ~= false and C.have[best.role] == true
+	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
 	local have = card or snap
-	local name = snap and "SNAP GUN" or SLOW.CARD_NAME[best.role]
+	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end

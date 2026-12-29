@@ -391,6 +391,28 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
+		door_esp = true, -- labels above every card door within 40 m (DOOR n  LOCKED/UNLOCKED  what opens it). true/false
+		-- DOORS of the Big One (the vault is not here). One line per door:
+		--   locked   = false -> the door is always open, no prompt   (true = locked until opened)
+		--   keycard  = true  -> the matching keycard opens it (card1 = security card, card2 = server card; the card is named after the line)
+		--   snap_gun = true  -> a Snap Gun in the inventory opens it ("USE SNAP GUN")
+		--   both false -> kick only. A door missing from this list behaves as locked/keycard/snap_gun all true.
+		doors = {
+			{ id = "0xB878EF67EC6782A1", locked = true, keycard = true, snap_gun = true }, -- DOOR 1, card1, at -978.556, -1242.84, 45.538
+			{ id = "0x297343510066462D", locked = true, keycard = true, snap_gun = true }, -- DOOR 2, card1, at -965.636, -1237.003, -0.176
+			{ id = "0xDCF99067DB82602A", locked = true, keycard = true, snap_gun = true }, -- DOOR 3, card1, at -965.861, -1236.486, -0.176
+			{ id = "0x3795C6E77E92B97F", locked = true, keycard = true, snap_gun = true }, -- DOOR 4, card1, at -967.719, -1262.072, 5.623
+			{ id = "0xEC5AB3AA45A75C61", locked = true, keycard = true, snap_gun = true }, -- DOOR 5, card1, at -984.383, -1239.571, 5.623
+			{ id = "0x48A9767753BFA9F2", locked = true, keycard = true, snap_gun = true }, -- DOOR 6, card1, at -983.446, -1238.361, -0.175
+			{ id = "0x71EA9FE67FC66AB3", locked = true, keycard = true, snap_gun = true }, -- DOOR 7, card1, at -975.928, -1242.369, -0.176
+			{ id = "0x5B4A4FB0F2B71D41", locked = true, keycard = true, snap_gun = true }, -- DOOR 8, card1, at -976.646, -1242.485, -0.176
+			{ id = "0x67EF44D47631B019", locked = true, keycard = true, snap_gun = true }, -- DOOR 9, card1, at -972.672, -1233.879, -0.176
+			{ id = "0x1834F2DFE7389791", locked = true, keycard = true, snap_gun = true }, -- DOOR 10, card1, at -969.018, -1243.612, -0.176
+			{ id = "0xD642DE00A0013BD6", locked = true, keycard = true, snap_gun = true }, -- DOOR 11, card1, at -968.258, -1229.881, -0.158
+			{ id = "0x0F8A961FBD25E117", locked = true, keycard = true, snap_gun = true }, -- DOOR 12, card2, at -974.132, -1252.38, -0.176
+			{ id = "0xE40F84F197C16C80", locked = true, keycard = true, snap_gun = true }, -- DOOR 13, card2, at -973.687, -1251.886, -0.176
+			{ id = "0xC74907AC49F4933E", locked = true, keycard = true, snap_gun = true }, -- DOOR 14, card1, at -967.604, -1242.784, -0.176
+		},
 		wander_customers = true, -- customers walk between lobby spots instead of standing still (tellers always keep their posts)
 		kit_required = true,
 		leave_radius = 120.0,
