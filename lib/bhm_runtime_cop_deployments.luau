@@ -571,6 +571,106 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	end
 end
 
+local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
+	if not Z or not Z.retreating then return false end
+	Z.retreat_elapsed = (Z.retreat_elapsed or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+	local px, py, pz = nil, nil, nil
+	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+	local threshold = math.max(100.0, tonumber(CFG.zone_despawn_distance) or 450.0)
+	local function distance_from_player(entity)
+		if not entity or not zone_entity_exists(entity) then return math.huge end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
+		if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return 0.0 end
+		if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" then return 0.0 end
+		return dist(x, y, z, px, py, pz)
+	end
+	local function delete_entity(entity)
+		if entity and zone_entity_exists(entity) then
+			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(entity))
+		end
+	end
+	local function retreat_target(entity, extra)
+		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
+		local dx, dy = x - (px or Z.x), y - (py or Z.y)
+		local length = math.sqrt(dx * dx + dy * dy)
+		if length < 1.0 then dx, dy = x - Z.x, y - Z.y; length = math.sqrt(dx * dx + dy * dy) end
+		if length < 1.0 then dx, dy, length = 1.0, 0.0, 1.0 end
+		return x + dx / length * extra, y + dy / length * extra, z
+	end
+	local pending = false
+	for idx = #(Z.officers or {}), 1, -1 do
+		local O = Z.officers[idx]
+		if not zone_entity_exists(O.ped) or distance_from_player(O.ped) >= threshold then
+			delete_entity(O.ped)
+			table.remove(Z.officers, idx)
+			log_(string.format("[bhm] withdrawing officer despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+		else
+			pending = true
+			if not O.retreat_task then
+				if zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+					local enter_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,f32,i32,i32,f32->",
+						O.ped, O.vehicle, 8000.0, -1, 1, 2.0)
+					O.retreat_boarding = enter_ok
+				end
+				O.retreat_task, O.retreat_timer = true, 0.0
+				log_("[bhm] responding officer leaving expired red-zone scene; bank=" .. tostring(Z.i))
+			end
+			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			if zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+				if not O.retreat_driving then
+					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
+					local ok_drive = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 35.0, 1, O.vehicle_model or 0,
+						CFG.zone_cruiser_driving_style or 786487, 5.0, -1.0)
+					O.retreat_driving = ok_drive
+				end
+			elseif O.retreat_timer >= 8.0 and not O.retreat_walking then
+				local tx, ty, tz = retreat_target(O.ped, 500.0)
+				O.retreat_walking = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
+					"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+			end
+		end
+	end
+	for idx = #(Z.cruisers or {}), 1, -1 do
+		local vehicle = Z.cruisers[idx]
+		if not zone_entity_exists(vehicle) or distance_from_player(vehicle) >= threshold then
+			delete_entity(vehicle)
+			table.remove(Z.cruisers, idx)
+			log_(string.format("[bhm] withdrawing cruiser despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+		else
+			pending = true
+		end
+	end
+	for idx = #(Z.cops or {}), 1, -1 do
+		local ped = Z.cops[idx]
+		if not zone_entity_exists(ped) or distance_from_player(ped) >= threshold then
+			delete_entity(ped); table.remove(Z.cops, idx)
+		else
+			pending = true
+		end
+	end
+	local H = Z.helicopter
+	if H then
+		if not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			log_(string.format("[bhm] withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+		else
+			pending = true
+			if not H.retreat_task and zone_entity_exists(H.pilot) then
+				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
+				local null_handle = string.rep(string.char(0), 16)
+				H.retreat_task = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2],
+					H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz + 80.0, 4,
+					CFG.zone_helicopter_speed or 20.0, 40.0, -1.0,
+					math.max(80, tonumber(CFG.zone_helicopter_max_height) or 85), -1.0, 16,
+					0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+				log_("[bhm] police helicopter withdrawing from expired red-zone scene; bank=" .. tostring(Z.i))
+			end
+		end
+	end
+	return not pending
+end
+
 local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
@@ -1089,5 +1189,5 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	end
 end
 
- return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter }
+ return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter, zone_retreat_tick=zone_retreat_tick }
 end
