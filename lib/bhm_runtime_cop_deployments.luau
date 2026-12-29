@@ -609,15 +609,37 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 			local in_vehicle = zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true
 			if in_vehicle then
+				-- A successful native call only means the task was accepted; it does
+				-- not prove the cruiser is moving. Track real speed and displacement.
 				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				if not O.retreat_driving or O.retreat_drive_retry >= 5.0 then
+				O.retreat_progress_timer = (O.retreat_progress_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+				local speed_ok, speed = pcall(vise.native.call,
+					SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
+				local moved = false
+				if type(vx) == "number" and type(vy) == "number" then
+					if type(O.retreat_last_x) == "number" and dist(vx, vy, 0.0, O.retreat_last_x, O.retreat_last_y, 0.0) >= 3.0 then
+						moved = true
+					end
+					if moved then O.retreat_progress_timer = 0.0 end
+					O.retreat_last_x, O.retreat_last_y = vx, vy
+				end
+				local actual_speed = speed_ok and tonumber(speed) or 0.0
+				local stuck = O.retreat_progress_timer >= 3.0 and actual_speed < 1.0
+				if not O.retreat_driving or O.retreat_drive_retry >= 5.0 or stuck then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
 					local ok_drive, drive_err = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 45.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
-						CFG.zone_cruiser_driving_style or 786740, 5.0, -1.0)
+						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
 					O.retreat_driving = ok_drive
 					O.retreat_drive_retry = 0.0
-					log_("[bhm] cruiser withdrawal drive task " .. (ok_drive and "issued" or ("failed: " .. tostring(drive_err))) .. "; bank=" .. tostring(Z.i))
+					O.retreat_progress_timer = 0.0
+					log_("[bhm] cruiser withdrawal route " .. (ok_drive and "reissued" or ("failed: " .. tostring(drive_err)))
+						.. string.format("; bank=%d speed=%.2fm/s stuck=%s", Z.i, actual_speed, tostring(stuck)))
+				elseif O.retreat_drive_retry >= 1.0 then
+					O.retreat_drive_retry = 0.0
+					log_(string.format("[bhm] cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm",
+						Z.i, actual_speed, distance_from_player(O.vehicle)))
 				end
 			else
 				O.retreat_driving = false
