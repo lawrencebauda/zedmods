@@ -21,7 +21,8 @@
 --    buffer-pointer arguments and preserve the native's exact buffer layout.
 -- 3) VISE v1.2.1 reference: vise.audio.play(path) takes ONE argument and
 --    returns boolean. vise.audio.play_at(path,x,y,z,opts?) is spatial 3D audio
---    and returns a numeric playback id. Never pass volume options to play().
+--    and returns a numeric playback id. 2D play() has no volume parameter;
+--    use play_at() when per-sound volume or spatial positioning is required.
 --    Re-check the latest SDK because APIs may evolve.
 -- 4) Use VISE's built-in Luau hot-reload watcher. Do not invent or call
 --    undocumented APIs such as vise.fs, vise.scripts.reload, or vise.on.
@@ -43,7 +44,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.18"
+local MOD_VERSION = "1.0.19"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
