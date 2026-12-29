@@ -1,9 +1,49 @@
 
+-- ============================================================================
+-- AI / MAINTAINER REFERENCE — THIS MOD RUNS ON VISE (VI SCRIPT EXTENDER).
+-- Framework: https://github.com/letilav0/VISE
+-- Current API/types: https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau
+-- Modding guide: https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md
+-- Luau cookbook: https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md
+-- Gameplay libraries: https://github.com/letilav0/VISE/blob/main/docs/gameplay-libs.md
+-- Changelog/releases: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
+--
+-- MANDATORY FOR EVERY FUTURE AI INQUIRY OR CODE CHANGE:
+-- 1) Treat VISE as the actual host/runtime, not generic Lua, ScriptHook-V,
+--    FiveM, or GTA V. Before changing any VISE API, native wrapper, signature,
+--    lifecycle, module, or behavior, inspect CURRENT VISE main and latest
+--    stable release/docs above. Never rely only on old memory or assumptions.
+-- 2) Verify exact API names, argument counts, return types, native names and
+--    signature slots against the current VISE Luau SDK/types and source.
+--    Native calls belong inside vise.on_tick and must use VISE's marshaler.
+--    Entity handles are raw 16-byte strings and use the "h" signature slot;
+--    do not treat them as ordinary i32 values. Use "buf" only for documented
+--    buffer-pointer arguments and preserve the native's exact buffer layout.
+-- 3) VISE v1.2.1 reference: vise.audio.play(path) takes ONE argument and
+--    returns boolean. vise.audio.play_at(path,x,y,z,opts?) is spatial 3D audio
+--    and returns a numeric playback id. Never pass volume options to play().
+--    Re-check the latest SDK because APIs may evolve.
+-- 4) Use VISE's built-in Luau hot-reload watcher. Do not invent or call
+--    undocumented APIs such as vise.fs, vise.scripts.reload, or vise.on.
+--    Add an API only after confirming it exists in current SDK/source.
+-- 5) Verify gameplay natives against VISE's current GTA VI build/profile and
+--    documented ABI. Preserve pcall/error handling, tick-thread restrictions,
+--    cleanup, and native ownership/lifecycle rules.
+-- 6) Preserve the protected native helicopter map-blip and red-zone blink
+--    implementations unless explicitly asked to change them. Never replace
+--    working native behavior with guessed substitutes.
+-- 7) Report implemented, statically/runtime verified, and in-game-unverified
+--    work separately. Never claim an untested feature works.
+--
+-- Latest compatibility audit recorded: VISE v1.2.1 (2026-12-29),
+-- upstream main commit add83ec4e47a6b3587b64420a4822de003b539fc.
+-- This is an audit marker, NOT a permanent version pin; always re-check VISE.
+-- ============================================================================
 -- ZED_BankHeist source credit: https://github.com/SIEMIPIER/Bank-Heist-Mod
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
-local NpcDirector = require("npc_director") -- VISE v1.2.0 guarded civilian behavior presets
-local MOD_VERSION = "1.0.17"
+local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
+local MOD_VERSION = "1.0.18"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -55,9 +95,6 @@ local CFG = {
 	back_key = "BACK",               -- always stops drilling
 	stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
 	redzone_esp = false,           -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
-	hot_reload = true,             -- automatically reload ZED_Bank.luau when edited externally (if VISE exposes a reload/fs API)
-	hot_reload_interval = 1.0,     -- seconds between external file checks
-	hot_reload_path = "ZED_Bank.luau",  -- script filename/path to watch for external edits
 	redzone_banks = {              -- per-bank red zone override: { x = nil, y = nil, z = nil, r = nil } (nil = use bank/orange area default)
 		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 1 / fleeca tequesta
 		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 }, -- Bank 2 / fleeca ocean beach
@@ -1563,7 +1600,7 @@ local function snd_once(name: string): ()
 		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
 	if audio_accepted(ok, result) then return end
 	if type(vise.audio.play) == "function" then
-		local ok2, result2 = pcall(vise.audio.play, path, { volume = CFG.drill_sound_volume })
+		local ok2, result2 = pcall(vise.audio.play, path)
 		if audio_accepted(ok2, result2) then
 			log_("[ZED_BankHeist] one-shot sound accepted via 2D fallback: " .. path
 				.. " result_type=" .. type(result2) .. " result=" .. tostring(result2))
@@ -1634,7 +1671,7 @@ local function snd_alarm(x: number, y: number, z: number): ()
 			end
 		end
 		if type(vise.audio.play) == "function" then
-			local ok2, result2 = pcall(vise.audio.play, path, { volume = vol })
+			local ok2, result2 = pcall(vise.audio.play, path)
 			if audio_accepted(ok2, result2) then
 				ALARM_SND.id = if audio_has_handle(result2) then result2 else nil
 				log_("[ZED_BankHeist] bank alarm request accepted: 2D " .. path .. " result_type="
@@ -1667,7 +1704,7 @@ local function snd_hack(x: number, y: number, z: number): ()
 		end
 	end
 	if type(vise.audio.play) == "function" then
-		local ok2, result2 = pcall(vise.audio.play, path, { volume = vol })
+		local ok2, result2 = pcall(vise.audio.play, path)
 		if audio_accepted(ok2, result2) then
 			HACK_SND.id = if audio_has_handle(result2) then result2 else nil
 			log_("[ZED_BankHeist] security PC sound request accepted: 2D result_type="
@@ -1691,7 +1728,7 @@ local function snd_timer(vi: number?): ()
 	local vol = math.clamp(CFG.timer_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then TIMER_SND.played = true; TIMER_SND.vi = vi; return end
 	local path = "ZED_Bank_sounds/timer.wav"
-	local ok, result = pcall(vise.audio.play, path, { volume = vol })
+	local ok, result = pcall(vise.audio.play, path)
 	if audio_accepted(ok, result) then
 		TIMER_SND.id = if audio_has_handle(result) then result else nil
 		TIMER_SND.played, TIMER_SND.vi = true, vi
@@ -1713,7 +1750,7 @@ local function snd_success_play(x: number?, y: number?, z: number?): ()
 	if vol <= 0 then return end
 	local path = "ZED_Bank_sounds/success.wav"
 	if type(vise.audio.play) == "function" then
-		local ok, result = pcall(vise.audio.play, path, { volume = vol })
+		local ok, result = pcall(vise.audio.play, path)
 		if audio_accepted(ok, result) then
 			log_("[ZED_BankHeist] success sound request accepted: 2D result_type="
 				.. type(result) .. " result=" .. tostring(result))
@@ -4724,71 +4761,8 @@ vise.on_unload(function(reason)
 	end
 end)
 
--- External file hot-reload watcher (safe no-op if VISE sandbox has no reload/fs API)
-local HOT_RELOAD = {
-	acc = 0.0,
-	last_sig = nil :: string?,
-	busy = false,
-}
-local function ZED_Bank_file_sig(path: string): string?
-	if type(vise.fs) == "table" then
-		if type(vise.fs.stat) == "function" then
-			local ok, st = pcall(vise.fs.stat, path)
-			if ok and type(st) == "table" then
-				local m = tostring(st.mtime or st.modified or st.last_write or "")
-				local sz = tostring(st.size or "")
-				if m ~= "" or sz ~= "" then return sz .. ":" .. m end
-			end
-		end
-		if type(vise.fs.read_text) == "function" then
-			local ok, txt = pcall(vise.fs.read_text, path)
-			if ok and type(txt) == "string" then
-				return tostring(#txt) .. ":" .. tostring(vise.joaat and vise.joaat(txt) or #txt)
-			end
-		end
-	end
-	return nil
-end
-local function ZED_Bank_trigger_reload(): ()
-	if HOT_RELOAD.busy then return end
-	HOT_RELOAD.busy = true
-	pcall(save_state)
-	pcall(save_vaults)
-	pcall(snd_stop)
-	pcall(snd_hack_stop)
-	pcall(snd_timer_stop)
-	pcall(SLOW.zone_esp_clear)
-	local reloaded = false
-	if type(vise.script) == "table" and type(vise.script.reload) == "function" then
-		reloaded = pcall(vise.script.reload)
-	elseif type(vise.reload) == "function" then
-		reloaded = pcall(vise.reload)
-	elseif type(vise.scripts) == "table" and type(vise.scripts.reload) == "function" then
-		reloaded = pcall(vise.scripts.reload, "ZED_Bank")
-	end
-	if reloaded then
-		vise.log("[ZED_BankHeist] hot-reload: reloaded external ZED_Bank.luau changes")
-	else
-		vise.log("[ZED_BankHeist] hot-reload: edit detected, but this VISE runtime has no script reload API (use VISE's Reload Scripts)")
-	end
-	HOT_RELOAD.busy = false
-end
-if CFG.hot_reload and type(vise.on) == "function" then
-	HOT_RELOAD.last_sig = ZED_Bank_file_sig(CFG.hot_reload_path or "ZED_Bank.luau")
-	pcall(vise.on, "tick", function(dt: number)
-		if not CFG.hot_reload then return end
-		HOT_RELOAD.acc = HOT_RELOAD.acc + (dt or 0)
-		if HOT_RELOAD.acc < (CFG.hot_reload_interval or 1.0) then return end
-		HOT_RELOAD.acc = 0.0
-		local sig = ZED_Bank_file_sig(CFG.hot_reload_path or "ZED_Bank.luau")
-		if sig and HOT_RELOAD.last_sig and sig ~= HOT_RELOAD.last_sig then
-			HOT_RELOAD.last_sig = sig
-			ZED_Bank_trigger_reload()
-		elseif sig and not HOT_RELOAD.last_sig then
-			HOT_RELOAD.last_sig = sig
-		end
-	end)
-end
+-- VISE's native Luau watcher reloads this entry and scripts/lib dependencies.
+-- Do not add a parallel filesystem/reload loop; use the documented VISE watcher.
 
 -- fixes: on/off key, and rolling the kit back when an older save is loaded
 function SLOW.save_heat()
