@@ -47,7 +47,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
-local MOD_VERSION = "1.0.22"
+local MOD_VERSION = "1.0.23"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
 if type(math.clamp) ~= "function" then
@@ -1733,20 +1733,36 @@ local function snd_timer_stop(): ()
 	TIMER_SND.played = false
 	TIMER_SND.vi = nil
 end
-local function snd_timer(vi: number?): ()
+local function snd_timer(vi: number?, x: number?, y: number?, z: number?): ()
 	if TIMER_SND.played and TIMER_SND.vi == vi then return end
-	if not CFG.drill_sound or type(vise.audio) ~= "table" or type(vise.audio.play) ~= "function" then return end
+	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
 	if TIMER_SND.played then snd_timer_stop() end
 	local vol = math.clamp(CFG.timer_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then TIMER_SND.played = true; TIMER_SND.vi = vi; return end
 	local path = "ZED_Bank_sounds/timer.wav"
-	local ok, result = pcall(vise.audio.play, path)
-	if audio_accepted(ok, result) then
-		TIMER_SND.id = if audio_has_handle(result) then result else nil
-		TIMER_SND.played, TIMER_SND.vi = true, vi
-		log_("[ZED_BankHeist] timer sound request accepted: " .. path .. " result_type="
-			.. type(result) .. " result=" .. tostring(result))
-	else
+	-- Prefer a stoppable spatial playback id so the timer does not occupy
+	-- VISE's single replaceable 2D stream and cannot cut off another cue.
+	if type(vise.audio.play_at) == "function" and type(x) == "number"
+		and type(y) == "number" and type(z) == "number" then
+		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
+			{ near = 2, far = 35, volume = vol })
+		if audio_accepted(ok3, result3) then
+			TIMER_SND.id = if audio_has_handle(result3) then result3 else nil
+			TIMER_SND.played, TIMER_SND.vi = true, vi
+			log_("[ZED_BankHeist] timer sound request accepted: 3D " .. path
+				.. " result_type=" .. type(result3) .. " result=" .. tostring(result3))
+			return
+		end
+	end
+	if type(vise.audio.play) == "function" then
+		local ok, result = pcall(vise.audio.play, path)
+		if audio_accepted(ok, result) then
+			TIMER_SND.id = if audio_has_handle(result) then result else nil
+			TIMER_SND.played, TIMER_SND.vi = true, vi
+			log_("[ZED_BankHeist] timer sound request accepted: 2D fallback " .. path
+				.. " result_type=" .. type(result) .. " result=" .. tostring(result))
+			return
+		end
 		TIMER_SND.played, TIMER_SND.vi = false, nil
 		log_("[ZED_BankHeist] timer sound request failed: " .. path .. " pcall="
 			.. tostring(ok) .. " result_type=" .. type(result) .. " result=" .. tostring(result))
@@ -1761,20 +1777,23 @@ local function snd_success_play(x: number?, y: number?, z: number?): ()
 	local vol = math.clamp(CFG.success_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then return end
 	local path = "ZED_Bank_sounds/success.wav"
-	if type(vise.audio.play) == "function" then
-		local ok, result = pcall(vise.audio.play, path)
-		if audio_accepted(ok, result) then
-			log_("[ZED_BankHeist] success sound request accepted: 2D result_type="
-				.. type(result) .. " result=" .. tostring(result))
+	-- Use an independent spatial voice first; vise.audio.play is a single
+	-- replaceable 2D stream, so it can silence another cue when called nearby.
+	if type(vise.audio.play_at) == "function" and type(x) == "number"
+		and type(y) == "number" and type(z) == "number" then
+		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
+			{ near = 2, far = 35, volume = vol })
+		if audio_accepted(ok3, result3) then
+			log_("[ZED_BankHeist] success sound request accepted: 3D result_type="
+				.. type(result3) .. " result=" .. tostring(result3))
 			return
 		end
 	end
-	if type(vise.audio.play_at) == "function" and type(x) == "number"
-		and type(y) == "number" and type(z) == "number" then
-		local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 2, far = 35, volume = vol })
-		if audio_accepted(ok, result) then
-			log_("[ZED_BankHeist] success sound request accepted: 3D fallback result_type="
-				.. type(result) .. " result=" .. tostring(result))
+	if type(vise.audio.play) == "function" then
+		local ok2, result2 = pcall(vise.audio.play, path)
+		if audio_accepted(ok2, result2) then
+			log_("[ZED_BankHeist] success sound request accepted: 2D fallback result_type="
+				.. type(result2) .. " result=" .. tostring(result2))
 			return
 		end
 	end
@@ -4619,7 +4638,7 @@ vise.on_tick(function(dt: number)
 		-- the bank whose countdown is being displayed. Stop it immediately on exit.
 		local timer_inside = near ~= nil and VAULTS[near] ~= nil and SLOW.in_bank(VAULTS[near], x, y, z)
 		if near and SLOW.timer_near and timer_inside and T.left <= (CFG.timer_sound_at or 10.0) then
-			snd_timer(near)
+			snd_timer(near, x, y, z)
 		elseif (not near or not SLOW.timer_near or not timer_inside) and TIMER_SND.played and SLOW.fixed("timer_sound") then
 			snd_timer_stop()
 		end
