@@ -1326,6 +1326,7 @@ local function open_door(ped, door, v): boolean
 	if CFG.door_system then
 		local id = nat(N.DOOR_FROM_ENTITY, ent)
 		if type(id) == "string" and id ~= "0x0000000000000000" and id ~= "0" then
+			SLOW.shut_note(v, id, nat(SLOW.N_DOOR_IS_LOCKED, id) == true)
 			nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
 			vise.wait(0)
 			vise.wait(0)
@@ -3840,6 +3841,65 @@ function STORY.past(dt: number): boolean
 	return false
 end
 
+-- Vault doors close again (adapted from Bank Heist Mod by SIEMIPIER, changed): after a robbery the
+-- opened door used to stay open for the rest of the session, so the bank could not be drilled twice.
+-- Once the player is further than CFG.leave_radius the door swings shut (and is re-locked if it was
+-- locked before). The opened door ids are kept in storage so a reload still closes them.
+SLOW.shut = {} :: any
+SLOW.N_DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
+function SLOW.shut_save(): ()
+	local out = {}
+	for vi, d in SLOW.shut do out[#out + 1] = { vi = vi, id = d.id, locked = d.locked } end
+	pcall(vise.storage.set, "zed_doors_open", out)
+end
+function SLOW.shut_note(v: any, id: string, locked: boolean): ()
+	local vi = v and table.find(VAULTS, v)
+	if not vi then return end
+	local old = SLOW.shut[vi]
+	SLOW.shut[vi] = { id = id, locked = locked or (old ~= nil and old.locked), n = 0 }
+	SLOW.shut_save()
+end
+do
+	local ok, d = pcall(vise.storage.get, "zed_doors_open")
+	if ok and type(d) == "table" then
+		for _, o in d do
+			if type(o) == "table" and type(o.vi) == "number" and type(o.id) == "string" then SLOW.shut[o.vi] = { id = o.id, locked = o.locked == true, n = 0 } end
+		end
+	end
+end
+function SLOW.shut_far(x: number, y: number, z: number): ()
+	for i = #OPENED, 1, -1 do
+		local r: any = OPENED[i]
+		local d = r.vault and r.vault.door
+		if d and dist(x, y, z, d.x, d.y, d.z) > CFG.leave_radius then
+			if r.door_id then
+				nat(N.DOOR_SET_RATIO, r.door_id, 0.0, false, 2)
+			elseif vise.native.handle_valid(r.ent) and nat(N.ENTITY_EXISTS, r.ent) == true then
+				nat(N.FREEZE, r.ent, false)
+				nat(N.SET_COLLISION, r.ent, true, true, true)
+				nat(N.SET_VISIBLE, r.ent, true)
+			end
+			table.remove(OPENED, i)
+			log_("vault door: you left the bank, it closes again")
+		end
+	end
+end
+function SLOW.shut_near(vi: number, near: number): ()
+	local d = SLOW.shut[vi]
+	if not d or S.robbed[vi] or S.pending_open == vi or S.mode ~= "idle" then return end
+	for _, r in OPENED do if (r :: any).door_id == d.id then return end end
+	local r = nat(N.DOOR_GET_RATIO, d.id)
+	if type(r) == "number" and math.abs(r) > 0.02 and d.n < 80 then
+		if d.n % 4 == 0 then nat(N.DOOR_SET_RATIO, d.id, 0.0, false, 2) end
+		d.n += 1
+		return
+	end
+	if near > 12.0 then return end
+	if d.locked then nat(N.DOOR_FLAGS, d.id, true, 1, 1, 0) end
+	log_(string.format("vault %d door: closed again, ratio %s", vi, tostring(r)))
+	SLOW.shut[vi] = nil
+	SLOW.shut_save()
+end
 SLOW.dopen = {}
 function SLOW.door_open(ped, vi: number, v, dt: number): boolean
 	local c = SLOW.dopen[vi]
@@ -4871,7 +4931,11 @@ vise.on_tick(function(dt: number)
 	end
 	SLOW.t += (dt or 0)
 	local slow = SLOW.t >= 0.25
-	if slow then SLOW.t = 0.0 end
+	if slow then
+		SLOW.t = 0.0
+		if #OPENED > 0 then SLOW.shut_far(x, y, z) end
+		if bvi and SLOW.shut[bvi] and bd and bd < 40 then SLOW.shut_near(bvi, bd) end
+	end
 	for pass = 1, slow and 2 or 0 do
 		local tbl = pass == 1 and S.alarm_off or S.footage_off
 		for i, on in pairs(tbl) do
