@@ -161,6 +161,9 @@ return function(E: any): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	-- Robbery/reopen state read all over the Big One (card, vault money, breach, mission NPCs): closed =
+	-- the bank is shut after a robbery until the game-clock reopen; at/clean/rewarded/away/wiped are set later.
+	BIG_SLOW.REST = { closed = false, rewarded = false }
 	function BIG_SLOW.heist_near(x: number, y: number): boolean
 		return (x + 960) ^ 2 + (y + 1240) ^ 2 < 160000
 	end
