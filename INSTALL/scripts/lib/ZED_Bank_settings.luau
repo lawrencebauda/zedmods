@@ -391,7 +391,8 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
-		door_esp = true, -- labels above every card door within 40 m (DOOR n  LOCKED/UNLOCKED  what opens it). true/false
+		door_esp = true, -- labels above every card door in range (door_esp_range) (DOOR n  LOCKED/UNLOCKED  what opens it). true/false
+		door_esp_range = 80.0, -- metres: doors closer than this get a label
 		-- DOORS of the Big One (the vault is not here). One line per door:
 		--   locked   = false -> the door is always open, no prompt   (true = locked until opened)
 		--   keycard  = true  -> the matching keycard opens it (card1 = security card, card2 = server card; the card is named after the line)

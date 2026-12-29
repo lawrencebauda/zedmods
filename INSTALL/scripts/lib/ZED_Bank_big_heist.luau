@@ -2119,7 +2119,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	D.list = {}
 	if CFG.door_esp ~= true then return end
 	for n, m in C.doors do
-		if dist(x, y, z, m.x, m.y, m.z) < 40.0 then
+		if dist(x, y, z, m.x, m.y, m.z) < (tonumber(CFG.door_esp_range) or 80.0) then
 			local r = SLOW.door_rule(m.door_id)
 			local open = r.locked == false or C.open[m.door_id] == true or (C.forced and C.forced[m.door_id] == true)
 			local how = {}
@@ -2134,7 +2134,7 @@ end
 do
 	local ok, kit = pcall(require, "ui_kit")
 	if ok and type(kit) == "table" and type(kit.hud) == "function" then
-		pcall(kit.hud, function(_dt: number)
+		local okh = pcall(kit.hud, function(_dt: number)
 			local D = SLOW.DESP
 			if CFG.door_esp ~= true or #D.list == 0 or (kit.busy and kit.busy()) then return end
 			local W = SLOW.N_ESP_WORLD_TO_SCREEN
@@ -2150,6 +2150,9 @@ do
 				end
 			end
 		end)
+		log_("doors: ESP labels " .. (okh and "registered" or "FAILED to register"))
+	else
+		log_("doors: ESP labels unavailable (ui_kit missing)")
 	end
 end
 SLOW.SNAP = { t = -10.0, have = false, said = nil } :: any
