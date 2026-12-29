@@ -56,6 +56,8 @@
 -- Original author credit retained. This module is a factory and MUST be initialized
 -- through the ZED Big One adapter; do not load it directly or merge its state into
 -- the existing eight-bank SLOW namespace.
+local CustomPrompt = require("ZED_Bank_custom_prompt") -- every prompt of the mod
+
 return function(E: any): ()
 local ACQ = E.ACQ
 local ANIM_BLEND = E.ANIM_BLEND
@@ -2383,9 +2385,7 @@ function SLOW.switch_may(m: any): boolean
 end
 -- locked_prompt = "BANK CARD NEEDED": these words, faded, while nothing opens the door for her. "auto", "nil", "" or no such entry = nil here.
 function SLOW.locked_custom(rule: any): string?
-	local w = rule.locked_prompt or rule.prompt_locked -- second: the name it had in build .23
-	if type(w) ~= "string" or #w == 0 or #w > 60 or string.lower(w) == "auto" or string.lower(w) == "nil" then return nil end
-	return w
+	return CustomPrompt.words(rule.locked_prompt or rule.prompt_locked) -- second: the name it had in build .23
 end
 function SLOW.locked_words(rule: any, role: string): string
 	return SLOW.locked_custom(rule) or (SLOW.CARD_NAME[role] or "CARD") .. " NEEDED"

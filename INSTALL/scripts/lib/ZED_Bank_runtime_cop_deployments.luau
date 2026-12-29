@@ -415,64 +415,12 @@ end
 
 if UI then
 	pcall(function()
-		-- Prompts that cannot be used yet ("BANK CARD NEEDED"): look and sizes measured from a recording of the game's own faded BREAK OPEN -
-		-- grey key with a black letter, its middle on the spot, dark grey capitals with a black outline. Returns the sprites used.
-		local fx, fy = buffer.create(4), buffer.create(4)
-		local heavy: number? = nil
-		local function faded_prompts(Draw: any): number
-			local before = Draw.count()
-			local okp, pad = pcall(SLOW.hand_pad)
-			local okh, held = pcall(SLOW.hand_held)
-			local mx: any, my: any, mz: any = nil, nil, nil
-			for _, P in pairs(SLOW.WP or {}) do
-				local F = P.fade
-				if F and (F.left > 0 or (F.a or 0.0) > 0.0) then
-					if mx == nil then
-						local ped = player()
-						if ped ~= nil then mx, my, mz = nat(N.GET_ENTITY_COORDS, ped, true) end
-					end
-					F.left = math.max(0, F.left - 1)
-					-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off
-					local reach = (tonumber(CFG.faded_prompt_range) or 1.5) + (F.near and 0.2 or 0.0)
-					F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
-					F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and 0.12 or -0.25), 0.0, 1.0) -- in softly, out in 4 frames
-				end
-				if F and (F.a or 0.0) > 0.0 then
-					F.press = math.clamp((F.press or 0.0) + (okh and held == true and 0.34 or -0.2), 0.0, 1.0)
-					local lit = 1.0 - 0.55 * F.press -- darker as long as its button is held
-					local INK = { 12 * lit, 12 * lit, 14 * lit, 0.9 * F.a }
-					local KEY, WORDS = { 92 * lit, 96 * lit, 100 * lit, 0.95 * F.a }, { 112 * lit, 110 * lit, 108 * lit, F.a }
-					local ok, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
-					local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
-					if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
-						local k = Draw.height() / 1080
-						local side, cap = 29 * k, 19 * k
-						heavy = heavy or Draw.cap_size(cap, "heavy")
-						local cx, cy = px * Draw.width(), py * Draw.height()
-						if not (okp and pad == true) then
-							Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, INK)
-							Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, KEY)
-							Draw.text("F", cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = INK })
-						end
-						local x, y, o = cx + side / 2 + 9 * k, cy - cap / 2, 1.6 * k
-						for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
-							Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = INK })
-						end
-						Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = WORDS })
-						if F.said ~= F.text then
-							F.said = F.text
-							pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py, okp and pad == true and "controller: words only" or "keyboard: with the F box"))
-						end
-					end
-				end
-			end
-			return Draw.count() - before
-		end
+		local CustomPrompt = require("ZED_Bank_custom_prompt") -- its faded prompts are drawn first, so they always get their sprites
 		UI.hud(function(_dt: number)
 			-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
 			if (UI.busy and UI.busy()) then return end
 			local Draw = UI.draw
-			local okf, spent = pcall(faded_prompts, Draw)
+			local okf, spent = pcall(CustomPrompt.draw, Draw)
 			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
 			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
 			local DD = SLOW.door_esp_data

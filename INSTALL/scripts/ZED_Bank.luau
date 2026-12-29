@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.28: faded prompt goes darker while its button is held") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.29: all prompts of the mod in lib/ZED_Bank_custom_prompt.luau") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
@@ -820,65 +820,16 @@ if UI then
 	end)
 end
 
-local PromptLib: any = nil
-do
-	local ok, m = pcall(require, "prompt_helpers")
-	if ok and type(m) == "table" then PromptLib = m end
-end
-if not UI or not PromptLib then
+-- Every prompt of the mod: lib/ZED_Bank_custom_prompt.luau
+local CustomPrompt = require("ZED_Bank_custom_prompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
+if not UI or not CustomPrompt.ready() then
 	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
 	return
 end
-local WP: { [string]: any } = {
-	drill = { id = nil, vi = 0, text = "", want = false, failed = 0.0 },
-	pc = { id = nil, vi = 0, text = "", want = false, failed = 0.0 },
-	kit = { id = nil, vi = 0, text = "", want = false, failed = 0.0 },
-	box = { id = nil, vi = 0, text = "", want = false, failed = 0.0, pos = nil :: any },
-	buy = { id = nil, vi = 0, text = "", want = false, failed = 0.0 },
-}
+local WP: { [string]: any } = CustomPrompt.slots
+for _, name in { "drill", "pc", "kit", "box", "buy" } do CustomPrompt.slot(name) end
 local DRILL_P = WP.drill
-local function wp_drop(slot: string): ()
-	local P = WP[slot]
-	if P.id and PromptLib then pcall(PromptLib.remove, P.id) end
-	P.id, P.vi, P.text = nil, 0, ""
-end
--- FADED PROMPTS (spot.grey = true): one of our prompts that cannot be used yet. The game's calls that switch a prompt off (_INHIBIT_, _HOLD_,
--- _HALT_INTERACTION) hide it instead of fading it (vise.log and seen in game, build .24). So no prompt of the game is made here: the HUD in
--- lib/ZED_Bank_runtime_cop_deployments.luau (faded_prompts) draws it in the look of the game's own faded one.
--- CFG.prompt_grey = "off": a normal looking prompt instead; it cannot be used either.
-local function world_prompt(slot: string, vi: number, spot: any, ahead: number, up: number, text: string, dt: number): boolean
-	local P = WP[slot]
-	P.want = true
-	-- These are functional interaction prompts, not diagnostic ESP. Keep them
-	-- enabled so players can see and use the security PC, drill, kit and shop.
-	if not PromptLib or not spot or not spot.z then return false end
-	local h = spot.h or 0.0
-	local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
-	if spot.grey == true and (CFG :: any).prompt_grey ~= "off" then
-		if P.id then wp_drop(slot) end
-		P.fade = P.fade or {}
-		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90 -- left: HUD frames without a new call; loading people pauses the main tick (vise.wait), at 4 it blinked
-		return false
-	end
-	if P.fade then P.fade.left = 0 end
-	if P.id and (P.vi ~= vi or not PromptLib.exists(P.id)) then wp_drop(slot) end
-	if not P.id then
-		P.failed -= dt
-		if P.failed > 0 then return false end
-		local ok, id = pcall(PromptLib.at, px, py, spot.z + up, text)
-		if ok and type(id) == "number" then
-			P.id, P.vi, P.text = id, vi, text
-		else
-			P.failed = 2.0
-			return false
-		end
-	elseif P.text ~= text then
-		pcall(PromptLib.set_text, P.id, text)
-		P.text = text
-	end
-	local ok, pressed = pcall(PromptLib.pressed, P.id)
-	return ok and pressed == true and spot.grey ~= true
-end
+local wp_drop, world_prompt = CustomPrompt.drop, CustomPrompt.show
 local function drill_prompt(vi: number, door: any, text: string, dt: number): boolean
 	return world_prompt("drill", vi, door, 0.7, 0.35, text, dt)
 end
@@ -3424,28 +3375,7 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 
 -- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
-SLOW.WP = WP -- for the faded prompts drawn there
--- Keys or controller for the drawn "F"? pad_connected() is true without a pad as well (log 2026-12-30: "GameInput Controller", generic, while she
--- plays with the keyboard), and key presses can reach the game as pad input. So keys win; a pad counts only after a second without any key.
-SLOW.HAND = { pad = false, quiet = 0 }
-function SLOW.hand_pad(): boolean
-	local H = SLOW.HAND
-	for _, k in { "W", "A", "S", "D", "F", "E", "R", "SPACE", "LSHIFT" } do
-		local ok, down = pcall(vise.input.is_down, k)
-		if ok and down == true then H.pad, H.quiet = false, 0 return false end
-	end
-	H.quiet += 1
-	if H.quiet > 60 and not H.pad and pad_on() then
-		H.pad = math.abs(pad_axis("LX")) > 0.4 or math.abs(pad_axis("LY")) > 0.4 or pad_down("A") or pad_down("B") or pad_down("X") or pad_down("Y")
-	end
-	return H.pad
-end
--- Is the button of a faded prompt held right now? F, or with a controller in hand one of its four face buttons.
-function SLOW.hand_held(): boolean
-	local ok, down = pcall(vise.input.is_down, "F")
-	if ok and down == true then return true end
-	return SLOW.HAND.pad and (pad_down("A") or pad_down("B") or pad_down("X") or pad_down("Y"))
-end
+CustomPrompt.setup({ CFG = CFG, player = player, coords = function(ped: any): any return nat(N.GET_ENTITY_COORDS, ped, true) end })
 local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP, UI=UI })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
@@ -4046,7 +3976,7 @@ function SLOW.mission_pause(dt: number): boolean
 		GUARD.on = false
 		pcall(vise.storage.set, "alarm_guard", 0)
 	end
-	for slot, P in WP do if P.id then wp_drop(slot) end end
+	CustomPrompt.drop_all()
 	pcall(yas_shop_close)
 	pcall(yas_tick, false, false, false)
 	S.hud_lines, STATUS.lines, STATUS.badges = {}, {}, nil
@@ -4588,7 +4518,7 @@ vise.on_tick(function(dt: number)
 		local was = FAR.on
 		FAR.on = quiet_here(x, y, z)
 		if FAR.on and not was then
-			for slot, P in WP do if P.id then wp_drop(slot) end end
+			CustomPrompt.drop_all()
 			pcall(yas_tick, false, false, false)
 			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
 			SLOW.responding_esp_items, SLOW.responding_esp_status, SLOW.helicopter_path_esp_items = {}, {}, {}
@@ -5377,10 +5307,7 @@ vise.on_tick(function(dt: number)
 	end
 	S.hud_lines = lines
 	STATUS.lines = lines
-	for slot, P in WP do
-		if not P.want and P.id then wp_drop(slot) end
-		if not P.want and P.fade then P.fade.left = math.min(P.fade.left, 8) end -- not at once: this can run while the Big One tick is paused
-	end
+	CustomPrompt.sweep()
 	ZED_Bank_perf_report("main tick total", main_perf_started)
 end)
 

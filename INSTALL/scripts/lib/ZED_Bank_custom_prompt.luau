@@ -1,0 +1,211 @@
+-- ============================================================================
+-- ZED_Bank CUSTOM PROMPT - the ONE place for every prompt this mod shows itself ("USE SECURITY CARD", "BANK CARD NEEDED", ...).
+-- Other files only access it; none of them has prompt code of its own:
+--
+--   local CustomPrompt = require("ZED_Bank_custom_prompt")
+--   if CustomPrompt.show("card", 1, { x = x, y = y, z = z }, 0, 0, "USE SECURITY CARD", dt) then ... end   -- call it every tick; true = pressed
+--   CustomPrompt.show("card", 1, { x = x, y = y, z = z, grey = true }, 0, 0, "BANK CARD NEEDED", dt)       -- faded, cannot be used
+--   CustomPrompt.drop("card")                                                                              -- take it away
+--
+-- Who uses it: ZED_Bank.luau (setup, vault prompts, sweep), ZED_Bank_big_adapter.luau (Big One, slots "big_..."), ZED_Bank_big_heist.luau
+-- (doors, through the adapter), ZED_Bank_runtime_cop_deployments.luau (calls draw once per HUD frame).
+-- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
+-- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Bank_settings.luau, the words of a door: locked_prompt there.
+--
+-- GTA VI + VISE only (no GTA V / FiveM). A usable prompt is the game's own kind, made with VISE's prompt_helpers. A faded one is drawn: the
+-- game's calls that switch a prompt off (_INHIBIT_, _HOLD_, _HALT_INTERACTION) hide it instead of fading it (vise.log and in game, build .24).
+-- ============================================================================
+local CustomPrompt = {}
+
+-- LOOK OF THE FADED PROMPT, measured from a recording of the game's own faded BREAK OPEN. Sizes for a 1080 high screen, colours 0-255.
+CustomPrompt.LOOK = {
+	key = "F", -- letter in the box, and the key that darkens the prompt while it is held
+	key_box = 29, -- side of the key box; its middle is on the spot
+	text_height = 19, -- height of the capitals
+	gap = 9, -- between box and words
+	outline = 1.6, -- thickness of the dark outline round the words
+	key_color = { 92, 96, 100, 0.95 },
+	text_color = { 112, 110, 108, 1.0 },
+	ink_color = { 12, 12, 14, 0.9 }, -- letter in the box, outlines
+	held = 0.45, -- brightness while the key is held (1 = no change, 0 = black)
+	fade_in = 0.12, fade_out = 0.25, -- per frame
+	range = 1.5, -- metres, when the settings have no faded_prompt_range
+	range_extra = 0.2, -- stays this much further on the way out: no blinking on the edge
+}
+
+-- One entry per prompt place: id = the game's prompt, want = asked for in this tick, fade = the drawn one.
+local slots: { [string]: any } = {}
+CustomPrompt.slots = slots
+local WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
+local CFG: any, player: any, coords: any = {}, nil, nil
+local Lib: any = nil
+do
+	local ok, m = pcall(require, "prompt_helpers")
+	if ok and type(m) == "table" then Lib = m end
+end
+
+-- False when VISE's prompt_helpers is missing: no prompts at all then.
+function CustomPrompt.ready(): boolean
+	return Lib ~= nil
+end
+-- Once at the start (ZED_Bank.luau). E.CFG = settings, E.player() = her ped, E.coords(ped) = x, y, z.
+function CustomPrompt.setup(E: any): ()
+	CFG, player, coords = E.CFG, E.player, E.coords
+end
+function CustomPrompt.slot(name: string): any
+	local P = slots[name]
+	if not P then
+		P = { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
+		slots[name] = P
+	end
+	return P
+end
+function CustomPrompt.drop(name: string): ()
+	local P = CustomPrompt.slot(name)
+	if P.id and Lib then pcall(Lib.remove, P.id) end
+	P.id, P.vi, P.text = nil, 0, ""
+end
+function CustomPrompt.drop_all(): ()
+	for name, P in pairs(slots) do if P.id then CustomPrompt.drop(name) end end
+end
+-- End of a tick: takes away what was not asked for.
+function CustomPrompt.sweep(): ()
+	for name, P in pairs(slots) do
+		if not P.want then
+			if P.id then CustomPrompt.drop(name) end
+			if P.fade then P.fade.left = math.min(P.fade.left, 8) end -- not at once: this can run while the Big One tick is paused
+		end
+	end
+end
+-- A text from the settings: nil for "auto", "nil", "" or no entry (= leave the game's prompt as it is), else the words.
+function CustomPrompt.words(w: any): string?
+	if type(w) ~= "string" or #w == 0 or #w > 60 or string.lower(w) == "auto" or string.lower(w) == "nil" then return nil end
+	return w
+end
+
+-- Shows a prompt at spot { x, y, z, h, grey } (ahead metres in direction h, up metres higher). Call it every tick. vi = any number: another
+-- one makes a new prompt. Returns true when it was pressed; a grey one never is.
+function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, up: number, text: string, dt: number): boolean
+	local P = CustomPrompt.slot(name)
+	P.want = true
+	if not Lib or not spot or not spot.z then return false end
+	local h = spot.h or 0.0
+	local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
+	if spot.grey == true and CFG.prompt_grey ~= "off" then -- "off" = looks normal, cannot be used either
+		if P.id then CustomPrompt.drop(name) end
+		P.fade = P.fade or {}
+		-- left: HUD frames it stays without a new call. Loading people pauses the main tick (vise.wait); with 4 it blinked.
+		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90
+		return false
+	end
+	if P.fade then P.fade.left = 0 end
+	if P.id and (P.vi ~= vi or not Lib.exists(P.id)) then CustomPrompt.drop(name) end
+	if not P.id then
+		P.failed -= dt
+		if P.failed > 0 then return false end
+		local ok, id = pcall(Lib.at, px, py, spot.z + up, text)
+		if ok and type(id) == "number" then
+			P.id, P.vi, P.text = id, vi, text
+		else
+			P.failed = 2.0
+			return false
+		end
+	elseif P.text ~= text then
+		pcall(Lib.set_text, P.id, text)
+		P.text = text
+	end
+	local ok, pressed = pcall(Lib.pressed, P.id)
+	return ok and pressed == true and spot.grey ~= true
+end
+
+-- KEYS OR CONTROLLER? pad_connected() is true without a pad as well (log 2026-12-30: "GameInput Controller", generic, while she plays with the
+-- keyboard), and key presses can reach the game as pad input. So keys win; a pad counts only after a second without any key.
+local HAND = { pad = false, quiet = 0 }
+local function key_down(k: string): boolean
+	local ok, down = pcall(vise.input.is_down, k)
+	return ok and down == true
+end
+local function face_down(): boolean
+	for _, b in { "A", "B", "X", "Y" } do
+		local ok, down = pcall(vise.input.pad_is_down, b)
+		if ok and down == true then return true end
+	end
+	return false
+end
+local function on_pad(): boolean
+	for _, k in { "W", "A", "S", "D", "E", "R", "SPACE", "LSHIFT", CustomPrompt.LOOK.key } do
+		if key_down(k) then
+			HAND.pad, HAND.quiet = false, 0
+			return false
+		end
+	end
+	HAND.quiet += 1
+	if HAND.quiet > 60 and not HAND.pad then
+		local okc, there = pcall(vise.input.pad_connected)
+		if okc and there == true then
+			local okx, lx = pcall(vise.input.pad_axis, "LX")
+			local oky, ly = pcall(vise.input.pad_axis, "LY")
+			HAND.pad = okx and math.abs(tonumber(lx) or 0) > 0.4 or oky and math.abs(tonumber(ly) or 0) > 0.4 or face_down()
+		end
+	end
+	return HAND.pad
+end
+
+-- Draws the faded prompts. Once per HUD frame, Draw = UI.draw. Returns the sprites used (the game shows 400 a frame).
+local fx, fy = buffer.create(4), buffer.create(4)
+local heavy: number? = nil
+function CustomPrompt.draw(Draw: any): number
+	local L = CustomPrompt.LOOK
+	local before = Draw.count()
+	local pad = on_pad()
+	local held = key_down(L.key) or pad and face_down() -- which face button the game uses here is not known: any of the four
+	local mx: any, my: any, mz: any = nil, nil, nil
+	for _, P in pairs(slots) do
+		local F = P.fade
+		if F and (F.left > 0 or (F.a or 0.0) > 0.0) then
+			if mx == nil and player then
+				local ped = player()
+				if ped ~= nil then mx, my, mz = coords(ped) end
+			end
+			F.left = math.max(0, F.left - 1)
+			-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off
+			local reach = (tonumber(CFG.faded_prompt_range) or L.range) + (F.near and L.range_extra or 0.0)
+			F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
+			F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and L.fade_in or -L.fade_out), 0.0, 1.0)
+			F.press = math.clamp((F.press or 0.0) + (held and 0.34 or -0.2), 0.0, 1.0)
+		end
+		if F and (F.a or 0.0) > 0.0 then
+			local ok, vis = pcall(vise.native.call, WORLD_TO_SCREEN[1], WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
+			local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
+			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
+				local lit = 1.0 - (1.0 - L.held) * F.press -- darker as long as the key is held
+				local function tint(c: any): any
+					return { c[1] * lit, c[2] * lit, c[3] * lit, c[4] * F.a }
+				end
+				local ink = tint(L.ink_color)
+				local k = Draw.height() / 1080
+				local side, cap, o = L.key_box * k, L.text_height * k, L.outline * k
+				heavy = heavy or Draw.cap_size(cap, "heavy")
+				local cx, cy = px * Draw.width(), py * Draw.height()
+				if not pad then
+					Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, ink)
+					Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, tint(L.key_color))
+					Draw.text(L.key, cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = ink })
+				end
+				local x, y = cx + side / 2 + L.gap * k, cy - cap / 2
+				for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
+					Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = ink })
+				end
+				Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = tint(L.text_color) })
+				if F.said ~= F.text then
+					F.said = F.text
+					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,
+						pad and "controller: words only" or "keyboard: with the key box"))
+				end
+			end
+		end
+	end
+	return Draw.count() - before
+end
+
+return CustomPrompt

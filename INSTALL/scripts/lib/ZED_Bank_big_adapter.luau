@@ -458,22 +458,20 @@ end
 			end
 		end
 	end
+	-- Prompts: lib/ZED_Bank_custom_prompt.luau, the Big One has its own places there ("big_...").
+	local CustomPrompt = require("ZED_Bank_custom_prompt")
 	local function wp_slot(key: string): any
-		local slot = "big_" .. key
-		if not E.WP[slot] then E.WP[slot] = { id = nil, vi = 0, text = "", want = false, failed = 0.0 } end
-		return E.WP[slot]
+		return CustomPrompt.slot("big_" .. key)
 	end
 	setmetatable(BIG_WP, {
 		__index = function(_, key) return wp_slot(tostring(key)) end,
-		__newindex = function(_, key, value) E.WP["big_" .. tostring(key)] = value end,
+		__newindex = function(_, key, value) CustomPrompt.slots["big_" .. tostring(key)] = value end,
 	})
 	local function big_world_prompt(slot: string, vi: number, spot: any, ahead: number, up: number, label: string, dt: number): boolean
-		wp_slot(slot)
-		return E.world_prompt("big_" .. slot, vi, spot, ahead, up, label, dt)
+		return CustomPrompt.show("big_" .. slot, vi, spot, ahead, up, label, dt)
 	end
 	local function big_wp_drop(slot: string): ()
-		wp_slot(slot)
-		E.wp_drop("big_" .. slot)
+		CustomPrompt.drop("big_" .. slot)
 	end
 
 	local TR: any = {

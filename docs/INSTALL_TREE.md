@@ -28,6 +28,7 @@ VODKA\                                   (VISE root)
     │   ├── ZED_Bank_runtime_cop_deployments.luau [repo]  cruisers, officers, helicopter, ESP
     │   ├── ZED_Bank_runtime_map_placements.luau  [repo]
     │   ├── ZED_Bank_menu_audio.luau / _controls / _debug / _inventory / _mission.luau  [repo]
+    │   ├── ZED_Bank_custom_prompt.luau   [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
     │   ├── ZED_Bank_big_adapter.luau     [repo]  Big One (Sinfrontera) loader
     │   ├── ZED_Bank_big_heist.luau       [repo]  Big One mission
     │   ├── ZED_Bank_big_words.luau       [repo]  Big One texts
