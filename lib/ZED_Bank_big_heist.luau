@@ -1629,7 +1629,7 @@ function SLOW.wire_draw(Draw: any): ()
 	end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = "WIRE" }, { key = "ENTER", pad = "A", text = "CUT" }, { key = "X", pad = "B", text = "LEAVE" } })
 end
-SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0 } :: any
+SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0, tries = 0 } :: any
 SLOW.MIR_DIR = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
 function SLOW.mir_turn(d: number, m: number): number
 	if m == 1 then return ({ 4, 3, 2, 1 })[d] end
@@ -1745,12 +1745,30 @@ function SLOW.mir_try(turns: number): boolean
 	end
 	return false
 end
+-- Puzzle generation is deliberately incremental: never spend thousands of
+-- random retries inside the key-press callback / one game tick.
 function SLOW.mir_new(): ()
 	local G = SLOW.MIR
-	for n = 1, 6000 do if SLOW.mir_try(n < 5000 and 6 or 5) then break end end
-	G.sel, G.left, G.state, G.t = G.list[1], G.time, "play", 0.0
-	local pts = SLOW.mir_trace()
-	for _, m in G.list do if pts[2] and m[1] == pts[2][1] and m[2] == pts[2][2] then G.sel = m end end
+	G.grid, G.list, G.sel, G.out = nil, nil, nil, nil
+	G.tries, G.left, G.state, G.t = 0, G.time, "loading", 0.0
+end
+function SLOW.mir_fallback(): ()
+	local G = SLOW.MIR
+	-- Guaranteed two-turn route: enter from the left at row 3, turn down at
+	-- (3,3), then turn right at (3,5) and exit on row 5. Extra mirrors are
+	-- distractions only; the solution path remains valid and deterministic.
+	G.inrow, G.out = 3, { G.cols + 1, 5 }
+	G.grid = {
+		[(3 - 1) * G.cols + 3] = 2,
+		[(5 - 1) * G.cols + 3] = 2,
+		[(1 - 1) * G.cols + 6] = 1,
+		[(2 - 1) * G.cols + 8] = 2,
+		[(6 - 1) * G.cols + 2] = 1,
+		[(6 - 1) * G.cols + 7] = 2,
+	}
+	G.list = {}
+	for e in G.grid do G.list[#G.list + 1] = { (e - 1) % G.cols + 1, math.floor((e - 1) / G.cols) + 1 } end
+	table.sort(G.list, function(a, b) return (a[2] - 1) * G.cols + a[1] < (b[2] - 1) * G.cols + b[1] end)
 end
 function SLOW.mir_start(ped, at: any, done: any): ()
 	local G = SLOW.MIR
@@ -1780,6 +1798,28 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
+	if G.state == "loading" then
+		local ready = false
+		-- A tiny fixed budget per frame keeps generation from blocking input,
+		-- rendering, or the rest of the VISE script tick.
+		for _ = 1, 2 do
+			G.tries += 1
+			if SLOW.mir_try(6) then ready = true break end
+			if G.tries >= 48 then
+				SLOW.mir_fallback()
+				ready = true
+				log_("mirror game: bounded generator used safe fallback")
+				break
+			end
+		end
+		if ready then
+			G.sel, G.left, G.state, G.t = G.list[1], G.time, "play", 0.0
+			local pts = SLOW.mir_trace()
+			for _, m in G.list do if pts[2] and m[1] == pts[2][1] and m[2] == pts[2][2] then G.sel = m end end
+			log_("mirror game: puzzle ready after " .. G.tries .. " bounded attempt(s)")
+		end
+		return
+	end
 	if not G.posed and nat(N.ANIM_DICT_LOADED, j32(SLOW.POSE)) == true then
 		G.posed = true
 		nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(SLOW.POSE), j32("base"), { name = "loop", dur = -1, flags = 1 }))
@@ -1827,8 +1867,30 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 end
 function SLOW.mir_draw(Draw: any): ()
 	local G = SLOW.MIR
-	if not G.on or not G.grid then return end
+	if not G.on then return end
 	local cell = 72
+	if G.state == "loading" then
+		local W, H = 620, 250
+		local x0, y0 = math.floor(Draw.width() / 2 - W / 2), math.floor(1080 / 2 - H / 2)
+		local INK = { 238, 243, 250, 1 }
+		local MUTED = { 132, 148, 166, 1 }
+		local ACCENT = { 74, 194, 210, 1 }
+		Draw.rect(x0, y0, W, H, { 7, 13, 22, 0.97 })
+		Draw.rect(x0, y0, W, 3, ACCENT)
+		Draw.rect(x0 + 24, y0 + 24, 42, 42, { 20, 39, 54, 1 })
+		Draw.rect(x0 + 34, y0 + 34, 22, 22, { 74, 194, 210, 1 })
+		Draw.text("CAMERA ACCESS", x0 + 84, y0 + 27, { size = 22, face = "heavy", capline = true, color = INK })
+		Draw.text("Establishing secure link", x0 + 84, y0 + 58, { size = 15, face = "condensed", color = MUTED })
+		Draw.rect(x0 + 30, y0 + 112, W - 60, 6, { 30, 43, 57, 1 })
+		local progress = math.clamp(G.tries / 48, 0, 1)
+		Draw.rect(x0 + 30, y0 + 112, (W - 60) * progress, 6, ACCENT)
+		local phase = math.floor((G.tries % 8) / 2) + 1
+		local dots = string.rep(".", phase)
+		Draw.text("INITIALIZING MIRROR ROUTING" .. dots, x0 + 30, y0 + 142, { size = 14, face = "condensed", capline = true, color = MUTED })
+		Draw.text("Keep position. Press X to cancel.", x0 + 30, y0 + 192, { size = 14, face = "condensed", color = INK })
+		return
+	end
+	if not G.grid then return end
 	local W, H = cell * G.cols + 190, cell * G.rows + 190
 	local x0, y0 = math.floor(Draw.width() / 2 - W / 2), math.floor(1080 / 2 - H / 2)
 	local INK, GREEN, RED, LINE = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 90, 200, 210, 1 }
