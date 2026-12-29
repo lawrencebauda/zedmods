@@ -43,5 +43,6 @@ return {
 	zone_parking_separation = 15.0, -- minimum metres between cruiser parking nodes so units do not share an endpoint
 	zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
 	zone_foot_patrol_refresh = 24.0, -- seconds between foot patrol task refreshes
+	zone_foot_patrol_move_rate = 1.15, -- jog pace for officers patrolling an active alarm scene
 	zone_player_engage = true, -- engage wanted players inside this active red zone
 }
