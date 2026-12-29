@@ -65,6 +65,7 @@ return {
 		dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
 		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
 		map_key = "F9", -- opens the mapping menu (F7 is the game's first-person switch)
+		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
 		debug_key = "F10", -- shows / hides the boundary debug overlay

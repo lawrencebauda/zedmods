@@ -3900,6 +3900,75 @@ function SLOW.shut_near(vi: number, near: number): ()
 	SLOW.shut[vi] = nil
 	SLOW.shut_save()
 end
+-- After a clean getaway the game counts the bank as robbed too, like after its own heists
+-- (adapted, changed, from Bank Heist Mod v1.1.0 by SIEMIPIER). Toggle: CFG.close_robbed_bank (default on).
+-- Natives from the reference: NEAREST_SITE, SITE_INFO (u32,buf->b), SITE_STATE (u32,i32->); site kind 0x3A15DB98 = bank,
+-- state 3 = robbed. Skipped when the nearest site belongs to a bank next door, or is not a bank.
+SLOW.close = {} :: { [number]: any }
+SLOW.site_of = {} :: { [number]: number }
+SLOW.BANK_SITE, SLOW.SITE_ROBBED = 0x3A15DB98, 3
+SLOW.N_SITE_INFO = { "0x31A680B23ADA811A", "u32,buf->b" }
+SLOW.N_SITE_STATE = { "0x4BE4B4294A8DD724", "u32,i32->" }
+function SLOW.site_info(id: number)
+	local b = buffer.create(1024)
+	if nat(SLOW.N_SITE_INFO, id, b) ~= true then return nil, nil end
+	return buffer.readu32(b, 32), buffer.readu32(b, 36), buffer.readf32(b, 8), buffer.readf32(b, 12)
+end
+function SLOW.neighbour(vi: number, sx: number, sy: number): boolean
+	local d = VAULTS[vi].door
+	local mine = (d.x - sx) ^ 2 + (d.y - sy) ^ 2
+	for i = 1, #VAULTS do
+		local o = VAULTS[i].door
+		local gap = (o.x - sx) ^ 2 + (o.y - sy) ^ 2
+		if i ~= vi and gap < mine and gap < 10000 then return true end
+	end
+	return false
+end
+function SLOW.site_remember(vi: number): ()
+	local d = VAULTS[vi] and VAULTS[vi].door
+	if not d then return end
+	local id = nat(N.NEAREST_SITE, d.x, d.y, d.z, 100.0, false, false)
+	if type(id) == "number" and id > 0 and id < 4294967295 then
+		SLOW.site_of[vi] = id
+		local kind, state = SLOW.site_info(id)
+		log_(string.format("robbery site of vault %d: %d, kind 0x%08X, state %s", vi, id, tonumber(kind) or 0, tostring(state)))
+	end
+end
+function SLOW.close_bank(vi: number): ()
+	if CFG.close_robbed_bank == false then return end
+	local d = VAULTS[vi] and VAULTS[vi].door
+	if d and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 < 3600 then return end -- the Big One manages its own closing
+	if not SLOW.site_of[vi] then SLOW.site_remember(vi) end
+	local id = SLOW.site_of[vi]
+	if id then SLOW.close[vi] = { id = id, n = 0 } else log_("close bank " .. vi .. ": no robbery site found") end
+end
+function SLOW.close_tick(dt: number): ()
+	SLOW.close_t = (SLOW.close_t or 0) - dt
+	if SLOW.close_t > 0 then return end
+	SLOW.close_t = 1.0
+	for vi, c in pairs(SLOW.close) do
+		c.n += 1
+		local kind, before, sx, sy = SLOW.site_info(c.id)
+		if kind then
+			SLOW.close[vi] = nil
+			SLOW.site_of[vi] = nil
+			if SLOW.neighbour(vi, sx, sy) then
+				log_("close bank " .. vi .. ": site " .. c.id .. " belongs to the bank next door, left open")
+			elseif kind ~= SLOW.BANK_SITE then
+				log_(string.format("close bank %d: site %d is not a bank (0x%08X)", vi, c.id, kind))
+			elseif before == SLOW.SITE_ROBBED then
+				log_("close bank " .. vi .. ": the game has it as robbed already")
+			else
+				nat(SLOW.N_SITE_STATE, c.id, SLOW.SITE_ROBBED)
+				local _, after = SLOW.site_info(c.id)
+				log_("close bank " .. vi .. ": site " .. c.id .. " state " .. tostring(before) .. " -> " .. tostring(after))
+			end
+		elseif c.n >= 60 then
+			SLOW.close[vi] = nil
+			log_("close bank " .. vi .. ": site " .. c.id .. " did not answer, left as it is")
+		end
+	end
+end
 SLOW.dopen = {}
 function SLOW.door_open(ped, vi: number, v, dt: number): boolean
 	local c = SLOW.dopen[vi]
@@ -4953,10 +5022,12 @@ vise.on_tick(function(dt: number)
 			if BIG and BIG.ready then pcall(BIG.breach_soon) end
 			if not S.reported and not S.job_wanted then
 				SLOW.absolve_wait = true
+				if S.footage_off[i] then SLOW.close_bank(i) end
 			end
 		end
 	end
 
+	if next(SLOW.close) then SLOW.close_tick(dt or 0) end
 	if SLOW.absolve_wait and slow then SLOW.absolve_tick(ped) end
 	if (SLOW.clean_left or 0) > 0 then SLOW.clean_again(ped, dt or 0) end
 
