@@ -28,6 +28,13 @@ return function(E: any): any
 		big_closed_days = 3,
 		language_key = "F10",
 		music_key = "F11",
+		music_select_key = "F12",
+		music_choices = {
+			"ZED_Bank_sounds/vault_song.wav",
+			"ZED_Bank_sounds/vault_song_2.wav",
+			"ZED_Bank_sounds/vault_song_3.wav",
+			"ZED_Bank_sounds/vault_song_4.wav",
+		},
 	}
 	local BIG_S = {
 		mode = "idle",
@@ -663,13 +670,21 @@ end
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
 		E.notice("Big One vault music", BIG_CFG.vault_music and "Enabled" or "Disabled")
 	end
+	local function cycle_music(): ()
+		local current = table.find(BIG_CFG.music_choices, BIG_CFG.vault_music_path) or 1
+		BIG_CFG.vault_music_path = BIG_CFG.music_choices[current % #BIG_CFG.music_choices + 1]
+		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
+		E.notice("Big One vault music", "Selected: " .. BIG_CFG.vault_music_path)
+	end
 	local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		dt = math.max(0, math.min(tonumber(dt) or 0, 0.25))
 		last_x, last_y, last_z = x, y, z
 		local ok_language_key, language_pressed = pcall(vise.input.just_pressed, BIG_CFG.language_key)
 		local ok_music_key, music_pressed = pcall(vise.input.just_pressed, BIG_CFG.music_key)
+		local ok_select_key, select_pressed = pcall(vise.input.just_pressed, BIG_CFG.music_select_key)
 		if ok_language_key and language_pressed == true then set_language() end
 		if ok_music_key and music_pressed == true then toggle_music() end
+		if ok_select_key and select_pressed == true then cycle_music() end
 		pcall(BIG_SLOW.breach_wait, dt)
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
 		local H = BIG_SLOW.HEIST
