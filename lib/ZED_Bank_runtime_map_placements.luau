@@ -233,6 +233,10 @@ function SLOW.zone_make(i: number)
 		spawn_angle = pending_response and pending_response.spawn_angle or 0.0,
 		helicopter = pending_response and pending_response.helicopter or nil,
 		helicopter_cooldown = pending_response and pending_response.helicopter_cooldown or 0.0 }
+	if pending_response then
+		log_(string.format("bank response transferred into red-zone state; bank=%d cruiser_spawn_in_flight=%s helicopter_active=%s",
+			i, tostring(Z.spawn_state ~= nil), tostring(Z.helicopter ~= nil)))
+	end
 	local function red(what: string, ok: boolean, id: any)
 		if not ok or type(id) ~= "number" or id == 0 then
 			log_("red zone: " .. what .. " was not made: " .. tostring(id))
