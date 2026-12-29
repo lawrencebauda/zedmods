@@ -13,7 +13,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 585 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 577 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -104,7 +104,6 @@
 [INFO] attached ViceHook compatibility bridge from 'C:\GAMES\Grand Theft Auto VI\VODKA\ViceHook.dll'
 [INFO] bhm-alarm-guard: vault alarm hook active
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
-[WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] custom-radio: session started
 [INFO] custom-radio: Spotify levels (call 15, dialogue 25, cutscene 20)
 [INFO] custom-radio: parked Spotify early fade, range 35.0 m, outside 70%
@@ -122,8 +121,8 @@
 [INFO] custom-radio: remembered: last choice another station
 [INFO] logo: using bundled CUSTOM artwork as Custom's logo
 [INFO] text: hooked dictionary lookup at game+4FFE10; Custom label F60CF1EA
-[INFO] native radio: VISE 0.9 or newer; using the radio's own pause row
 [INFO] controller: no PlayStation controller found yet (keeps looking)
+[INFO] native radio: VISE 0.9 or newer; using the radio's own pause row
 [INFO] native radio: pause entries: settings tabs entry bytes differ; nothing installed
 [INFO] native radio: Settings already in use. Using the pause-only compatibility panel.
 [INFO] custom-radio: ready. Pick Custom on the radio wheel in a vehicle.
@@ -134,7 +133,8 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=149 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
+[INFO] [vise-vfs] startup_ms=113 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -164,7 +164,7 @@
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0x3007218FF1F90D3F,0x200016B337BD6) pos=(1654.7,9.3,3.1) clock=15:26 base=0x7FF8C14F0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x733A3A83F5FCA4C2,0x200016B337CE5) pos=(1654.7,9.3,3.1) clock=15:26 base=0x7FF8C14F0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -188,7 +188,7 @@
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8C14F0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
 [INFO] overlay: game picture 3840x2160, game window 1264x681
@@ -204,47 +204,47 @@
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0d9686a0 count 141 wheel 22
-[INFO] wheel: tpl +000: 205a75300d000000 0e00be2f0d000000 2000000005000000 405a75300d000000
-[INFO] wheel: tpl +020: 306e807f0e000000 f054827f0e000000 9009867f0e000000 c80a867f0e000000
-[INFO] wheel: tpl +040: 8031867f0e000000 e001160001238042 0160040000804ca0 4c2183938103cb08
-[INFO] wheel: tpl +060: 0000000000000000 0000000000000000 de72cf352381db23 602007c009230042
-[INFO] wheel: tpl +080: 01611f80498008a0 44210c92210e0808 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0A0: 73fe1a6a2001db23 600006cc01230042 01610400488008a0 44210c9207020808
-[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 a9bbcffe2005db2b 600027cc0123005a
-[INFO] wheel: tpl +0E0: 01f1040048c008b2 c4690c9a01d20848 0000000000000000 0000000000000000
-[INFO] wheel: tpl +100: 1f79f4b30001d321 4300000001230042 0121180000800080 4021001201020808
+[INFO] wheel: obj d0c7317c0 count 141 wheel 22
+[INFO] wheel: tpl +000: 806d72300d000000 0e00000000000000 2000000004000000 a06d72300d000000
+[INFO] wheel: tpl +020: 706e807f0e000000 3055827f0e000000 d009867f0e000000 c031867f0e000000
+[INFO] wheel: tpl +040: 2f9cda7331ff2841 d3081a1084a0e939 34a017baa10b926f c0899dd38bc466b3
+[INFO] wheel: tpl +060: c0b4d56f0329a87e 65d18e4b92a06fdf 2294c6b2ffc1a21c 26aacf40e42c4af2
+[INFO] wheel: tpl +080: 36efffdb32209944 2b0224f2b8b9efc9 01951944ed58bae5 53e8cdd4b2021b7e
+[INFO] wheel: tpl +0A0: 742f27c7ae489532 95d336b5ce5ff7f0 0dbc25708f7d9111 72b856096f769b1f
+[INFO] wheel: tpl +0C0: 8d45024e96aa6976 5d8640a7b7cc74e9 3ae5f52b8edfbc9c 37be18c97133b069
+[INFO] wheel: tpl +0E0: ac51e04c6629170a c00fe8e8f7500136 197eea28be1e736f c45898011f6bdb7a
+[INFO] wheel: tpl +100: d1b1ce36a8df2899 31c4488e57d30a3c 38459d578002e9df fdad9ef3482c838d
 [INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 304e0d20d8d0f926 324e0d20717b9bfc
 [INFO] wheel: tpl +140: ba2c9c1db35dee8c 64e5bf957aadb47c a22c9c1d7badb47c 00000000ffffffff
-[INFO] wheel: tpl +160: 7f00000000000000 0000000001230042 01610400e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 b85b75300d000000 600007c001230042
-[INFO] wheel: tpl +1A0: 01611c00488008a0 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0300260000230018 01301c0000003880 7029001201020040
-[INFO] wheel: tpl +1E0: 0000000000000000 0000000000000000 e6b9f70c2001db2b 600007cc01230042
-[INFO] wheel: tpl +200: 01e10400488008b2 44210c9207120808 0000000000000000 0000000000000000
-[INFO] wheel: tpl +220: 678a1aa42001db21 600027cc01230042 01710400488008a0 44290c9201020848
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 8f9ab9a42381db21 ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 905c75300d000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +160: 7f00000000000000 00000000273354d6 3b7bd65ce8030000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 186f72300d000000 00d61ca45207af7d
+[INFO] wheel: tpl +1A0: 4ccffe5bd493e228 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 d7ac174241707231 bcf8dccc82f199fc 403c96750b435248
+[INFO] wheel: tpl +1E0: 77aae85d714c2be4 1dbfa95057aa6de8 eb2a431dcc69d453 3ebec92cbbaca1f4
+[INFO] wheel: tpl +200: 78eba4be4ac4c563 439582c812e4e78c 37a42d8bdfc4ff87 1f547b0d79dc8631
+[INFO] wheel: tpl +220: 604c6f7155ac3750 5dd23eccd55c1efc f84beba7ab97e983 cf30dbb65bd4e345
+[INFO] wheel: tpl +240: 6d97eb041607bcd3 f6d45baf980ec11c 687d0b8e36ecbe38 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 f06f72300d000000 9da7955e2ff99df1 43c85211c7d6e150
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: 0000000000000000 0000000000000000 aa36792a20018001 0000260000230018
-[INFO] wheel: tpl +2C0: 0130040040003880 7029001201020040 0000000000000000 0000000000000000
-[INFO] wheel: tpl +2E0: 076328f32081db21 602007c009230042 01611f80498008a0 44210c92210e0808
-[INFO] wheel: tpl +300: 0000000000000000 0000000000000000 6e1c184c2001db23 600007cc0123005a
-[INFO] wheel: tpl +320: 01610400488038a0 74210c9201c20808 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +2A0: ea3f06f8bb3eb49e 1d1700ee1a1dc6ac 651a0c5c43d258d0 e9323d1be9d4cf1e
+[INFO] wheel: tpl +2C0: 12ecfad3b3a36314 8c1d14c14427d6e3 1c298fe1a44f121f 2352e0b8bbbe5228
+[INFO] wheel: tpl +2E0: 24de4e9cf5521d11 1a5c2e7b23f9f7b6 9c5e9b9fa7543b86 43f973c9ec012311
+[INFO] wheel: tpl +300: 8ed982a0e879755f 80f707177b2cd323 c9c4eca24a676b42 267f88fbfbe370b1
+[INFO] wheel: tpl +320: 6a90bcd7fad6446d 64553b4feea8eb37 ffffffff00000000 0000000038cab4cf
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: c0dac40d0d000000 0000000000000000 0000000000000000 3414c50d0d000000
-[INFO] wheel: tpl +380: b88bc30d0d000000 0000000000000000 0000000000000000 8d327a5bd6ead83f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 00d9cc2f0d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 8011de2f0d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 1300000000800801 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +400: 000000002001db23 0000000000000000 00000000488008a0 0000000000000000
-[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000000018823 0000000000000000
-[INFO] wheel: tpl +440: 0000000000804ca0 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +460: 000000000001d321 0000000000000000 0000000000800080 0000000000000000
-[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 000000002001db21 0000000000000000
-[INFO] wheel: tpl +4A0: 00000000488038a0 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4C0: 0000000000018823 0000000000000000 0000000000804ca0 0000000000000000
-[INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +360: c0dac80d0d000000 0000000000000000 0000000000000000 3414c90d0d000000
+[INFO] wheel: tpl +380: b88bc70d0d000000 0000000000000000 0000000000000000 027f6abc7493d83f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 601350300d000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 070000008f68ae01 20a9dc300d000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 13000000e7a37f01 0000000000000000 00000000ff2e305d 0000000000000000
+[INFO] wheel: tpl +400: 00000000c315107d 0000000000000000 00000000b2ba8125 0000000000000000
+[INFO] wheel: tpl +420: 000000004800312e 0000000000000000 000000002653f537 0000000000000000
+[INFO] wheel: tpl +440: 0000000059789e8b 0000000000000000 0000000076d8231f 0000000000000000
+[INFO] wheel: tpl +460: 00000000bf82e07c 0000000000000000 0000000094cbd8e4 0000000000000000
+[INFO] wheel: tpl +480: 000000008a9d4653 0000000000000000 0000000055487b75 0000000000000000
+[INFO] wheel: tpl +4A0: 00000000643c33ad 0000000000000000 00000000f2340ecd 0000000000000000
+[INFO] wheel: tpl +4C0: 000000000fc56c42 0000000000000000 00000000bae5ce7b 0000000000000000
+[INFO] wheel: tpl +4E0: 0000000080dc76af 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +540: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -253,22 +253,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 070000000000db29 5ad3e8b9ffffffff
+[INFO] wheel: tpl +600: 0000000007000000 000014e400000000 070000000000bfa9 4c264e69ffffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000001000000
-[INFO] wheel: tpl +660: 8060753060060000 7006000000000104 906075300d000000 1100be2f0d000000
+[INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 00005d8ed41c59bb
+[INFO] wheel: tpl +660: e073723060060000 700600009cf00104 f07372300d000000 1100000000000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 000001EEDB4B0000 (F60CF1EA) from template d30755a20 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 0000028314ED0000 (F60CF1EA) from template d30726d80 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 010001019b3a3abe
-[INFO] wheel: obj +020: 206dd8300d000000 000000007d98bb7f 7080d8300d000000 010000005207b36e
-[INFO] wheel: ui table d308e2d70 count 24 capacity 24
-[INFO] wheel: ui table moved to 000001EEDB4C0000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010100000000
+[INFO] wheel: obj +020: 30f371300d000000 0000000000000000 800672300d000000 0100000000000000
+[INFO] wheel: ui table d30791510 count 24 capacity 24
+[INFO] wheel: ui table moved to 0000028314EE0000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -290,52 +290,51 @@
 [INFO] ui_kit: drawing with game (game sprites)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\heli_spin.png' as 'ui_kit_ZED_Bank_images_heli_spin_png' 1024x1024 key=0xB80C93A34FB0225C
 [WARN] game ui picture: decoded first=#00000000 checksum=0x1674FCA1 (4194304 bytes)
-[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 157185, box 3
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 134657, box 3
 [INFO] open_access: V1 loaded (733 places, 1745 interiors; on: weapons=false doors=false places=false). VISE menu > Extensions > Open Access
-[WARN] perf hitch: severe 84964us top vise-luau 84707us, gta6-custom-radio 145us, vise-compat-vicehook 70us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000E86200000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] perf hitch: severe 88421us top vise-luau 88206us, gta6-custom-radio 117us, vise-compat-vicehook 60us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000E87400000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\arrow_spin.png' as 'ui_kit_ZED_Bank_images_arrow_spin_png' 1024x1024 key=0xBB60BCFCBAF6E920
 [WARN] game ui picture: decoded first=#00000000 checksum=0x55A6BE19 (4194304 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 950 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 963 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[INFO] radios: radio object 000200856B337BDB: off (station 00000000)
+[INFO] radios: radio object 000200546B337CEA: off (station 00000000)
+[INFO] radios: radio object 000200DF6B337CEB: off (station 00000000)
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
 [INFO] radio HUD: renderer=VISE
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
-[INFO] radios: radio object 000201266B337BDC: off (station 00000000)
+[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
 [INFO] [ViceHook] [Kerosene] remember: player.God Mode = 1
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.Scan Radius = 5
 [INFO] [ViceHook] [Kerosene] remember: 2 option(s) restored
 [INFO] [ViceHook] [Kerosene] Restored 2 options from last time (Settings > Remember Options)
-[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
-[INFO] script ticks: 506 in the last 10 s (50.6 Hz, every game frame); 842 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] world list: 527 vehicles, read in 0.7 ms (again after 0.25 s)
+[INFO] script ticks: 469 in the last 10 s (46.9 Hz, every game frame); 1155 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] world list: 533 vehicles, read in 0.6 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[WARN] [ViceHook] slow tick (us) extended 11 raster 226876 focus/scripts 9 keyboard 0 pad 0 flow/HUD 1
-[WARN] perf hitch: severe 230951us top vise-compat-vicehook 230692us, gta6-custom-radio 141us, vise-luau 70us
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000002C162E (no separate ViceHookOverlay window)
 [INFO] vise-menu: using a native DirectComposition surface for the D3D11 overlay
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000000A14F0 (no separate ViceHookOverlay window)
 [INFO] radios: a radio object is gone
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000002C162E seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000000A14F0 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
 [INFO] [ViceHook] [Kerosene] camera rotations are radians
+[INFO] script ticks: 515 in the last 10 s (51.5 Hz, every game frame); 2191 game script contexts passed over (no resource container)
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
 [INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W 0x73; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 1.00
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
-[INFO] script ticks: 508 in the last 10 s (50.8 Hz, every game frame); 1229 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002C162E (class sgaWindowClass, 1280x720, style 0x14CF0000), overlay exists, drawn over window 00000000002C162E. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
-[INFO] [ViceHook] [Kerosene] teleport: bank 1: exact spot (1610.8, 33.5, 3.1), collision reported loaded in 256 ms
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000000A14F0 (class sgaWindowClass, 1280x720, style 0x14CF0000), overlay exists, drawn over window 00000000000A14F0. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] teleport: bank 1: exact spot (1610.8, 33.5, 3.1), collision reported loaded in 253 ms
 [INFO] [ViceHook] [Kerosene] Teleported to bank 1
 [INFO] [ZED_BankHeist] bank: wanted nil -> 0, witnesses active=false, score=0, alarm armed
-[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1618.06, 50.10, 3.63) entity_valid=false
-[INFO] [ZED_BankHeist] door ray: raw entity bytes 00000000000000000000000000000000  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1618.09, 49.02, 3.63) entity_valid=true
+[INFO] [ZED_BankHeist] door ray: raw entity bytes c2a4fcf5833a3a73017d336b86010200  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray: hit entity model 0x8E00E7BD58804666
 [INFO] [ZED_BankHeist] [ZED_BankHeist] security PC sound request accepted: 3D id=1
 [INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Bank_sounds/security_alarm.wav active=true
-[INFO] script ticks: 596 in the last 10 s (59.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] script ticks: 593 in the last 10 s (59.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
 [INFO] [ZED_BankHeist] ACCESS STATUS: UNRESTRICTED
 [INFO] [ZED_BankHeist] recordings: wiped at the security PC, vault 3
 [INFO] [ZED_BankHeist] alarm disabled at the security PC, vault 3
@@ -343,10 +342,10 @@
 [INFO] [ZED_BankHeist] [ZED_BankHeist] success sound request accepted: 3D id=3
 [INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Bank_sounds/timer.wav active=true
 [INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Bank_sounds/success.wav active=true
-[INFO] ui_kit: last 600 ticks: 1149 game frames without a tick, most pieces in a frame 154, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 1139 game frames without a tick, most pieces in a frame 154, dropped at most 0
 [INFO] [ZED_BankHeist] getaway: witnesses and crimes cleared (left the bank unseen); in a crime area false/false/false/false -> false/false/false/false
-[INFO] script ticks: 590 in the last 10 s (59.0 Hz, every game frame); 806 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] red zone: circle 167431, radius 25 m, lifetime 30.0 s
+[INFO] script ticks: 598 in the last 10 s (59.8 Hz, every game frame); 236 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] red zone: circle 167172, radius 25 m, lifetime 30.0 s
 [INFO] [ZED_BankHeist] timer expiry: red-zone state active for bank 3 at (1627.0, 39.6), radius 25.0 m
 [INFO] [ZED_BankHeist] civilian evacuation started for bank 3 (bank guards excluded)
 [INFO] [ZED_BankHeist] bank alarm: vault 3
@@ -359,77 +358,71 @@
 [INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Bank_sounds/bank_zone.wav active=true
 [INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 hidden cadence=0.20s (same blip)
 [INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
-[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=3
-[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=3
-[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=3
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=144.5m
 [INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=1 radius=34.6m nearest_unit=infm
 [INFO] [ZED_BankHeist] dispatch road node bank=3 slot=1 style=786740 node=(1661.4,43.0,2.0) bank_dist=34.6m parking_radius=7.0m separation=15.0m heading=-3.0
 [INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route started
 [INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 visible cycle=1/2 cadence=0.20s (same blip)
-[INFO] [ZED_BankHeist] helicopter black paint item fitted: item=0x7D8D706C rgb=(38,38,38); bank=3 (native accepted; visual read-back unavailable)
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=3
+[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=3
+[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=3
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=145.4m
 [INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 hidden cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] helicopter black paint item fitted: item=0x7D8D706C rgb=(38,38,38); bank=3 (native accepted; visual read-back unavailable)
 [INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 visible cycle=2/2 cadence=0.20s (same blip)
 [INFO] [ZED_BankHeist] red-zone arrival blink complete: bank=3 cycles=2; blip handle retained
-[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 147, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 147, dropped at most 0
 [INFO] [ZED_BankHeist] bank alarm: triggered site 0xE2607C48; wanted response deferred until red-zone entry
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=141.3m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=141.2m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=141.0m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=140.7m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=140.6m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=140.2m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=142.3m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=142.3m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=142.2m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=142.2m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=false distance=142.2m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=142.0m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=true distance=141.8m
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=141.7m
+[INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
 [INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=5 model=0x4A107770FE63D53A spawn=(1592.7,-21.4,3.1) target=(1627.0,39.6,3.1)
 [INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
 [INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=2 radius=39.6m nearest_unit=16.4m
 [INFO] [ZED_BankHeist] dispatch road node bank=3 slot=2 style=786740 node=(1661.2,59.4,2.1) bank_dist=39.6m parking_radius=7.0m separation=15.0m heading=-3.1
 [INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route started
 [INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=true distance=130.5m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=130.1m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=true distance=129.5m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=129.3m
-[INFO] script ticks: 541 in the last 10 s (54.1 Hz, every game frame); 841 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=true distance=118.2m
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=true stable=true distance=118.0m
+[INFO] script ticks: 575 in the last 10 s (57.5 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] radios: radio object 000203AD6B337D1B: on (station A7E557A1)
+[INFO] radios: radio object 000203AD6B337D1B: off (station 00000000)
 [INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
 [INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=7 model=0x4A107770FE63D53A spawn=(1697.0,40.8,3.1) target=(1627.0,39.6,3.1)
 [INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
 [INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=3 radius=42.6m nearest_unit=63.6m
 [INFO] [ZED_BankHeist] dispatch road node bank=3 slot=3 style=786740 node=(1616.0,-1.6,2.3) bank_dist=42.6m parking_radius=7.0m separation=15.0m heading=1.6
 [INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route started
-[INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
-[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 2, dropped at most 0
-[INFO] radios: radio object 0002031A6B337C13: off (station 00000000)
-[INFO] script ticks: 582 in the last 10 s (58.2 Hz, every game frame); 0 game script contexts passed over (no resource container)
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
-[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=3 target=(1657.5,42.6,2.0)
-[INFO] radios: a radio object is gone
+[INFO] script ticks: 550 in the last 10 s (55.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
 [INFO] [ZED_BankHeist] red-zone blink started: bank=3 remaining=3.99s
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=3.64s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=3.65s cadence=0.35s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=3.30s cadence=0.35s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=2.95s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=2.96s cadence=0.35s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=2.60s cadence=0.35s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=2.25s cadence=0.35s (same blip)
-[INFO] [ZED_BankHeist] cruiser stationary at bank; explicit officer dismount task submitted bank=3
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.99s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.97s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.88s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.76s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.65s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=2.00s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.98s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.89s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.77s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.66s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.53s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.41s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.29s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.28s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=1.17s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=3 target=(1657.5,42.6,2.0)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=1.04s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.93s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.92s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=0.81s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] officer confirmed on foot after cruiser dismount bank=3
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.69s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=0.57s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=0.58s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.45s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=0.33s cadence=0.12s (same blip)
-[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.21s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=3 visible remaining=0.22s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red-zone blink: bank=3 hidden remaining=0.09s cadence=0.12s (same blip)
 [INFO] [ZED_BankHeist] red zone expired: bank=3; scene closed, cruisers/drivers withdrawing (despawn 175m), helicopter (despawn 450m)
 [INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=1
@@ -437,11 +430,27 @@
 [INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=1
 [INFO] [ZED_BankHeist] police helicopter withdrawing from expired red-zone scene; bank=3
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
-[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=2
-[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=2
-[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=2
 [INFO] [ZED_BankHeist] withdrawing cruiser despawned beyond 175m from player; bank=3
 [INFO] [ZED_BankHeist] cruiser unavailable; officer on-foot evacuation issued; bank=3
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=2
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=2
+[INFO] [ZED_BankHeist] withdrawing cruiser driver despawned beyond 175m from player; bank=3
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
 [INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=3
 [INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=3
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=4
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=4
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] withdrawing helicopter despawned beyond 450m from player; bank=3
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=5
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=5
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 1; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=6
+[INFO] [ZED_BankHeist] cruiser withdrawal: officer return-to-cruiser task issued; bank=3 attempt=6
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
