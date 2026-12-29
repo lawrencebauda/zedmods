@@ -400,6 +400,8 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
+		door_prompt_up = -0.05, -- metres above (+) / below (-) the game's own BREAK OPEN where USE SNAP GUN / card hangs, so both make one list. Save to try at once
+		door_prompt_on_door = true, -- true = fixed to the door object like the game's prompt; false = a free point at the same place
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
@@ -418,6 +420,7 @@ return {
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- PROMPTS: as in the original mod, on the card reader (or on the door without one): TAP / USE the card or "... NEEDED"; plus USE SNAP GUN.
+		-- On doors where the game offers BREAK OPEN ours joins it at the handle as one list; with nothing for the door only BREAK OPEN shows.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
