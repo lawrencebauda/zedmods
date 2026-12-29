@@ -698,7 +698,7 @@ do
 	if ok and type(m) == "table" then PromptLib = m end
 end
 if not UI or not PromptLib then
-	vise.log("[bhm] Bank Heist Mod needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
+	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
 	return
 end
 local WP: { [string]: any } = {
@@ -3109,8 +3109,8 @@ if UI then
 		if ok_rotor then rotor = rotor_result end
 		local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Bank_images/arrow_spin.png")
 		if ok_arrow then arrow = arrow_result end
-		if not rotor then log_("[bhm] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
-		if not arrow then log_("[bhm] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
+		if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
+		if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
 		UI.hud(function(dt: number)
 			if UI.busy and UI.busy() then return end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
@@ -3624,12 +3624,12 @@ function SLOW.xyz_save(): ()
 			out.banks[tostring(i)] = { off = v.off, moved = v.moved }
 			for kind, set in { offset = v.off, moved = v.moved } do
 				for name, o in set or {} do
-					vise.log(string.format("[bhm] xyz: bank %d %s %s = %.2f, %.2f, %.2f", i, name, kind, o.x, o.y, o.z))
+					vise.log(string.format("[ZED_BankHeist] xyz: bank %d %s %s = %.2f, %.2f, %.2f", i, name, kind, o.x, o.y, o.z))
 				end
 			end
 		end
 	end
-	for k in SLOW.size_def do vise.log(string.format("[bhm] size: %s = %.2f", k, CFG[k])) end
+	for k in SLOW.size_def do vise.log(string.format("[ZED_BankHeist] size: %s = %.2f", k, CFG[k])) end
 	local ok = pcall(vise.storage.set, "xyz", out)
 	notice("ZED_BankHeist", ok and "Positions and sizes saved." or "Could not save.")
 end
@@ -4507,7 +4507,7 @@ vise.on_tick(function(dt: number)
 				end
 				ring(i)
 				if not outside then T.guard_bank = i end
-				log_(string.format("[bhm] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
+				log_(string.format("[ZED_BankHeist] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
 					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil)))
 				if w == 0 and outside and nat(SLOW.N_IN_VEHICLE, ped, false) == true then
 					T.veil = 30.0
@@ -4553,7 +4553,7 @@ vise.on_tick(function(dt: number)
 		for zi, Z in pairs(T.zones) do
 			if Z.retreating then
 				if type(zone_retreat_tick) == "function" and zone_retreat_tick(Z, ped, step) then
-					log_("[bhm] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
+					log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
 					SLOW.zone_clear(zi)
 				end
 			else
@@ -4581,7 +4581,7 @@ vise.on_tick(function(dt: number)
 								nat(SLOW.N_TRIGGER_ALARM, site)
 								-- Alarm activation alone must NOT request wanted-level police response.
 								-- The existing red-zone entry check below is the sole trigger.
-								log_("[bhm] native bank alarm activated; wanted response deferred until red-zone entry")
+								log_("[ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry")
 								Z.site_alarm_triggered = true
 							end
 						end
@@ -4740,9 +4740,9 @@ local function ZED_Bank_trigger_reload(): ()
 		reloaded = pcall(vise.scripts.reload, "ZED_Bank")
 	end
 	if reloaded then
-		vise.log("[bhm] hot-reload: reloaded external ZED_Bank.luau changes")
+		vise.log("[ZED_BankHeist] hot-reload: reloaded external ZED_Bank.luau changes")
 	else
-		vise.log("[bhm] hot-reload: edit detected, but this VISE runtime has no script reload API (use VISE's Reload Scripts)")
+		vise.log("[ZED_BankHeist] hot-reload: edit detected, but this VISE runtime has no script reload API (use VISE's Reload Scripts)")
 	end
 	HOT_RELOAD.busy = false
 end
@@ -4919,6 +4919,6 @@ vise.on_tick(function(dt: number)
 	end
 end)
 
-vise.log(string.format("[bhm] Bank Heist Mod v%s loaded (%s build). %d vault(s).%s%s", MOD_VERSION,
+vise.log(string.format("[ZED_BankHeist] ZED_BankHeist v%s loaded (%s build). %d vault(s).%s%s", MOD_VERSION,
 	RELEASE and "public" or "dev", #VAULTS, CFG.mapping_menu and (" " .. CFG.map_key .. ": mapping menu.") or "",
 	CFG.dev_keys and " Ctrl+Numpad7 save door spot, 8 save server spot, 1 save security PC spot, 6 find alarm box, 3 flip swing, 9 forget, 0 reset this bank, + Yasmani counter, - test kit, * reset robbery cooldown." or ""))
