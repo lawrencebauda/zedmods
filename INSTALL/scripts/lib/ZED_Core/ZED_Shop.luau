@@ -92,19 +92,8 @@ local function yas_give(): ()
 		return
 	end
 	yas_say(TEXT.yas_kit)
-	pcall(function()
-		local ped = nat(N.PLAYER_PED_ID)
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(px) == "number" and type(vise.audio) == "table" and type(vise.audio.play_at) == "function" then
-			vise.audio.play_at("ZED_Bank_sounds/drill_start.wav", px, py, pz, { near = 2, far = 20, volume = 0.8 })
-		end
-	end)
-	if UI then
-		ACQ.title, ACQ.sub = "VAULT KIT ACQUIRED", string.format("DRILL + %d CHARGES", CFG.kit_gift_charges)
-		ACQ.t = ACQ.len
-	else
-		toast(string.format(TEXT.got_kit, CFG.kit_gift_charges))
-	end
+	-- no sound and no ring on the screen when she gets the kit (as wished, 2026-12-30)
+	if not UI then toast(string.format(TEXT.got_kit, CFG.kit_gift_charges)) end
 end
 
 -- takes the price from the wallet first and BuckMe covers the rest.
@@ -498,10 +487,6 @@ COUNTER.pickup = function(ped): any
 		end
 		if not HAND.ent then take() end
 		yas_say(TEXT.yas_careful)
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(px) == "number" and type(vise.audio) == "table" then
-			pcall(vise.audio.play_at, "ZED_Bank_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
-		end
 		-- Lucia and the drill together: the put-away clip, the drill leaves her hand halfway through (into the bag)
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
 		for _ = 1, 240 do
@@ -550,13 +535,7 @@ COUNTER.pickup = function(ped): any
 	end
 	if not HAND.ent then grab() end
 	hand_use("look", ped)
-	local function rev()
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(px) == "number" and type(vise.audio) == "table" then
-			pcall(vise.audio.play_at, "ZED_Bank_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
-		end
-	end
-	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back", 0.3, rev }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
+	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back" }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
 		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
 		log_(string.format("pickup: look %s played=%s, ~%d frames", st[2], tostring(ok), frames))
 		if not ok then break end

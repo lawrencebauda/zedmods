@@ -98,7 +98,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.37: she walks to the counter and takes the drill (ZED_Pickup)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.38: no sound and no ring when she takes the drill") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -479,9 +479,7 @@ vise.on_tick(function(dt: number)
 					YAS.take_back() -- the desk was out of reach: the drill stays there and can be taken again
 					toast("Get closer to the desk")
 				else
-					yas_say(TEXT.yas_kit_short)
-					ACQ.title, ACQ.sub = "VAULT KIT ACQUIRED", string.format("DRILL + %d CHARGES", CFG.kit_gift_charges)
-					ACQ.t = ACQ.len
+					yas_say(TEXT.yas_kit_short) -- no ring on the screen (as wished, 2026-12-30)
 				end
 			end
 		elseif near_shop then
