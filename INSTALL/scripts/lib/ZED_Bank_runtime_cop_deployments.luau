@@ -64,8 +64,11 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
+local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+
 return function(E)
- local CFG, N, log_, nat, dist, player, SLOW, MAP = E.CFG, E.N, E.log_, E.nat, E.dist, E.player, E.SLOW, E.MAP
+ local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
+ local SLOW, MAP = E.SLOW, E.MAP
  -- ui_kit is a local of the main script, not a global: it must be passed in. Without it
  -- every `if UI then` HUD block below (ESP labels, helicopter marker) was skipped.
  local UI: any = E.UI

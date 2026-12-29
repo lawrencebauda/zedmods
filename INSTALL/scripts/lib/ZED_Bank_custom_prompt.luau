@@ -7,7 +7,7 @@
 --   CustomPrompt.show("card", 1, { x = x, y = y, z = z, grey = true }, 0, 0, "BANK CARD NEEDED", dt)       -- faded, cannot be used
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
--- Who uses it: ZED_Bank.luau (setup, vault prompts, sweep), ZED_Bank_big_adapter.luau (Big One, slots "big_..."), ZED_Bank_big_heist.luau
+-- Who uses it: ZED_Bank.luau (vault prompts, sweep), ZED_Bank_big_adapter.luau (Big One, slots "big_..."), ZED_Bank_big_heist.luau
 -- (doors, through the adapter), ZED_Bank_runtime_cop_deployments.luau (calls draw once per HUD frame).
 -- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
 -- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Bank_settings.luau, the words of a door: locked_prompt there.
@@ -37,7 +37,9 @@ CustomPrompt.LOOK = {
 local slots: { [string]: any } = {}
 CustomPrompt.slots = slots
 local WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
-local CFG: any, player: any, coords: any = {}, nil, nil
+local Core = require("ZED_Bank_core")
+local Input = require("ZED_Bank_input")
+local CFG, N, nat, player = Core.CFG, Core.N, Core.nat, Core.player
 local Lib: any = nil
 do
 	local ok, m = pcall(require, "prompt_helpers")
@@ -47,10 +49,6 @@ end
 -- False when VISE's prompt_helpers is missing: no prompts at all then.
 function CustomPrompt.ready(): boolean
 	return Lib ~= nil
-end
--- Once at the start (ZED_Bank.luau). E.CFG = settings, E.player() = her ped, E.coords(ped) = x, y, z.
-function CustomPrompt.setup(E: any): ()
-	CFG, player, coords = E.CFG, E.player, E.coords
 end
 function CustomPrompt.slot(name: string): any
 	local P = slots[name]
@@ -121,32 +119,22 @@ end
 -- KEYS OR CONTROLLER? pad_connected() is true without a pad as well (log 2026-12-30: "GameInput Controller", generic, while she plays with the
 -- keyboard), and key presses can reach the game as pad input. So keys win; a pad counts only after a second without any key.
 local HAND = { pad = false, quiet = 0 }
-local function key_down(k: string): boolean
-	local ok, down = pcall(vise.input.is_down, k)
-	return ok and down == true
-end
 local function face_down(): boolean
 	for _, b in { "A", "B", "X", "Y" } do
-		local ok, down = pcall(vise.input.pad_is_down, b)
-		if ok and down == true then return true end
+		if Input.pad_down(b) then return true end
 	end
 	return false
 end
 local function on_pad(): boolean
 	for _, k in { "W", "A", "S", "D", "E", "R", "SPACE", "LSHIFT", CustomPrompt.LOOK.key } do
-		if key_down(k) then
+		if Input.key_name(k) then
 			HAND.pad, HAND.quiet = false, 0
 			return false
 		end
 	end
 	HAND.quiet += 1
-	if HAND.quiet > 60 and not HAND.pad then
-		local okc, there = pcall(vise.input.pad_connected)
-		if okc and there == true then
-			local okx, lx = pcall(vise.input.pad_axis, "LX")
-			local oky, ly = pcall(vise.input.pad_axis, "LY")
-			HAND.pad = okx and math.abs(tonumber(lx) or 0) > 0.4 or oky and math.abs(tonumber(ly) or 0) > 0.4 or face_down()
-		end
+	if HAND.quiet > 60 and not HAND.pad and Input.pad_on() then
+		HAND.pad = math.abs(Input.pad_axis("LX")) > 0.4 or math.abs(Input.pad_axis("LY")) > 0.4 or face_down()
 	end
 	return HAND.pad
 end
@@ -158,14 +146,14 @@ function CustomPrompt.draw(Draw: any): number
 	local L = CustomPrompt.LOOK
 	local before = Draw.count()
 	local pad = on_pad()
-	local held = key_down(L.key) or pad and face_down() -- which face button the game uses here is not known: any of the four
+	local held = Input.key_name(L.key) or pad and face_down() -- which face button the game uses here is not known: any of the four
 	local mx: any, my: any, mz: any = nil, nil, nil
 	for _, P in pairs(slots) do
 		local F = P.fade
 		if F and (F.left > 0 or (F.a or 0.0) > 0.0) then
-			if mx == nil and player then
+			if mx == nil then
 				local ped = player()
-				if ped ~= nil then mx, my, mz = coords(ped) end
+				if ped ~= nil then mx, my, mz = nat(N.GET_ENTITY_COORDS, ped, true) end
 			end
 			F.left = math.max(0, F.left - 1)
 			-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off

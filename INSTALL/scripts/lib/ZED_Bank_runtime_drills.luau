@@ -64,8 +64,10 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist runtime drill-animation subsystem.
-return function(E)
- local CFG, N, log_, nat = E.CFG, E.N, E.log_, E.nat
+local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+
+return function(_E)
+ local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
 local DRILL_CLIPS = { "drill_loop_lucia", "drill_use_idle_lucia", "drill_base_idle_lucia" }
 local DRILL_ENTER = "drill_enter_lucia"

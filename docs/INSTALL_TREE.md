@@ -19,6 +19,9 @@ VODKA\                                   (VISE root)
 └── scripts\
     ├── ZED_Bank.luau                     [repo]  REQUIRED main script (loads everything below)
     ├── lib\
+    │   ├── ZED_Bank_core.luau            [repo]  REQUIRED mother file: settings, natives, log, helpers (every file requires it)
+    │   ├── ZED_Bank_input.luau           [repo]  REQUIRED keyboard and controller
+    │   ├── ZED_Bank_sound.luau           [repo]  REQUIRED every sound of the bank robberies
     │   ├── ZED_Bank_settings.luau        [repo]  REQUIRED single settings file (every switch)
     │   ├── ZED_Bank_alarms.luau          [repo]  fallback config
     │   ├── ZED_Bank_drills.luau          [repo]  fallback config

@@ -95,3 +95,14 @@ Scripts, libs, assets, storage keys and **plugins** use the `ZED_Bank` prefix (`
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
 `plugin-src/` (see its README); built `INSTALL/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.
+
+## Shared files: require them, do not copy
+
+`lib/ZED_Bank_core.luau` is the mother file. Any file of the mod gets the same tables with `local Core = require("ZED_Bank_core")`:
+`Core.CFG` (settings), `Core.N` + `Core.nat` (natives), `Core.log`, `Core.dist`, `Core.player`. On top of it stand `ZED_Bank_input`
+(keyboard, controller), `ZED_Bank_sound` and `ZED_Bank_custom_prompt` (every prompt the mod shows). How each is used is at its top.
+
+- VISE caches a module per script, so all files share one state. No circular requires: core requires no file of ours except settings
+  and the fallback configs; the shared files never require `ZED_Bank.luau`, a `runtime_*` file or the Big One.
+- `ZED_Bank.luau` must stay under 256 KiB and 200 top-level locals: put new shared code into a module.
+- The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).

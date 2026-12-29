@@ -1,0 +1,344 @@
+-- ============================================================================
+-- ZED_Bank CORE - the mother file. Every other file of the mod can require it and gets the SAME tables (VISE loads a module once per script):
+--
+--   local Core = require("ZED_Bank_core")
+--   Core.CFG            all settings: defaults below, then the ZED_Bank_*.luau fallback files, then ZED_Bank_settings.luau on top
+--   Core.N              the game functions (natives) by name: Core.nat(Core.N.GET_ENTITY_COORDS, ped, true)
+--   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
+--   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
+--   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
+--   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_Bank.luau
+--
+-- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_Bank.luau or a runtime file here.
+-- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
+-- of parts of this code, changed for ZED_BankHeist.
+-- ============================================================================
+
+-- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
+if type(math.clamp) ~= "function" then
+	math.clamp = function(value, minimum, maximum)
+		return math.max(minimum, math.min(value, maximum))
+	end
+end
+
+-- BANK SECURITY GUARD PED MODELS (REFERENCE)
+-- Female: s_f_x_aa_securityguardbank_00
+-- Male:   s_m_x_aa_securityguardbank_00
+-- These bank security personnel are NOT civilians and must be excluded from
+-- civilian evacuation; keep them at the bank in an alerted/armed response state.
+local CFG = {
+	dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
+	mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
+	-- POLICE CRUISER PARKING (EDIT THESE)
+	-- notice shown when time runs out while you are outside the bank
+	-- fade for the mod's own screens (seconds; 0 = instant)
+	fade_in_seconds = 0.25,
+	fade_out_seconds = 0.5,
+	-- FIXES: true = on, false = old behaviour
+	fix = {
+		enabled = true,          -- master switch for every fix below
+		outrun = true,           -- leaving the area no longer cancels the countdown
+		save_load = true,        -- loading an older save rolls the kit and charges back
+		drill_cost = true,       -- the charge is taken when drilling starts
+		cooldown = true,         -- a robbed vault cannot be drilled again for a while
+		multi_zone = true,       -- every bank keeps its own red zone
+		zone_repeat = true,      -- going back into a red zone with no stars trips the alarm again
+		keep_heat = true,        -- switching character keeps countdowns and red zones
+	save_heat = false,       -- countdowns and red zones are dropped on a script reload
+	multi_timer = true,      -- every robbed bank counts down; only the nearest is shown
+	timer_distance = true,   -- timer fades out away from the bank but keeps counting
+	no_interference = true,  -- an old red zone leaves police focus on the active robbery
+	reset_paid = true,       -- a character change clears the "already paid" drill
+	newer_save = true,       -- loading a newer save brings its charges back
+		timer_sound = true,      -- timer.wav stops when the alarm goes off
+		wanted_cap = true,       -- only restores a wanted limit this mod changed
+		bank_message = true,     -- correct message when BuckMe cannot be read
+		refund = true,           -- gives BuckMe money back if the wrong amount was taken
+		key_clash = true,        -- the drill key never counts as a stop key
+	},
+	fix_toggle_key = "F11",          -- turns all fixes on / off while playing ("" = no key)
+	robbery_cooldown_seconds = 300,  -- real seconds before the same vault can be drilled again
+	load_rewind_seconds = 10,        -- game clock going back more than this (game seconds) = older save loaded
+	load_forward_minutes = 5,        -- clock jumping ahead more than this with a new character = newer save
+	timer_show_radius = 120.0,       -- metres from the bank door where the timer is visible
+	back_key = "BACK",               -- always stops drilling
+	stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
+	redzone_esp = false,           -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
+	redzone_banks = {              -- per-bank red zone override: { x = nil, y = nil, z = nil, r = nil } (nil = use bank/orange area default)
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 1 / fleeca tequesta
+		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 }, -- Bank 2 / fleeca ocean beach
+		{ x = 1626.97, y = 39.61, z = 3.10, r = 25 }, -- Bank 3 / lombank ocean beach
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 4 / lombank ocean beach
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 5 / shorefront ocean beach
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 6 / lombank downtown
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 7 / fleeca downtown
+		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 8 / fleeca vcia
+	},
+	bank_radius = 45.0,            -- only for vaults with no area points: "in the bank" within this distance of the door
+	debug_overlay = false,         -- boundary visualization OFF by default; boundary geometry/logic remains active
+	debug_key = "F10",             -- shows / hides the boundary debug overlay
+	protect_width = 4.27,          -- VAULT box (green) side to side, metres (14 ft)
+	protect_depth = 5.6,           -- VAULT box front to back, metres (about 18 ft, reaches the back wall)
+	protect_start = -0.1,          -- where the box begins: + is further into the vault, - is behind the door spot
+	protect_side = 0.0,            -- moves the box sideways, metres
+	reported_stars = 4,            -- not used: the game decides the stars for a witness call
+	leave_radius = 120.0,          -- "left the bank" after a robbery: further than this
+	-- HELICOPTER HUD BLIP (EDIT THESE): maximum player-to-helicopter display distance, metres.
+	zone_helicopter_marker_radius = 1200.0,
+	zone_helicopter_marker_fade_start = 900.0,
+	jason_model = "0xFBF1DAE41545B75D", -- Jason's model key
+	weld_scenario = 0xA3A131C9,    -- kneel_weld_wall scenario (fallback when the drill animation does not play)
+	door_ray_length = 4.0,         -- how far ahead of the door spot to look for the vault door
+	map_key = "F9",                -- opens the mapping menu (F7 is the game's first-person switch)
+	open_step_back = 0.6,          -- before the door swings, Lucia must be this far behind the door spot
+	rot_radians = true,            -- entity rotations are in radians on this game version
+	door_swing_deg = 95.0,         -- how far the door is swung open when set directly (degrees)
+	door_swing_seconds = 1.5,      -- how long the swing-open takes
+	door_try_push = false,         -- open the door with a physics push (makes it spin) - leave off
+	door_push = 60.0,              -- force per tick for the physics push
+	door_hold_open = true,         -- keep re-applying the open rotation if the door does not stay open
+	door_hide_fallback = true,     -- if all else fails: hide the door and turn its collision off
+	teleport_fallback = false,     -- old behaviour: move Lucia into the vault instead of opening the door
+	door_system = true,            -- open the vault door through the game's door system (smooth, real swing)
+	mg_jam_seconds = 3.0,          -- full heat jams the drill this long and costs 10 % progress
+	status_badges = false,         -- the mod's round status badges (off)
+	status_rows = false,           -- with the badges off: true shows the old text rows instead
+	badge_dx = 0,                  -- move the badge row left (+) / right (-) in screen units
+	badge_dy = 0,                  -- move the badge row down (+) / up (-) in screen units
+	native_gauges = true,          -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
+	key_stop = "X",                -- stops drilling (Backspace always works too)
+	key_interact = "E",            -- Yasmani's counter, cutting the alarm
+	pad_stop = "B",
+	pad_drill = "Y",
+	pad_interact = "Y",
+	drill_sound = true,            -- drill sounds (scripts\ZED_Bank_sounds\)
+	drill_sound_volume = 0.5,      -- drill sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
+	hack_sound_volume = 0.20,       -- security PC hack sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
+	alarm_sound_volume = 0.70,      -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
+	timer_sound_volume = 0.25,      -- timer.wav volume, 0 to 1 (plays once countdown hits timer_sound_at seconds)
+	timer_sound_at = 10.0,         -- seconds left when timer.wav plays
+	success_sound_volume = 0.25,    -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
+	sound_switch_delay = 0.6,      -- seconds in / out of the pink zone before the drill sound changes
+	hold_wanted = false,           -- true blocks all wanted stars in the green box after the alarm is cut (abusable)
+	jason_can_drill = false,       -- true lets Jason drill the vault too (UNTESTED: the drill clips are made for Lucia)
+	kit_required = true,           -- drilling needs Yasmani's vault kit and one charge per vault
+	kit_after_story = false,        -- Yasmani only gets in touch once the story mission VCIA Takedown is done
+	kit_gift_charges = 2,          -- charges that come with the kit
+	charge_price = 2500,           -- price of one pack of charges
+	charges_per_pack = 2,          -- charges in one pack
+	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
+	yasmani_text_after = 20.0,     -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
+	phone_text = false,            -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
+	yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
+	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
+	drill_prop = true,             -- put the drill on the vault door
+	drill_fwd = 0.55,              -- metres in front of Lucia where the drill sits
+	drill_up = -0.07,              -- metres up from Lucia's hips
+	drill_side = 0.0,              -- metres to her right
+	kneel_dist = 0.50,             -- Lucia kneels this far from the door
+	walk_in = 0.98,                -- how far the kneel-down animation moves her forward
+	min_start = 0.75,              -- Lucia starts at least this far from the door surface
+	anim_back = 0.35,              -- step Lucia back this far before the drill animation
+	drill_gap = -0.01,             -- the drill sits this far in front of the door surface
+	lock_heading = true,           -- keep Lucia facing the door while drilling
+	drill_pitch = 0.0,             -- drill tipped forward/back (degrees)
+	drill_roll = 270.0,            -- drill leaned left/right (degrees)
+	drill_yaw = 95.0,              -- drill turned from Lucia's heading (degrees)
+}
+
+local function merge_cfg(source)
+	for key, value in pairs(source) do CFG[key] = value end
+end
+merge_cfg(require("ZED_Bank_cop_deployments"))
+merge_cfg(require("ZED_Bank_alarms"))
+merge_cfg(require("ZED_Bank_drills"))
+-- ZED_Bank_settings.luau is the single, categorised settings file. It is merged LAST so its values
+-- override every default above; if it fails to load the built-in defaults stay in force.
+do
+	-- Saving a file of the mod restarts it (VISE hot reload). CFG.hot_state = what the running version handed over, nil on a first start.
+	local ok_hot, hot_state = pcall(function() return (vise :: any).hot.take() end)
+	CFG.hot_state = ok_hot and type(hot_state) == "table" and hot_state or nil
+	local ok_settings, settings = pcall(require, "ZED_Bank_settings")
+	if CFG.hot_state and not (ok_settings and type(settings) == "table") then
+		-- A typo while editing: refuse this version, VISE then keeps the running one with the old settings.
+		pcall(vise.log, "[ZED_BankHeist] settings NOT applied, there is a mistake in ZED_Bank_settings.luau (the old settings stay active): " .. tostring(settings))
+		error("ZED_Bank_settings.luau has a mistake: " .. tostring(settings), 0)
+	end
+	if ok_settings and type(settings) == "table" then
+		for category, block in pairs(settings) do
+			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
+		end
+		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Bank_settings.luau loaded")
+	else
+		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Bank_settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
+	end
+end
+
+-- Normalize externally edited CFG values once at load. Invalid values fall back
+-- to the shipped defaults; bounded values cannot create unbounded scans/spawns.
+do
+	local numeric = {
+		heist_seconds = { 10, 0, 3600 }, wanted_on_alarm = { 4, 1, 5 },
+		civilian_evacuation_scan_radius = { 55.0, 5.0, 250.0 },
+		civilian_evacuation_scan_seconds = { 8.0, 0.0, 120.0 },
+		civilian_evacuation_scan_interval = { 0.75, 0.1, 10.0 },
+		civilian_evacuation_max_peds = { 64, 1, 64 },
+		civilian_evacuation_reissue_seconds = { 2.0, 0.5, 30.0 },
+		zone_patrol_refresh = { 5.0, 1.0, 60.0 }, zone_cruisers_max = { 4, 0, 12 },
+		zone_helicopter_range_multiplier = { 1.0, 0.1, 5.0 },
+		zone_helicopter_path_segments = { 36, 8, 72 },
+		zone_helicopter_sight_range = { 450.0, 25.0, 2000.0 },
+		zone_helicopter_marker_radius = { 1200.0, 50.0, 5000.0 },
+		zone_helicopter_marker_fade_start = { 900.0, 50.0, 4975.0 },
+		zone_despawn_distance = { 450.0, 100.0, 3000.0 },
+		zone_helicopter_suspicion_seconds = { 1.5, 0.1, 30.0 },
+		robbery_cooldown_seconds = { 300, 0, 86400 }, red_zone_seconds = { 300, 1, 86400 },
+		leave_radius = { 120.0, 5.0, 2000.0 },
+	}
+	for key, rule in pairs(numeric) do
+		local value = tonumber(CFG[key])
+		if value == nil or value ~= value or value == math.huge or value == -math.huge then value = rule[1] end
+		value = math.clamp(value, rule[2], rule[3])
+		if key == "wanted_on_alarm" or key == "civilian_evacuation_max_peds"
+			or key == "zone_cruisers_max" or key == "zone_helicopter_path_segments" then value = math.floor(value) end
+		CFG[key] = value
+	end
+	for _, key in ipairs({ "civilian_evacuation", "civilian_redzone_reentry_block", "zone_patrol_enabled",
+		"zone_helicopter_enabled" }) do
+		if type(CFG[key]) ~= "boolean" then CFG[key] = true end
+	end
+end
+
+local N = {
+	SET_CURRENT_WEAPON = { "0xAB6883F352096D4D", "h,u32,b,i32,b,b,i32->" },
+	GET_SELECTED_WEAPON = { "0xA8FED2547BDA3A0F", "h->u32" },
+	UNARMED_HASH = { "0x12D191DEF700EF66", "h->u32" },
+	PLAYER_PED_ID = { "PLAYER::PLAYER_PED_ID", "->h" },
+	GET_ENTITY_COORDS = { "ENTITY::GET_ENTITY_COORDS", "h,b->v3" },
+	GET_ENTITY_HEADING = { "0x91D0AAF83DCF226A", "h->f32" },
+	SET_ENTITY_HEADING = { "0xBA3B9AE430D463F9", "h,f32->" },
+	GET_ENTITY_MODEL = { "0x6DEF2C9A2589560C", "h->u64" },
+	SET_COORDS = { "0x53E25C7ADC65CCAE", "h,v3,b,b,b,f32->" },
+	OBJ_EXISTS = { "OBJECT::DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS", "v3,f32,u64,b->b" },
+	SCENARIO = { "0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->" },
+	CLEAR_TASKS = { "0x834CDF67555CB075", "h,b,b->" },
+	GO_TO_COORD = { "0x8705C177A43BB734", "h,v3,f32,h,u64,u32,f32->" },
+	SET_WANTED = { "0x88C97E5E37D82C5F", "h,i32->" },
+	LOS_PROBE = { "0x5CE1AA79C886F927", "v3,v3,i32,h,i32->i32" },
+	SHAPE_RESULT = { "0xAEF704E212175383", "i32,buf,buf,buf,buf,b->i32" },
+	GET_ROT = { "0x3CD34B701F635079", "h,i32->v3" },
+	SET_ROT = { "0x0121BBE16337CEB2", "h,v3,i32,b->" },
+	FREEZE = { "0x294E68AB82610485", "h,b->" },
+	INTERIOR_AT = { "0xA3B96F8F322C9361", "v3->i32" },
+	PIN_INTERIOR = { "0x4097FE9742C2CC15", "i32->" },
+	INTERIOR_READY = { "0x2BA240376BEA9F2D", "i32->b" },
+	SET_DYNAMIC = { "0x09931CBB0403BB8C", "h,b->" },
+	ACT_PHYSICS = { "0x0F1DF8CF8EFCEE52", "h->" },
+	APPLY_FORCE = { "0xCCC0F63B0EA170A2", "h,i32,v3,v3,i32,b,b,b,b,b->" },
+	GET_WANTED = { "0xF6740262543ACD06", "h->i32" },
+	PLAYER_ID = { "PLAYER::PLAYER_ID", "->i32" },
+	REPORT_POLICE_SPOTTED_PLAYER = { "0x05963394343308C0", "h,i32->" },
+	HAS_CLEAR_LOS = { "0xD2DC5E5303200848", "h,h,b,b->b" },
+	CLEAR_WANTED = { "0x6D738559B1B46693", "h->" },
+	WITNESSES = { "0xD7790B74961E7E88", "h->b" },
+	DAMAGED_BY_PED = { "0xD2AD278166CB163B", "h->b" },
+	ABSOLVE = { "0x18C604751D80CE34", "h,i32,b->" },
+	CAM_COORD = { "0xF467A691A6ACDFDF", "->v3" },
+	CAM_ROT = { "0xA7D6A859FDAD2D4A", "i32->v3" },
+	SHOOTING = { "0x32F80E5ECB9E97D7", "h->b" },
+	WANTED_SCORE = { "0xB7E09B7422A029FE", "h->i32" },
+	BULLET_HIT = { "0x30BEE7EB3EAC1A43", "v3,f32,b,b->b" },
+	CLOSEST_OBJ = { "OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h" },
+	REQ_ANIM_DICT = { "0xCDE06B4B579D5D52", "u32->" },
+	ANIM_DICT_LOADED = { "0xFF64BF35D8009017", "u32->b" },
+	PLAY_SCRIPTED_ANIM = { "0xB818030E885E113A", "h,buf->" },
+	IS_PLAYING_ANIM = { "0x593B6EB7211B62A3", "h,u32,u32,i32->b" },
+	STOP_ANIM_TASK = { "0x2BF15FF56800C95E", "h,u32,u32,f32->" },
+	DOOR_FROM_ENTITY = { "0x00D31BCE46639701", "h->u64" },
+	DOOR_FLAGS = { "0x395269F19E3F424E", "u64,b,i32,i32,i32->" },
+	DOOR_SET_RATIO = { "0xD86113579EC79365", "u64,f32,b,i32->" },
+	DOOR_GET_RATIO = { "0x568293CB26F4DBBC", "u64->f32" },
+	ADD_CASH = { "VISE::_ADD_CASH", "u32,i64->i64" },
+	CREATE_OBJECT = { "VISE::_CREATE_OBJECT", "u64,v3,b->i32" },
+	REQ_MODEL = { "0x9DB903CF05D701C5", "u64,b->" },
+	MODEL_LOADED = { "0x622A2E49ED7C4747", "u64->b" },
+	OFFSET_IN_WORLD = { "ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3" },
+	DELETE_OBJECT = { "OBJECT::DELETE_OBJECT", "buf->" },
+	ENTITY_EXISTS = { "ENTITY::DOES_ENTITY_EXIST", "h->b" },
+	NEAREST_SITE = { "0x9CC1940246AC4957", "v3,f32,b,b->u32" },
+	RESET_SITE = { "0xEF59D745E01C1081", "u32->" },
+	SET_VISIBLE = { "0x37B27ED0E86B4B03", "h,b->" },
+	SET_COLLISION = { "0xF6BAC47309907DF6", "h,b,b,b->" },
+}
+local Core = { names_resolved = false } :: any
+local function resolve_names(): ()
+	if Core.names_resolved then return end
+	Core.names_resolved = true
+	for _, e in pairs(N) do
+		if type(e) == "table" and type(e[1]) == "string" and string.find(e[1], "::", 1, true) then
+			local ok, h = pcall(vise.native.resolve, e[1])
+			if ok and type(h) == "string" and #h > 2 then e[1] = h else Core.names_resolved = false end
+		end
+	end
+end
+pcall(resolve_names)
+
+local LOGGED = {}
+local NATIVE_AUDIT = { elapsed = 0.0, total = 0, by_name = {} :: { [string]: number } }
+local function log_(msg: string): ()
+	local n = (LOGGED[msg] or 0) + 1
+	LOGGED[msg] = n
+	if n > 3 then return end
+	vise.log("[ZED_BankHeist] " .. msg)
+end
+
+local function nat(entry, ...)
+	if entry == nil then
+		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
+		-- Luau: debug.info(level, "sl") gives source + line of each caller (debug.traceback is not exposed here).
+		local frames = {}
+		if debug and debug.info then
+			for level = 2, 6 do
+				local ok_i, src, line = pcall(debug.info, level, "sl")
+				if ok_i and line then frames[#frames + 1] = tostring(src) .. ":" .. tostring(line) end
+			end
+		end
+		local where = #frames > 0 and table.concat(frames, " <- ") or "no debug info"
+		-- No stack here, so say what the call carried: its first arguments often name the caller (a position, a model key).
+		local a1, a2, a3, a4 = ...
+		where = where .. " | args: " .. tostring(a1) .. ", " .. tostring(a2) .. ", " .. tostring(a3) .. ", " .. tostring(a4)
+		local audit: any = NATIVE_AUDIT
+		if not audit.nil_seen then audit.nil_seen = {} end
+		if not audit.nil_seen[where] then
+			audit.nil_seen[where] = true
+			log_("native entry is nil (undefined N.* key); caller: " .. where)
+		end
+		return nil
+	end
+	if CFG.native_call_audit == true then
+		local name = tostring(entry[1])
+		NATIVE_AUDIT.total += 1
+		NATIVE_AUDIT.by_name[name] = (NATIVE_AUDIT.by_name[name] or 0) + 1
+	end
+	local ok, a, b, c = pcall(vise.native.call, entry[1], entry[2], ...)
+	if not ok then
+		log_("native " .. entry[1] .. " failed: " .. tostring(a))
+		return nil
+	end
+	return a, b, c
+end
+
+local function dist(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number
+	local dx, dy, dz = ax - bx, ay - by, az - bz
+	return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+local function player(): unknown
+	local h = nat(N.PLAYER_PED_ID)
+	if h ~= nil and vise.native.handle_valid(h) then return h end
+	return nil
+end
+
+Core.CFG, Core.N, Core.NATIVE_AUDIT = CFG, N, NATIVE_AUDIT
+Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
+return Core

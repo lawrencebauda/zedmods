@@ -62,9 +62,12 @@
 -- (cards, roof alarm, server room, elevator, basement breach, NPCs and loot)
 -- are driven by the Luau module.
 
+local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+local Input = require("ZED_Bank_input")
+
 return function(E: any): any
 	local ROOT_SLOW = E.SLOW
-	local ROOT_N = E.N
+	local ROOT_N = Core.N
 	local BIG_CFG = {
 		kit_required = true,
 		leave_radius = 120.0,
@@ -122,7 +125,7 @@ return function(E: any): any
 	}) :: any
 
 	local function big_log(message: string): ()
-		E.log_("[Big One] " .. tostring(message))
+		Core.log("[Big One] " .. tostring(message))
 	end
 	local function persist_kit(): ()
 		local out = {}
@@ -164,12 +167,12 @@ return function(E: any): any
 	local last_x, last_y, last_z = nil, nil, nil
 	local function big_nat(entry: any, ...): (any, any, any)
 		local _ped, requested_wanted = ...
-		local a, b, c = E.nat(entry, ...)
+		local a, b, c = Core.nat(entry, ...)
 		local wanted = tonumber(requested_wanted)
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
 			local ok, zone = pcall(E.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
-				type(E.CFG.bank_radius) == "number" and E.CFG.bank_radius or 75.0, last_x, last_y)
+				type(Core.CFG.bank_radius) == "number" and Core.CFG.bank_radius or 75.0, last_x, last_y)
 			if not ok then big_log("ZED deployment handoff failed: " .. tostring(zone)) end
 		end
 		return a, b, c
@@ -217,26 +220,26 @@ return function(E: any): any
 		
 		local found, seen = {}, {}
 		for kind = 0, 4 do
-			local set = E.nat(BIG_N.ITEMSET_NEW, true)
+			local set = Core.nat(BIG_N.ITEMSET_NEW, true)
 			if set ~= nil then
-				E.nat(BIG_N.NEAR_POINT, x, y, z, radius, set, kind)
-				local count = tonumber(E.nat(BIG_N.ITEMSET_SIZE, set)) or 0
+				Core.nat(BIG_N.NEAR_POINT, x, y, z, radius, set, kind)
+				local count = tonumber(Core.nat(BIG_N.ITEMSET_SIZE, set)) or 0
 				for index = 0, math.min(count, 400) - 1 do
-					local item = E.nat(BIG_N.ITEMSET_AT, index, set)
-					local entity = item ~= nil and E.nat(BIG_N.ITEM_ENTITY, item) or nil
+					local item = Core.nat(BIG_N.ITEMSET_AT, index, set)
+					local entity = item ~= nil and Core.nat(BIG_N.ITEM_ENTITY, item) or nil
 					if entity ~= nil and vise.native.handle_valid(entity) then
-						local model = tostring(E.nat(BIG_N.GET_ENTITY_MODEL, entity))
-						local ex, ey, ez = E.nat(BIG_N.GET_ENTITY_COORDS, entity, true)
+						local model = tostring(Core.nat(BIG_N.GET_ENTITY_MODEL, entity))
+						local ex, ey, ez = Core.nat(BIG_N.GET_ENTITY_COORDS, entity, true)
 						ex, ey, ez = tonumber(ex) or 0, tonumber(ey) or 0, tonumber(ez) or 0
 						local key = string.format("%s %.3f %.3f %.3f", model, ex, ey, ez)
 						if entity ~= ped and not seen[key] then
 							seen[key] = true
 							found[#found + 1] = { e = entity, m = model, x = ex, y = ey, z = ez,
-								d = E.dist(x, y, z, ex, ey, ez) }
+								d = Core.dist(x, y, z, ex, ey, ez) }
 						end
 					end
 				end
-				E.nat(BIG_N.ITEMSET_FREE, set)
+				Core.nat(BIG_N.ITEMSET_FREE, set)
 			end
 		end
 		table.sort(found, function(a, b) return a.d < b.d end)
@@ -268,7 +271,7 @@ return function(E: any): any
 	-- Ported locker loot system. It only scans the Sinfrontera vault after its breach.
 	do
 		local SLOW, CFG, N = BIG_SLOW, BIG_CFG, BIG_N
-		local nat, dist, log_ = E.nat, E.dist, big_log
+		local nat, dist, log_ = Core.nat, Core.dist, big_log
 	local function aim_ray(ped: any): (string?, any)
 		local cx, cy, cz = nat(N.CAM_COORD)
 		local rx, _, rz = nat(N.CAM_ROT, 2)
@@ -520,7 +523,7 @@ end
 	end
 
 	local function dist(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number
-		return E.dist(ax, ay, az, bx, by, bz)
+		return Core.dist(ax, ay, az, bx, by, bz)
 	end
 	local E_BIG = {
 		ACQ = ACQ, ANIM_BLEND = 0.25, CFG = BIG_CFG, KIT = BIG_KIT, LOGN = BIG_LOGN, MAP = BIG_MAP,
@@ -529,8 +532,8 @@ end
 		anim_once = E.anim_once, anim_params = E.anim_params, dist = dist, j32 = E.j32,
 		log_ = big_log, nat = big_nat, nearest_vault = function(...) return nil, nil, math.huge end,
 		notice = function(title, message) E.notice(title, message) end,
-		pad_axis = E.pad_axis, pad_down = E.pad_down, pad_just = E.pad_just, pad_on = E.pad_on,
-		player = E.player, save_kit = persist_kit, save_state = big_save_state,
+		pad_axis = Input.pad_axis, pad_down = Input.pad_down, pad_just = Input.pad_just, pad_on = Input.pad_on,
+		player = Core.player, save_kit = persist_kit, save_state = big_save_state,
 		toast = E.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = E.yas_say,
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Bank_big_heist")
@@ -544,7 +547,7 @@ end
 		return { tick = function() end, breach_soon = function() end, unload = function() end, ready = false }
 	end
 	-- Hot reload: progress of the running heist and the door settings go over to the next version.
-	pcall(BIG_SLOW.hot_take, type(E.CFG) == "table" and E.CFG.hot_state or nil)
+	pcall(BIG_SLOW.hot_take, type(Core.CFG) == "table" and Core.CFG.hot_state or nil)
 	pcall(function() (vise :: any).hot.keep(BIG_SLOW.hot_keep) end)
 	big_log("Sinfrontera mission module initialized in isolated state")
 
@@ -576,13 +579,13 @@ end
 	end
 	function BIG_SLOW.reward(points: number, title: string): boolean
 		if points <= 0 then return false end
-		local who = E.nat(BIG_N.PRO_WHO)
+		local who = Core.nat(BIG_N.PRO_WHO)
 		if who ~= vise.joaat("jason") and who ~= vise.joaat("lucia") then return false end
-		local old = E.nat(BIG_N.PRO_GET, who)
+		local old = Core.nat(BIG_N.PRO_GET, who)
 		if type(old) ~= "number" or old ~= old or old >= 10 then return false end
-		if (tonumber(E.nat(BIG_N.PRO_BROKEN, who)) or 0) >= 3 then return false end
-		E.nat(BIG_N.PRO_SET, who, math.min(10, old + points))
-		local new = E.nat(BIG_N.PRO_GET, who)
+		if (tonumber(Core.nat(BIG_N.PRO_BROKEN, who)) or 0) >= 3 then return false end
+		Core.nat(BIG_N.PRO_SET, who, math.min(10, old + points))
+		local new = Core.nat(BIG_N.PRO_GET, who)
 		big_log(string.format("criminal profile: %.1f -> %s", old, tostring(new)))
 		if type(new) == "number" and new > old then
 			local gained = math.max(1, math.floor(new - old + 0.5))
@@ -592,7 +595,7 @@ end
 		return false
 	end
 	function BIG_SLOW.big_away(): ()
-		local V, ped = BIG_SLOW.REST, E.player()
+		local V, ped = BIG_SLOW.REST, Core.player()
 		if not ped then return end
 		local ok_dead, is_dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
 		if ok_dead and is_dead == true then
@@ -601,7 +604,7 @@ end
 			big_log("Big One: no getaway, player died")
 			return
 		end
-		if (tonumber(E.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or E.nat(BIG_N.WITNESSES, ped) == true then return end
+		if (tonumber(Core.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or Core.nat(BIG_N.WITNESSES, ped) == true then return end
 		V.away = nil
 		if not V.clean then
 			E.notice("Getaway", "The cameras recorded the robbery")
@@ -624,7 +627,7 @@ end
 		BIG_SLOW.vm_done, BIG_SLOW.vm_took, BIG_SLOW.vm_chk, BIG_SLOW.vm_lost_n = {}, {}, {}, {}
 		BIG_SLOW.rest_save()
 		big_log("Sinfrontera bank reopened: " .. reason)
-		local ped = E.player()
+		local ped = Core.player()
 		if ped and BIG_SLOW.vm_spots then
 			for _, spot in BIG_SLOW.vm_spots() do
 				if BIG_SLOW.vm_base and BIG_SLOW.vm_base[spot.id] then pcall(BIG_SLOW.vm_wipe, ped, spot) end
@@ -710,9 +713,9 @@ end
 		BIG_SLOW.door_seen, BIG_SLOW.door_ids = BIG_SLOW.door_seen or {}, BIG_SLOW.door_ids or {}
 		BIG_SLOW.door_reray = (BIG_SLOW.door_reray or 0) - 1
 		if BIG_SLOW.door_reray <= 0 then BIG_SLOW.door_reray = 30 BIG_SLOW.door_ids = {} end
-		local ped = E.player()
+		local ped = Core.player()
 		for index, mark in BIG_SLOW.door_marks do
-			if E.dist(px, py, pz, mark.x, mark.y, mark.z) < 60 then
+			if Core.dist(px, py, pz, mark.x, mark.y, mark.z) < 60 then
 				local id, state = BIG_SLOW.door_ids[index], nil
 				if not id then
 					local entity = big_find_door(ped, { x = mark.x, y = mark.y, z = mark.z, h = type(mark.h) == "number" and mark.h or 0 })
@@ -829,7 +832,7 @@ end
 		if BIG_KIT.drill == true then pcall(BIG_SLOW.breach_soon) end
 	end
 	local function unload(cleanup_ped: any?): ()
-		local current_ped = cleanup_ped or E.player()
+		local current_ped = cleanup_ped or Core.player()
 		if current_ped then
 			for name in BIG_SLOW.NPC and BIG_SLOW.NPC.live or {} do pcall(BIG_SLOW.npc_drop, name) end
 			for kind in BIG_SLOW.CARD_KIND or {} do pcall(BIG_SLOW.card_drop, kind) end

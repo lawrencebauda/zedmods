@@ -64,8 +64,11 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist map placements: bank responses, boundaries, blips and active red zones.
+local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+
 return function(E)
- local CFG, LOOK, TEXT, log_, VAULTS, SLOW = E.CFG, E.LOOK, E.TEXT, E.log_, E.VAULTS, E.SLOW
+ local CFG, log_ = Core.CFG, Core.log
+ local LOOK, TEXT, VAULTS, SLOW = E.LOOK, E.TEXT, E.VAULTS, E.SLOW
  local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
  local tracked_release = E.COP.tracked_release
  local zone_helicopter_delete = E.COP.zone_helicopter_delete

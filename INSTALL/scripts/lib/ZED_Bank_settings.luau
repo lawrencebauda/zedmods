@@ -34,7 +34,7 @@
 --
 --   * true / false  = on / off
 --   * numbers       = metres, seconds, m/s, 0-1 chances ... see each comment
---   * Values here OVERRIDE the defaults in ZED_Bank.luau and the other lib files.
+--   * Values here OVERRIDE the defaults in ZED_Bank_core.luau and the other lib files.
 --     Delete a line to fall back to the built-in default.
 --   * A value of the wrong type is ignored by the built-in sanitiser.
 --

@@ -64,8 +64,12 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist alarm transition and dispatch trigger.
+local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
+local Sound = require("ZED_Bank_sound")
+
 return function(E)
- local VAULTS, S, SLOW, log_, snd_alarm, save_state = E.VAULTS, E.S, E.SLOW, E.log_, E.snd_alarm, E.save_state
+ local VAULTS, S, SLOW, save_state = E.VAULTS, E.S, E.SLOW, E.save_state
+ local log_, snd_alarm = Core.log, Sound.alarm
 function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
 	local T = SLOW.heist
 	-- One authoritative transition per vault; duplicate callers cannot restart
