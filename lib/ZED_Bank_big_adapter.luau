@@ -565,6 +565,7 @@ end
 			V.clean = V.wiped == true or BIG_SLOW.cards.wiped == true
 			V.away, V.rewarded = true, false
 			BIG_SLOW.rest_save()
+			if BIG_SLOW.fill_clear then pcall(BIG_SLOW.fill_clear) end
 			big_log("Big One robbed; bank closed for " .. BIG_CFG.big_closed_days .. " in-game days")
 		end
 		if V.at and now < V.at then BIG_SLOW.rest_end("an older save was loaded") end
