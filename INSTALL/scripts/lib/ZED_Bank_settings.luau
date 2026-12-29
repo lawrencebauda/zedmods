@@ -391,10 +391,10 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
-		door_esp = true, -- labels above every card door in range (door_esp_range) (DOOR n  LOCKED/UNLOCKED  what opens it). true/false
+		door_esp = true, -- labels on EVERY Big One door: D1-D14 = the list below, D15+ = free doors, V1 = vault, X = extra doors found. true/false
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
-		door_esp_label_range = 12.0, -- metres: door labels show within this distance (keep it small, the game allows 400 UI sprites per frame)
-		door_esp_range = 80.0, -- metres: doors closer than this get a label
+		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset
+		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- DOORS of the Big One (the vault is not here). One line per door:
 		--   locked   = false -> the door is always open, no prompt   (true = locked until opened)
 		--   keycard  = true  -> the matching keycard opens it (card1 = security card, card2 = server card; the card is named after the line)

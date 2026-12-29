@@ -1166,9 +1166,9 @@ function SLOW.card_spawn(ped, m: any): ()
 	local made, loaded_now = nil, nat(N.MODEL_LOADED, key) == true
 	if not e then
 		made = nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
-		-- The create call only queues the object; it can take longer than half a second to appear (30 frames was too few).
+		-- The create call only queues the object: look for it for a moment.
 		local waited = 0
-		for f = 1, 120 do
+		for f = 1, 30 do
 			vise.wait(0)
 			waited = f
 			e = find()
@@ -2116,30 +2116,157 @@ function SLOW.door_rule(id: string): any
 	end
 	return SLOW.DOOR_DEFAULT
 end
--- Door ESP (big_one.door_esp): label above every card door within 40 m: id number, LOCKED/UNLOCKED, what opens it.
-SLOW.DESP = { list = {}, n = 0 } :: any
-function SLOW.door_esp_fill(x: number, y: number, z: number): ()
-	local C, D = SLOW.cards, SLOW.DESP
-	local old = #D.list
-	D.list = {}
-	D.on = CFG.door_esp == true
-	if not D.on then return end
-	for n, m in C.doors do
-		if dist(x, y, z, m.x, m.y, m.z) < (tonumber(CFG.door_esp_range) or 80.0) then
-			local r = SLOW.door_rule(m.door_id)
-			local open = r.locked == false or C.open[m.door_id] == true or (C.forced and C.forced[m.door_id] == true)
-			-- Short text on purpose: the game's UI allows only 400 sprites per script and every glyph is one sprite.
-			local how = {}
-			if r.keycard ~= false then how[#how + 1] = m.role == "card2" and "C2" or "C1" end
-			if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
-			if #how == 0 then how[1] = "KICK" end
-			local p = C.pos[m.door_id]
-			D.list[#D.list + 1] = { id = m.door_id, x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
-				text = string.format("D%d %s %s", n, open and "OPEN" or "LOCKED", open and "" or table.concat(how, "+")),
-				snap = r.snap_gun ~= false, d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
+-- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
+--   D1..D14 = the card doors, same numbers as big_one.doors in the settings file; D15.. = the free doors (entrances etc.);
+--   V1 = the basement vault; X1.. = extra doors of the same models found in the building that have no mark in this file.
+-- LOCKED / UNLOCKED / OPEN is read live from the game. "offset" = middle of the real door object minus its mark in heist_marks.
+SLOW.DESP = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any
+function SLOW.door_near(x: number, y: number): boolean
+	return (x + 966) ^ 2 + (y + 1242) ^ 2 < 6400
+end
+function SLOW.door_esp_build(): ()
+	local D = SLOW.DESP
+	D.all = {}
+	local ok, marks = SLOW.heist_data("heist_marks")
+	if not ok or type(marks) ~= "table" then marks = {} end
+	local number = {}
+	for n, d in (type(CFG.doors) == "table" and CFG.doors or {}) do if type(d) == "table" and d.id then number[d.id] = n end end
+	local free = 0
+	for _, n in number do free = math.max(free, n) end
+	local function add(id: string, name: string, m: any, kind: string): any
+		local rec = { id = id, name = name, m = m, kind = kind }
+		D.all[#D.all + 1], D.by[id] = rec, rec
+		return rec
+	end
+	for _, m in marks do
+		if type(m) == "table" and m.kind == "door_obj" and type(m.x) == "number" and type(m.door_id) == "string"
+			and #m.door_id > 3 and m.door_id ~= "0x0000000000000000" and not D.by[m.door_id] then
+			if type(m.model) == "string" and #m.model > 3 then D.models[string.upper(string.sub(m.model, 3))] = true end
+			local n = number[m.door_id]
+			if not n then free += 1 n = free end
+			add(m.door_id, "D" .. n, m, SLOW.CARD_NAME[m.role or ""] and "card" or "free")
 		end
 	end
-	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
+	for _, m in marks do
+		if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then add(SLOW.BANG.id, "V1", m, "vault") break end
+	end
+end
+-- What opens the door while it is locked. Kicking is the game's own action on any locked card door; the vault only takes the charge.
+function SLOW.door_opens(rec: any): (string, boolean)
+	if rec.kind == "vault" then return "CHARGE ONLY", false end
+	if rec.kind ~= "card" then return "NO KEY", false end
+	local r, how = SLOW.door_rule(rec.id), {}
+	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
+	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
+	how[#how + 1] = "KICK"
+	return table.concat(how, " / "), r.snap_gun ~= false
+end
+-- Finds the real door objects, a few per frame. Only objects whose MODEL is a known bank door model are asked for a door id:
+-- the VISE docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
+function SLOW.door_esp_scan(x: number, y: number, z: number): ()
+	local D = SLOW.DESP
+	if not D.set then
+		D.wait -= 1
+		if D.wait > 0 then return end
+		local set = nat(N.ITEMSET_NEW, true)
+		if set == nil then D.wait = 600 return end
+		nat(N.NEAR_POINT, x, y, z, 45.0, set, D.kind)
+		D.set, D.at, D.size = set, 0, math.min(tonumber(nat(N.ITEMSET_SIZE, set)) or 0, 3000)
+	end
+	for _ = 1, 40 do
+		if D.at >= D.size then break end
+		local item = nat(N.ITEMSET_AT, D.at, D.set)
+		D.at += 1
+		local e = item ~= nil and nat(N.ITEM_ENTITY, item) or nil
+		if e ~= nil and vise.native.handle_valid(e) then
+			local model = tostring(nat(N.GET_ENTITY_MODEL, e))
+			if D.models[string.upper(string.sub(model, 3))] then
+				local id = nat(N.DOOR_FROM_ENTITY, e)
+				if type(id) == "string" and id ~= "0x0000000000000000" then
+					id = "0x" .. string.upper(string.sub(id, 3))
+					local rec = D.by[id]
+					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
+					if not rec and type(ex) == "number" and (ex + 966) ^ 2 + (ey + 1242) ^ 2 < 2500 then
+						D.extra += 1
+						rec = { id = id, name = "X" .. D.extra, kind = "free", m = { x = ex, y = ey, z = ez, h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0 } }
+						D.all[#D.all + 1], D.by[id] = rec, rec
+					end
+					if rec and rec.e ~= e then
+						rec.e, rec.model = e, model
+						local lo, hi = buffer.create(32), buffer.create(32)
+						if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
+							rec.mid = { (buffer.readf32(lo, 0) + buffer.readf32(hi, 0)) / 2, (buffer.readf32(lo, 4) + buffer.readf32(hi, 4)) / 2,
+								(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
+						end
+					end
+				end
+			end
+		end
+	end
+	if D.at >= D.size then
+		nat(N.ITEMSET_FREE, D.set)
+		D.set = nil
+		D.kind += 1
+		D.wait = 5
+		if D.kind > 4 then
+			D.kind, D.wait = 0, 300
+			D.passes += 1
+			local found, known = 0, 0
+			for _, rec in D.all do known += 1 if rec.e then found += 1 end end
+			if D.said ~= found .. "/" .. known then
+				D.said = found .. "/" .. known
+				LOGN.n = 0
+				log_(string.format("doors: %d of %d listed doors matched to their object in the world (%d extra without a mark)", found, known, D.extra))
+			end
+		end
+	end
+end
+function SLOW.door_esp_fill(x: number, y: number, z: number): ()
+	local C, D = SLOW.cards, SLOW.DESP
+	D.on = CFG.door_esp == true
+	if not D.on then D.list = {} return end
+	if not D.all then SLOW.door_esp_build() end
+	local list, range = {}, tonumber(CFG.door_esp_range) or 80.0
+	D.detail = tonumber(CFG.door_esp_label_range) or 12.0
+	for _, rec in D.all do
+		local m = rec.m
+		if dist(x, y, z, m.x, m.y, m.z) < range then
+			local h = tonumber(m.h) or 0.0
+			local wx, wy, wz = m.x - math.sin(h) * 0.9, m.y + math.cos(h) * 0.9, m.z + 0.2
+			if rec.e and not (vise.native.handle_valid(rec.e) and nat(N.ENTITY_EXISTS, rec.e) == true) then rec.e = nil end
+			if rec.e then
+				local mid = rec.mid or { 0.0, 0.0, 1.0 }
+				local ox, oy, oz = nat(N.OFFSET_IN_WORLD, rec.e, mid[1], mid[2], mid[3])
+				if type(ox) == "number" and type(oy) == "number" and type(oz) == "number" then
+					wx, wy, wz = ox, oy, oz
+					-- the offset is measured once, while the door still hangs shut
+					rec.off = rec.off or { ox - m.x, oy - m.y, oz - m.z }
+				end
+			end
+			local locked = nat(N.DOOR_IS_LOCKED, rec.id) == true
+			local ratio = math.abs(tonumber(nat(N.DOOR_GET_RATIO, rec.id)) or 0.0)
+			local state = ratio > 0.08 and "OPEN" or locked and "LOCKED" or "UNLOCKED"
+			local opens, snap = SLOW.door_opens(rec)
+			local kicked = rec.kind == "card" and C.forced and C.forced[rec.id] == true and SLOW.door_rule(rec.id).locked ~= false
+			if kicked then state = state .. " KICKED" end
+			local d = dist(x, y, z, wx, wy, wz)
+			local off = rec.off
+			list[#list + 1] = { x = wx, y = wy, z = wz, d = d, open = not (locked and ratio <= 0.08), snap = snap,
+				text = rec.name .. " " .. state, line2 = locked and opens or (rec.kind == "card" and opens or "FREE"),
+				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
+				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
+			-- one full line per door in the log, again only when its state changes
+			if rec.logged ~= state and (rec.e or D.passes > 0) then
+				rec.logged = state
+				LOGN.n = 0
+				log_(string.format("doors: %s id %s %s | opens with: %s | mark %.2f, %.2f, %.2f heading %.2f | door %.2f, %.2f, %.2f | offset %s | object %s", rec.name, rec.id, state,
+					list[#list].line2, m.x, m.y, m.z, h, wx, wy, wz, off and string.format("%.2f, %.2f, %.2f", off[1], off[2], off[3]) or "unknown",
+					rec.e and tostring(rec.model) or "not matched yet"))
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.d < b.d end)
+	D.list = list
 end
 -- Drawing: the label list is shared with the root script (SLOW.door_esp_data); lib/ZED_Bank_runtime_cop_deployments.luau
 -- projects it and draws it in the same HUD callback as the responding-unit ESP (the method that is known to work).
@@ -2193,6 +2320,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
+		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then SLOW.door_esp_scan(x, y, z) end
 	end
 	if C.t <= 0 then
 		C.t = 60

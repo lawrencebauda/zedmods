@@ -4110,7 +4110,9 @@ end
 if UI then
 	vise.on_tick(function(dt: number)
 		UI_KEEP = math.max(0, UI_KEEP - (dt or 0))
-		if FAR.on and UI_KEEP <= 0 then return end
+		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
+		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
+		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true then return end
 		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
 		pcall(UI.tick, dt)
 		if type(ui_started) == "number" and type(os) == "table" and type(os.clock) == "function" then
@@ -4547,6 +4549,7 @@ vise.on_tick(function(dt: number)
 			for slot, P in WP do if P.id then wp_drop(slot) end end
 			pcall(yas_tick, false, false, false)
 			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
+			SLOW.responding_esp_items, SLOW.responding_esp_status, SLOW.helicopter_path_esp_items = {}, {}, {}
 			UI_KEEP = math.max(UI_KEEP, 1.0)
 		end
 	end

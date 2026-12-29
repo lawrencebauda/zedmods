@@ -422,29 +422,40 @@ if UI then
 			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
 			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
 			local DD = SLOW.door_esp_data
-			if DD and DD.on and DD.list and #DD.list > 0 then
-				table.sort(DD.list, function(a, b) return a.d < b.d end)
+			if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
 				local bx, by = buffer.create(4), buffer.create(4)
-				-- Corner list in the same style as the unit status lines below: always on screen, no projection needed.
-				for i = 1, math.min(#DD.list, 4) do
-					local d = DD.list[i]
-					UI.text(string.format("%dm %s", d.d, d.text), 26, 330 + i * 22,
-						{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
+				local left = #SLOW.responding_esp_items > 0 and 150 or 230
+				local function put(text: string, sx: number, sy: number, colour: any): boolean
+					local cost = #string.gsub(text, " ", "")
+					if cost > left then return false end
+					left -= cost
+					UI.text(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
+					return true
 				end
-				DD.frames = (DD.frames or 0) + 1
-				if DD.frames == 1 or DD.frames == 600 then
-					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) listed, nearest %s", DD.frames, #DD.list, DD.list[1].text))
-				end
-				for i = 1, math.min(#DD.list, 6) do
-					local d = DD.list[i]
+				local shown, full = 0, 0
+				for _, d in ipairs(DD.list) do -- nearest first
 					local okp, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], d.x, d.y, d.z, bx, by)
 					if okp and vis == true then
 						local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
 						if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-							UI.text(d.text, px * Draw.width(), py * Draw.height(), { size = 14, face = "condensed", align = "center", capline = true,
-								tracking = 0.8, color = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 } })
+							local sx, sy = px * Draw.width(), py * Draw.height()
+							local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
+							if not put(string.format("%s %dm", d.text, math.floor(d.d + 0.5)), sx, sy, colour) then break end
+							shown += 1
+							-- the two nearest doors on screen also show how they open, where they are and their offset
+							if full < 2 and d.d <= DD.detail then
+								full += 1
+								put(d.line2, sx, sy + 18, colour)
+								put(d.line3, sx, sy + 36, { 205, 225, 255, 1 })
+								put(d.line4, sx, sy + 54, { 205, 225, 255, 1 })
+							end
 						end
 					end
+				end
+				DD.frames = (DD.frames or 0) + 1
+				if DD.frames == 1 or DD.frames == 600 or DD.frames == 6000 then
+					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
 				end
 			end
 			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end

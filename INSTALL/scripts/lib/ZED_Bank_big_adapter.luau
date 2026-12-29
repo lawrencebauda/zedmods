@@ -145,6 +145,15 @@ return function(E: any): any
 	BIG_N.DETACH = { "0x4071352C9B321629", "h,b,b->" }
 	BIG_N.DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
 	BIG_N.DOOR_LOCK_STATE = { "0x1DE879FD25AF2169", "u64,i32->" }
+	-- Object scan (SLOW.scan_near). These six were never defined, so every scan at the Big One returned nothing: keycards,
+	-- keypads and vault money were created but never "found". Hashes: VISE docs (ITEMSETS::*, MISC::_GET_ENTITY_FROM_ITEM,
+	-- ENTITY::_GET_ENTITIES_NEAR_POINT). Signatures adapted from Bank Heist Mod v1.1.0 by SIEMIPIER.
+	BIG_N.ITEMSET_NEW = { "0xCCDFF9A55E50E9F7", "b->u64" }
+	BIG_N.ITEMSET_FREE = { "0xEFAB646D8ED43960", "u64->" }
+	BIG_N.ITEMSET_SIZE = { "0x539FE756AA0D1C8A", "u64->i32" }
+	BIG_N.ITEMSET_AT = { "0xF05489EDD8A5D1D3", "i32,u64->u64" }
+	BIG_N.ITEM_ENTITY = { "0x2B1050F111FB3F50", "u64->h" }
+	BIG_N.NEAR_POINT = { "0xF9ACE1E1A64A83B4", "v3,f32,u64,i32->i32" }
 	BIG_N.IS_ATTACHED = { "0x40A63F48119529C5", "h->b" }
 	BIG_N.IS_MISSION_ENT = { "0xB24B442EEC7E6F09", "h->b" }
 	BIG_N.PRO_WHO = { "0x726FFB7950D1EB82", "->u32" }
@@ -171,7 +180,7 @@ return function(E: any): any
 	-- A missing one makes nat() return nil and logs "native entry is nil"; this names it instead.
 	do
 		local missing = {}
-		for _, key in { "ANIM_DICT_LOADED", "ATTACH", "ATTACHED_TO", "CAM_COORD", "CAM_ROT", "CLEAR_TASKS", "CLOSEST_OBJ", "CREATE_OBJECT", "DELETE_OBJECT", "DETACH", "DOOR_FLAGS", "DOOR_FROM_ENTITY", "DOOR_GET_RATIO", "DOOR_IS_LOCKED", "DOOR_LOCK_STATE", "DOOR_SET_RATIO", "ENTITY_EXISTS", "FREEZE", "GET_ENTITY_COORDS", "GET_ENTITY_HEADING", "GET_ENTITY_MODEL", "GET_MAX_WANTED", "GET_SELECTED_WEAPON", "GET_WANTED", "IS_ATTACHED", "IS_MISSION_ENT", "IS_PLAYING_ANIM", "LOS_PROBE", "MODEL_LOADED", "OBJ_EXISTS", "PED_BONE", "PLAY_SCRIPTED_ANIM", "REQ_ANIM_DICT", "REQ_MODEL", "SET_COLLISION", "SET_COORDS", "SET_CURRENT_WEAPON", "SET_ENTITY_HEADING", "SET_ROT", "SET_VISIBLE", "SET_WANTED", "SHAPE_RESULT", "SHOOTING", "STOP_ANIM_TASK", "WANTED_SCORE" } do
+		for _, key in { "ANIM_DICT_LOADED", "ATTACH", "ATTACHED_TO", "CAM_COORD", "CAM_ROT", "CLEAR_TASKS", "CLOSEST_OBJ", "CREATE_OBJECT", "DELETE_OBJECT", "DETACH", "DOOR_FLAGS", "DOOR_FROM_ENTITY", "DOOR_GET_RATIO", "DOOR_IS_LOCKED", "DOOR_LOCK_STATE", "DOOR_SET_RATIO", "ENTITY_EXISTS", "FREEZE", "GET_ENTITY_COORDS", "GET_ENTITY_HEADING", "GET_ENTITY_MODEL", "GET_MAX_WANTED", "GET_SELECTED_WEAPON", "GET_WANTED", "IS_ATTACHED", "IS_MISSION_ENT", "ITEMSET_AT", "ITEMSET_FREE", "ITEMSET_NEW", "ITEMSET_SIZE", "ITEM_ENTITY", "NEAR_POINT", "OFFSET_IN_WORLD", "IS_PLAYING_ANIM", "LOS_PROBE", "MODEL_LOADED", "OBJ_EXISTS", "PED_BONE", "PLAY_SCRIPTED_ANIM", "REQ_ANIM_DICT", "REQ_MODEL", "SET_COLLISION", "SET_COORDS", "SET_CURRENT_WEAPON", "SET_ENTITY_HEADING", "SET_ROT", "SET_VISIBLE", "SET_WANTED", "SHAPE_RESULT", "SHOOTING", "STOP_ANIM_TASK", "WANTED_SCORE" } do
 			if BIG_N[key] == nil then missing[#missing + 1] = key end
 		end
 		if #missing > 0 then big_log("native table audit: undefined N keys: " .. table.concat(missing, ", ")) end
@@ -769,6 +778,7 @@ end
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
 		local H = BIG_SLOW.HEIST
 		if BIG_SLOW.heist_near(x, y) then H.calm = 8.0 else H.calm = math.max(0.0, H.calm - dt) end
+		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500 -- within 150 m: keep our HUD drawing
 		pcall(BIG_SLOW.mark_tick, dt)
 		if H.calm <= 0 then return end
 		local function run(label: string, fn: any, ...): boolean
