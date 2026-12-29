@@ -429,6 +429,8 @@ end
 -- All natives are disasm-verified for GTA VI 1.0.2.1 in VISE's vehicle-physics docs.
 -- GTA VI has no integer mod indices; armour/engine shop items are catalogue hashes that
 -- can only be enumerated at runtime, so the verified tuning natives are used instead.
+local ARMOR_CHECKS: { any } = {}
+local armor_checks_tick
 local function cruiser_upgrade(vehicle: any): ()
 	if CFG.zone_cruiser_upgrade == false then return end
 	local ok_n, total = 0, 0
@@ -447,7 +449,10 @@ local function cruiser_upgrade(vehicle: any): ()
 	call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
 	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
 	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
-	local fitted = {}
+	-- The game applies a fit a moment later (Kerosene checks 0.4 s after) and a part the fit native
+	-- accepts can still read 00000000 in its slot, so verification is delayed and uses
+	-- VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE (documented, h,u32->b) instead of a slot read-back.
+	local queued = {}
 	for _, part in ipairs({
 		{ "bulletproof glass", 0xBF7DCC43, 0xB8F23806 },
 		{ "tyre armour",       0xC496B855, 0x814A5969 },
@@ -455,15 +460,48 @@ local function cruiser_upgrade(vehicle: any): ()
 	}) do
 		local slot, item = part[2], part[3]
 		local okc, cur = pcall(vise.native.call, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
-		if okc and type(cur) == "number" and cur ~= 0 and cur ~= slot and cur ~= item then
+		if okc and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot and cur ~= item then
 			pcall(vise.native.call, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", vehicle, cur)
 		end
 		pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", vehicle, item, false)
-		local okr, now = pcall(vise.native.call, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
-		table.insert(fitted, string.format("%s=%s", part[1], (okr and now == item) and "on" or "unconfirmed"))
+		table.insert(queued, { name = part[1], item = item, tries = 0 })
 	end
-	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; %s",
-		ok_n, total, table.concat(fitted, ", ")))
+	ARMOR_CHECKS[#ARMOR_CHECKS + 1] = { vehicle = vehicle, t = 0.0, parts = queued }
+	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; armour parts queued for check",
+		ok_n, total))
+end
+
+-- Delayed armour verification: re-adds a part up to 3 times, then reports the final state.
+function armor_checks_tick(dt: number): ()
+	for i = #ARMOR_CHECKS, 1, -1 do
+		local C = ARMOR_CHECKS[i]
+		C.t += dt
+		if not zone_entity_exists(C.vehicle) then
+			table.remove(ARMOR_CHECKS, i)
+		elseif C.t >= 0.6 then
+			C.t = 0.0
+			local pending, report = 0, {}
+			for _, part in ipairs(C.parts) do
+				if part.state == nil then
+					local ok, inst = pcall(vise.native.call, "VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE", "h,u32->b", C.vehicle, part.item)
+					if ok and inst == true then
+						part.state = "on"
+					elseif part.tries >= 3 then
+						part.state = "refused"
+					else
+						part.tries += 1
+						pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false)
+						pending += 1
+					end
+				end
+				table.insert(report, part.name .. "=" .. tostring(part.state or "pending"))
+			end
+			if pending == 0 then
+				log_("[ZED_BankHeist] cruiser armour check: " .. table.concat(report, ", "))
+				table.remove(ARMOR_CHECKS, i)
+			end
+		end
+	end
 end
 
 local function zone_spawn_fail(Z: any, why: string): ()
@@ -608,6 +646,7 @@ end
 
 local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	Z.officers = Z.officers or {}
+	armor_checks_tick(math.max(0.0, step or 0.0))
 	local px, py, pz = nil, nil, nil
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then
