@@ -1,3 +1,12 @@
+AI / MODDER CONTEXT — GTA VI ONLY
+=================================
+This repository is a GRAND THEFT AUTO VI single-player mod built for VISE.
+It is NOT a GTA V or FiveM mod. Use GTA VI APIs, native hashes/signatures,
+task behavior, entity handles, and VISE SDK/runtime documentation only.
+Never assume GTA V/FiveM natives or scripting behavior apply. Verify every
+native and signature against the targeted GTA VI runtime and this repository.
+Preserve existing ZED_BankHeist scenarios, integrations, and deployment flows.
+
 ZED_BankHeist — Sinfrontera Big One audio
 ==========================================
 
