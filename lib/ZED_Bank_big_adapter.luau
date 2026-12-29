@@ -281,7 +281,7 @@ return function(E: any): any
 		end
 		-- The upstream charge progression is retained, but its pickup uses a
 		-- dedicated ZED prompt slot and its own persisted inventory fields.
-		local shop = E.SHOP
+		local shop = type(E.get_shop) == "function" and E.get_shop() or E.SHOP
 		if (BIG_KIT.order or 0) > 0 and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 8.0 then
 			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
 				pcall(BIG_SLOW.breach_take)
@@ -305,7 +305,11 @@ return function(E: any): any
 		end
 		pcall(BIG_SLOW.song_stop)
 		pcall(BIG_SLOW.mark_drop)
-		pcall(vise.storage.set, "zed_big_state", { alarm_off = {}, footage_off = {} })
+		pcall(big_wp_drop, "card")
+		pcall(big_wp_drop, "bang")
+		pcall(big_wp_drop, "charge")
+		big_save_state()
+		persist_kit()
 		big_log("mission-owned NPCs, prompts, audio and map marker cleaned up")
 	end
 	return {
