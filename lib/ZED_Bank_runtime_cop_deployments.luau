@@ -792,16 +792,37 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 								.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
 								.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
 						end
-						-- If GTA cannot complete boarding after a reasonable window,
-						-- use the original stable-build on-foot evacuation fallback.
-						if O.retreat_timer >= 20.0 and not O.retreat_boarding and not O.retreat_walking then
+						-- The native task call returning successfully only means GTA accepted
+						-- the request. It does NOT mean the enter-vehicle task is still
+						-- active. Check task 160 (enter vehicle) before deciding whether
+						-- to keep waiting; otherwise an accepted-but-aborted task leaves
+						-- retreat_boarding=true forever and suppresses the stable fallback.
+						local task_query_ok, enter_task_active = pcall(vise.native.call,
+							"PED::GET_IS_TASK_ACTIVE", "h,i32->b", O.ped, 160)
+						if not task_query_ok then
+							-- Secondary GTA VI state check for runtimes that do not expose
+							-- GET_IS_TASK_ACTIVE through the native resolver.
+							task_query_ok, enter_task_active = pcall(vise.native.call,
+								"PED::IS_PED_GETTING_INTO_A_VEHICLE", "h->b", O.ped)
+						end
+						if task_query_ok then
+							O.retreat_boarding = enter_task_active == true
+					elseif not O.retreat_task_query_warning then
+						O.retreat_task_query_warning = true
+						log_("cruiser withdrawal: enter-task activity query unavailable; 20s fallback will prevent a stranded officer; bank=" .. tostring(Z.i))
+					end
+					-- After 20 seconds, only keep waiting if GTA confirms that the
+					-- boarding task is genuinely active. Never warp or force-seat.
+					if O.retreat_timer >= 20.0 and task_query_ok and enter_task_active ~= true
+						and not O.retreat_walking then
 							local tx, ty, tz = retreat_target(O.ped, 500.0)
 							local walk_ok, walk_err = pcall(vise.native.call,
 								"TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
 								O.ped, tx, ty, tz, 2.5, -1, 0.0)
 							O.retreat_walking = walk_ok and walk_err ~= false
+							O.retreat_boarding = false
 							log_("officer withdrawal on-foot task "
-								.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err)))
+								.. (O.retreat_walking and "issued after inactive boarding task" or ("failed: " .. tostring(walk_err)))
 								.. "; bank=" .. tostring(Z.i))
 						end
 					end
