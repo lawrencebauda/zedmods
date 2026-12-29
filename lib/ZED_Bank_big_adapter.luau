@@ -149,6 +149,13 @@ return function(E: any): any
 		table.sort(found, function(a, b) return a.d < b.d end)
 		return found
 	end
+	function BIG_SLOW.gar_size(model: string): (number, number, number)
+		local minimum, maximum = buffer.create(32), buffer.create(32)
+		pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, minimum, maximum)
+		return buffer.readf32(maximum, 0) - buffer.readf32(minimum, 0),
+			buffer.readf32(maximum, 4) - buffer.readf32(minimum, 4),
+			buffer.readf32(maximum, 8) - buffer.readf32(minimum, 8)
+	end
 	function BIG_SLOW.nat_got(amount: number): ()
 		BIG_SLOW.NAT.got = (BIG_SLOW.NAT.got or 0) + amount
 		BIG_SLOW.NAT.t = 0.0
