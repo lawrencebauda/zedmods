@@ -73,6 +73,17 @@ local function next_cop_model(Z: any): string
 	Z.cop_model_last = model
 	return model
 end
+-- Frame counter (advanced once per frame by responding_unit_esp_sync). Line-of-sight raycasts are the
+-- costliest per-frame native here and only start running once the player is wanted, so each entity's
+-- result is cached for LOS_CACHE_FRAMES frames (~0.2 s at 60 fps) instead of being cast every frame.
+local FRAME = 0
+local LOS_CACHE_FRAMES = 12
+local function cached_los(holder: any, ped: any, target: any): boolean
+	if holder.los_frame and FRAME - holder.los_frame < LOS_CACHE_FRAMES then return holder.los_value == true end
+	local ok_los, clear = pcall(nat, N.HAS_CLEAR_LOS, ped, target, true, true)
+	holder.los_frame, holder.los_value = FRAME, ok_los and clear == true
+	return holder.los_value
+end
 -- Responding-unit ESP is independent from the boundary debug overlay.
 SLOW.responding_unit_blips = SLOW.responding_unit_blips or {}
 SLOW.responding_esp_items = SLOW.responding_esp_items or {}
@@ -131,6 +142,7 @@ local function zone_entity_exists(ent: any): boolean
 end
 
 local function responding_unit_esp_sync(dt: number?): ()
+	FRAME += 1
 	-- ESP toggle: ONLY in lib/ZED_Bank_cop_deployments.luau -> responding_unit_esp
 	-- (true/false). Never write to CFG here: VISE's config table is read-only and
 	-- a write aborts this function every tick.
@@ -183,6 +195,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 		if CFG.responding_unit_esp ~= true then return end
 		if ent == nil or seen[ent] or not exists_once(ent) then return end
 		seen[ent] = true
+		if #items >= 12 then return end
 		if not no_blip then debug_cop_esp_add(ent, colour) end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
 		if type(ex) ~= "number" then return end
@@ -200,14 +213,14 @@ local function responding_unit_esp_sync(dt: number?): ()
 		local P = R.spawn_state
 		if CFG.responding_unit_esp == true then
 			for n, vehicle in ipairs(cruisers) do
-				add_entity(vehicle, string.format("BANK %d  POLICE CRUISER %d  [SPAWNED]", bank, n), 3, "vehicle")
+				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle")
 			end
 			for n, officer in ipairs(officers) do
-				add_entity(officer, string.format("BANK %d  OFFICER %d  [SPAWNED]", bank, n), 1, "ped")
+				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped")
 			end
 			if P then
-				if P.vehicle then add_entity(P.vehicle, string.format("BANK %d  POLICE CRUISER  [SPAWNED]", bank), 3, "vehicle") end
-				if P.driver then add_entity(P.driver, string.format("BANK %d  OFFICER  [SPAWNED]", bank), 1, "ped") end
+				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle") end
+				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped") end
 			end
 		end
 		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
@@ -240,8 +253,8 @@ local function responding_unit_esp_sync(dt: number?): ()
 				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
 			line ..= "  |  POLICE HELI: " .. heli_state
 			if H then
-				if H.vehicle then add_entity(H.vehicle, string.format("BANK %d  POLICE HELICOPTER  [SPAWNED]", bank), 3, "vehicle", true) end
-				if H.pilot then add_entity(H.pilot, string.format("BANK %d  HELICOPTER PILOT  [SPAWNED]", bank), 1, "ped", true) end
+				if H.vehicle then add_entity(H.vehicle, string.format("B%d HELI", bank), 3, "vehicle", true) end
+				if H.pilot then add_entity(H.pilot, string.format("B%d PILOT", bank), 1, "ped", true) end
 			end
 		end
 		table.insert(status, line)
@@ -385,9 +398,7 @@ if UI then
 				local x, y = item.x * Draw.width(), item.y * Draw.height()
 				local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
 				local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
-				local shadow = table.clone(opts)
-				shadow.color = { 0, 0, 0, 0.9 }
-				UI.text(item.text, x + 1.5, y + 1.5, shadow)
+				-- No shadow copy: ui_kit draws one sprite per glyph, so it doubled the HUD cost per label.
 				UI.text(item.text, x, y, opts)
 			end
 			for _, dot in ipairs(SLOW.helicopter_path_esp_items) do
@@ -905,8 +916,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				O.pursuit_lost = O.pursuit_lost or 0.0
 				local los = false
 				if officer_distance <= 150.0 then
-					local ok_los, clear = pcall(nat, N.HAS_CLEAR_LOS, O.ped, player_ped, true, true)
-					los = ok_los and clear == true
+					los = cached_los(O, O.ped, player_ped)
 				end
 				if los then
 					O.pursuit_lost = 0.0
@@ -1577,8 +1587,7 @@ end
 local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	if not H or not H.pilot or not player_ped then return false end
 	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
-	local ok, visible = pcall(nat, N.HAS_CLEAR_LOS, H.pilot, player_ped, true, true)
-	if not (ok and visible == true) then return false end
+	if not cached_los(H, H.pilot, player_ped) then return false end
 	-- LOS is the sole gate for native wanted-search reports. Do not maintain
 	-- a parallel Lua last-seen position; GTA owns the search state.
 	H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
