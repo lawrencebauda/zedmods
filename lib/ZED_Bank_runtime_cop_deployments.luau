@@ -506,25 +506,11 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			-- Hand the officer to GTA's native combat/awareness AI once.
-			-- Do not repeatedly replace its task or force a dismount: that suppresses
-			-- native vehicle pursuit, target reacquisition, cover selection and search.
-			-- Once combat is assigned, GTA owns the officer's subsequent decisions.
-			if CFG.zone_player_engage and wanted > 0 and player_ped and zone_entity_exists(player_ped)
-				and O.phase ~= "combat" and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
-				local ok_combat, combat_err = pcall(vise.native.call,
-					SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
-				if ok_combat then
-					O.phase = "combat"
-					log_("wanted response: native police AI engaged player; GTA awareness retained; bank=" .. tostring(Z.i))
-				else
-					log_("native police engagement task failed: " .. tostring(combat_err))
-				end
-			end
 			if O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
-					-- Do not dismount at the road node. Let the vehicle park at the bank-side offset first.
+					-- Stable pre-merge arrival flow: reach the assigned road node,
+					-- then let the cruiser complete its bank-side parking task.
 					local ok_park, park_err = pcall(vise.native.call, SLOW.N_TASK_VEH_PARK[1], SLOW.N_TASK_VEH_PARK[2],
 						O.ped, O.vehicle, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z, O.park_h or 0.0, 1, 2.0, true)
 					if ok_park then
@@ -537,34 +523,14 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				end
 			elseif O.phase == "parking" then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
-				local at_park = type(vx) == "number"
-					and dist(vx, vy, vz, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z) <= (CFG.zone_arrival_radius or 10.0)
-				if at_park then
-					-- Reaching the parking radius is not proof that TASK_VEHICLE_PARK
-					-- has finished. Do not issue an exit task while the cruiser is
-					-- still rolling or the parking task can immediately take control back.
-					local speed_ok, speed = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
-					if speed_ok and type(speed) == "number" and speed <= (CFG.zone_dismount_max_speed or 0.35) then
-						O.stopped_timer = (O.stopped_timer or 0.0) + math.max(0.0, step or 0.0)
-					else
-						O.stopped_timer = 0.0
-					end
-					if O.stopped_timer >= (CFG.zone_dismount_stable_seconds or 0.75) then
-						-- Target the exact assigned vehicle first; fall back to the
-						-- any-vehicle native only if this build does not expose it.
-						local ok_leave, leave_err = pcall(vise.native.call,
-							"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
-						if not ok_leave then
-							ok_leave, leave_err = pcall(vise.native.call,
-								SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
-						end
-						if ok_leave then
-							O.phase, O.timer, O.stopped_timer = "exiting", 0.0, 0.0
-							log_(string.format("cruiser stationary at bank; explicit officer dismount task submitted bank=%d", Z.i))
-						else
-							log_("officer dismount task failed: " .. tostring(leave_err))
-							O.stopped_timer = 0.0
-						end
+				if type(vx) == "number" and dist(vx, vy, vz, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z) <= (CFG.zone_arrival_radius or 10.0) then
+					-- Match the stable build: once the cruiser reaches its assigned
+					-- parking radius, request a natural dismount. Do not gate this on
+					-- a speed probe that can leave an otherwise-arrived officer seated.
+					local ok_leave = pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					if ok_leave then
+						O.phase, O.timer = "exiting", 0.0
+						log_(string.format("cruiser parked bank-side; dismount requested bank=%d", Z.i))
 					end
 				elseif O.timer >= 18.0 then
 					O.phase, O.timer = "parking_failed", 0.0
@@ -577,14 +543,9 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
 					O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
 					log_(string.format("officer confirmed on foot after cruiser dismount bank=%d", Z.i))
-				elseif O.timer >= (CFG.zone_dismount_retry_seconds or 1.5) then
-					local ok_leave, leave_err = pcall(vise.native.call,
-						"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
-					if not ok_leave then
-						ok_leave, leave_err = pcall(vise.native.call,
-							SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
-					end
-					if not ok_leave then log_("officer dismount retry failed: " .. tostring(leave_err)) end
+				elseif O.timer >= 6.0 then
+					-- Stable retry interval avoids continually resetting the exit animation.
+					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
 					O.timer = 0.0
 				end
 			end
@@ -599,8 +560,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 					end
 				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
 					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
-					-- Keep the native wander task/route, but raise the officer's movement
-					-- rate so the scene patrol is a purposeful jog rather than a stroll.
+					-- Preserve the requested purposeful jog for officers patrolling the active scene.
 					pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
 					local ok_patrol = pcall(vise.native.call, SLOW.N_TASK_WANDER_IN_AREA[1], SLOW.N_TASK_WANDER_IN_AREA[2], O.ped, Z.x, Z.y, Z.z, radius, 2.0, 10.0, false)
 					if ok_patrol then O.phase, O.patrol_timer = "patrol", 0.0 end
