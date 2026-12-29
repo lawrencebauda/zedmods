@@ -403,6 +403,7 @@ return {
 		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks when he sees you within this distance
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
 		guard_calm_seconds = 8.0, -- stars gone this long = guards walk back to their posts (same as the police elsewhere)
+		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
@@ -411,7 +412,7 @@ return {
 		--             false = the door is always open, the three switches below do nothing
 		--   keycard   true  = the keycard opens it         false = the card does not work here
 		--   card      1     = security card                2     = server card
-		--   snap_gun  true  = a Snap Gun opens it          false = the snap gun does not work here
+		--   snap_gun  true  = the game's own Snap Gun mini-game opens it   false = a picked door shuts and locks again
 		--   kick      true  = it can be kicked in (alarm!) false = a kicked door shuts and locks again, no alarm
 		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
@@ -420,8 +421,8 @@ return {
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
-		-- PROMPTS: doors the game lets you break open have the game's own USE SNAP GUN (with its mini-game) and BREAK OPEN; the mod adds only the
-		-- card at the reader there. All other locked doors: the original prompt of the mod (TAP / USE card, USE SNAP GUN, "... NEEDED").
+		-- PROMPTS: USE SNAP GUN (with its mini-game) and BREAK OPEN are the game's own; snap_gun = true asks the game for them on that door. The mod
+		-- adds only the card (TAP / USE) and "... NEEDED" where the game offers nothing.
 		-- ANCHOR POINTS (x, y, z):
 		--   handle    the door handle. The GAME's own prompts (USE SNAP GUN, BREAK OPEN, open) always sit here; moving this does not move them
 		--   reader    the card reader next to the door; reader2 = the one on its other side. A door without these has no reader

@@ -2171,13 +2171,24 @@ function SLOW.door_lock(m: any): ()
 		return
 	end
 	C.closing[id] = nil
-	nat(N.DOOR_LOCK_STATE, id, 1)
-	nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+	SLOW.door_shut(id)
 	if first then
 		C.shut[id] = true
 		LOGN.n = 0
 		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
 	end
+end
+-- Lock request. snap_gun = true also asks for the door kind on which the game offers its OWN snap gun with the mini-game. Raw flags measured
+-- in this bank: X26, where it does, 0x..1CC3; the vault floor's doors that only break open 0x..1FC1; sealed doors 0x..0001. The VISE notes
+-- give 0x..1FC3 for the houses and garages one can burgle. So a door that breaks open gets the missing bit 2, a sealed one the whole
+-- pattern. UNVERIFIED: "doors: snap gun:" in vise.log tells what the door has afterwards and whether the game shows a prompt there.
+SLOW.DOOR_SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
+	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true,
+	["0xA8922091492D71AA"] = true } :: any
+function SLOW.door_shut(id: string): ()
+	local ask = SLOW.door_rule(id).snap_gun ~= false and (SLOW.DOOR_SEALED[id] and 0x1FC2 or 0x2) or 0
+	nat(N.DOOR_LOCK_STATE, id, 1)
+	nat(N.DOOR_FLAGS, id, true, 1 + ask, 1 + ask, 0)
 end
 function SLOW.door_free(id: string): ()
 	nat(N.DOOR_LOCK_STATE, id, 0)
@@ -2205,7 +2216,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 			if was_locked then
 				nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
 				nat(N.DOOR_LOCK_STATE, id, 1)
-				nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+				nat(N.DOOR_FLAGS, id, true, 1, 1, 0) -- given back to the game: plain lock, nothing else asked for
 			else SLOW.door_free(id) end
 			SLOW.HOT.nat[id] = nil
 		end
@@ -2286,6 +2297,31 @@ function SLOW.door_native(id: string): boolean
 	local ok, can = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", id)
 	return ok and can == true
 end
+-- Is a prompt of the game really on this door now? The door is then what the player interacts with. Asked every 10 frames at the nearest door.
+function SLOW.door_offered(m: any): boolean
+	local C, id = SLOW.cards, m.door_id
+	C.offer = C.offer or {}
+	local O = C.offer[id]
+	if not O then O = { n = 0, yes = false } C.offer[id] = O end
+	O.n += 1
+	local rec = SLOW.DESP.by and SLOW.DESP.by[id]
+	if not O.yes and O.n % 10 == 0 and rec and rec.e then
+		local out = buffer.create(16)
+		local ok, hit = pcall(vise.native.call, "PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY", "i32,buf,b,b->b", 0, out, false, false)
+		local ok2, aim = pcall(vise.native.call, "PLAYER::_GET_PROMPT_TARGET_ENTITY", "->h")
+		O.how = ok and hit == true and buffer.tostring(out) == rec.e and "interaction target" or ok2 and aim == rec.e and "prompt target" or nil
+		O.yes = O.how ~= nil
+	end
+	if (O.yes or O.n == 90) and not O.told then
+		O.told = true
+		local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", id)
+		LOGN.n = 0
+		log_(string.format("doors: snap gun: %s flags %s, snap_gun = %s, she has one: %s, breachable: %s, prompt of the game: %s", SLOW.door_name(id),
+			ok and found == true and string.format("0x%08X", flags) or "?", tostring(SLOW.door_rule(id).snap_gun), tostring(SLOW.SNAP and SLOW.SNAP.have), tostring(SLOW.door_native(id)),
+			O.how or "not seen in 1.5 s"))
+	end
+	return O.yes
+end
 -- A locked door found unlocked or swung open without our card / snap gun flow was kicked. kick = false: shut and lock it
 -- again, no alarm. Otherwise it stays open and the alarm goes off. Returns true when the door is now open for good.
 function SLOW.door_forced(ped, m: any): boolean
@@ -2312,8 +2348,7 @@ function SLOW.door_forced(ped, m: any): boolean
 		if (C.slam[id] or 0) <= SLOW.FR.n then
 			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. (picked and " was picked, but snap_gun = false: shut and locked again" or " was kicked, but kick = false: shut and locked again")) end
 			C.slam[id] = SLOW.FR.n + 20
-			nat(N.DOOR_LOCK_STATE, id, 1)
-			nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+			SLOW.door_shut(id)
 			nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
 		end
 		return false
@@ -2877,12 +2912,21 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
 	local rule = SLOW.door_rule(best.door_id)
 	local card = rule.keycard ~= false and C.have[best.role] == true
-	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
+	-- snap_gun = true means the GAME's snap gun with its mini-game. The mod's own instant one only with big_one.snap_gun_instant = true.
+	local gun = SLOW.snap_have(ped)
+	local snap = CFG.snap_gun_instant == true and not card and rule.snap_gun ~= false and gun
 	local have = card or snap
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
-	if SLOW.door_native(best.door_id) and not (card and (pad or not SLOW.snap_have(ped))) then return end
+	local offered = SLOW.door_offered(best)
+	local native = SLOW.door_native(best.door_id)
+	-- sealed doors only ask for the game's prompts: until one is really there, "... NEEDED" may show (after a moment, not to flicker)
+	if native and SLOW.DOOR_SEALED[best.door_id] and not offered then
+		if not card and SLOW.cards.offer[best.door_id].n < 60 then return end
+		native = false
+	end
+	if native and not (card and (pad or not gun)) then return end
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
 	-- anchor points of the settings list: prompt_at, handle, reader, reader2

@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.7: helicopter marker and map icon stay while the helicopter is there") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.8: snap_gun = true asks for the game's own snap gun, no instant one") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
