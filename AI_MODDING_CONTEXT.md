@@ -93,5 +93,5 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 Scripts, libs, assets, storage keys and **plugins** use the `ZED_Bank` prefix (`ZED_Bank.luau`, `lib/ZED_Bank_*.luau`,
 `ZED_Bank_images/`, `ZED_Bank_sounds/`, `plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); the upstream `bhm-*.asi` in `plugins/` are unrenamed upstream builds kept for reference.
+`plugin-src/` (see its README); built `plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.

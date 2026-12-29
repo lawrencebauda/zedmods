@@ -9,16 +9,19 @@ Everything we ship is named `ZED_Bank*`: scripts (`ZED_Bank.luau`, `lib/ZED_Bank
 | `bhm-heist.asi` | `ZED_Bank_big_heist.asi` (source `ZED_Bank_big_heist/`) | events `bhm_heist*` -> `ZED_Bank_big`, `ZED_Bank_big_here`, `ZED_Bank_big_mod`, `ZED_Bank_big_stack`, `ZED_Bank_big_stacks`, `ZED_Bank_big_bag`; log lines `ZED_Bank_big_heist:` |
 
 ## Status
-- Sources are renamed and committed. The upstream `bhm-*.asi` in `plugins/` are **unrenamed upstream builds**: they do
-  not work with our scripts (wrong storage file / event names). **Install the rebuilt `ZED_Bank_*.asi` instead and do
-  not load both** (two hooks on the same vault-alarm handler).
-- Builds must be made on Windows (MSVC): the sandbox that edited this has no `windows.h`. Linux only runs the logic
-  test: `cd ZED_Bank_big_heist && g++ -std=c++20 -Iinclude test.cpp -o t && ./t` (passes: ALL OK).
-- Build: `cmake -S plugin-src/ZED_Bank_alarm_guard -B <folder outside the repo> -A x64` then
-  `cmake --build <folder> --config Release`; same for `ZED_Bank_big_heist`. Copy the `.asi` into the runner's
-  `bin\plugins\` (and then into `plugins/` here).
-- Our Luau does not send/handle the `ZED_Bank_big*` events yet (the bridge is not ported). `ZED_Bank_alarm_guard`
-  works as soon as it is built: `ZED_Bank.luau` already writes `alarm_guard` to its own storage file.
+- Both plugins are **built and committed**: `plugins/ZED_Bank_alarm_guard.asi` and `plugins/ZED_Bank_big_heist.asi`
+  (MinGW-w64, `plugin-src/build.sh`, same flags as upstream; same file sizes as the upstream builds; both export
+  `vise_plugin_init`). The unrenamed upstream `bhm-*.asi` were removed from `plugins/`.
+- Not tested in the game from here. Logic test for the heist plugin: `cd ZED_Bank_big_heist && g++ -std=c++20
+  -Iinclude test.cpp -o t && ./t` (ALL OK).
+- Install: copy both `.asi` files into the VISE `plugins\` folder. Expect `ZED_Bank_alarm_guard: vault alarm hook active`
+  in `vise.log`.
+- Rebuild: `plugin-src/build.sh` (MinGW) or `cmake -S plugin-src/<name> -B <folder outside the repo> -A x64` +
+  `cmake --build <folder> --config Release` (MSVC).
+- Our Luau does not send/handle the `ZED_Bank_big*` events yet (the bridge is not ported), so `ZED_Bank_big_heist` stays
+  idle. `ZED_Bank_alarm_guard` works already: `ZED_Bank.luau` writes `alarm_guard` to its own storage file.
+- How upstream ships them: its installer (`Install.ps1`) does not build anything; it copies prebuilt `bin\plugins\*.asi`
+  from the release zip next to `vise_core.dll`, and writes a manifest `bhm-install.txt`.
 
 ## Credit and licence
 Adapted (changed: renamed, retargeted at ZED_BankHeist) from **Bank Heist Mod by SIEMIPIER**,

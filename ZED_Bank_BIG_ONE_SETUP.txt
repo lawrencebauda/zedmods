@@ -50,13 +50,12 @@ Music:
   You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
   lib/ZED_Bank_big_adapter.luau.
 
-Optional companion plugins (sources renamed ZED_Bank_* in plugin-src/, see plugin-src/README.md; the bhm-*.asi
-in plugins/ are unrenamed upstream builds and do not work with this mod - build and install the ZED_Bank_*.asi instead):
-  plugins/bhm-heist.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
+Optional companion plugins (plugins/ZED_Bank_*.asi, built from plugin-src/ with plugin-src/build.sh; copy them into the VISE plugins folder):
+  plugins/ZED_Bank_big_heist.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
                                bhm_heist / bhm_heist_here / bhm_heist_bag / bhm_heist_stacks. The upstream script
                                sends those once a second; this mod's Luau does not send them yet, so the plugin
                                stays idle here (it does nothing without the script).
-  plugins/bhm-alarm-guard.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
+  plugins/ZED_Bank_alarm_guard.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
                                key "alarm_guard" from scripts\.data\bhm.json; this mod stores it in
                                scripts\.data\ZED_Bank.json, so the guard never turns on for this mod.
   cards/bhm-cards.bin + vicerpf.exe: custom keycard models for the game archive (otherwise the game's keycards are used).

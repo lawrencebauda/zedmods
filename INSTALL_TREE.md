@@ -11,8 +11,8 @@ VODKA\                                   (VISE root)
 ├── plugins\                              ASI plugins
 │   ├── vise-luau.asi                     [VISE]  REQUIRED: runs every .luau script
 │   ├── vise-menu.asi, vise-textures.asi, vise-vfs.asi, vise-mnk.asi   [VISE]
-│   ├── ZED_Bank_alarm_guard.asi          [build] [opt] keeps a cut vault alarm silent (source: plugin-src/ZED_Bank_alarm_guard)
-│   └── ZED_Bank_big_heist.asi            [build] [opt] map card, bigger bag, closed message, whole stacks
+│   ├── ZED_Bank_alarm_guard.asi          [repo] [opt] keeps a cut vault alarm silent (built from plugin-src/ZED_Bank_alarm_guard)
+│   └── ZED_Bank_big_heist.asi            [repo] [opt] map card, bigger bag, closed message, whole stacks
 │                                                 (idle until the Luau event bridge is ported)
 └── scripts\
     ├── ZED_Bank.luau                     [repo]  REQUIRED main script (loads everything below)
@@ -45,8 +45,7 @@ VODKA\                                   (VISE root)
                 without them the game's own keycards are used.
 ```
 
-Not needed to run: `BANK HEIST MOD (ORIGINAL)/` (reference only), `plugin-src/` (plugin sources), `plugins/bhm-*.asi`
-(unrenamed upstream builds, do not install), `STABLE - BEFORE MERGE - ORIGINAL DESIGN.zip` (backup), `vise.log`
+Not needed to run: `BANK HEIST MOD (ORIGINAL)/` (reference only), `plugin-src/` (plugin sources), `plugin-src/` build script, `STABLE - BEFORE MERGE - ORIGINAL DESIGN.zip` (backup), `vise.log`
 (written by the game), `AI_MODDING_CONTEXT.md`, `INSTALL_TREE.md`, `ZED_Bank_BIG_ONE_SETUP.txt`.
 
 Also required outside the folders: GTA VI **1.0.2.1** and a VISE build that loads `.asi` plugins and Luau scripts.
