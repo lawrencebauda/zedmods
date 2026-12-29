@@ -465,6 +465,17 @@ local function log_(msg: string): ()
 end
 
 local function nat(entry, ...)
+	if entry == nil then
+		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
+		local where = debug and debug.traceback and string.gsub(debug.traceback("", 2), "\n", " <- ") or "?"
+		local audit: any = NATIVE_AUDIT
+		if not audit.nil_seen then audit.nil_seen = {} end
+		if not audit.nil_seen[where] then
+			audit.nil_seen[where] = true
+			log_("native entry is nil (undefined N.* key); caller: " .. where)
+		end
+		return nil
+	end
 	if CFG.native_call_audit == true then
 		local name = tostring(entry[1])
 		NATIVE_AUDIT.total += 1
