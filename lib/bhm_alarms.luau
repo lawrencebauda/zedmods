@@ -7,7 +7,7 @@ return {
 	pc_radius = 1.2,               -- how close to the security PC you must be to cut the alarm there
 	pc_seconds = 4,                -- hold E this long at the security PC to cut the vault alarm
 	heist_seconds = 10,           -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
-	red_zone_seconds = 300,        -- timer ran out while you were outside: how long the red zone stays on the bank
+	red_zone_seconds = 300,        -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload BHM
 	zone_blinks = 2,               -- how many times the red zone blinks when the timer runs out (0 = no blink)
 	zone_blink_speed = 0.1,       -- BLINK SPEED: seconds for each off and each on; smaller = faster
 	native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
