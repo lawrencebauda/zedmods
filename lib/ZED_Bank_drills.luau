@@ -1,4 +1,4 @@
--- BHM configuration module: bhm_drills
+-- ZED_BankHeist configuration module: ZED_Bank_drills
 return {
 	stand_side = 0.0,              -- shift Lucia and the drill sideways at the door, metres (+ = her right)
 	enter_anim = true,             -- play the kneel-down clip before drilling
