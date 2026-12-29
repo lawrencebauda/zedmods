@@ -2395,7 +2395,12 @@ function SLOW.switch_spot(m: any, W: any, b: any): any
 	W.again = SLOW.FR.n + 120
 	W.spot = { x = b[1], y = b[2] + 0.45, z = b[3] + 0.25, h = 0.0 }
 	for _, o in SLOW.scan_near(nil, b[1], b[2], b[3] + 0.2, 1.6) do
-		if string.upper(string.sub(o.m, 3)) == string.sub(SLOW.SWITCH_MODEL, 3) then W.spot = { x = o.x, y = o.y, z = o.z, h = 0.0, e = o.e } break end
+		if string.upper(string.sub(o.m, 3)) == string.sub(SLOW.SWITCH_MODEL, 3) then 
+			-- its own position is at the floor (z -2.07), the button hangs 1.2 m above: take the middle of the model
+			local mx, my, mz = SLOW.model_mid(o.m, o.x, o.y, o.z, tonumber((nat(N.GET_ENTITY_HEADING, o.e))) or 0.0)
+			W.spot = { x = mx, y = my, z = mz, h = 0.0, e = o.e }
+			break
+		end
 	end
 	if W.said ~= (W.spot.e ~= nil) then
 		W.said = W.spot.e ~= nil
@@ -2428,7 +2433,7 @@ function SLOW.door_switch_tick(x: number, y: number, z: number): ()
 					if SLOW.FR.n % 30 == 0 then SLOW.door_free(id) nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end -- a locked door refuses to move; locked again once shut
 				elseif far < 2.5 then
 					local spot = SLOW.switch_spot(m, W, b)
-					world_prompt("card", 9000 + n, { x = spot.x, y = spot.y, z = spot.z, h = 0.0, e = spot.e, grey = true }, 0.0, 0.0, SLOW.locked_words(rule, m.role), 1 / 60)
+					world_prompt("card", 9000 + n, { x = spot.x, y = spot.y, z = spot.z, h = 0.0, grey = true }, 0.0, 0.0, SLOW.locked_words(rule, m.role), 1 / 60)
 				end
 			elseif not C.open[id] and rule.keycard ~= false and rule.locked ~= false and ratio > 0.1 then
 				C.open[id] = true

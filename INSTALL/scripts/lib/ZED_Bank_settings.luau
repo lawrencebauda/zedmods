@@ -71,8 +71,7 @@ return {
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
-		prompt_grey = "auto", -- faded look of prompts you cannot use yet ("... NEEDED"): "auto" = the mod tries what the game offers and keeps what stays
-		                      -- visible; by hand: "inhibit", "hold", "halt" (save to see it at once); "off" = they look normal
+		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version

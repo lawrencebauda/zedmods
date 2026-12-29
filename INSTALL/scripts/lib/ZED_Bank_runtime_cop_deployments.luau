@@ -415,10 +415,49 @@ end
 
 if UI then
 	pcall(function()
+		-- Prompts that cannot be used yet ("BANK CARD NEEDED"): look and sizes measured from a recording of the game's own faded BREAK OPEN -
+		-- grey key with a black letter, its middle on the spot, dark grey capitals with a black outline. Returns the sprites used.
+		local INK, KEY, WORDS = { 12, 12, 14, 0.9 }, { 92, 96, 100, 0.95 }, { 112, 110, 108, 1 }
+		local fx, fy = buffer.create(4), buffer.create(4)
+		local heavy: number? = nil
+		local function faded_prompts(Draw: any): number
+			local before = Draw.count()
+			for _, P in pairs(SLOW.WP or {}) do
+				local F = P.fade
+				if F and F.left > 0 then
+					F.left -= 1
+					local ok, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
+					local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
+					if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
+						local k = Draw.height() / 1080
+						local side, cap = 29 * k, 19 * k
+						heavy = heavy or Draw.cap_size(cap, "heavy")
+						local cx, cy = px * Draw.width(), py * Draw.height()
+						local okp, pad = pcall(SLOW.pad_on)
+						if not (okp and pad == true) then
+							Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, INK)
+							Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, KEY)
+							Draw.text("F", cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = INK })
+						end
+						local x, y, o = cx + side / 2 + 9 * k, cy - cap / 2, 1.6 * k
+						for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
+							Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = INK })
+						end
+						Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = WORDS })
+						if F.said ~= F.text then
+							F.said = F.text
+							pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f)", F.text, F.x, F.y, F.z, px, py))
+						end
+					end
+				end
+			end
+			return Draw.count() - before
+		end
 		UI.hud(function(_dt: number)
 			-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
 			if (UI.busy and UI.busy()) then return end
 			local Draw = UI.draw
+			local okf, spent = pcall(faded_prompts, Draw)
 			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
 			-- lib/ZED_Bank_big_heist.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
 			local DD = SLOW.door_esp_data
@@ -427,6 +466,7 @@ if UI then
 				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
 				local left = #SLOW.responding_esp_items > 0 and 150 or 230
 				if SLOW.room_esp_data and SLOW.room_esp_data.on then left = #SLOW.responding_esp_items > 0 and 60 or 90 end -- leaves room for the boundary dots
+				if okf then left = math.max(30, left - spent) end
 				local function put(text: string, sx: number, sy: number, colour: any): boolean
 					local cost = #string.gsub(text, " ", "")
 					if cost > left then return false end
