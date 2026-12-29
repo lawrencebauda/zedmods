@@ -1866,29 +1866,85 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		log_("mirror game: out of time, " .. G.lost .. " of 3")
 	end
 end
+-- Reuse the original ZED circular ring atlas for the camera-chip loading state.
+-- The atlas is shared visually with the established drill gauge; decode one texture
+-- per HUD draw to avoid introducing a startup hitch.
+local MIR_LOAD_RING = { fill = nil :: any, zone = nil :: any, next = 1, wait = 0.0, phase = 0.0 }
+local MIR_RING_FILES = {
+	{ key = "fill", file = "ZED_Bank_images/ring_fill.png", name = "ZED_Bank_ring_fill" },
+	{ key = "zone", file = "ZED_Bank_images/ring_zone.png", name = "ZED_Bank_ring_zone" },
+}
+local MIR_RING_COLOR = { 0, 0, 0, 1 }
+local MIR_RING_UV = { 0, 0, 0, 0 }
+local function mir_ring_cell(Draw: any, pic: any, x: number, y: number, R: number, q: number, anchor: number, n: number, k: number, alpha: number, color: any): ()
+	if k < 1 then return end
+	local idx = (q * 2 + anchor) * n + (k - 1)
+	local u1, v1 = ((idx % 16) * 128 + 2) / 2048, ((idx // 16) * 128 + 2) / 2048
+	MIR_RING_COLOR[1], MIR_RING_COLOR[2], MIR_RING_COLOR[3], MIR_RING_COLOR[4] = color[1], color[2], color[3], (color[4] or 1) * alpha
+	MIR_RING_UV[1], MIR_RING_UV[2], MIR_RING_UV[3], MIR_RING_UV[4] = u1, v1, u1 + 124 / 2048, v1 + 124 / 2048
+	Draw.image(pic, x, y, R, R, MIR_RING_COLOR, MIR_RING_UV)
+end
+local function mir_ring_arc(Draw: any, pic: any, cx: number, cy: number, R: number, f0: number, f1: number, color: any, alpha: number): ()
+	local n = 32
+	for q = 0, 3 do
+		local qa = q * 0.25
+		local a, b = math.max(f0, qa), math.min(f1, qa + 0.25)
+		if b - a > 1e-4 then
+			local len = (b - a) * 4
+			local count = len * n
+			local whole = math.floor(count)
+			local frac = count - whole
+			local x = (q == 2 or q == 3) and cx - R or cx
+			local y = (q == 0 or q == 3) and cy - R or cy
+			mir_ring_cell(Draw, pic, x, y, R, q, (a <= qa + 1e-6) and 0 or 1, n, math.min(whole, n), alpha, color)
+			if frac > 0.01 and whole < n then mir_ring_cell(Draw, pic, x, y, R, q, (a <= qa + 1e-6) and 0 or 1, n, whole + 1, alpha * frac, color) end
+		end
+	end
+end
+local function mir_ring_load_one(): ()
+	if MIR_LOAD_RING.next > #MIR_RING_FILES then return end
+	local g = (vise :: any).gameui
+	if not (g and g.picture_load) then MIR_LOAD_RING.next = #MIR_RING_FILES + 1 return end
+	local item = MIR_RING_FILES[MIR_LOAD_RING.next]
+	local ok, key = pcall(g.picture_load, item.file, item.name)
+	if ok and type(key) == "string" then
+		MIR_LOAD_RING[item.key] = { key = key, name = item.name }
+		MIR_LOAD_RING.next += 1
+	else
+		MIR_LOAD_RING.next += 1
+		log_("[ZED_BankHeist] original loading ring texture unavailable: " .. item.file)
+	end
+end
 function SLOW.mir_draw(Draw: any): ()
 	local G = SLOW.MIR
 	if not G.on then return end
 	local cell = 72
 	if G.state == "loading" then
-		local W, H = 620, 250
-		local x0, y0 = math.floor(Draw.width() / 2 - W / 2), math.floor(1080 / 2 - H / 2)
-		local INK = { 238, 243, 250, 1 }
-		local MUTED = { 132, 148, 166, 1 }
-		local ACCENT = { 74, 194, 210, 1 }
-		Draw.rect(x0, y0, W, H, { 7, 13, 22, 0.97 })
-		Draw.rect(x0, y0, W, 3, ACCENT)
-		Draw.rect(x0 + 24, y0 + 24, 42, 42, { 20, 39, 54, 1 })
-		Draw.rect(x0 + 34, y0 + 34, 22, 22, { 74, 194, 210, 1 })
-		Draw.text("CAMERA ACCESS", x0 + 84, y0 + 27, { size = 22, face = "heavy", capline = true, color = INK })
-		Draw.text("Establishing secure link", x0 + 84, y0 + 58, { size = 15, face = "condensed", color = MUTED })
-		Draw.rect(x0 + 30, y0 + 112, W - 60, 6, { 30, 43, 57, 1 })
+		mir_ring_load_one()
+		MIR_LOAD_RING.phase = (MIR_LOAD_RING.phase + 0.012) % 1
+		local cx, cy = Draw.width() / 2, 1080 / 2
 		local progress = math.clamp(G.tries / 48, 0, 1)
-		Draw.rect(x0 + 30, y0 + 112, (W - 60) * progress, 6, ACCENT)
-		local phase = math.floor((G.tries % 8) / 2) + 1
-		local dots = string.rep(".", phase)
-		Draw.text("INITIALIZING MIRROR ROUTING" .. dots, x0 + 30, y0 + 142, { size = 14, face = "condensed", capline = true, color = MUTED })
-		Draw.text("Keep position. Press X to cancel.", x0 + 30, y0 + 192, { size = 14, face = "condensed", color = INK })
+		local R, size = 62, 124
+		local WHITE = { 242, 242, 246, 1 }
+		local PINK = { 244, 92, 166, 1 }
+		local MUTED = { 160, 160, 172, 1 }
+		Draw.shape("circle", cx - 48, cy - 48, 96, 96, { 10, 10, 14, 0.78 })
+		if MIR_LOAD_RING.fill then
+			mir_ring_arc(Draw, MIR_LOAD_RING.fill, cx, cy, R, 0, 1, { 74, 74, 84, 1 }, 0.92)
+			if progress > 0 then mir_ring_arc(Draw, MIR_LOAD_RING.fill, cx, cy, R, 0, progress, PINK, 1) end
+		else
+			Draw.shape("ring", cx - 54, cy - 54, 108, 108, { 74, 74, 84, 1 })
+			if progress > 0 then Draw.shape("ring", cx - 54, cy - 54, 108, 108, PINK) end
+		end
+		if MIR_LOAD_RING.zone then
+			local q = math.floor(MIR_LOAD_RING.phase * 4) * 0.25
+			mir_ring_arc(Draw, MIR_LOAD_RING.zone, cx, cy, R, q + 0.025, q + 0.105, WHITE, 0.95)
+		end
+		local pct = math.floor(progress * 100)
+		Draw.text(tostring(pct) .. "%", cx, cy - 13, { size = 25, face = "heavy", align = "center", color = WHITE })
+		Draw.text("CAMERA ACCESS", cx, cy + 91, { size = 19, face = "condensed", align = "center", capline = true, color = WHITE })
+		Draw.text("INITIALIZING MIRROR ROUTING", cx, cy + 119, { size = 13, face = "condensed", align = "center", capline = true, color = MUTED })
+		Draw.text("KEEP POSITION  /  X TO CANCEL", cx, cy + 151, { size = 12, face = "condensed", align = "center", color = MUTED })
 		return
 	end
 	if not G.grid then return end
