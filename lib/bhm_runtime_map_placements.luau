@@ -85,6 +85,39 @@ function SLOW.zone_esp_sync()
 		end
 	end
 end
+-- Play a short arrival animation when a red zone is first created.
+-- One blink is a hide/show pair; count and cadence are editable in bhm_alarms.luau.
+function SLOW.zone_appear_blink(Z, dt: number)
+	if not Z or Z.appear_blink_done or not Z.appear_blink_active then return end
+	Z.appear_blink_elapsed = (Z.appear_blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
+	local interval = math.max(0.08, tonumber(CFG.zone_appear_blink_speed) or 0.20)
+	local count = math.max(0, math.floor(tonumber(CFG.zone_appear_blink_count) or 2))
+	if count == 0 then Z.appear_blink_active = false; Z.appear_blink_done = true; return end
+	while Z.appear_blink_active and Z.appear_blink_elapsed >= interval do
+		Z.appear_blink_elapsed -= interval
+		if not Z.appear_blink_hidden then
+			for _, id in ipairs(Z.blips) do
+				local b = buffer.create(4)
+				buffer.writei32(b, 0, id)
+				local ok, err = pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+				if not ok then log_("[bhm] red-zone arrival blink remove failed: " .. tostring(err)) end
+			end
+			table.clear(Z.blips)
+			Z.appear_blink_hidden = true
+			log_(string.format("[bhm] red-zone arrival blink: bank=%d hidden cadence=%.2fs", Z.i, interval))
+		else
+			Z.appear_blink_hidden = false
+			if type(Z.show) == "function" then Z.show() end
+			Z.appear_blink_cycles = (Z.appear_blink_cycles or 0) + 1
+			log_(string.format("[bhm] red-zone arrival blink: bank=%d visible cycle=%d/%d cadence=%.2fs", Z.i, Z.appear_blink_cycles, count, interval))
+			if Z.appear_blink_cycles >= count then
+				Z.appear_blink_active = false
+				Z.appear_blink_done = true
+				log_(string.format("[bhm] red-zone arrival blink complete: bank=%d cycles=%d", Z.i, count))
+			end
+		end
+	end
+end
 -- Blink the active red-zone circle during its final four seconds.
 -- Use the zone's own countdown (not wall-clock time), and log each visual
 -- transition so the runtime log proves whether the warning phase is reached.
@@ -170,7 +203,11 @@ function SLOW.zone_make(i: number)
 		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
 	end
 	Z.show()
-	-- Blinking begins only in the final four seconds; begin fully visible.
+	-- Two initial hide/show cycles; cadence and count are configured in bhm_alarms.luau.
+	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
+	Z.appear_blink_done = not Z.appear_blink_active
+	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
+	-- Expiry warning starts separately in the final four seconds.
 	Z.flip_t, Z.blink_hidden = 0, false
 	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
 	Z.spawn_cooldown = 0.0
