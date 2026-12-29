@@ -65,8 +65,10 @@
 local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
 local Input = require("ZED_Bank_input")
 local Hud = require("ZED_Bank_hud")
+local Shop = require("ZED_Bank_shop")
+local Drill = require("ZED_Bank_runtime_drills")()
 
-return function(E: any): any
+return function(): any
 	local ROOT_SLOW = Core.SLOW
 	local ROOT_N = Core.N
 	local BIG_CFG = {
@@ -119,7 +121,7 @@ return function(E: any): any
 			-- Reuse the player's existing drill/charge entitlement as read-only
 			-- input. Big One's breach progression is stored in its own key.
 			if key == "drill" or key == "charges" or key == "texted" then
-				return E.KIT[key]
+				return Shop.KIT[key]
 			end
 			return nil
 		end,
@@ -530,12 +532,12 @@ end
 		ACQ = ACQ, ANIM_BLEND = 0.25, CFG = BIG_CFG, KIT = BIG_KIT, LOGN = BIG_LOGN, MAP = BIG_MAP,
 		N = BIG_N, RELEASE = true, S = BIG_S, SLOW = BIG_SLOW, STATUS = BIG_STATUS, TR = TR,
 		UI = nil, UI_KEEP = BIG_UI_KEEP, VAULTS = BIG_VAULTS, WP = BIG_WP, YAS = BIG_YAS,
-		anim_once = E.anim_once, anim_params = E.anim_params, dist = dist, j32 = E.j32,
+		anim_once = Shop.anim_once, anim_params = Drill.anim_params, dist = dist, j32 = Drill.j32,
 		log_ = big_log, nat = big_nat, nearest_vault = function(...) return nil, nil, math.huge end,
 		notice = function(title, message) Hud.notice(title, message) end,
 		pad_axis = Input.pad_axis, pad_down = Input.pad_down, pad_just = Input.pad_just, pad_on = Input.pad_on,
 		player = Core.player, save_kit = persist_kit, save_state = big_save_state,
-		toast = Hud.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = E.yas_say,
+		toast = Hud.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = Shop.yas_say,
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Bank_big_heist")
 	if not ok_module or type(module_or_error) ~= "function" then
@@ -822,7 +824,7 @@ end
 		end
 		-- The upstream charge progression is retained, but its pickup uses a
 		-- dedicated ZED prompt slot and its own persisted inventory fields.
-		local shop = type(E.get_shop) == "function" and E.get_shop() or E.SHOP
+		local shop = Shop.SHOP
 		if (BIG_KIT.order or 0) > 0 and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 8.0 then
 			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
 				pcall(BIG_SLOW.breach_take)

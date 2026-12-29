@@ -1,0 +1,602 @@
+-- ============================================================================
+-- ZED_Bank SHOP - Yasmani: the vault kit, drill charges, paying, her words, the text on the phone, the drill on her counter, the story check before
+-- she gets in touch.
+--
+--   local Shop = require("ZED_Bank_shop")
+--   Shop.KIT                  what she has: .drill, .charges, .texted       Shop.save_kit() / Shop.load_kit()   (call save_kit always as Shop.save_kit:
+--                             ZED_Bank_bank_state.luau hangs the history behind it)
+--   Shop.SHOP                 where Yasmani is { x, y, z }, set by load_kit; read it as Shop.SHOP every time
+--   Shop.YAS                  her state: .list, .pick, .at_counter         Shop.yas_tick(near, at_spot, buy)   every tick
+--   Shop.yas_say("text")      subtitle        Shop.money(2500) = "$2,500"        Shop.YAS.pay(price) = "ok" / "poor" / ...
+--   Shop.COUNTER, Shop.HAND   the drill on the counter / in her hand       Shop.anim_once(ped, dict, clip, at, fn, cut)   plays a clip once
+--   Shop.STORY.past(dt)       true once the story is far enough            Shop.kit_text_tick(dt)
+-- Prices and switches: charge_packs, kit_*, yasmani_* in ZED_Bank_settings.luau. Words: TEXT in ZED_Bank_hud.luau.
+-- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
+-- of parts of this code, changed for ZED_BankHeist.
+-- ============================================================================
+local Core = require("ZED_Bank_core")
+local Hud = require("ZED_Bank_hud")
+local Drill = require("ZED_Bank_runtime_drills")()
+local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
+local SLOW = Core.SLOW
+local DRILL_PROP_KEY = Core.DRILL_PROP_KEY
+local UI, TEXT, ACQ, toast, notice = Hud.UI, Hud.TEXT, Hud.ACQ, Hud.toast, Hud.notice
+local j32, anim_params = Drill.j32, Drill.anim_params
+local Shop = {} :: any
+
+local KIT = { drill = false, charges = 0, texted = false }
+local KIT_T = 0.0
+Shop.SHOP = nil -- where Yasmani is
+local WALLET = 0x96F2DE61
+
+function Shop.save_kit(): ()
+	pcall(vise.storage.set, "kit", KIT)
+	-- ON PURPOSE (decided 2026-12-30): which vaults are paid is not kept over a restart or reload, a new session takes a new charge.
+	pcall(vise.storage.set, "paid_vaults", {})
+	if Shop.SHOP then pcall(vise.storage.set, "shop", Shop.SHOP) end
+end
+
+local function load_kit(): ()
+	local ok, k = pcall(vise.storage.get, "kit")
+	if ok and type(k) == "table" then
+		KIT.drill = k.drill == true
+		KIT.charges = tonumber(k.charges) or 0
+		KIT.texted = k.texted == true
+	end
+	local ok2, sh = pcall(vise.storage.get, "shop")
+	if ok2 and type(sh) == "table" and type(sh.x) == "number" then Shop.SHOP = sh end
+	if Shop.SHOP == nil or Shop.SHOP.sign then Shop.SHOP = { x = -1220.53, y = 84.14, z = 1.06 } end
+end
+
+local YAS = { take = nil :: any, buy = nil :: any, talk = nil :: any, greeted = false, list = nil :: any, pick = false, at_counter = false,
+	packs = nil :: any }
+
+local function money(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if out:sub(1, 1) == "," then out = out:sub(2) end
+	return "$" .. out
+end
+
+local function yas_say(line: string): ()
+	local sub = (vise :: any).subtitle
+	if type(sub) == "table" and type(sub.show) == "function" then
+		local ms = math.clamp(#line * 70, 3000, 9000)
+		local ok, handle = pcall(sub.show, "Yasmani: " .. line, ms)
+		if ok and type(handle) == "number" and handle ~= 0 then return end
+		log_("native subtitle refused: " .. tostring(handle))
+	else
+		log_("Yasmani (no native subtitles in this VISE): " .. line)
+	end
+end
+
+local function yas_give(): ()
+	if KIT.drill then return end
+	KIT.drill = true
+	KIT.charges = KIT.charges + CFG.kit_gift_charges
+	KIT.texted = true
+	Shop.save_kit()
+	if YAS.at_counter then
+		YAS.pick = true
+		return
+	end
+	yas_say(TEXT.yas_kit)
+	pcall(function()
+		local ped = nat(N.PLAYER_PED_ID)
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+		if type(px) == "number" and type(vise.audio) == "table" and type(vise.audio.play_at) == "function" then
+			vise.audio.play_at("ZED_Bank_sounds/drill_start.wav", px, py, pz, { near = 2, far = 20, volume = 0.8 })
+		end
+	end)
+	if UI then
+		ACQ.title, ACQ.sub = "VAULT KIT ACQUIRED", string.format("DRILL + %d CHARGES", CFG.kit_gift_charges)
+		ACQ.t = ACQ.len
+	else
+		toast(string.format(TEXT.got_kit, CFG.kit_gift_charges))
+	end
+end
+
+-- takes the price from the wallet first and BuckMe covers the rest.
+-- BuckMe goes through the game's own transaction (VISE::_BANK_DEBIT, needs VISE 0.9.7 or newer).
+-- returns "ok", "poor", "unread" or "failed"
+local function verified_bank_refund(amount: number, before_balance: number?): boolean
+	if amount <= 0 then return true end
+	local ok_b, bal_before = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
+	local start_bal = before_balance or ((ok_b and tonumber(bal_before)) or -1)
+	for attempt = 1, 2 do
+		pcall(vise.native.call, "VISE::_BANK_CREDIT", "i64->i64", amount)
+		local ok_a, bal_after = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
+		local after_bal = ok_a and tonumber(bal_after) or -1
+		if start_bal >= 0 and after_bal >= start_bal + amount then
+			return true
+		end
+		log_(string.format("refund verification failed (attempt %d): expected +%d, got %d -> %d",
+			attempt, amount, start_bal, after_bal))
+	end
+	return false
+end
+
+function YAS.pay(price: number): string
+	local cash = nat(N.ADD_CASH, WALLET, 0)
+	if type(cash) ~= "number" or cash < 0 then return "unread" end
+	local from_cash = math.min(cash, price)
+	local from_bank = price - from_cash
+	if from_bank > 0 then
+		local okb, bank = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
+		bank = okb and tonumber(bank) or -1
+		if bank < 0 then
+			log_("BuckMe balance could not be read")
+			return if CFG.fix.enabled and CFG.fix.bank_message then "bank_unread" else "poor"
+		end
+		if bank < from_bank then return "poor" end
+		local okd, paid = pcall(vise.native.call, "VISE::_BANK_DEBIT", "i64->i64", from_bank)
+		if not okd or tonumber(paid) ~= from_bank then
+			log_("BuckMe debit failed: " .. tostring(paid))
+			-- the balance shows what was really taken, even when the call itself errored
+			local got = okd and tonumber(paid) or 0
+			local oka, after = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
+			if oka and tonumber(after) then got = bank - tonumber(after) end
+			if got > 0 and CFG.fix.enabled and CFG.fix.refund then
+				verified_bank_refund(got, oka and tonumber(after) or nil)
+			end
+			return "failed"
+		end
+	end
+	if from_cash > 0 then
+		local after = nat(N.ADD_CASH, WALLET, -from_cash)
+		if type(after) ~= "number" or after < 0 then
+			-- put the BuckMe part back
+			if from_bank > 0 then verified_bank_refund(from_bank, nil) end
+			return "failed"
+		end
+	end
+	return "ok"
+end
+
+local function yas_buy(i: number): ()
+	local pack = CFG.charge_packs[i]
+	if not pack then return end
+	local n, price = pack[1], pack[2]
+	local result = YAS.pay(price)
+	if result == "bank_unread" then
+		ACQ.tell(TEXT.purchase_failed, TEXT.bank_unread, true, TEXT.bank_unread)
+	elseif result == "unread" then
+		ACQ.tell(TEXT.purchase_failed, TEXT.no_cash_read, true, TEXT.no_cash_read_long)
+	elseif result == "poor" then
+		yas_say(TEXT.yas_broke_a .. money(price) .. TEXT.yas_broke_b)
+		ACQ.tell(TEXT.not_enough, money(price) .. TEXT.needed, true, TEXT.not_enough_long .. money(price) .. TEXT.needed_long)
+	elseif result == "ok" then
+		KIT.charges = KIT.charges + n
+		Shop.save_kit()
+		yas_say(TEXT.yas_thanks)
+		ACQ.tell(string.format(TEXT.bought_title, n), string.format(TEXT.bought_sub, KIT.charges), false,
+			string.format(TEXT.bought_long, n, KIT.charges))
+	else
+		ACQ.tell(TEXT.purchase_failed, nil, true, TEXT.purchase_no)
+	end
+end
+
+local function yas_shop_close(): ()
+	if YAS.packs then
+		for _, h in ipairs(YAS.packs) do pcall(function() h:hide() end) end
+	end
+	YAS.list = nil
+end
+
+-- each pack has its own key / button, so the price always matches the pick
+local function yas_open_list(): ()
+	if not UI or YAS.list then return end
+	local ok, err = pcall(function()
+		if not YAS.packs then
+			local keys, pads = { "1", "2", "3" }, { "A", "X", "Y" }
+			local n = math.min(3, #CFG.charge_packs)
+			YAS.packs = {}
+			for i = 1, n do
+				local act = "ZED_Bank_pack" .. i
+				UI.input.bind(act, { keys[i] }, { pads[i] }, keys[i], pads[i])
+				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE", "RMB" }, { "B" }, "BKSP", "B") end
+				local pk = CFG.charge_packs[i]
+				YAS.packs[i] = UI.hold(act, string.format("%d Drill Charges   %s", pk[1], money(pk[2])), {
+					time = 0.5, block = true, cap_top = -2000,
+					on_done = function()
+						yas_shop_close()
+						yas_buy(i)
+					end,
+				})
+			end
+			YAS.packs[n + 1] = UI.hold("ZED_Bank_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })
+		end
+		for _, h in ipairs(YAS.packs) do
+			h:show()
+			h.progress, h.armed = 0, false
+		end
+	end)
+	if not ok then
+		log_("charges rows did not open: " .. tostring(err))
+		ACQ.tell("Yasmani's list did not open", nil, true, "Yasmani's charges did not open (" .. tostring(err) .. ").")
+		return
+	end
+	YAS.list = "packs"
+	yas_say(string.format(TEXT.yas_menu_say, KIT.charges, KIT.charges == 1 and "" or "s"))
+end
+
+local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
+	if not UI then return end
+	pcall(function()
+		local up = (UI.look.hints.cap_top or 991) - 220
+		YAS.take = YAS.take or UI.hold("extra", TEXT.btn_take_kit, { time = 1.0, on_done = yas_give, cap_top = up })
+		YAS.buy = YAS.buy or UI.hold("extra", TEXT.btn_buy, { time = 0.6, on_done = yas_open_list, cap_top = up })
+		local want_take = near and at_spot and KIT.texted and not KIT.drill
+		local want_buy = near and buy_hold and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0
+		if want_take then YAS.take:show() else YAS.take:hide() end
+		if want_buy then YAS.buy:show() else YAS.buy:hide() end
+		if near and not YAS.greeted and KIT.texted then
+			YAS.greeted = true
+			yas_say(KIT.drill and TEXT.yas_again or TEXT.yas_first)
+		elseif not near then
+			YAS.greeted = false
+		end
+		if not near and YAS.list == "packs" then yas_shop_close() end
+	end)
+end
+
+local PHONE_CANDIDATES = { 0x7F8BA80D, 0x86F5101F, 0x03731E31, 0x810F3C3C }
+
+local function phone_words(hash: number): boolean
+	local ok, shown = pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", hash, CFG.yasmani_words)
+	return ok and shown == true
+end
+
+local function phone_text(): boolean
+	if not CFG.phone_text then return false end
+	local okp, had = pcall(vise.storage.get, "phone_msg")
+	if okp and type(had) == "number" then
+		log_(string.format("phone text 0x%08X is already in the phone - not adding another", had))
+		return true
+	end
+	for _, hash in ipairs(PHONE_CANDIDATES) do
+		local labelled = phone_words(hash)
+		if not labelled then
+			log_(string.format("phone text 0x%08X: our words cannot be put on it here - card notice only", hash))
+			return false
+		end
+		local ok, added = pcall(vise.native.call, "VISE::_ADD_TEXT_MESSAGE", "u32->b", hash)
+		log_(string.format("phone text 0x%08X: words %s, added %s", hash, tostring(labelled), tostring(added)))
+		if not ok then
+			log_("phone text: this VISE cannot add text messages - card notice only")
+			if labelled then pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", hash) end
+			return false
+		end
+		if added == true then
+			pcall(vise.storage.set, "phone_msg", hash)
+			return true
+		end
+		if labelled then pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", hash) end
+	end
+	return false
+end
+
+local PHONE_LABEL_DONE = false
+local function phone_relabel(): ()
+	if PHONE_LABEL_DONE then return end
+	PHONE_LABEL_DONE = true
+	if not CFG.phone_text then return end
+	local ok, h = pcall(vise.storage.get, "phone_msg")
+	if ok and type(h) == "number" then
+		log_(string.format("phone text 0x%08X: our words again: %s", h, tostring(phone_words(h))))
+	end
+end
+
+local D_HD2 = "ambient@iteminteraction@inspection@misc@harddrive@righthand@female@2h"
+N.ANIM_TIME = { "0x61D7758C9D8ADFC7", "h,u32,u32->f32" }
+local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -> ())?, cut: boolean?): (boolean, number)
+	local dh, ch = j32(dict), j32(clip)
+	nat(N.REQ_ANIM_DICT, dh)
+	for _ = 1, 120 do
+		if nat(N.ANIM_DICT_LOADED, dh) == true then break end
+		vise.wait(0)
+	end
+	nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, ch, { name = "once", dur = -1, flags = 0 }))
+	local n, seen, done = 0, false, fn == nil
+	for f = 1, 480 do
+		vise.wait(0)
+		local on = nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true
+		if on then
+			seen = true
+			n = f
+			if not done then
+				local ph = nat(N.ANIM_TIME, ped, dh, ch)
+				if type(ph) == "number" and ph >= (at or 0.5) then
+					done = true
+					log_(string.format("anim: %s phase %.2f at frame %d", clip, ph, f))
+					pcall(fn :: any)
+					if cut then return true, f end
+				end
+			end
+		elseif seen or f > 20 then break end
+	end
+	if not done and fn then pcall(fn) end
+	return seen, n
+end
+N.PED_BONE = { "0x41A551CEC0BD72F7", "h,i32->i32" }
+N.BONE_BY_NAME = { "0x3893EDB145357016", "h,u32->i32" }
+N.ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" }
+local HAND = { ent = nil :: any, bone = -1, grab = false :: any, mode = "carry",
+	fits = {
+		carry = { x = -0.10, y = 0.0, z = 0.35, rx = -75, ry = -15, rz = 30 },
+		look = { x = 0.12, y = 0.02, z = -0.05, rx = -90, ry = -60, rz = 30 },
+	} :: any, fit = nil :: any }
+HAND.fit = HAND.fits.carry
+local function hand_bone(ped): number
+	local tries = {
+		{ "GET_PED_BONE_INDEX 28422 (PH_R_Hand)", function() return nat(N.PED_BONE, ped, 28422) end },
+		{ "GET_PED_BONE_INDEX 57005 (SKEL_R_Hand)", function() return nat(N.PED_BONE, ped, 57005) end },
+		{ "BY_NAME PH_R_Hand", function() return nat(N.BONE_BY_NAME, ped, vise.joaat("PH_R_Hand")) end },
+		{ "BY_NAME SKEL_R_Hand", function() return nat(N.BONE_BY_NAME, ped, vise.joaat("SKEL_R_Hand")) end },
+	}
+	local pick = -1
+	for _, t in ipairs(tries) do
+		local ok, b = pcall(t[2])
+		log_(string.format("hand drill: %s -> %s", t[1], tostring(ok and b or "error")))
+		if pick < 1 and ok and type(b) == "number" and b > 0 then pick = b end
+	end
+	return pick
+end
+local function hand_attach(ped): ()
+	if not HAND.ent or HAND.bone < 1 then return end
+	local f = HAND.fit
+	nat(N.ATTACH, HAND.ent, ped, HAND.bone, f.x, f.y, f.z, f.rx, f.ry, f.rz, false, false, false, true, 2)
+end
+local function hand_use(mode: string, ped): ()
+	HAND.mode = mode
+	HAND.fit = HAND.fits[mode]
+	hand_attach(ped)
+end
+local function hand_remove(): ()
+	local h = HAND.ent
+	HAND.ent = nil
+	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
+		nat(N.DELETE_OBJECT, buffer.fromstring(h))
+	end
+end
+local COUNTER = { ent = nil :: any, kit = false, retry = 0.0, base = nil :: any,
+	fit = { fwd = 0.57, side = -0.04, up = -0.13, yaw = 75, pitch = -270, roll = 0 } }
+local PICK_SPOT: any = { x = -1220.5557, y = 84.1378, z = 1.0563, h = 3.3055 }
+local function pickup_snap(ped): ()
+	if not PICK_SPOT then return end
+	nat(N.SET_COORDS, ped, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, ped, PICK_SPOT.h)
+end
+local function counter_remove(): ()
+	local h = COUNTER.ent
+	COUNTER.ent = nil
+	COUNTER.kit = false
+	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
+		nat(N.DELETE_OBJECT, buffer.fromstring(h))
+	end
+end
+local function counter_pose(ped): ()
+	local h = COUNTER.ent
+	if not h then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	local hd = nat(N.GET_ENTITY_HEADING, ped) or 0.0
+	if type(x) ~= "number" then return end
+	if COUNTER.base == nil then COUNTER.base = PICK_SPOT or { x = x, y = y, z = z, h = hd } end
+	local b = COUNTER.base
+	local f = COUNTER.fit
+	local fx, fy = -math.sin(b.h), math.cos(b.h)
+	local rx, ry = math.cos(b.h), math.sin(b.h)
+	nat(N.SET_COORDS, h, b.x + fx * f.fwd + rx * f.side, b.y + fy * f.fwd + ry * f.side, b.z + f.up, false, false, false, 0.0)
+	nat(N.SET_ROT, h, math.rad(f.pitch), math.rad(f.roll), b.h + math.rad(f.yaw), 2, false)
+end
+local function drills_sweep(x: number, y: number, z: number, r: number): number
+	local n = 0
+	for _ = 1, 10 do
+		local h = nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", false)
+			or nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", true)
+		if not (h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true) then break end
+		nat(N.DELETE_OBJECT, buffer.fromstring(h))
+		n += 1
+		vise.wait(0)
+	end
+	if n > 0 then log_(string.format("pickup: removed %d leftover drill(s)", n)) end
+	return n
+end
+local T_ENTER = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@stand_enter"
+local T_BASE = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@base"
+local T_EXIT = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@stand_exit_withprop"
+local TOOL = { side = "enter_back_rf", grab_at = 0.40, lift_fit = "look", cut = false }
+COUNTER.spawn = function(ped): boolean
+	local p = PICK_SPOT
+	if not p then return false end
+	drills_sweep(p.x, p.y, p.z + 0.5, 4.0)
+	nat(N.REQ_MODEL, DRILL_PROP_KEY, false)
+	for _ = 1, 120 do
+		if nat(N.MODEL_LOADED, DRILL_PROP_KEY) == true then break end
+		vise.wait(0)
+	end
+	local r = nat(N.CREATE_OBJECT, DRILL_PROP_KEY, p.x, p.y, p.z + 1.0, false)
+	if r ~= 1 then
+		COUNTER.fails = (COUNTER.fails or 0) + 1
+		if COUNTER.fails == 1 or COUNTER.fails % 20 == 0 then
+			log_(string.format("pickup: VISE refused the counter drill spawn (%s), try %d", tostring(r), COUNTER.fails))
+		end
+		return false
+	end
+	for _ = 1, 180 do
+		vise.wait(0)
+		local h = nat(N.CLOSEST_OBJ, p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY, "0x0000000000000000", true)
+			or nat(N.CLOSEST_OBJ, p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY, "0x0000000000000000", false)
+		if h and vise.native.handle_valid(h) then
+			COUNTER.ent = h
+			COUNTER.kit = true
+			COUNTER.base = p
+			nat(N.SET_COLLISION, h, false, false, false)
+			nat(N.FREEZE, h, true)
+			counter_pose(ped)
+			log_("pickup: the drill is on Yasmani's counter")
+			return true
+		end
+	end
+	log_("pickup: counter drill not found after the spawn")
+	return false
+end
+COUNTER.pickup = function(ped): boolean
+	if not COUNTER.ent then return false end
+	pickup_snap(ped)
+	HAND.bone = hand_bone(ped)
+	local function grab()
+		local h = COUNTER.ent
+		COUNTER.ent = nil
+		COUNTER.kit = false
+		if h then
+			nat(N.FREEZE, h, false)
+			HAND.ent = h
+			hand_use(TOOL.lift_fit, ped)
+		end
+	end
+	do
+		local dicts = { T_ENTER, T_BASE, T_EXIT, D_HD2 }
+		for _, d in ipairs(dicts) do nat(N.REQ_ANIM_DICT, j32(d)) end
+		for _ = 1, 240 do
+			local all = true
+			for _, d in ipairs(dicts) do
+				if nat(N.ANIM_DICT_LOADED, j32(d)) ~= true then all = false end
+			end
+			if all then break end
+			vise.wait(0)
+		end
+	end
+	yas_say(TEXT.yas_careful)
+	local steps = TOOL.grab_at < 0
+		and { { T_ENTER, TOOL.side }, { T_BASE, "base", 0.95, grab }, { T_EXIT, "exit_front" } }
+		or { { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, grab, TOOL.cut } }
+	for _, st in ipairs(steps) do
+		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4], st[5])
+		log_(string.format("pickup: %s played=%s, ~%d frames", st[2], tostring(ok), frames))
+	end
+	if not HAND.ent then grab() end
+	hand_use("look", ped)
+	local function rev()
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+		if type(px) == "number" and type(vise.audio) == "table" then
+			pcall(vise.audio.play_at, "ZED_Bank_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
+		end
+	end
+	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back", 0.3, rev }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
+		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
+		log_(string.format("pickup: look %s played=%s, ~%d frames", st[2], tostring(ok), frames))
+		if not ok then break end
+	end
+	hand_use("look", ped)
+	anim_once(ped, D_HD2, "putaway", 0.5, function() hand_remove() end)
+	hand_remove()
+	return true
+end
+
+local STORY = { done = false, t = 10.0, after = nil :: any, before = nil :: any, clear = 0, said = false }
+function STORY.past(dt: number): boolean
+	if STORY.done then return true end
+	STORY.t += dt
+	if STORY.t < 10.0 then return false end
+	STORY.t = 0.0
+	local st = (vise :: any).story
+	local function give_up(why: string): boolean
+		if not STORY.said then
+			STORY.said = true
+			log_("story check off (" .. why .. "): Yasmani gets in touch on the timer")
+		end
+		STORY.done = true
+		return true
+	end
+	if type(st) ~= "table" or type(st.list_missions) ~= "function" or type(st.flow_active_count) ~= "function" then
+		return give_up("this VISE has no story reading")
+	end
+	if not STORY.after then
+		local ok, list = pcall(st.list_missions)
+		if not ok or type(list) ~= "table" then return give_up("no mission list") end
+		local after, before, n = {}, {}, 0
+		for _, e in ipairs(list) do
+			if type(e) == "table" and type(e.node) == "number" and type(e.chapter) == "number" then
+				if e.chapter >= 5 or e.title == "Sunset" or e.title == "Starting From Zero" then
+					after[e.node] = true
+					n += 1
+				elseif e.category == "Story" then
+					before[e.node] = e.title or true
+				end
+			end
+		end
+		if n == 0 then return give_up("VCIA Takedown's later missions not found") end
+		STORY.after, STORY.before = after, before
+	end
+	local okc, count = pcall(st.flow_active_count)
+	if not okc or type(count) ~= "number" then return false end
+	local open_before = false
+	for i = 0, count - 1 do
+		local okn, h = pcall(st.flow_active_node, i)
+		if okn and STORY.after[h] then
+			STORY.done = true
+			log_(string.format("story: past VCIA Takedown (active node 0x%08X) - Yasmani gets in touch in %d s", h,
+				math.floor(CFG.yasmani_text_after)))
+			SLOW.save_settings()
+			return true
+		end
+		if okn and STORY.before[h] then
+			open_before = true
+			STORY.blocker = h
+		end
+	end
+	local okm, in_mission = pcall(st.is_mission_active)
+	if open_before or (okm and in_mission == true) then
+		STORY.clear = 0
+		STORY.waits = (STORY.waits or 0) + 1
+		if STORY.waits == 30 and open_before then
+			local t = STORY.before[STORY.blocker]
+			log_(string.format("story: still before VCIA Takedown - open main mission 0x%08X (%s). Already past it? "
+				.. "VISE menu > Bank Heist Mod > skip the mission check", STORY.blocker or 0, type(t) == "string" and t or "no title"))
+		end
+		return false
+	end
+	STORY.clear = (STORY.clear or 0) + 1
+	if STORY.clear >= 3 then
+		STORY.done = true
+		log_(string.format("story: no mission up to VCIA Takedown open (%d active nodes) - Yasmani gets in touch in %d s",
+			count, math.floor(CFG.yasmani_text_after)))
+		SLOW.save_settings()
+		return true
+	end
+	return false
+end
+
+local function kit_text_tick(dt: number): ()
+	if not CFG.kit_required then return end
+	if not KIT.texted and not KIT.drill and (not CFG.kit_after_story or STORY.past(dt)) then
+		KIT_T = KIT_T + dt
+		if KIT_T >= CFG.yasmani_text_after then
+			KIT.texted = true
+			Shop.save_kit()
+			if CFG.phone_text then phone_text() end
+			notice("Yasmani", CFG.yasmani_words)
+		end
+	end
+end
+
+Shop.KIT = KIT
+Shop.YAS = YAS
+Shop.COUNTER = COUNTER
+Shop.HAND = HAND
+Shop.STORY = STORY
+Shop.PICK_SPOT = PICK_SPOT
+Shop.anim_once = anim_once
+Shop.counter_remove = counter_remove
+Shop.hand_remove = hand_remove
+Shop.kit_text_tick = kit_text_tick
+Shop.load_kit = load_kit
+Shop.money = money
+Shop.phone_relabel = phone_relabel
+Shop.yas_give = yas_give
+Shop.yas_open_list = yas_open_list
+Shop.yas_say = yas_say
+Shop.yas_shop_close = yas_shop_close
+Shop.yas_tick = yas_tick
+return Shop

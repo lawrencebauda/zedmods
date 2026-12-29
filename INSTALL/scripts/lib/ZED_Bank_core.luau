@@ -363,6 +363,8 @@ local S = {
 }
 Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
 
+Core.DRILL_PROP_KEY = "0x608107FCED69F20E" -- the drill as an object
+
 Core.CFG, Core.N, Core.NATIVE_AUDIT = CFG, N, NATIVE_AUDIT
 Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
 return Core

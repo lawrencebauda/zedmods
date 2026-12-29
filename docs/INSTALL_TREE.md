@@ -24,6 +24,9 @@ VODKA\                                   (VISE root)
     │   ├── ZED_Bank_sound.luau           [repo]  REQUIRED every sound of the bank robberies
     │   ├── ZED_Bank_hud.luau             [repo]  REQUIRED everything drawn on the screen, its words and layout
     │   ├── ZED_Bank_evacuation.luau      [repo]  REQUIRED customers and tellers leave, guards react
+    │   ├── ZED_Bank_shop.luau            [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
+    │   ├── ZED_Bank_vaults.luau          [repo]  REQUIRED the eight banks, their borders and vault doors
+    │   ├── ZED_Bank_bank_state.luau      [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves
     │   ├── ZED_Bank_settings.luau        [repo]  REQUIRED single settings file (every switch)
     │   ├── ZED_Bank_alarms.luau          [repo]  fallback config
     │   ├── ZED_Bank_drills.luau          [repo]  fallback config

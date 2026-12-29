@@ -101,7 +101,10 @@ A new file/plugin/event/storage key without the prefix is a bug.
 `lib/ZED_Bank_core.luau` is the mother file. Any file of the mod gets the same tables with `local Core = require("ZED_Bank_core")`:
 `Core.CFG` (settings), `Core.N` + `Core.nat` (natives), `Core.log`, `Core.dist`, `Core.player`, and the shared state `Core.SLOW`,
 `Core.S`, `Core.VAULTS`. On top of it stand `ZED_Bank_input` (keyboard, controller), `ZED_Bank_sound`, `ZED_Bank_custom_prompt` (every
-prompt the mod shows), `ZED_Bank_hud` (everything else drawn on the screen) and `ZED_Bank_evacuation`. How each is used is at its top.
+prompt the mod shows), `ZED_Bank_hud` (everything else drawn on the screen), `ZED_Bank_evacuation`, `ZED_Bank_shop` (Yasmani),
+`ZED_Bank_vaults` (the eight banks) and `ZED_Bank_bank_state` (what stays after a robbery or a loaded save). How each is used is at its top.
+
+- Which vaults are paid is not kept over a restart or reload. That is on purpose, do not "fix" it (`Shop.save_kit`).
 
 - VISE caches a module per script, so all files share one state. No circular requires: core requires no file of ours except settings
   and the fallback configs; the shared files never require `ZED_Bank.luau`, a `runtime_*` file or the Big One.

@@ -1,0 +1,392 @@
+-- ============================================================================
+-- ZED_Bank BANK STATE - what stays when a robbery is over or the game is loaded again: robbed and closed banks, cooldown, countdowns and red zones,
+-- alarms and cameras that are off, crimes after a clean getaway, the kit after loading an older save; the pause during story missions.
+--
+--   local State = require("ZED_Bank_bank_state")
+--   State.save_state() / State.load_state()   alarms and cameras that are off
+--   State.GUARD                               the wanted cap (.on, .hold, .max)
+--   State.watch()                             once at the end of ZED_Bank.luau: saves the heat, notices a loaded save
+--   SLOW.cooling(bank)                        seconds until this bank can be robbed again
+--   SLOW.mission_pause(dt)                    true while a story mission keeps the mod quiet
+--   SLOW.close_bank(bank), SLOW.close_tick(dt)      the game counts the bank as robbed too
+--   SLOW.absolve_tick / clean_again / clean_crimes  no crime left after a clean getaway
+--   SLOW.save_heat / load_heat / clear_heat, SLOW.game_time(), SLOW.record(), SLOW.restore(now)
+-- Switches: fix = { ... }, robbery_cooldown_seconds, close_robbed_bank, pause_in_missions, remember_security in ZED_Bank_settings.luau.
+-- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
+-- of parts of this code, changed for ZED_BankHeist.
+-- ============================================================================
+local Core = require("ZED_Bank_core")
+local Sound = require("ZED_Bank_sound")
+local Hud = require("ZED_Bank_hud")
+local CustomPrompt = require("ZED_Bank_custom_prompt")
+local Shop = require("ZED_Bank_shop")
+local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
+local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
+local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
+local KIT, yas_shop_close, yas_tick = Shop.KIT, Shop.yas_shop_close, Shop.yas_tick
+local State = {} :: any
+
+local GUARD = { on = false, t = 0.0, n = 0, hold = false, max = 5 }
+N.SET_MAX_WANTED = { "0x11DC91E6D75B42D3", "i32->" }
+N.GET_MAX_WANTED = { "0x1D4867B52FB3052E", "->i32" }
+
+SLOW.cooldown = {} :: { [string]: number }
+do
+	local ok, t = pcall(vise.storage.get, "cooldown")
+	if ok and type(t) == "table" then SLOW.cooldown = t end
+end
+local function safe_now(): number
+	if os and type(os.time) == "function" then return os.time() end
+	if os and type(os.clock) == "function" then return math.floor(os.clock()) end
+	return math.floor((SLOW and SLOW.t) or 0)
+end
+
+function SLOW.cooling(vi: number): number
+	if not SLOW.fixed("cooldown") then return 0 end
+	return math.max(0, (SLOW.cooldown[tostring(vi)] or 0) - safe_now())
+end
+
+local function save_state(): ()
+	local a, f = {}, {}
+	for i, on in pairs(S.alarm_off) do if on then a[#a + 1] = i end end
+	for i, on in pairs(S.footage_off) do if on then f[#f + 1] = i end end
+	pcall(vise.storage.set, "state", { alarm_off = a, footage_off = f })
+end
+local function load_state(): ()
+	-- by default every game start begins with the alarms armed and the cameras recording
+	if not CFG.remember_security then return end
+	local ok, st = pcall(vise.storage.get, "state")
+	if ok and type(st) == "table" then
+		for _, i in ipairs(st.alarm_off or {}) do S.alarm_off[i] = true end
+		for _, i in ipairs(st.footage_off or {}) do S.footage_off[i] = true end
+	end
+end
+
+-- After a clean getaway the game counts the bank as robbed too, like after its own heists
+-- (adapted, changed, from Bank Heist Mod v1.1.0 by SIEMIPIER). Toggle: CFG.close_robbed_bank (default on).
+-- Natives from the reference: NEAREST_SITE, SITE_INFO (u32,buf->b), SITE_STATE (u32,i32->); site kind 0x3A15DB98 = bank,
+-- state 3 = robbed. Skipped when the nearest site belongs to a bank next door, or is not a bank.
+SLOW.close = {} :: { [number]: any }
+SLOW.site_of = {} :: { [number]: number }
+SLOW.BANK_SITE, SLOW.SITE_ROBBED = 0x3A15DB98, 3
+SLOW.N_SITE_INFO = { "0x31A680B23ADA811A", "u32,buf->b" }
+SLOW.N_SITE_STATE = { "0x4BE4B4294A8DD724", "u32,i32->" }
+function SLOW.site_info(id: number)
+	local b = buffer.create(1024)
+	if nat(SLOW.N_SITE_INFO, id, b) ~= true then return nil, nil end
+	return buffer.readu32(b, 32), buffer.readu32(b, 36), buffer.readf32(b, 8), buffer.readf32(b, 12)
+end
+function SLOW.neighbour(vi: number, sx: number, sy: number): boolean
+	local d = VAULTS[vi].door
+	local mine = (d.x - sx) ^ 2 + (d.y - sy) ^ 2
+	for i = 1, #VAULTS do
+		local o = VAULTS[i].door
+		local gap = (o.x - sx) ^ 2 + (o.y - sy) ^ 2
+		if i ~= vi and gap < mine and gap < 10000 then return true end
+	end
+	return false
+end
+function SLOW.site_remember(vi: number): ()
+	local d = VAULTS[vi] and VAULTS[vi].door
+	if not d then return end
+	local id = nat(N.NEAREST_SITE, d.x, d.y, d.z, 100.0, false, false)
+	if type(id) == "number" and id > 0 and id < 4294967295 then
+		SLOW.site_of[vi] = id
+		local kind, state = SLOW.site_info(id)
+		log_(string.format("robbery site of vault %d: %d, kind 0x%08X, state %s", vi, id, tonumber(kind) or 0, tostring(state)))
+	end
+end
+function SLOW.close_bank(vi: number): ()
+	if CFG.close_robbed_bank == false then return end
+	local d = VAULTS[vi] and VAULTS[vi].door
+	if d and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 < 3600 then return end -- the Big One manages its own closing
+	if not SLOW.site_of[vi] then SLOW.site_remember(vi) end
+	local id = SLOW.site_of[vi]
+	if id then SLOW.close[vi] = { id = id, n = 0 } else log_("close bank " .. vi .. ": no robbery site found") end
+end
+function SLOW.close_tick(dt: number): ()
+	SLOW.close_t = (SLOW.close_t or 0) - dt
+	if SLOW.close_t > 0 then return end
+	SLOW.close_t = 1.0
+	for vi, c in pairs(SLOW.close) do
+		c.n += 1
+		local kind, before, sx, sy = SLOW.site_info(c.id)
+		if kind then
+			SLOW.close[vi] = nil
+			SLOW.site_of[vi] = nil
+			if SLOW.neighbour(vi, sx, sy) then
+				log_("close bank " .. vi .. ": site " .. c.id .. " belongs to the bank next door, left open")
+			elseif kind ~= SLOW.BANK_SITE then
+				log_(string.format("close bank %d: site %d is not a bank (0x%08X)", vi, c.id, kind))
+			elseif before == SLOW.SITE_ROBBED then
+				log_("close bank " .. vi .. ": the game has it as robbed already")
+			else
+				nat(SLOW.N_SITE_STATE, c.id, SLOW.SITE_ROBBED)
+				local _, after = SLOW.site_info(c.id)
+				log_("close bank " .. vi .. ": site " .. c.id .. " state " .. tostring(before) .. " -> " .. tostring(after))
+			end
+		elseif c.n >= 60 then
+			SLOW.close[vi] = nil
+			log_("close bank " .. vi .. ": site " .. c.id .. " did not answer, left as it is")
+		end
+	end
+end
+-- During a game (story) mission the mod stays out of the way: no prompts, no wanted cap. A robbery that is already
+-- running goes on. Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER. Toggle: CFG.pause_in_missions (default on).
+function SLOW.mission_pause(dt: number): boolean
+	SLOW.mclock = (SLOW.mclock or 0) + dt
+	SLOW.mission_t = (SLOW.mission_t or 0) - dt
+	if SLOW.mission_t <= 0 then
+		SLOW.mission_t = 0.5
+		local st = (vise :: any).story
+		if CFG.pause_in_missions ~= false and type(st) == "table" and type(st.is_mission_active) == "function" then
+			local ok, on = pcall(st.is_mission_active)
+			if ok and on == true then SLOW.mission_seen = SLOW.mclock end
+		end
+	end
+	local busy = SLOW.mission_seen ~= nil and SLOW.mclock - SLOW.mission_seen < 3.0
+	if SLOW.paused then
+		if busy then return true end
+		SLOW.paused = false
+		log_("mission over: mod resumed")
+		return false
+	end
+	if not busy or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
+	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
+	SLOW.paused = true
+	log_("mission active: mod paused")
+	if GUARD.hold then
+		GUARD.hold = false
+		nat(N.SET_MAX_WANTED, GUARD.max)
+	end
+	if GUARD.on then
+		GUARD.on = false
+		pcall(vise.storage.set, "alarm_guard", 0)
+	end
+	CustomPrompt.drop_all()
+	pcall(yas_shop_close)
+	pcall(yas_tick, false, false, false)
+	S.hud_lines, STATUS.lines, STATUS.badges = {}, {}, nil
+	ACQ.t, ACQ.m.t, S.toast_t, S.obj_t = 0, 0, 0, 0
+	return true
+end
+
+SLOW.N_INCIDENT = { "0xC6083B9EAAA46238", "h,i32,b->i32" }
+SLOW.N_INCIDENT_OK = { "0x2BEDDB95C60D4E45", "i32,b->b" }
+SLOW.N_DELETE_INCIDENT = { "0x9551F511A302F0F2", "i32->" }
+SLOW.N_CANCEL_REPORTS = { "0x898F4E904B06F050", "->" }
+SLOW.N_END_RESPONSE = { "0x9016459C981FF906", "h->" }
+SLOW.N_CRIME_AREA = { "0xDF2317713B018019", "h,i32->b" }
+SLOW.N_DISCARD_CRIMES = { "0x26C0FED09E467C98", "h->" }
+SLOW.N_CLEAR_RECORD = { "0xDE5E897C76041647", "h,b->" }
+function SLOW.absolve_tick(ped): ()
+	if S.job_wanted then SLOW.absolve_wait = false; SLOW.clean_left = 0 return end
+	local w = nat(N.GET_WANTED, ped)
+	if type(w) == "number" and w > 0 then S.job_wanted = true; SLOW.absolve_wait = false return end
+	if nat(N.WITNESSES, ped) == true then return end
+	SLOW.absolve_wait = false
+	SLOW.clean_crimes(ped, "nobody after you")
+	SLOW.clean_left = 15
+end
+function SLOW.clean_again(ped, dt: number): ()
+	if S.job_wanted then SLOW.clean_left = 0 return end
+	SLOW.clean_t = (SLOW.clean_t or 0) + dt
+	if SLOW.clean_t < 2.0 then return end
+	SLOW.clean_t = 0.0
+	SLOW.clean_left -= 1
+	local w = nat(N.GET_WANTED, ped)
+	if type(w) == "number" and w > 0 then S.job_wanted = true; SLOW.clean_left = 0 return end
+	SLOW.LOGQ = true
+	SLOW.clean_crimes(ped, "late check")
+	SLOW.LOGQ = nil
+end
+function SLOW.clean_crimes(ped, why: string): ()
+	local stars = nat(N.GET_WANTED, ped)
+	if type(stars) == "number" and stars > 0 then return end
+	nat(N.ABSOLVE, ped, 0, false)
+	local function areas(): string
+		local t = {}
+		for ft = 0, 3 do t[#t + 1] = tostring(nat(SLOW.N_CRIME_AREA, ped, ft)) end
+		return table.concat(t, "/")
+	end
+	local before = areas()
+	nat(SLOW.N_DISCARD_CRIMES, ped)
+	nat(SLOW.N_CLEAR_RECORD, ped, true)
+	nat(SLOW.N_CANCEL_REPORTS)
+	nat(SLOW.N_END_RESPONSE, ped)
+	local gone = {}
+	for kind = 0, 3 do
+		for _, inactive in { false, true } do
+			local id = nat(SLOW.N_INCIDENT, ped, kind, inactive)
+			if type(id) == "number" and id > 0 and nat(SLOW.N_INCIDENT_OK, id, inactive) == true then
+				nat(SLOW.N_DELETE_INCIDENT, id)
+				gone[#gone + 1] = string.format("%d", id)
+			end
+		end
+	end
+	if #gone > 0 then log_("getaway: police call-out(s) removed: " .. table.concat(gone, ", ")) end
+	if not SLOW.LOGQ or #gone > 0 then
+		log_("getaway: witnesses and crimes cleared (" .. why .. "); in a crime area " .. before .. " -> " .. areas())
+	end
+end
+
+-- fixes: on/off key, and rolling the kit back when an older save is loaded
+function SLOW.save_heat()
+	if not SLOW.heat_loaded or not SLOW.fixed("save_heat") then return end
+	-- Persist the configured duration so a CFG edit can invalidate stale saved countdowns.
+	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, red_zone_duration = CFG.red_zone_seconds, zones = {}, timers = {}, timer_sound_played = Sound.TIMER.played, timer_sound_vi = Sound.TIMER.vi }
+	for i, Z in pairs(SLOW.heist.zones) do
+		if not Z.big_one then table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered }) end
+	end
+	for i, left in pairs(SLOW.heist.timers) do
+		table.insert(out.timers, { i = i, left = left })
+	end
+	pcall(vise.storage.set, "heat", out)
+end
+function SLOW.load_heat()
+	SLOW.heat_loaded = true
+	if not SLOW.fixed("save_heat") then return end
+	local ok, h = pcall(vise.storage.get, "heat")
+	if not ok or type(h) ~= "table" then return end
+	local now = SLOW.game_time()
+	if not now or not h.clock or math.abs(now - h.clock) > 60 then
+		return -- different save after restart
+	end
+	local duration_changed = tonumber(h.timer_duration) ~= tonumber(CFG.heist_seconds)
+	for _, e in h.timers or {} do
+		if VAULTS[e.i] then
+			local restored_left = duration_changed and math.max(0, tonumber(CFG.heist_seconds) or 0) or tonumber(e.left)
+			if restored_left and restored_left > 0 then
+				SLOW.heist.timers[e.i], SLOW.heist.seen[e.i] = restored_left, true
+			end
+		end
+	end
+	if duration_changed then
+		log_(string.format("heist timer: saved duration %s s -> CFG.heist_seconds %s s; active countdown rebased",
+			tostring(h.timer_duration or "legacy"), tostring(CFG.heist_seconds)))
+	end
+	-- A restored countdown must not replay timer.wav merely because the script restarted.
+	Sound.TIMER.id = nil
+	Sound.TIMER.played = h.timer_sound_played == true
+	Sound.TIMER.vi = h.timer_sound_vi
+	-- A changed configured red-zone lifetime must also update zones restored
+	-- from persistent heat state; otherwise their saved old countdown wins.
+	local red_zone_duration_changed = tonumber(h.red_zone_duration) ~= tonumber(CFG.red_zone_seconds)
+	for _, e in h.zones or {} do
+		SLOW.zone_make(e.i)
+		local Z = SLOW.heist.zones[e.i]
+		if Z then
+			Z.left = red_zone_duration_changed and math.max(1, tonumber(CFG.red_zone_seconds) or 600) or e.left
+			Z.triggered, Z.flips = e.triggered, 0
+		end
+	end
+	if red_zone_duration_changed then
+		log_(string.format("red-zone timer: saved duration %s s -> CFG.red_zone_seconds %s s; active zones rebased",
+			tostring(h.red_zone_duration or "legacy"), tostring(CFG.red_zone_seconds)))
+	end
+end
+function SLOW.clear_heat()
+	-- Stop active ZED_BankHeist audio handles when an older save is restored.
+	pcall(Sound.timer_stop)
+	pcall(Sound.alarm_stop)
+	pcall(Sound.hack_stop)
+	pcall(Sound.stop)
+	local T = SLOW.heist
+	for _, t in { T.timers, T.fires, T.seen, T.rung, S.robbed, S.alarm_off, S.footage_off, S.vault_progress } do table.clear(t) end
+	T.vi, T.focus, T.guard_bank = nil, nil, nil
+	table.clear(SLOW.evac)
+	table.clear(SLOW.cooldown)
+	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
+	SLOW.zone_clear()
+	SLOW.save_heat()
+end
+-- game date and time in seconds; a loaded save moves it
+function SLOW.game_time(): number?
+	local v = {}
+	for k, name in { "YEAR", "MONTH", "DAY_OF_MONTH", "HOURS", "MINUTES", "SECONDS" } do
+		local ok, n = pcall(vise.native.call, "CLOCK::GET_CLOCK_" .. name, "->i32")
+		if not ok or type(n) ~= "number" then return nil end
+		v[k] = n
+	end
+	return (((v[1] * 372 + v[2] * 31 + v[3]) * 24 + v[4]) * 60 + v[5]) * 60 + v[6]
+end
+function SLOW.history_load()
+	if SLOW.history then return end
+	local ok, h = pcall(vise.storage.get, "kit_history_v2")
+	SLOW.history = if ok and type(h) == "table" then h else {}
+end
+function SLOW.record()
+	local now = SLOW.game_time()
+	if not now then return end
+	SLOW.history_load()
+	table.insert(SLOW.history, { t = now, charges = KIT.charges, drill = KIT.drill })
+	if #SLOW.history > 200 then table.remove(SLOW.history, 1) end
+	pcall(vise.storage.set, "kit_history_v2", SLOW.history)
+end
+function SLOW.restore(now: number)
+	local best = nil
+	for _, e in SLOW.history do
+		if e.t <= now and (not best or e.t >= best.t) then best = e end
+	end
+	if not best then return end
+	if math.abs(now - best.t) > 86400 * 7 then return end -- ignore unrelated save branches
+	KIT.charges, KIT.drill = best.charges, best.drill
+	SLOW.switch_t = 0.0
+	pcall(vise.storage.set, "kit", KIT)
+	log_("save-load fix: kit set to " .. best.charges .. " charges")
+end
+-- every purchase and use is written down with its game time, the moment it happens
+local plain_save_kit = Shop.save_kit
+Shop.save_kit = function()
+	plain_save_kit()
+	SLOW.record()
+end
+SLOW.watch_t, SLOW.heat_t, SLOW.switch_t = 0.0, 0.0, 0.0
+function State.watch(): () -- once, at the end of ZED_Bank.luau: this tick has to run after the main one
+vise.on_tick(function(dt: number)
+	dt = dt or 0
+	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
+		CFG.fix.enabled = not CFG.fix.enabled
+		notice("ZED_BankHeist", CFG.fix.enabled and "Fixes on" or "Fixes off")
+	end
+	SLOW.watch_t += dt
+	if SLOW.watch_t < 0.25 then return end
+	local step = SLOW.watch_t
+	SLOW.watch_t = 0.0
+	if not vise.native.available() then return end
+	if not SLOW.heat_loaded then SLOW.load_heat() end
+	SLOW.heat_t += step
+	if SLOW.heat_t >= 2.0 then
+		SLOW.heat_t = 0.0
+		SLOW.save_heat()
+	end
+	local ped = player()
+	SLOW.switch_t = math.max(0, SLOW.switch_t - step)
+	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
+	SLOW.watch_ped = ped or SLOW.watch_ped
+	if not SLOW.fixed("save_load") then SLOW.clock = nil return end
+	local now = SLOW.game_time()
+	if not now then
+		if not SLOW.no_clock then log_("save-load fix: the game clock cannot be read on this VISE") end
+		SLOW.no_clock = true
+		return
+	end
+	SLOW.history_load()
+	if #SLOW.history == 0 then SLOW.record() end
+	local last = SLOW.clock
+	if not last then
+		for _, e in SLOW.history do last = e.t end
+	end
+	SLOW.clock = now
+	if not last then return end
+	if now < last - CFG.load_rewind_seconds then
+		SLOW.restore(now)
+		SLOW.clear_heat() -- an older save: that robbery has not happened yet
+	elseif SLOW.fixed("newer_save") and SLOW.switch_t > 0 and now > last + CFG.load_forward_minutes * 60 then
+		SLOW.restore(now)
+	end
+end)
+end
+
+State.GUARD, State.save_state, State.load_state = GUARD, save_state, load_state
+return State

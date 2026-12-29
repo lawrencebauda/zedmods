@@ -66,7 +66,7 @@
 -- ZED_BankHeist runtime drill-animation subsystem.
 local Core = require("ZED_Bank_core") -- the mother file: settings, natives, log, helpers
 
-return function(_E)
+local function build(): any
  local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
 local DRILL_CLIPS = { "drill_loop_lucia", "drill_use_idle_lucia", "drill_base_idle_lucia" }
@@ -172,4 +172,11 @@ local function play_drill_anim(ped): boolean
 	return false
 end
  return { DRILL_DICT=DRILL_DICT, DRILL_CLIPS=DRILL_CLIPS, DRILL_ENTER=DRILL_ENTER, DRILL_EXIT=DRILL_EXIT, j32=j32, ANIM_VARIANTS=ANIM_VARIANTS, ANIM_BLEND=ANIM_BLEND, anim_params=anim_params, ANIM_STATE=ANIM_STATE, wait_clip=wait_clip, play_drill_anim=play_drill_anim }
+end
+
+-- Always the same one: ZED_Bank.luau, ZED_Bank_shop.luau and the Big One share its state and its one tick.
+local built: any = nil
+return function(): any
+	if built == nil then built = build() end
+	return built
 end
