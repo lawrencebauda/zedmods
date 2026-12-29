@@ -607,7 +607,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		-- arbitrary off-road coordinate.
 		local best_x, best_y, best_z, best_distance = nil, nil, nil, -1.0
 		local current_player_distance = distance_from_player(entity)
-		local distances = { 140.0, 240.0, 360.0, 480.0, math.max(520.0, tonumber(extra) or 650.0) }
+		local distances = { 260.0, 480.0, math.max(520.0, tonumber(extra) or 650.0) }
 		for _, distance in ipairs(distances) do
 			local qx, qy = origin_x + dx * distance, origin_y + dy * distance
 			local pos, heading = buffer.create(16), buffer.create(4)
@@ -659,7 +659,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				end
 			end
 			if in_vehicle then
-				O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
+				O.retreat_boarding, O.retreat_boarding_timer, O.retreat_walking = false, 0.0, false
 				-- A successful native call only means the task was accepted; it does
 				-- not prove the cruiser is moving. Track real speed and displacement.
 				local delta = math.max(0.0, tonumber(step) or 0.0)
@@ -720,22 +720,30 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			else
 				O.retreat_driving = false
 				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				-- TASK_ENTER_VEHICLE is a six-argument native. Reissuing it every
-				-- two seconds reset the approach/entry animation before it completed.
-				if zone_entity_exists(O.vehicle) and (not O.retreat_boarding or O.retreat_boarding_timer >= 7.0)
-					and O.retreat_timer < 20.0 then
+				-- Let the native enter task finish without resetting its approach.
+				-- If the officer cannot reach the driver seat, switch to a foot retreat.
+				if zone_entity_exists(O.vehicle) and not O.retreat_boarding and not O.retreat_walking then
 					local enter_ok, enter_result = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
-						O.ped, O.vehicle, 8000, -1, 2.0, 0)
+						O.ped, O.vehicle, 10000, -1, 2.0, 0)
 					O.retreat_boarding = enter_ok and enter_result ~= false
 					O.retreat_boarding_timer = 0.0
 					log_("cruiser withdrawal boarding " .. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
 						.. "; bank=" .. tostring(Z.i))
-				elseif O.retreat_timer >= 20.0 and not O.retreat_walking and not O.retreat_boarding then
+				elseif O.retreat_boarding and O.retreat_boarding_timer >= 12.0 then
+					O.retreat_boarding = false
+					pcall(nat, N.CLEAR_TASKS, O.ped, false, false)
 					local tx, ty, tz = retreat_target(O.ped, 500.0)
 					local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
 						"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
 					O.retreat_walking = walk_ok
-					log_("officer withdrawal on-foot task " .. (walk_ok and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
+					local driver_ok, driver_ped = pcall(vise.native.call,
+						"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
+					if zone_entity_exists(O.vehicle) and (not driver_ok or not zone_entity_exists(driver_ped)) then
+						delete_entity(O.vehicle)
+						log_("abandoned empty withdrawing cruiser deleted; bank=" .. tostring(Z.i))
+					end
+					log_("cruiser withdrawal boarding timed out; officer switched to on-foot retreat "
+						.. (walk_ok and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
 				end
 			end
 			O.retreat_task = true
@@ -1078,48 +1086,55 @@ local BUZZARD_PAINT_ITEMS = {
 	0xB248091C, 0xBA1CCE2D, 0xBE2AB100, 0xBF536A49, 0xC3A8A3FB, 0xC47597F9,
 	0xE2D87E86, 0xE8F50CF5, 0xFDCFC205, 0xFE99FBE0,
 }
+local BUZZARD_BLACK_PAINT_SCAN = {
+	index = 1, done = false, item = nil, luma = math.huge, red = nil, green = nil, blue = nil,
+}
 local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
 	if not H or not zone_entity_exists(H.vehicle) then return false end
 	if H.black_paint_done then return H.black_paint_applied == true end
-	H.black_paint_done = true
-
-	local rbuf, gbuf, bbuf = buffer.create(4), buffer.create(4), buffer.create(4)
-	local best_item, best_luma, best_r, best_g, best_b = nil, math.huge, nil, nil, nil
-	for _, item in ipairs(BUZZARD_PAINT_ITEMS) do
-		local ok, has_rgb = pcall(vise.native.call,
-			"VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b",
-			item, rbuf, gbuf, bbuf)
-		if ok and has_rgb == true then
-			local red = math.clamp(buffer.readi32(rbuf, 0), 0, 255)
-			local green = math.clamp(buffer.readi32(gbuf, 0), 0, 255)
-			local blue = math.clamp(buffer.readi32(bbuf, 0), 0, 255)
-			local luma = red * 0.2126 + green * 0.7152 + blue * 0.0722
-			if luma < best_luma then
-				best_item, best_luma = item, luma
-				best_r, best_g, best_b = red, green, blue
+	local scan = BUZZARD_BLACK_PAINT_SCAN
+	-- Spread the 34 catalog lookups over ticks to avoid a one-frame hitch.
+	if not scan.done then
+		H.black_paint_rbuf = H.black_paint_rbuf or buffer.create(4)
+		H.black_paint_gbuf = H.black_paint_gbuf or buffer.create(4)
+		H.black_paint_bbuf = H.black_paint_bbuf or buffer.create(4)
+		local last = math.min(#BUZZARD_PAINT_ITEMS, scan.index + 3)
+		for index = scan.index, last do
+			local item = BUZZARD_PAINT_ITEMS[index]
+			local ok, has_rgb = pcall(vise.native.call,
+				"VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b",
+				item, H.black_paint_rbuf, H.black_paint_gbuf, H.black_paint_bbuf)
+			if ok and has_rgb == true then
+				local red = math.clamp(buffer.readi32(H.black_paint_rbuf, 0), 0, 255)
+				local green = math.clamp(buffer.readi32(H.black_paint_gbuf, 0), 0, 255)
+				local blue = math.clamp(buffer.readi32(H.black_paint_bbuf, 0), 0, 255)
+				local luma = red * 0.2126 + green * 0.7152 + blue * 0.0722
+				if luma < scan.luma then
+					scan.item, scan.luma, scan.red, scan.green, scan.blue = item, luma, red, green, blue
+				end
 			end
 		end
+		scan.index = last + 1
+		if scan.index <= #BUZZARD_PAINT_ITEMS then return false end
+		scan.done = true
+		if not scan.item or math.max(scan.red or 255, scan.green or 255, scan.blue or 255) > 40 then
+			log_("helicopter black paint unavailable: Buzzard catalog scan found no near-black paint item; bank=" .. tostring(bank_id))
+			H.black_paint_done = true
+			return false
+		end
 	end
-
-	-- Reject dark colours that are not genuinely near black.
-	if not best_item or math.max(best_r, best_g, best_b) > 40 then
-		log_("helicopter black paint unavailable: Buzzard kit scan found no near-black paint item; bank="
-			.. tostring(bank_id))
-		return false
-	end
-
+	local best_item = scan.item
 	local add_ok, add_result = pcall(vise.native.call,
-		"VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->",
-		H.vehicle, best_item, false)
+		"VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", H.vehicle, best_item, false)
+	H.black_paint_done = true
 	if not add_ok then
 		log_("helicopter black paint fit failed: item=0x" .. string.format("%08X", best_item)
 			.. " error=" .. tostring(add_result) .. "; bank=" .. tostring(bank_id))
 		return false
 	end
-	H.black_paint_applied = true
-	H.black_paint_item = best_item
+	H.black_paint_applied, H.black_paint_item = true, best_item
 	log_("helicopter black paint item fitted: item=0x" .. string.format("%08X", best_item)
-		.. string.format(" rgb=(%d,%d,%d)", best_r, best_g, best_b)
+		.. string.format(" rgb=(%d,%d,%d)", scan.red, scan.green, scan.blue)
 		.. "; bank=" .. tostring(bank_id) .. " (native accepted; visual read-back unavailable)")
 	return true
 end
@@ -1219,6 +1234,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 		return
 	end
+	if not H.black_paint_done then zone_helicopter_apply_black(H, Z.i) end
 	-- Show the helicopter icon regardless of wanted state. Fade its scale with
 	-- distance and fully remove it outside the HUD cue radius; recreate it if the
 	-- player comes back into range. The attached blip follows the aircraft itself.
