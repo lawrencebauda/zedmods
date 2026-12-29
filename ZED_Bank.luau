@@ -34,8 +34,11 @@
 --    classic GTA V vehicle colour/mod setters; use catalog-backed mod items
 --    only with a verified item hash. Never guess a paint hash.
 -- 6) Preserve the protected native helicopter map-blip and red-zone blink
---    implementations unless explicitly asked to change them. Never replace
---    working native behavior with guessed substitutes.
+--    implementations unless explicitly asked to change them. Red-zone blinking
+--    must retain one BLIP_ADD_FOR_RADIUS handle and toggle GTA VI's verified
+--    blip_modifier_hidden (0xB946AEF0) with MAP::BLIP_ADD_MODIFIER /
+--    MAP::BLIP_REMOVE_MODIFIER; never remove/recreate the circle per blink.
+--    Never replace working native behavior with guessed substitutes.
 -- 7) Report implemented, statically/runtime verified, and in-game-unverified
 --    work separately. Never claim an untested feature works.
 --
@@ -3089,7 +3092,6 @@ SLOW.N_BLIP_SET_ATTACHED_ENTITY = { "0x62918CED7CBC0752", "i32,h,i32,i32,b->i32"
 SLOW.N_SET_BLIP_COORDS = { "MAP::SET_BLIP_COORDS", "i32,v3->b" }
 SLOW.N_SET_BLIP_SPRITE = { "MAP::SET_BLIP_SPRITE", "i32,u32,b->" }
 SLOW.N_SET_BLIP_SCALE = { "HUD::SET_BLIP_SCALE", "i32,f32->b" }
-SLOW.N_SET_BLIP_ALPHA = { "HUD::SET_BLIP_ALPHA", "i32,i32->" }
 SLOW.N_SET_BLIP_FADE = { "HUD::SET_BLIP_FADE", "i32,i32,i32->" }
 SLOW.N_DOES_BLIP_EXIST = { "MAP::DOES_BLIP_EXIST", "i32->b" }
 SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
