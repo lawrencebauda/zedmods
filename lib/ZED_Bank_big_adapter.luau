@@ -633,8 +633,8 @@ end
 	local function breach_soon(): ()
 		if BIG_KIT.drill == true then pcall(BIG_SLOW.breach_soon) end
 	end
-	local function unload(): ()
-		local current_ped = E.player()
+	local function unload(cleanup_ped: any?): ()
+		local current_ped = cleanup_ped or E.player()
 		if current_ped then
 			for name in BIG_SLOW.NPC and BIG_SLOW.NPC.live or {} do pcall(BIG_SLOW.npc_drop, name) end
 			for kind in BIG_SLOW.CARD_KIND or {} do pcall(BIG_SLOW.card_drop, kind) end
@@ -660,8 +660,8 @@ end
 		persist_kit()
 		big_log("mission-owned NPCs, prompts, audio and map marker cleaned up")
 	end
-	local function player_changed(): ()
-		unload()
+	local function player_changed(previous_ped: any?): ()
+		unload(previous_ped)
 		pcall(E.SLOW.zone_clear, 99)
 		pcall(BIG_SLOW.big_fresh, "player character changed")
 		BIG_SLOW.HEIST.calm = 0.0
