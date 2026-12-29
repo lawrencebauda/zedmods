@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.17: own prompt per door (X2: OPEN)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.18: X2: the game's own wall button works, plus OPEN on the door") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then

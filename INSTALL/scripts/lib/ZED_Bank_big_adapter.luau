@@ -208,8 +208,8 @@ return function(E: any): any
 	-- The original plugin-side bag bridge is an optional ASI integration.
 	-- Do not call the ZED police/deployment loop from this mission namespace.
 	function BIG_SLOW.nat_tick(_dt: number, _x: number, _y: number, _z: number): () end
-	-- The garage button and generic door-mark scanner are not required for the
-	-- Big One's card-controlled doors; card_tick owns those mission doors.
+	-- The garage door (X2) is handled by the door list: button / prompt, see SLOW.door_free, door_blast_tick in the heist lib. The generic
+	-- door-mark scanner is not required; card_tick owns the mission doors.
 	function BIG_SLOW.gar_tick(_ped: any, _x: number, _y: number, _z: number): () end
 	function BIG_SLOW.heist_doors(_x: number, _y: number, _z: number): () end
 

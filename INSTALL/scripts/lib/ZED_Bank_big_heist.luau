@@ -2160,6 +2160,17 @@ end
 function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
 	C.closing = C.closing or {}
+	if SLOW.door_rule(id).button then -- closed but not blocked: the game's own wall button opens and shuts it
+		C.shut[id], C.closing[id] = nil, nil
+		SLOW.door_free(id)
+		C.freed = C.freed or {}
+		if not C.freed[id] then
+			C.freed[id] = true
+			LOGN.n = 0
+			log_("doors: " .. SLOW.door_name(id) .. " unblocked, the game's own wall button works")
+		end
+		return
+	end
 	if C.relock and C.relock[id] then -- rammed a moment ago: it stays open until its time is up
 		if SLOW.FR.n < C.relock[id] then return end
 		C.relock[id], C.closing[id] = nil, nil
@@ -2206,8 +2217,11 @@ function SLOW.door_shut(id: string): ()
 	nat(N.DOOR_FLAGS, id, true, 0x1FC3, 1 + kind, 0)
 end
 function SLOW.door_free(id: string): ()
+	local rule = SLOW.door_rule(id)
 	nat(N.DOOR_LOCK_STATE, id, 0)
-	nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
+	-- Garage doors and doors with a prompt of their own also need the bits 0x380000 cleared, else they stay blocked and the game's wall button
+	-- does nothing. Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (gar_free).
+	nat(N.DOOR_FLAGS, id, true, (rule.button or rule.prompt) and 0x380001 or 1, 0, 0)
 end
 -- Once after every start or hot reload: brings all doors near the player to what the settings say, in this very frame.
 function SLOW.door_apply(x: number, y: number, z: number): ()
@@ -2247,7 +2261,7 @@ function SLOW.door_sigs(): any
 	local out = {}
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" then
-			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt))
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt) .. tostring(d.button ~= nil))
 		end
 	end
 	return out
@@ -2317,14 +2331,30 @@ end
 function SLOW.door_words(rule: any): string?
 	return type(rule.prompt) == "string" and #rule.prompt > 0 and #rule.prompt <= 60 and rule.prompt or nil
 end
-function SLOW.door_use(m: any): ()
+function SLOW.door_use(m: any, why: string?): ()
 	local C = SLOW.cards
 	C.drive = C.drive or {}
-	C.open[m.door_id] = true
+	if not SLOW.door_rule(m.door_id).button then C.open[m.door_id] = true end -- with a wall button it can be shut and opened again
 	C.drive[m.door_id] = { t = 0, to = 1.0 }
 	SLOW.door_free(m.door_id)
 	LOGN.n = 0
-	log_("cards: " .. SLOW.door_name(m.door_id) .. " opened with its own prompt \"" .. tostring(SLOW.door_words(SLOW.door_rule(m.door_id))) .. "\"")
+	log_("cards: " .. SLOW.door_name(m.door_id) .. " opened by " .. (why or "its own prompt \"" .. tostring(SLOW.door_words(SLOW.door_rule(m.door_id))) .. "\""))
+end
+-- A sticky bomb (tag 1) or breaching charge (tag 58) going off at a door with a wall button opens it too, as in the original
+-- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
+function SLOW.door_blast_tick(x: number, y: number, z: number): ()
+	local C = SLOW.cards
+	if SLOW.FR.n % 3 ~= 0 then return end
+	for _, m in C.doors do
+		if SLOW.door_rule(m.door_id).button and not (C.drive and C.drive[m.door_id]) and dist(x, y, z, m.x, m.y, m.z) < 60.0 then
+			for _, tag in { 1, 58 } do
+				if SLOW.gar_call("0x27D3446F29D227B9", "i32,v3,f32->b", tag, m.x, m.y, m.z - 0.8, 4.5) == true then
+					if math.abs(tonumber(nat(N.DOOR_GET_RATIO, m.door_id)) or 0.0) < 0.5 then SLOW.door_use(m, tag == 1 and "a sticky bomb" or "a breaching charge") end
+					break
+				end
+			end
+		end
+	end
 end
 function SLOW.door_drive_tick(): ()
 	local C = SLOW.cards
@@ -2469,7 +2499,7 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	end
 	if rec.kind ~= "card" then return "NO KEY", false end
 	local r, how = SLOW.door_rule(rec.id), {}
-	if SLOW.door_words(r) then return "PROMPT: " .. string.upper(SLOW.door_words(r)), true end
+	if SLOW.door_words(r) then return "PROMPT: " .. string.upper(SLOW.door_words(r)) .. (r.button and " / WALL BUTTON" or ""), true end
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
@@ -2808,6 +2838,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
 		SLOW.door_drive_tick()
+		SLOW.door_blast_tick(x, y, z)
 		SLOW.door_keys(ped, x, y, z)
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
 		if next(C.shut) ~= nil then
@@ -2975,6 +3006,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local rule = SLOW.door_rule(best.door_id)
 	local words = SLOW.door_words(rule)
 	if words then
+		if math.abs(tonumber(nat(N.DOOR_GET_RATIO, best.door_id)) or 0.0) > 0.5 or (C.drive and C.drive[best.door_id]) then return end -- open or opening
 		local g = rule.prompt_at == "handle" and type(rule.handle) == "table" and rule.handle or nil
 		local px, py, pz = g and tonumber(g[1]) or best.center and best.x or q.x, g and tonumber(g[2]) or best.center and best.y or q.y, g and tonumber(g[3]) or best.z
 		if world_prompt("card", 7000 + bn * 2 + (side > 0 and 1 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0 }, 0.0, 0.0, words, 1 / 60) then
