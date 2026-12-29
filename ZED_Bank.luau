@@ -1582,9 +1582,9 @@ local function snd_loop(name: string): ()
 	if SND.cur == name and SND.active then
 		-- If VISE exposes no handle (returns true), treat the accepted loop as
 		-- active until the requested sound changes; do not restart it every tick.
-		if not audio_has_handle(SND.id) then return end
+		if not audio_has_handle(SND.id) or type(vise.audio.playing) ~= "function" then return end
 		local okp, pl = pcall(vise.audio.playing, SND.id)
-		if okp and pl == true then return end
+		if not okp or pl == true then return end
 		SND.id, SND.active = nil, false
 	end
 	if SND.cur ~= name then snd_stop() end
