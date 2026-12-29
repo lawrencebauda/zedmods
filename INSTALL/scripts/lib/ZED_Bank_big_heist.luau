@@ -790,10 +790,13 @@ function SLOW.card_read(): ()
 	for _, m in marks do
 		if type(m) == "table" and type(m.x) == "number" then
 			if SLOW.CARD_KIND[m.kind] and m.aim then table.insert(C.all, m)
-			elseif m.kind == "door_obj" and SLOW.CARD_NAME[m.role or ""] and type(m.door_id) == "string"
-				and m.door_id ~= "0x0000000000000000" and m.door_id ~= "nil" then table.insert(C.doors, m) end
+			elseif m.kind == "door_obj" and type(m.door_id) == "string" and m.door_id ~= "0x0000000000000000" and m.door_id ~= "nil" then
+				SLOW.door_mark(m)
+				if SLOW.CARD_NAME[m.role or ""] then table.insert(C.doors, m) end
+			end
 		end
 	end
+	for _, m in SLOW.door_own(marks) do table.insert(C.doors, m) end
 	for kind in SLOW.CARD_KIND do
 		local mine, at = SLOW.card_spots(kind), nil
 		for _, m in mine do if SLOW.card_key(m) == C.pick[kind] then at = m end end
@@ -1096,7 +1099,7 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 		else
 			P = SLOW.keypad_find(ped, m)
 			LOGN.n = 0
-			if not P then log_("keypad: none next to door " .. id) return end
+			if not P then log_("keypad: none next to " .. SLOW.door_name(id)) return end
 			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, P.e, true)
 			P.ox, P.oy, P.oz = tonumber(ex) or P.x, tonumber(ey) or P.y, tonumber(ez) or P.z
 			P.h = tonumber(nat(N.GET_ENTITY_HEADING, P.e)) or 0.0
@@ -1106,7 +1109,7 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 		end
 		P.door, P.slot = id, slot
 		C.pad[key] = P
-		log_(string.format("keypad: %s next to door %s (%s), origin %.2f, %.2f, %.2f heading %.2f, middle %.2f, %.2f, %.2f", P.m, id, P.how,
+		log_(string.format("keypad: %s next to %s (%s), origin %.2f, %.2f, %.2f heading %.2f, middle %.2f, %.2f, %.2f", P.m, SLOW.door_name(id), P.how,
 			P.ox, P.oy, P.oz, P.h, P.x, P.y, P.z))
 	end
 	if near > 20.0 then return end
@@ -1120,7 +1123,7 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 	if say ~= P.say and P.n < 40 then
 		P.say = say
 		LOGN.n = 0
-		log_("keypad at door " .. key .. ": " .. say)
+		log_("keypad at " .. SLOW.door_name(key) .. ": " .. say)
 	end
 end
 function SLOW.card_spawn(ped, m: any): ()
@@ -2107,14 +2110,78 @@ end
 -- Natives from the VISE docs: _INVENTORY_GET_INVENTORY_ID_FROM_PED h->i32, _INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID i32,u32,b->u64.
 -- Per-door rules come from settings big_one.doors (locked / keycard / snap_gun per door id). Missing door = all true.
 SLOW.DOOR_DEFAULT = { locked = true, keycard = true, snap_gun = true } :: any
-function SLOW.door_rule(id: string): any
+function SLOW.door_listed(id: string): any
 	local list = CFG.doors
 	if type(list) == "table" then
 		for _, d in list do
 			if type(d) == "table" and d.id == id then return d end
 		end
 	end
-	return SLOW.DOOR_DEFAULT
+	return nil
+end
+function SLOW.door_rule(id: string): any
+	return SLOW.door_listed(id) or SLOW.DOOR_DEFAULT
+end
+-- true = the settings list wants this door locked, so the free-door loop in the adapter must not unlock it
+function SLOW.door_held(id: any): boolean
+	local r = type(id) == "string" and SLOW.door_listed(id) or nil
+	return r ~= nil and r.locked == true
+end
+-- Gives a door mark the card level the settings list asks for. A door that is free by default (entrances) joins the card
+-- doors only while its line says locked = true.
+function SLOW.door_mark(m: any): ()
+	m.role0 = m.role0 or m.role or "free"
+	local r = SLOW.door_listed(m.door_id)
+	if r and r.locked == true then
+		m.role = r.card == 2 and "card2" or r.card == 1 and "card1" or SLOW.CARD_NAME[m.role0] and m.role0 or "card1"
+	else
+		m.role = m.role0 ~= "free" and m.role0 or nil
+	end
+end
+-- Doors the user added to big_one.doors that have no mark in heist_marks (for example an X door copied from the log).
+SLOW.DOOR_OWN = {} :: any
+function SLOW.door_own(marks: any): any
+	local known, out = {}, {}
+	for _, m in marks do if type(m) == "table" and type(m.door_id) == "string" then known[m.door_id] = true end end
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
+			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == 2 and "card2" or "card1" }
+			SLOW.DOOR_OWN[d.id] = m
+			out[#out + 1] = m
+		end
+	end
+	return out
+end
+-- "D8 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D8 is its line in the settings list.
+function SLOW.door_name(key: string): string
+	local id, rest = string.sub(key, 1, 18), string.sub(key, 19)
+	if not SLOW.DESP.all then SLOW.door_esp_build() end
+	local rec = SLOW.DESP.by[id]
+	return (rec and rec.name or "door") .. rest .. " (" .. id .. ")"
+end
+-- A locked door found unlocked or swung open without our card / snap gun flow was kicked. kick = false: shut and lock it
+-- again, no alarm. Otherwise it stays open and the alarm goes off. Returns true when the door is now open for good.
+function SLOW.door_forced(ped, m: any): boolean
+	local C, id = SLOW.cards, m.door_id
+	local is_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
+	if not (is_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.08)) then return false end
+	if SLOW.door_rule(id).kick == false then
+		C.slam = C.slam or {}
+		if (C.slam[id] or 0) <= SLOW.FR.n then
+			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. " was kicked, but kick = false: shut and locked again") end
+			C.slam[id] = SLOW.FR.n + 20
+			nat(N.DOOR_LOCK_STATE, id, 1)
+			nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+			nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+		end
+		return false
+	end
+	C.forced = C.forced or {}
+	C.forced[id] = true
+	LOGN.n = 0
+	log_(string.format("cards: %s was forced (locked %s, ratio %s): alarm, door stays open", SLOW.door_name(id), tostring(is_locked), tostring(ratio)))
+	SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+	return true
 end
 -- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
 --   D1..D14 = the card doors, same numbers as big_one.doors in the settings file; D15.. = the free doors (entrances etc.);
@@ -2144,8 +2211,14 @@ function SLOW.door_esp_build(): ()
 			if type(m.model) == "string" and #m.model > 3 then D.models[string.upper(string.sub(m.model, 3))] = true end
 			local n = number[m.door_id]
 			if not n then free += 1 n = free end
-			add(m.door_id, "D" .. n, m, SLOW.CARD_NAME[m.role or ""] and "card" or "free")
+			local r = SLOW.door_listed(m.door_id)
+			SLOW.door_mark(m)
+			add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. n, m, SLOW.CARD_NAME[m.role or ""] and "card" or "free")
 		end
+	end
+	for _, m in SLOW.door_own(marks) do
+		local r = SLOW.door_listed(m.door_id)
+		add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. (number[m.door_id] or 0), m, "card")
 	end
 	for _, m in marks do
 		if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then add(SLOW.BANG.id, "V1", m, "vault") break end
@@ -2158,11 +2231,58 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	local r, how = SLOW.door_rule(rec.id), {}
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
-	how[#how + 1] = "KICK"
+	if r.kick ~= false then how[#how + 1] = "KICK" end
+	if #how == 0 then how[1] = "NOTHING" end
 	return table.concat(how, " / "), r.snap_gun ~= false
 end
--- Finds the real door objects, a few per frame. Only objects whose MODEL is a known bank door model are asked for a door id:
--- the VISE docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
+-- Ties a door object to its line. Only objects whose MODEL is a known bank door model may be asked for a door id: the VISE
+-- docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
+function SLOW.door_claim(e: any): ()
+	local D = SLOW.DESP
+	if e == nil or not vise.native.handle_valid(e) then return end
+	local model = tostring(nat(N.GET_ENTITY_MODEL, e))
+	if not D.models[string.upper(string.sub(model, 3))] then return end
+	local id = nat(N.DOOR_FROM_ENTITY, e)
+	if type(id) ~= "string" or id == "0x0000000000000000" then return end
+	id = "0x" .. string.upper(string.sub(id, 3))
+	local rec = D.by[id]
+	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
+	if not rec and type(ex) == "number" and (ex + 966) ^ 2 + (ey + 1242) ^ 2 < 2500 then
+		D.extra += 1
+		local h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
+		rec = { id = id, name = "X" .. D.extra, kind = "free", m = { x = ex, y = ey, z = ez, h = h } }
+		D.all[#D.all + 1], D.by[id] = rec, rec
+		LOGN.n = 0
+		log_(string.format('doors: NEW door %s, not in the settings list. To edit it, add this line to big_one.doors: { id = "%s", name = "%s", x = %.3f, y = %.3f, z = %.3f, h = %.3f, card = 1, locked = false, keycard = true, snap_gun = true, kick = true },', rec.name, id, rec.name, ex, ey, ez + 1.0, h))
+	end
+	if rec and rec.e ~= e then
+		rec.e, rec.model = e, model
+		local lo, hi = buffer.create(32), buffer.create(32)
+		if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
+			rec.mid = { (buffer.readf32(lo, 0) + buffer.readf32(hi, 0)) / 2, (buffer.readf32(lo, 4) + buffer.readf32(hi, 4)) / 2,
+				(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
+		end
+	end
+end
+-- One listed door every 6 frames: its model next to its mark, else what the ray from the mark hits (the 45 m bulk scan matched none).
+function SLOW.door_esp_find(ped, x: number, y: number, z: number): ()
+	local D = SLOW.DESP
+	if SLOW.FR.n % 6 ~= 0 then return end
+	for _ = 1, #D.all do
+		D.next = (D.next or 0) % #D.all + 1
+		local rec = D.all[D.next]
+		local m = rec.m
+		if not rec.e and type(m.model) == "string" and #m.model > 3 and dist(x, y, z, m.x, m.y, m.z) < 45.0 then
+			SLOW.door_claim(nat(N.CLOSEST_OBJ, m.x, m.y, m.z, 2.6, m.model, "0x0000000000000000", false))
+			if not rec.e then
+				local h = tonumber(m.h) or 0.0
+				SLOW.door_claim((SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x - math.sin(h) * 4, m.y + math.cos(h) * 4, m.z + 0.3)))
+			end
+			return
+		end
+	end
+end
+-- Looks for more doors of the same models around the player, a few objects per frame.
 function SLOW.door_esp_scan(x: number, y: number, z: number): ()
 	local D = SLOW.DESP
 	if not D.set then
@@ -2170,38 +2290,14 @@ function SLOW.door_esp_scan(x: number, y: number, z: number): ()
 		if D.wait > 0 then return end
 		local set = nat(N.ITEMSET_NEW, true)
 		if set == nil then D.wait = 600 return end
-		nat(N.NEAR_POINT, x, y, z, 45.0, set, D.kind)
+		nat(N.NEAR_POINT, x, y, z, 15.0, set, D.kind)
 		D.set, D.at, D.size = set, 0, math.min(tonumber(nat(N.ITEMSET_SIZE, set)) or 0, 3000)
 	end
 	for _ = 1, 40 do
 		if D.at >= D.size then break end
 		local item = nat(N.ITEMSET_AT, D.at, D.set)
 		D.at += 1
-		local e = item ~= nil and nat(N.ITEM_ENTITY, item) or nil
-		if e ~= nil and vise.native.handle_valid(e) then
-			local model = tostring(nat(N.GET_ENTITY_MODEL, e))
-			if D.models[string.upper(string.sub(model, 3))] then
-				local id = nat(N.DOOR_FROM_ENTITY, e)
-				if type(id) == "string" and id ~= "0x0000000000000000" then
-					id = "0x" .. string.upper(string.sub(id, 3))
-					local rec = D.by[id]
-					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
-					if not rec and type(ex) == "number" and (ex + 966) ^ 2 + (ey + 1242) ^ 2 < 2500 then
-						D.extra += 1
-						rec = { id = id, name = "X" .. D.extra, kind = "free", m = { x = ex, y = ey, z = ez, h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0 } }
-						D.all[#D.all + 1], D.by[id] = rec, rec
-					end
-					if rec and rec.e ~= e then
-						rec.e, rec.model = e, model
-						local lo, hi = buffer.create(32), buffer.create(32)
-						if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
-							rec.mid = { (buffer.readf32(lo, 0) + buffer.readf32(hi, 0)) / 2, (buffer.readf32(lo, 4) + buffer.readf32(hi, 4)) / 2,
-								(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
-						end
-					end
-				end
-			end
-		end
+		if item ~= nil then SLOW.door_claim(nat(N.ITEM_ENTITY, item)) end
 	end
 	if D.at >= D.size then
 		nat(N.ITEMSET_FREE, D.set)
@@ -2216,7 +2312,7 @@ function SLOW.door_esp_scan(x: number, y: number, z: number): ()
 			if D.said ~= found .. "/" .. known then
 				D.said = found .. "/" .. known
 				LOGN.n = 0
-				log_(string.format("doors: %d of %d listed doors matched to their object in the world (%d extra without a mark)", found, known, D.extra))
+				log_(string.format("doors: %d of %d doors matched to their object in the world (%d not in the settings list)", found, known, D.extra))
 			end
 		end
 	end
@@ -2256,8 +2352,9 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
 				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
 			-- one full line per door in the log, again only when its state changes
-			if rec.logged ~= state and (rec.e or D.passes > 0) then
-				rec.logged = state
+			local mark_state = tostring(locked) .. tostring(kicked == true) .. tostring(rec.off ~= nil)
+			if rec.logged ~= mark_state and (rec.e or D.passes > 1) then
+				rec.logged = mark_state
 				LOGN.n = 0
 				log_(string.format("doors: %s id %s %s | opens with: %s | mark %.2f, %.2f, %.2f heading %.2f | door %.2f, %.2f, %.2f | offset %s | object %s", rec.name, rec.id, state,
 					list[#list].line2, m.x, m.y, m.z, h, wx, wy, wz, off and string.format("%.2f, %.2f, %.2f", off[1], off[2], off[3]) or "unknown",
@@ -2308,19 +2405,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				local id = m.door_id
 				if C.shut[id] and not C.open[id] and not (C.forced and C.forced[id]) and math.abs(z - m.z) < 4.0
 					and (x - m.x) ^ 2 + (y - m.y) ^ 2 < 100.0 and SLOW.door_rule(id).locked ~= false then
-					local was_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
-					if was_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.08) then
-						C.forced = C.forced or {}
-						C.forced[id] = true
-						LOGN.n = 0
-						log_(string.format("cards: door %s was forced (locked %s, ratio %s): alarm, door stays open", id, tostring(was_locked), tostring(ratio)))
-						SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
-					end
+					SLOW.door_forced(ped, m)
 				end
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
-		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then SLOW.door_esp_scan(x, y, z) end
+		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then
+			SLOW.door_esp_find(ped, x, y, z)
+			SLOW.door_esp_scan(x, y, z)
+		end
 	end
 	if C.t <= 0 then
 		C.t = 60
@@ -2344,17 +2437,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				C.forced = C.forced or {}
 				local rule = SLOW.door_rule(id)
 				if rule.locked == false then C.forced[id] = true end
-				-- A locked card door that is found unlocked or swung open without our card/keypad flow was forced (kicked):
-				-- raise the alarm and leave it open. Re-locking it every second made the door slam shut again.
-				if C.shut[id] and not C.open[id] and not C.forced[id] then
-					local was_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
-					if was_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.15) then
-						C.forced[id] = true
-						LOGN.n = 0
-						log_(string.format("cards: door %s was forced (locked %s, ratio %s): alarm, door stays open", id, tostring(was_locked), tostring(ratio)))
-						SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
-					end
-				end
+				-- Kicked doors are caught by the per-frame check above (within 10 m). Farther away a door that reads unlocked only
+				-- streamed out and back in: lock it again below instead of raising a false alarm.
 				if C.open[id] or C.forced[id] then
 					nat(N.DOOR_LOCK_STATE, id, 0)
 					nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
@@ -2369,7 +2453,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 						C.shut[id] = true
 						for _ = 1, 5 do vise.wait(0) end
 						LOGN.n = 0
-						log_(string.format("cards: door %s needs %s, locked: %s, ratio %s", id, m.role, tostring(nat(N.DOOR_IS_LOCKED, id)), tostring(nat(N.DOOR_GET_RATIO, id))))
+						log_(string.format("cards: %s needs %s, locked: %s, ratio %s", SLOW.door_name(id), m.role, tostring(nat(N.DOOR_IS_LOCKED, id)), tostring(nat(N.DOOR_GET_RATIO, id))))
 					end
 				end
 				SLOW.keypad_tick(ped, m, dist(x, y, z, m.x, m.y, m.z))
@@ -2494,7 +2578,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		LOGN.n = 0
 		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
 		C.t = 1
-		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", best.role, best.door_id, tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
+		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", best.role, SLOW.door_name(best.door_id), tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
 	end
 end
 SLOW.ICON = { cams = { "0x079C51C137F8B7AF", "0x0851F3CE07336BD8", "0x0DBB54B0E7CB4895", "0x2B4C9BB29B6B2FD2", "0x2FB2CA84ED501FEE", "0x3142D7F86EBD196B",
@@ -2965,12 +3049,32 @@ function SLOW.eye_zone(x: number, y: number, z: number): (boolean, string)
 	if r then return SLOW.EYE_FREE[r.kind] == true, r.kind end
 	return z > 3.0 and z < 8.0, "no room"
 end
+-- Lets a seated guard go. He sits frozen in a looping clip (that is what holds him on the chair), so nothing the game wants him
+-- to do can start until the clip has blended out and he is unfrozen. The chair stops colliding, or he would stay wedged in it.
+function SLOW.npc_rise(n: any, L: any, why: string): boolean
+	if not L.sit or not SLOW.npc_ok(L.e) then return false end
+	L.sit, L.rise, L.up = nil, 0.5, true
+	local c = n.chair
+	if c and c.m then
+		local seat = nat(N.CLOSEST_OBJ, c.x, c.y, c.z, 1.0, c.m, "0x0000000000000000", false)
+		if seat ~= nil and vise.native.handle_valid(seat) then
+			nat(N.FREEZE, seat, true)
+			nat(N.SET_COLLISION, seat, false, false, false)
+		end
+	end
+	nat(N.STOP_ANIM_TASK, L.e, L.dh, L.ch, 0.4)
+	nat(N.FREEZE, L.e, false)
+	LOGN.n = 0
+	log_("people: " .. SLOW.npc_name(n) .. " gets up from the chair (" .. why .. ")")
+	return true
+end
 function SLOW.eye_order(ped, n: any, L: any): ()
 	if not SLOW.npc_ok(L.e) then return end
 	local guard = SLOW.EYE_GUARD[n.kind] == true
 	-- A guard still falling or on the floor after a punch is not ordered yet (the alarm loop asks again every 0.15 s):
 	-- clearing his tasks mid-fall made him snap upright. Once he is up, the combat task replaces his old one smoothly.
 	if guard and SLOW.gar_call("0xA7E3A4AAB81B1688", "h->b", L.e) == true then return end
+	if guard and (L.rise or SLOW.npc_rise(n, L, "alarm")) then return end -- ordered as soon as he stands
 	local calm = L.sit
 	L.busy, L.sit, L.order_t = true, nil, 6.0
 	nat(N.FREEZE, L.e, false)
@@ -3032,6 +3136,9 @@ function SLOW.eye_back(): ()
 	if L and not E.dead[n] then
 		L.busy, L.go = nil, nil
 		if not (SLOW.NPC.walk and n.route and #n.route > 0) and not n.chair then SLOW.npc_act(n) end
+		if L.up and SLOW.npc_ok(L.e) then -- he got up for her: keep watch next to the chair in the game's own guard stance
+			SLOW.gar_call("0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->", L.e, vise.joaat("stand_guard_unarmed"), -1, true, 0, tonumber(nat(N.GET_ENTITY_HEADING, L.e)) or n.h, false)
+		end
 	end
 end
 SLOW.EYE_TIME = { gun = 3.5, body = 3.5, noise = 2.5, hurt = 2.0 } :: any
@@ -3071,6 +3178,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local armed = type(gun) == "number" and gun ~= 0 and gun ~= 0xA2719263
 	local free, kind = SLOW.eye_zone(x, y, z)
 	local seen = nil
+	local hot = (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 or SLOW.BANG.loud ~= nil
 	local caller = E.call and P.live[E.call]
 	if E.call and (not caller or E.dead[E.call] or not SLOW.npc_ok(caller.e)) then E.call = nil end
 	for n, L in P.live do
@@ -3097,6 +3205,16 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			continue
 		end
 		L.out = nil
+		if L.sit and hot and SLOW.EYE_GUARD[n.kind] then SLOW.npc_rise(n, L, "police or vault alarm") end
+		if L.rise then
+			L.rise -= step
+			if L.rise <= 0 then
+				L.rise = nil
+				-- the clip should have blended out by now; only if it did not, end it the hard way
+				if nat(N.IS_PLAYING_ANIM, L.e, L.dh, L.ch, 3) == true then nat(N.CLEAR_TASKS, L.e, false, false) end
+				if not E.alarm then pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, 2000, 0.0, 0.0, 0.0) end
+			end
+		end
 		if E.alarm then
 			L.order_t = (L.order_t or 0) - step
 			if not L.busy then SLOW.eye_order(ped, n, L)
@@ -3130,6 +3248,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		elseif d < 18.0 and sees(x, y, z, 18.0, ped) then
 			if armed then bad, line = "gun", "Someone saw your gun"
 			elseif not free and (guard or n.kind == "office") and (seen == nil or guard) then seen = n end
+			if guard and not free and L.sit then SLOW.npc_rise(n, L, "sees her") end
 		end
 		if not bad then
 			for _, b in E.dead do
@@ -3142,7 +3261,8 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				L.full = L.fear
 				LOGN.n = 0
 				log_(string.format("eyes: %s noticed (%s), alarm in %.1f s if nobody stops him", SLOW.npc_name(n), bad, L.fear))
-				-- Guards are left alone here: the game's own security behaviour (scenario + its hit reactions) handles a punch.
+				if guard then SLOW.npc_rise(n, L, "noticed: " .. bad) end
+				-- Standing guards are left alone here: the game's own security behaviour (scenario + its hit reactions) handles a punch.
 				-- Clearing their tasks made a punched guard drop and snap straight back up.
 				if not E.call then
 					E.call = n

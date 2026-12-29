@@ -395,26 +395,48 @@ return {
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
-		-- DOORS of the Big One (the vault is not here). One line per door:
-		--   locked   = false -> the door is always open, no prompt   (true = locked until opened)
-		--   keycard  = true  -> the matching keycard opens it (card1 = security card, card2 = server card; the card is named after the line)
-		--   snap_gun = true  -> a Snap Gun in the inventory opens it ("USE SNAP GUN")
-		--   both false -> kick only. A door missing from this list behaves as locked/keycard/snap_gun all true.
+		-- ----------------------------------------------------------------------------------------------------------
+		-- DOORS of the Big One. One line per door; the name (D1, D2 ...) is what the ESP and the log show.
+		--   locked    true  = the door is kept locked and opens only the ways switched on below
+		--             false = the door is always open, the three switches below do nothing
+		--   keycard   true  = the keycard opens it         false = the card does not work here
+		--   card      1     = security card                2     = server card
+		--   snap_gun  true  = a Snap Gun opens it          false = the snap gun does not work here
+		--   kick      true  = it can be kicked in (alarm!) false = a kicked door shuts and locks again, no alarm
+		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
+		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
+		--            card, snap gun, kick  -> all three true
+		-- id = the game's own number for that one door: do not change it. x, y, z, h = the spot and direction in front of the door,
+		-- for reference (they are only used for doors you add yourself). D21 is listed at the same spot as D20.
+		-- A door the game has but this list lacks is logged as "NEW door X1" with a line ready to paste here.
+		-- The vault door (V1, id 0x2CBB0CADF6E3B17B) is not in this list: only the breaching charge opens it.
+		-- ----------------------------------------------------------------------------------------------------------
 		doors = {
-			{ id = "0xB878EF67EC6782A1", locked = true, keycard = true, snap_gun = true }, -- DOOR 1, card1, at -978.556, -1242.84, 45.538
-			{ id = "0x297343510066462D", locked = true, keycard = true, snap_gun = true }, -- DOOR 2, card1, at -965.636, -1237.003, -0.176
-			{ id = "0xDCF99067DB82602A", locked = true, keycard = true, snap_gun = true }, -- DOOR 3, card1, at -965.861, -1236.486, -0.176
-			{ id = "0x3795C6E77E92B97F", locked = true, keycard = true, snap_gun = true }, -- DOOR 4, card1, at -967.719, -1262.072, 5.623
-			{ id = "0xEC5AB3AA45A75C61", locked = true, keycard = true, snap_gun = true }, -- DOOR 5, card1, at -984.383, -1239.571, 5.623
-			{ id = "0x48A9767753BFA9F2", locked = true, keycard = true, snap_gun = true }, -- DOOR 6, card1, at -983.446, -1238.361, -0.175
-			{ id = "0x71EA9FE67FC66AB3", locked = true, keycard = true, snap_gun = true }, -- DOOR 7, card1, at -975.928, -1242.369, -0.176
-			{ id = "0x5B4A4FB0F2B71D41", locked = true, keycard = true, snap_gun = true }, -- DOOR 8, card1, at -976.646, -1242.485, -0.176
-			{ id = "0x67EF44D47631B019", locked = true, keycard = true, snap_gun = true }, -- DOOR 9, card1, at -972.672, -1233.879, -0.176
-			{ id = "0x1834F2DFE7389791", locked = true, keycard = true, snap_gun = true }, -- DOOR 10, card1, at -969.018, -1243.612, -0.176
-			{ id = "0xD642DE00A0013BD6", locked = true, keycard = true, snap_gun = true }, -- DOOR 11, card1, at -968.258, -1229.881, -0.158
-			{ id = "0x0F8A961FBD25E117", locked = true, keycard = true, snap_gun = true }, -- DOOR 12, card2, at -974.132, -1252.38, -0.176
-			{ id = "0xE40F84F197C16C80", locked = true, keycard = true, snap_gun = true }, -- DOOR 13, card2, at -973.687, -1251.886, -0.176
-			{ id = "0xC74907AC49F4933E", locked = true, keycard = true, snap_gun = true }, -- DOOR 14, card1, at -967.604, -1242.784, -0.176
+			{ id = "0xB878EF67EC6782A1", name = "D1",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -978.556, y = -1242.84, z = 45.538, h = 2.89 }, -- roof
+			{ id = "0x297343510066462D", name = "D2",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -965.636, y = -1237.003, z = -0.176, h = 5.9328 }, -- basement
+			{ id = "0xDCF99067DB82602A", name = "D3",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -965.861, y = -1236.486, z = -0.176, h = 0.2536 }, -- basement
+			{ id = "0x3795C6E77E92B97F", name = "D4",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -967.719, y = -1262.072, z = 5.623, h = 5.933 }, -- ground floor
+			{ id = "0xEC5AB3AA45A75C61", name = "D5",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -984.383, y = -1239.571, z = 5.623, h = 5.9328 }, -- ground floor
+			{ id = "0x48A9767753BFA9F2", name = "D6",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -983.446, y = -1238.361, z = -0.175, h = 3.1198 }, -- basement
+			{ id = "0x71EA9FE67FC66AB3", name = "D7",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -975.928, y = -1242.369, z = -0.176, h = 5.5626 }, -- basement
+			{ id = "0x5B4A4FB0F2B71D41", name = "D8",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -976.646, y = -1242.485, z = -0.176, h = 5.9329 }, -- basement
+			{ id = "0x67EF44D47631B019", name = "D9",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -972.672, y = -1233.879, z = -0.176, h = 0.1465 }, -- basement
+			{ id = "0x1834F2DFE7389791", name = "D10", locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -969.018, y = -1243.612, z = -0.176, h = 6.1453 }, -- basement
+			{ id = "0xD642DE00A0013BD6", name = "D11", locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -968.258, y = -1229.881, z = -0.158, h = 3.2663 }, -- basement
+			{ id = "0x0F8A961FBD25E117", name = "D12", locked = true, keycard = true, card = 2, snap_gun = true, kick = true, x = -974.132, y = -1252.38, z = -0.176, h = 1.3445 }, -- basement
+			{ id = "0xE40F84F197C16C80", name = "D13", locked = true, keycard = true, card = 2, snap_gun = true, kick = true, x = -973.687, y = -1251.886, z = -0.176, h = 1.2205 }, -- basement
+			{ id = "0xC74907AC49F4933E", name = "D14", locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -967.604, y = -1242.784, z = -0.176, h = 2.7913 }, -- basement
+			{ id = "0xAFCA04AAA63095FE", name = "D15", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -942.061, y = -1250.122, z = 4.919, h = 1.3729 }, -- entrance, east side
+			{ id = "0x4F87F04A02F6797F", name = "D16", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -942.388, y = -1249.427, z = 4.919, h = 1.2577 }, -- entrance, east side
+			{ id = "0xE51D3E2AC63E1A06", name = "D17", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -941.765, y = -1248.122, z = 4.919, h = 0.9761 }, -- entrance, east side
+			{ id = "0xE12AD4A2DF65331D", name = "D18", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -940.628, y = -1245.991, z = 4.919, h = 1.2218 }, -- entrance, east side
+			{ id = "0x3CD636624D9C8DF9", name = "D19", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -941.178, y = -1246.11, z = 4.919, h = 1.4938 }, -- entrance, east side
+			{ id = "0x9DD21EB3DF735384", name = "D20", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.048, y = -1252.179, z = 4.919, h = 1.8227 }, -- entrance, east side
+			{ id = "0xF3F618B969EFC704", name = "D21", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.048, y = -1252.179, z = 4.919, h = 1.533 }, -- entrance, east side
+			{ id = "0x998B059845224740", name = "D22", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.141, y = -1251.517, z = 4.919, h = 0.8163 }, -- entrance, east side
+			{ id = "0xFF6A138D1BA5A908", name = "D23", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.879, y = -1217.215, z = 4.89, h = 2.7925 }, -- entrance, north side
+			{ id = "0x97D4948F31F54438", name = "D24", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.516, y = -1217.939, z = 4.894, h = 2.1193 }, -- entrance, north side
+			{ id = "0x78BC048F40BFE264", name = "D25", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -950.152, y = -1255.865, z = 4.904, h = 2.7913 }, -- ground floor, south-east
 		},
 		wander_customers = true, -- customers walk between lobby spots instead of standing still (tellers always keep their posts)
 		kit_required = true,

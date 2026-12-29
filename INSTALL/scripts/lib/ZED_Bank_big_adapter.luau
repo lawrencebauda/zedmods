@@ -694,7 +694,7 @@ end
 				for _, mark in marks do
 					if type(mark) == "table" and mark.kind == "door_obj" and type(mark.model) == "string"
 						and mark.model ~= "nil" and not BIG_SLOW.KEEP_SKIP[mark.model]
-						and mark.action ~= "lock" and not BIG_SLOW.CARD_NAME[mark.role or ""]
+						and mark.action ~= "lock" and not BIG_SLOW.CARD_NAME[mark.role or ""] and not BIG_SLOW.door_held(mark.door_id)
 						and type(mark.x) == "number" then
 						table.insert(BIG_SLOW.door_marks, mark)
 					end
