@@ -757,6 +757,20 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
 						O.retreat_boarding_attempts = 0
 						-- The next tick enters the normal tracked-cruiser drive-away branch.
+					elseif not seated_in_cruiser and O.retreat_boarding and O.retreat_boarding_timer >= 2.0 then
+						-- TASK_ENTER_VEHICLE can be accepted yet leave an officer
+						-- standing beside a parked cruiser indefinitely. After a short
+						-- genuine boarding window, use the already-verified GTA VI
+						-- SET_PED_INTO_VEHICLE native to place this tracked officer in
+						-- the assigned cruiser's driver seat, then verify on the next tick.
+						local seat_ok, seat_result = pcall(vise.native.call,
+							SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2],
+							O.ped, O.vehicle, -1)
+						O.retreat_boarding_timer = 0.0
+						O.retreat_seat_attempts = (O.retreat_seat_attempts or 0) + 1
+						log_("cruiser withdrawal: direct driver-seat fallback "
+							.. (seat_ok and seat_result ~= false and "accepted" or ("failed: " .. tostring(seat_result)))
+							.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_seat_attempts))
 					elseif not seated_in_cruiser and (not O.retreat_boarding or O.retreat_boarding_timer >= 8.0) then
 						-- Do not reissue TASK_ENTER_VEHICLE while its approach/animation
 						-- is running; repeated calls cancel the officer's own entry task.
