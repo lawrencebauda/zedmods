@@ -2801,8 +2801,12 @@ local function evac_order_flee(ped: string, v: any?): boolean
 	local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
 	if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
 	if v and v.door and evac_is_teller(ped) then
+		-- Aim 12 m past the door (away from the bank centre) so they actually leave.
+		local cx, cy = SLOW.center(v, "bank")
+		local dx, dy = v.door.x - cx, v.door.y - cy
+		local len = math.max(1.0, math.sqrt(dx * dx + dy * dy))
 		local ok_walk = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
-			ped, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
+			ped, v.door.x + dx / len * 12.0, v.door.y + dy / len * 12.0, v.door.z, 2.0, -1, 0.0)
 		if ok_walk then return true end
 	end
 	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
