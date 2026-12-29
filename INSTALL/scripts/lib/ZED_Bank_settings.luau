@@ -420,8 +420,9 @@ return {
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
-		-- PROMPTS: ours sits on the door handle, just above the game's own BREAK OPEN: USE card / SNAP GUN, or
-		-- "... NEEDED" on doors that cannot be kicked. Doors the game itself seals (D22 for example) get KICK DOOR, see door_kick_prompt above.
+		-- PROMPTS: the game's own. With the right card or a snap gun the door unlocks while she stands at it and the game's handle prompt opens
+		-- it; with nothing, the game shows BREAK OPEN. The mod adds one only where the game has none: KICK DOOR on doors the game seals
+		-- (D21, D22, D25) and "... NEEDED" on locked doors that cannot be kicked.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.

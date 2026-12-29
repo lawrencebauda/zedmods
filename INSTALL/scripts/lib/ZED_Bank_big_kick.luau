@@ -9,7 +9,8 @@
 --   ped pool  image+0xABB6918 -> { items +0, size +8, capacity +12 }; ped +0x30 type 3, +0x70 position in its 32 m sector, +0x7C sector
 --   skeleton  *(*(ped+0xF0)+0x10): +0 bone array, +0x14 groups, +0x18 group pointers (u16 bones at +0x6C), +0x1D8 posed bones
 --   bone      slot*0x30: rotation f32[4], position f32[4]; slot of each bone: i16 at array + posed*0x60 + 0x30
--- UNVERIFIED IN GAME when written: that this skeleton path holds for the player, and how the replay looks.
+-- Seen in game 2026-12-30: calls, handles and tasks are logged; this skeleton path is wrong for the player, see skeleton() for the search.
+-- UNVERIFIED: whether the search finds it, and how the replay looks.
 -- ============================================================================
 return function(E: any): ()
 local CFG, N, SLOW, LOGN, log_, nat = E.CFG, E.N, E.SLOW, E.LOGN, E.log_, E.nat
@@ -41,8 +42,13 @@ local function fail(why: string): any
 	return nil
 end
 
+-- The search below runs in small slices (one per tick): done in one go it cost 35 ms.
+local function slice(): ()
+	K.work = (K.work or 0) + 1
+	if K.work % 24 == 0 then coroutine.yield() end
+end
 -- The player's CPed: the ped of the game's pool that stands where the player stands.
-local function find_ped(x: number, y: number, z: number): number?
+local function find_ped(): number?
 	if not K.base then
 		local ok, v = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
 		K.base = ok and tonumber(v) or nil
@@ -56,6 +62,8 @@ local function find_ped(x: number, y: number, z: number): number?
 	local best, gap = nil, 0.6
 	for i = 0, cap - 1, 16 do
 		local n = math.min(16, cap - i)
+		coroutine.yield()
+		local x, y, z = K.x, K.y, K.z
 		local b = mem(items + i * size, n * size)
 		if b then
 			for k = 0, n - 1 do
@@ -71,33 +79,79 @@ local function find_ped(x: number, y: number, z: number): number?
 	end
 	return best or fail("the player was not found in the ped pool")
 end
--- { array, posed, slots -> bone } of the player's skeleton, checked against VISE's own bone count.
-local function skeleton(ped: any, x: number, y: number, z: number): any
-	K.cped = find_ped(x, y, z)
-	if not K.cped then return nil end
-	local a = mem(K.cped + 0xF0, 8)
-	local b = a and mem(ptr(a, 0) + 0x10, 8)
-	local at = b and ptr(b, 0) or 0
+-- Is there a skeleton at this address? Its bone groups must add up to the bone count VISE gives for her.
+local function check(at: number, want: number): any
+	slice()
+	if at < 0x10000 or at > 0x7FFFFFFFFFFF or at % 8 ~= 0 then return nil end
 	local st = mem(at, 0x1E0)
-	if not st then return fail(string.format("no skeleton behind ped 0x%X", K.cped)) end
+	if not st then return nil end
 	local groups, posed, bones = buffer.readu32(st, 0x14), buffer.readu32(st, 0x1D8), 0
-	if groups < 1 or groups > 56 or posed < 20 or posed > 4096 then return fail(string.format("skeleton looks different (%d groups, %d posed)", groups, posed)) end
+	if groups < 1 or groups > 56 or posed < 20 or posed > want then return nil end
 	for g = 0, groups - 1 do
 		local c = mem(ptr(st, 0x18 + g * 8) + 0x6C, 2)
-		if not c then return fail("bone group not readable") end
+		if not c then return nil end
 		bones = bones + buffer.readu16(c, 0)
 	end
-	local ok, count = pcall(vise.native.call, "VISE::_PED_BONE_COUNT", "h->i32", ped)
-	if ok and type(count) == "number" and count > 0 and count ~= bones then return fail(string.format("bone count %d does not match VISE's %d", bones, count)) end
-	local array = ptr(st, 0)
-	local slots = mem(array + posed * 0x60 + 0x30, math.min(bones, 1024) * 2)
-	if not slots then return fail("bone table not readable") end
+	if bones ~= want then return nil end
+	local array, n = ptr(st, 0), math.min(bones, 1024)
+	local slots = mem(array + posed * 0x60 + 0x30, n * 2)
+	if not slots then return nil end
 	local map = {}
-	for i = 0, math.min(bones, 1024) - 1 do
+	for i = 0, n - 1 do
 		local s = buffer.readi16(slots, i * 2)
+		if s < -1 or s >= posed then return nil end
 		if s >= 0 and s < SLOTS then map[s] = i end
 	end
 	return { state = at, array = array, posed = posed, bones = bones, map = map }
+end
+-- The documented path first. The player's went nowhere (log 2026-12-30), so then every pointer in her CPed is followed: one step, two
+-- steps, and through +0x170 / +0x1A0, the fields the game's own lookup uses for its other kind of skeleton. Read only.
+local function skeleton(ped: any): any
+	local okc, want = pcall(vise.native.call, "VISE::_PED_BONE_COUNT", "h->i32", ped)
+	want = okc and tonumber(want) or 0
+	if want < 20 then return fail("VISE gives no bone count for the player") end
+	K.cped = find_ped()
+	if not K.cped then return nil end
+	local head = mem(K.cped, 0x100)
+	if not head then return fail("player not readable") end
+	local function found(S: any, way: string): any
+		say(string.format("kick recorder: skeleton found by %s, %d bones, %d posed", way, S.bones, S.posed))
+		return S
+	end
+	local a = mem(ptr(head, 0xF0) + 0x10, 8)
+	local S = a and check(ptr(a, 0), want)
+	if S then return found(S, "ped+F0 +10") end
+	local seen = {}
+	local function scan(at: number, size: number, way: string): any
+		if at < 0x10000 or at > 0x7FFFFFFFFFFF or at % 8 ~= 0 or seen[at] then return nil end
+		if at >= K.base and at < K.base + 0xB06D000 then return nil end -- the exe itself: code tables, no objects
+		seen[at] = true
+		local b = mem(at, size)
+		if not b then return nil end
+		for o = 0, size - 8, 8 do
+			local p = ptr(b, o)
+			if p > 0x10000 and p < 0x7FFFFFFFFFFF and p % 8 == 0 and not (p >= K.base and p < K.base + 0xB06D000) and not seen["s" .. p] then
+				seen["s" .. p] = true
+				local T = check(p, want)
+				if T then return found(T, string.format("%s +%X", way, o)) end
+			end
+		end
+		return nil
+	end
+	for o = 0, 0xF8, 8 do
+		local p = ptr(head, o)
+		local T = check(p, want) or scan(p, 0x200, string.format("ped+%X", o))
+		if T then return T end
+		for _, f in { 0x170, 0x1A0 } do
+			local q = p > 0x10000 and p < 0x7FFFFFFFFFFF and mem(p + f, 8)
+			local U = q and scan(ptr(q, 0), 0x400, string.format("ped+%X +%X", o, f))
+			if U then return U end
+		end
+	end
+	local dump = {}
+	for o = 0, 0xF8, 8 do dump[#dump + 1] = string.format("%X", ptr(head, o)) end
+	say(string.format("kick recorder: ped 0x%X (%d bones, image 0x%X): %s", K.cped, want, K.base, table.concat(dump, " ")))
+	return fail("no skeleton found, motion cannot be recorded; the search is off until the next start")
 end
 local function sample(ped: any, now: number, x: number, y: number, z: number, id: string): any
 	local S = K.skel
@@ -105,11 +159,10 @@ local function sample(ped: any, now: number, x: number, y: number, z: number, id
 	local live = st and mem(S.state + 0x1D8, 4)
 	if not live or ptr(st, 0) ~= S.array or buffer.readu32(live, 0) ~= S.posed then
 		K.ring, K.skel = {}, nil
-		if (K.retry or 0) > now then return nil end
-		K.retry = now + 1000
-		K.skel = skeleton(ped, x, y, z)
-		S = K.skel
-		if not S then return nil end
+		if K.dead or (K.retry or 0) > now then return nil end
+		if type(coroutine) ~= "table" then K.dead = true return fail("no coroutines in this Luau") end
+		K.job = coroutine.create(function() return skeleton(ped) end)
+		return nil
 	end
 	local parts, left = {}, math.min(S.posed, SLOTS)
 	for p = 0, 3 do
@@ -368,6 +421,15 @@ function K.tick(ped: any, x: number, y: number, z: number): ()
 		return
 	end
 	local now = clock()
+	K.x, K.y, K.z = x, y, z
+	if K.job then
+		local okj, S = coroutine.resume(K.job)
+		if not okj then K.job, K.dead = nil, true say("kick recorder: search failed: " .. tostring(S))
+		elseif coroutine.status(K.job) == "dead" then
+			K.job, K.skel, K.retry = nil, S, now + 5000
+			if not S then K.dead = true end
+		end
+	end
 	if not K.swept and not K.no_tasks then tasks(ped, now, 16) end
 	local okk, r = pcall(vise.input.just_pressed, "R")
 	if okk and r == true and not K.rec then
@@ -377,6 +439,7 @@ function K.tick(ped: any, x: number, y: number, z: number): ()
 			hex(rec and rec.e), tostring(rec and rec.model), hex(ped), x, y, z, tonumber(nat(N.GET_ENTITY_HEADING, ped)) or 0.0))
 	end
 	if K.press and now - K.press < 3500 then watch(ped, m, now) elseif not K.rec then K.press = nil end
+	if K.job or K.dead then return end
 	if now - (K.t or 0) >= STEP or now < (K.t or 0) then
 		K.t = now
 		local s = sample(ped, now, x, y, z, m.door_id)
