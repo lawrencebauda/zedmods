@@ -398,7 +398,7 @@ return {
 		door_scan_key = "", -- DOOR SCAN, off ("" = no key; "F8" turns it on again): writes every door in a sphere around you to vise.log, new ones as a line ready to paste below
 		door_scan_radius = 25.0, -- metres: size of that sphere
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
-		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
+		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks when he sees you within this distance
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)

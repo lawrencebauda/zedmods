@@ -3303,9 +3303,8 @@ function SLOW.npc_spawn(ped, n: any): ()
 	nat(N.SET_VISIBLE, L.e, true)
 	SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", L.e, 255, false)
 	pcall(vise.native.call, "ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", L.e, true, true)
-	-- Everybody keeps the game's own reactions (greeting, provoking, being bumped). Only people on a chair are shut off from the world's
-	-- events: the game would pull them out of their seated clip; SLOW.npc_talk answers for them.
-	if n.chair then SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, true) end
+	-- Everybody keeps the game's own reactions (greeting, provoking, being bumped), also on a chair: npc_tick seats them again when needed.
+	SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
 	SLOW.npc_act(n)
 end
 function SLOW.npc_near(ped, r: number, kind: string?): any
@@ -3353,7 +3352,7 @@ SLOW.EYE_GUARD = { guard = true, patrol = true, swat = true }
 -- The ped's own voice: PLAY_PED_AMBIENT_SPEECH_NATIVE with the request layout from the VISE doc ambient-speech-1.0.2.1.md.
 -- Contexts heard in game (doc, section 3): taunt 0x7544FF0B, insult 0xA2BF3AD2. The ped needs an ambient voice; a ped
 -- whose voice bank lacks the context stays silent, which the game does not report.
-SLOW.VOICE = { taunt = 0x7544FF0B, insult = 0xA2BF3AD2, greet = 0x9C023ECA, friendly = 0x9123729A, thanks = 0x697B520F } :: any
+SLOW.VOICE = { taunt = 0x7544FF0B, insult = 0xA2BF3AD2 } :: any
 function SLOW.speak(who: any, context: number): any
 	if CFG.ped_voices == false then return nil end
 	local L = SLOW.NPC.live[who]
@@ -3372,87 +3371,47 @@ function SLOW.speak(who: any, context: number): any
 	if SLOW.VOICE.n <= 6 then LOGN.n = 0 log_(string.format("people: %s speaks (context 0x%08X): call %s, answer %s", SLOW.npc_name(who), context, tostring(ok), tostring(res))) end
 	return ok and res == true
 end
--- TALKING TO PEOPLE while the bank is calm. The game's Greet / Provoke is noticed in two ways: the game says this person is responding, or
--- she says a line herself with somebody close in front of her. The person turns to her; if the game leaves him silent he answers with a
--- line of his own voice (greet, or insult when provoked) or, without one, with a subtitle. Then he goes back to what he was doing.
-SLOW.TALK = { t = 0.0, said = 0, n = 0 } :: any
-SLOW.TALK_LINE = { guard = { "Can I help you?", "Watch yourself." }, teller = { "Hi, welcome. How can I help you?", "Please stay calm." },
-	office = { "Hello. Visitors wait in the lobby, please.", "Excuse me?" }, customer = { "Oh, hi.", "What is your problem?" } } :: any
-function SLOW.npc_talk(ped, x: number, y: number, z: number, step: number): ()
-	local T, P = SLOW.TALK, SLOW.NPC
-	for n, L in P.live do -- answers and way back, for those already spoken to
-		local K = L.talk
-		if K then
-			K.t += step
-			if not SLOW.npc_ok(L.e) or L.busy or L.out then L.talk = nil
-			elseif not K.done and K.t >= 0.9 then
-				K.done = true
-				local now = tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", L.e)) or 0 -- _GET_PLAYING_SPEECH_CONTEXT
-				local how = "the game's own answer"
-				if now == 0 then
-					how = nil
-					for _, c in K.bad and { "insult", "taunt" } or { "greet", "friendly", "thanks" } do
-						if SLOW.speak(n, SLOW.VOICE[c]) then how = "voice line " .. c break end
-					end
-					if not how then
-						local two = SLOW.TALK_LINE[SLOW.EYE_GUARD[n.kind] and "guard" or n.kind] or SLOW.TALK_LINE.customer
-						SLOW.eye_line(n, two[K.bad and 2 or 1])
-						how = "subtitle (no voice line)"
-					end
-				end
-				T.n += 1
-				if T.n <= 12 then LOGN.n = 0 log_(string.format("people: %s was %s (%s) and answers: %s", SLOW.npc_name(n), K.bad and "provoked" or "greeted", K.from, how)) end
-			elseif K.done and K.t > 5.0 then
-				L.talk = nil
-				if K.turned and not L.sit then
-					if n.route and #n.route > 0 and P.walk then L.go, L.wait = nil, 0.5
-					else
-						local act = n.act or SLOW.NPC_TYPES[n.kind][3]
-						if act ~= "still" then SLOW.gar_call("0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->", L.e, vise.joaat(act), -1, true, 0, n.h, false) end
-					end
-				end
-			end
-		end
-	end
-	local mine = tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", ped)) or 0
-	local spoke = mine ~= 0 and mine ~= T.said
-	T.said = mine
-	local h = tonumber(nat(N.GET_ENTITY_HEADING, ped)) or 0.0
-	local best, bd, bad, from = nil, 3.2, false, ""
-	for n, L in P.live do
-		if L.e and not L.talk and not L.busy and not L.fear and SLOW.npc_ok(L.e) then
+-- TALKING TO PEOPLE is left to the game (Greet / Provoke, its own answers, faces and gestures): no lines, subtitles or orders from the mod.
+-- This only reads and logs, so a silent person can be explained: may he be talked to, has he a voice, did the game let him respond.
+SLOW.TALK = { told = 0 } :: any
+function SLOW.npc_talk(ped, x: number, y: number, z: number): ()
+	local T, best, bd = SLOW.TALK, nil, 3.0
+	if T.told >= 40 then return end
+	for n, L in SLOW.NPC.live do
+		if L.e and SLOW.npc_ok(L.e) then
 			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, L.e, true)
 			if type(ex) == "number" and math.abs(ez - z) < 1.8 then
-				local dx, dy = ex - x, ey - y
-				local d = math.sqrt(dx * dx + dy * dy)
-				if d < bd then
-					local good = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true -- GET_IS_PED_RESPONDING_TO_POSITIVE_INTERACTION
-					local evil = SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true -- ..._NEGATIVE_INTERACTION
-					if good or evil then best, bd, bad, from = n, d, evil, "game interaction"
-					elseif spoke and (d < 1.0 or (dx * -math.sin(h) + dy * math.cos(h)) / d > 0.6) then
-						best, bd, bad, from = n, d, mine == SLOW.VOICE.taunt or mine == SLOW.VOICE.insult, string.format("she said 0x%08X", mine)
-					end
-				end
+				local d = math.sqrt((ex - x) ^ 2 + (ey - y) ^ 2)
+				if d < bd then best, bd = n, d end
 			end
 		end
 	end
 	if not best then return end
-	local L = P.live[best]
-	L.talk = { t = 0.0, bad = bad, from = from, turned = not L.sit and not best.chair }
-	if L.talk.turned then
-		if best.route and #best.route > 0 then L.go, L.wait = nil, 6.0 end
-		pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, 2500, 0.0, 0.0, 0.0)
+	local L = SLOW.NPC.live[best]
+	if not L.asked then
+		L.asked = true
+		T.told += 1
+		LOGN.n = 0
+		log_(string.format("people: %s: the game lets her talk to him: %s, voice: %s, speech off: %s", SLOW.npc_name(best),
+			tostring(SLOW.gar_call("0xFD2A24DE2B008690", "h->b", L.e)), -- _GET_IS_PED_ALLOWED_TO_INTERACT
+			tostring(SLOW.gar_call("0xAB0564C417F0A05F", "h->u64", L.e)), -- GET_AMBIENT_VOICE_NAME_HASH, zero = no voice
+			tostring(SLOW.gar_call("0x95D3C0006CD3D2F6", "h->b", L.e)))) -- IS_AMBIENT_SPEECH_DISABLED
 	end
+	local how = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true and "greeting" -- GET_IS_PED_RESPONDING_TO_POSITIVE_INTERACTION
+		or SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true and "provocation" or nil -- ..._NEGATIVE_INTERACTION
+	local line = how and tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", L.e)) or 0 -- _GET_PLAYING_SPEECH_CONTEXT
+	if how and (L.resp ~= how or (line ~= 0 and L.line ~= line)) then
+		T.told += 1
+		LOGN.n = 0
+		log_(string.format("people: %s responds to her %s (game), says 0x%08X", SLOW.npc_name(best), how, line))
+		L.line = line
+	end
+	L.resp = how
 end
-function SLOW.eye_line(who: any, line: string): ()
-	local sub = (vise :: any).subtitle
-	local text = TR.t(SLOW.NPC_TYPES[who.kind][1]) .. ": " .. TR.t(line)
-	if type(sub) == "table" and type(sub.show) == "function" and pcall(sub.show, text, 3500) then return end
-	toast(text)
-end
-function SLOW.eye_say(who: any, line: string): ()
-	SLOW.speak(who, (string.find(line, "Last warning", 1, true) or string.find(line, "calling this in", 1, true)) and SLOW.VOICE.insult or SLOW.VOICE.taunt)
-	SLOW.eye_line(who, line)
+-- A warning is only the ped's own game voice (no subtitle): the harder line first when she was warned before.
+function SLOW.eye_say(who: any, hard: boolean): ()
+	local V = SLOW.VOICE
+	if not SLOW.speak(who, hard and V.insult or V.taunt) then SLOW.speak(who, hard and V.taunt or V.insult) end
 end
 function SLOW.eye_reset(why: string): ()
 	local E, P = SLOW.EYE, SLOW.NPC
@@ -3768,7 +3727,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				-- Clearing their tasks made a punched guard drop and snap straight back up.
 				if not E.call then
 					E.call = n
-					SLOW.eye_say(n, bad == "gun" and "Gun! Drop it!" or bad == "body" and "Somebody's down over here!" or "What was that?")
+					SLOW.eye_say(n, bad == "gun")
 					ACQ.tell("Stop them", "They are calling it in", true, "Stop them before they call it in.")
 				end
 			end
@@ -3790,7 +3749,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if L.fear and L.fear <= 0 then SLOW.eye_alarm(ped, L.bad, L.line, n) return end
 	end
 	if E.alarm or E.call then return end
-	if not E.who then SLOW.npc_talk(ped, x, y, z, step) end
+	if not E.who then SLOW.npc_talk(ped, x, y, z) end
 	if seen and not E.who then
 		E.seen_t += step
 		if E.seen_t < 0.45 then return end
@@ -3809,7 +3768,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				end
 			end
 		end
-		SLOW.eye_say(seen, E.count == 1 and "Hey! You can't be in here. Leave, now." or E.count == 2 and "You again? Out! Last warning." or "That's it, I'm calling this in!")
+		SLOW.eye_say(seen, E.count > 1)
 		ACQ.tell("Restricted area", "Get out of here", true, "Restricted area.")
 		LOGN.n = 0
 		log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", SLOW.npc_name(seen), kind, E.count, E.grace))
