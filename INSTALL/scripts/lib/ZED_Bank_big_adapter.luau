@@ -545,6 +545,9 @@ end
 		big_log("module initialization failed: " .. tostring(init_error))
 		return { tick = function() end, breach_soon = function() end, unload = function() end, ready = false }
 	end
+	-- Hot reload: progress of the running heist and the door settings go over to the next version.
+	pcall(BIG_SLOW.hot_take, type(E.CFG) == "table" and E.CFG.hot_state or nil)
+	pcall(function() (vise :: any).hot.keep(BIG_SLOW.hot_keep) end)
 	big_log("Sinfrontera mission module initialized in isolated state")
 
 
@@ -781,6 +784,7 @@ end
 		if ok_select_key and select_pressed == true then cycle_music() end
 		pcall(BIG_SLOW.breach_wait, dt)
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
+		if BIG_SLOW.HOT.fresh then pcall(BIG_SLOW.hot_report) end
 		local H = BIG_SLOW.HEIST
 		if BIG_SLOW.heist_near(x, y) then H.calm = 8.0 else H.calm = math.max(0.0, H.calm - dt) end
 		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500 -- within 150 m: keep our HUD drawing

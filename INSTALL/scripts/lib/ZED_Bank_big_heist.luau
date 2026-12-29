@@ -691,6 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
+	C.closing = {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2152,6 +2153,106 @@ function SLOW.door_own(marks: any): any
 	end
 	return out
 end
+-- Locks a door. One that hangs open is swung shut first and locked as soon as it is there; nothing waits for it meanwhile.
+function SLOW.door_lock(m: any): ()
+	local C, id = SLOW.cards, m.door_id
+	C.closing = C.closing or {}
+	local first = not C.shut[id]
+	if first and math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0) > 0.03 then
+		local at = C.closing[id]
+		if not at or SLOW.FR.n >= at then
+			C.closing[id] = SLOW.FR.n + 90
+			SLOW.door_free(id) -- a door flagged as locked refuses to swing
+			nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+		end
+		return
+	end
+	C.closing[id] = nil
+	nat(N.DOOR_LOCK_STATE, id, 1)
+	nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+	if first then
+		C.shut[id] = true
+		LOGN.n = 0
+		log_(string.format("cards: %s needs %s, locked: %s", SLOW.door_name(id), tostring(m.role), tostring(nat(N.DOOR_IS_LOCKED, id))))
+	end
+end
+function SLOW.door_free(id: string): ()
+	nat(N.DOOR_LOCK_STATE, id, 0)
+	nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
+end
+-- Once after every start or hot reload: brings all doors near the player to what the settings say, in this very frame.
+function SLOW.door_apply(x: number, y: number, z: number): ()
+	local C = SLOW.cards
+	if C.applied or SLOW.REST.closed then return end
+	C.applied = true
+	C.forced = C.forced or {}
+	local held = {}
+	for _, m in C.doors do
+		local id = m.door_id
+		held[id] = true
+		-- remember how the game had an X door before the mod took it over, to give it back when "use" goes to false again
+		if m.center and SLOW.HOT.nat[id] == nil then SLOW.HOT.nat[id] = nat(N.DOOR_IS_LOCKED, id) == true end
+		if dist(x, y, z, m.x, m.y, m.z) < 60.0 then
+			if SLOW.door_rule(id).locked == false then C.forced[id] = true end
+			if C.open[id] or C.forced[id] then SLOW.door_free(id) else SLOW.door_lock(m) end
+		end
+	end
+	for id, was_locked in table.clone(SLOW.HOT.nat) do
+		if not held[id] then
+			if was_locked then
+				nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+				nat(N.DOOR_LOCK_STATE, id, 1)
+				nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+			else SLOW.door_free(id) end
+			SLOW.HOT.nat[id] = nil
+		end
+	end
+	-- entrances and other free doors that were locked by the old settings
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and type(d.id) == "string" and d.use ~= false and d.locked == false and not held[d.id] then SLOW.door_free(d.id) end
+	end
+end
+-- HOT RELOAD. Saving ZED_Bank_settings.luau restarts the script; these hand the running heist over, so only edited doors change.
+SLOW.HOT = { nat = {}, changed = {}, fresh = false } :: any
+function SLOW.door_sigs(): any
+	local out = {}
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and type(d.id) == "string" then
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick))
+		end
+	end
+	return out
+end
+function SLOW.hot_keep(): any
+	local C, E = SLOW.cards, SLOW.EYE
+	return { v = 1, sigs = SLOW.door_sigs(), nat = SLOW.HOT.nat, have = C.have, open = C.open, forced = C.forced or {}, pick = C.pick, alarm_cut = C.alarm_cut,
+		wiped = C.wiped, native_alarm = C.native_alarm, blown = SLOW.BANG.blown == true, alarm = E.alarm, count = E.count, bank_closed = SLOW.REST.closed == true }
+end
+function SLOW.hot_take(old: any): ()
+	if type(old) ~= "table" or old.v ~= 1 then return end
+	local C, E, H = SLOW.cards, SLOW.EYE, SLOW.HOT
+	H.fresh, H.nat = true, old.nat or {}
+	C.have, C.pick = old.have or {}, old.pick or {}
+	C.alarm_cut, C.wiped, C.native_alarm = old.alarm_cut, old.wiped, old.native_alarm
+	if old.blown then SLOW.BANG.blown = true end
+	E.alarm, E.count = old.alarm, tonumber(old.count) or 0
+	SLOW.REST.closed = old.bank_closed == true
+	-- a door whose line was edited starts over with its new settings; every other door stays opened / kicked as it was
+	local now = SLOW.door_sigs()
+	C.forced = {}
+	for id in old.open or {} do if old.sigs[id] == now[id] then C.open[id] = true end end
+	for id in old.forced or {} do if old.sigs[id] == now[id] then C.forced[id] = true end end
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and type(d.id) == "string" and old.sigs[d.id] ~= now[d.id] then H.changed[#H.changed + 1] = tostring(d.name or d.id) end
+	end
+end
+function SLOW.hot_report(): ()
+	local H = SLOW.HOT
+	H.fresh = false
+	LOGN.n = 0
+	log_("settings reloaded, doors changed: " .. (#H.changed > 0 and table.concat(H.changed, ", ") or "none"))
+	if #H.changed > 0 then ACQ.tell("Doors updated", #H.changed <= 6 and table.concat(H.changed, ", ") or #H.changed .. " doors", false, "Doors updated: " .. table.concat(H.changed, ", ")) end
+end
 -- "D8 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D8 is its line in the settings list.
 function SLOW.door_name(key: string): string
 	local id, rest = string.sub(key, 1, 18), string.sub(key, 19)
@@ -2538,6 +2639,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if SLOW.card_adj then C.t = 60 end
 	do
 		SLOW.FR.n += 1
+		if C.closing and next(C.closing) ~= nil then
+			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
+		end
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
 		if next(C.shut) ~= nil then
 			for _, m in C.doors do
@@ -2572,6 +2676,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		SLOW.card_read()
 		SLOW.big_leave(ped, x, y, z)
 		SLOW.card_sweep(ped, x, y, z)
+		SLOW.door_apply(x, y, z)
 		for _, m in C.list do
 			local near = dist(x, y, z, m.x, m.y, m.z) < 30.0 and not SLOW.REST.closed
 			if SLOW.REST.closed and C.ent[m.kind] then SLOW.card_drop(m.kind) end
@@ -2595,18 +2700,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					nat(N.DOOR_LOCK_STATE, id, 0)
 					nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
 				else
-					if not C.shut[id] then
-						nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
-						for _ = 1, 20 do vise.wait(0) end
-					end
-					nat(N.DOOR_LOCK_STATE, id, 1)
-					nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
-					if not C.shut[id] then
-						C.shut[id] = true
-						for _ = 1, 5 do vise.wait(0) end
-						LOGN.n = 0
-						log_(string.format("cards: %s needs %s, locked: %s, ratio %s", SLOW.door_name(id), m.role, tostring(nat(N.DOOR_IS_LOCKED, id)), tostring(nat(N.DOOR_GET_RATIO, id))))
-					end
+					SLOW.door_lock(m)
 				end
 				SLOW.keypad_tick(ped, m, dist(x, y, z, m.x, m.y, m.z))
 				if m.center then C.pos[id] = C.pos[id] or { x = m.x, y = m.y, z = m.z } end

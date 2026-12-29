@@ -28,7 +28,9 @@
 -- ZED_BankHeist  -  SETTINGS  (the one file to edit)
 -- ============================================================================
 -- Every switch and adjustable value of the mod, grouped by scene / purpose.
--- Save this file and reload ZED_BankHeist (or restart the game) to apply.
+-- Save this file while the game runs: VISE reloads the mod by itself within a moment (enable_luau_watch = true in vise.ini).
+-- Doors change at once and the game shows "Doors updated"; doors you already opened, cards you hold and a running alarm stay.
+-- With a typo in here nothing changes: the old settings stay active and vise.log says "settings NOT applied" and why.
 --
 --   * true / false  = on / off
 --   * numbers       = metres, seconds, m/s, 0-1 chances ... see each comment

@@ -233,7 +233,15 @@ merge_cfg(require("ZED_Bank_drills"))
 -- ZED_Bank_settings.luau is the single, categorised settings file. It is merged LAST so its values
 -- override every default above; if it fails to load the built-in defaults stay in force.
 do
+	-- Saving a file of the mod restarts it (VISE hot reload). CFG.hot_state = what the running version handed over, nil on a first start.
+	local ok_hot, hot_state = pcall(function() return (vise :: any).hot.take() end)
+	CFG.hot_state = ok_hot and type(hot_state) == "table" and hot_state or nil
 	local ok_settings, settings = pcall(require, "ZED_Bank_settings")
+	if CFG.hot_state and not (ok_settings and type(settings) == "table") then
+		-- A typo while editing: refuse this version, VISE then keeps the running one with the old settings.
+		pcall(vise.log, "[ZED_BankHeist] settings NOT applied, there is a mistake in ZED_Bank_settings.luau (the old settings stay active): " .. tostring(settings))
+		error("ZED_Bank_settings.luau has a mistake: " .. tostring(settings), 0)
+	end
 	if ok_settings and type(settings) == "table" then
 		for category, block in pairs(settings) do
 			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
