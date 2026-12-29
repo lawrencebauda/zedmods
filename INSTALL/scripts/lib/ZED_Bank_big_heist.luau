@@ -2820,7 +2820,29 @@ end
 SLOW.EYE = { t = 0.0, shot = 0.0, count = 0, dead = {}, seen_t = 0.0, away = 0.0 } :: any
 SLOW.EYE_FREE = { public = true, stairs = true, outside = true }
 SLOW.EYE_GUARD = { guard = true, patrol = true, swat = true }
+-- The ped's own voice: PLAY_PED_AMBIENT_SPEECH_NATIVE with the request layout from the VISE doc ambient-speech-1.0.2.1.md.
+-- Contexts heard in game (doc, section 3): taunt 0x7544FF0B, insult 0xA2BF3AD2. The ped needs an ambient voice; a ped
+-- whose voice bank lacks the context stays silent, which the game does not report.
+SLOW.VOICE = { taunt = 0x7544FF0B, insult = 0xA2BF3AD2 } :: any
+function SLOW.speak(who: any, context: number): ()
+	if CFG.ped_voices == false then return end
+	local L = SLOW.NPC.live[who]
+	if not L or not SLOW.npc_ok(L.e) then return end
+	local req = buffer.create(0x48)
+	buffer.writeu32(req, 0x10, context)
+	buffer.writeu32(req, 0x14, 1)
+	buffer.writei32(req, 0x18, -1)
+	buffer.writeu32(req, 0x1C, 0xA7D938A5)
+	buffer.writeu32(req, 0x24, 4)
+	buffer.writeu32(req, 0x28, 2)
+	buffer.writeu32(req, 0x40, 2)
+	buffer.writeu32(req, 0x44, 0x00010101)
+	local ok, res = pcall(vise.native.call, "0xD72BDB9D71FB0122", "h,buf->b", L.e, req)
+	SLOW.VOICE.n = (SLOW.VOICE.n or 0) + 1
+	if SLOW.VOICE.n <= 6 then LOGN.n = 0 log_(string.format("people: %s speaks (context 0x%08X): call %s, answer %s", SLOW.npc_name(who), context, tostring(ok), tostring(res))) end
+end
 function SLOW.eye_say(who: any, line: string): ()
+	SLOW.speak(who, (string.find(line, "Last warning", 1, true) or string.find(line, "calling this in", 1, true)) and SLOW.VOICE.insult or SLOW.VOICE.taunt)
 	local sub = (vise :: any).subtitle
 	local text = TR.t(SLOW.EYE_GUARD[who.kind] and "Guard" or "Office worker") .. ": " .. TR.t(line)
 	if type(sub) == "table" and type(sub.show) == "function" and pcall(sub.show, text, 3500) then return end
