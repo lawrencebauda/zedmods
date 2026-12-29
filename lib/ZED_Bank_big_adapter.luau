@@ -475,6 +475,7 @@ end
 		end
 		pcall(vise.storage.set, "zed_big_robbed", {
 			at = BIG_SLOW.REST.at, took = took, clean = BIG_SLOW.REST.clean == true,
+			rewarded = BIG_SLOW.REST.rewarded == true,
 		})
 	end
 	function BIG_SLOW.reward(points: number, title: string): boolean
@@ -498,11 +499,18 @@ end
 		local V, ped = BIG_SLOW.REST, E.player()
 		if not ped then return end
 		local ok_dead, is_dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-		if ok_dead and is_dead == true then V.away = nil big_log("Big One: no getaway, player died") return end
+		if ok_dead and is_dead == true then
+			V.away, V.rewarded = nil, true
+			BIG_SLOW.rest_save()
+			big_log("Big One: no getaway, player died")
+			return
+		end
 		if (tonumber(E.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or E.nat(BIG_N.WITNESSES, ped) == true then return end
 		V.away = nil
 		if not V.clean then
 			E.notice("Getaway", "The cameras recorded the robbery")
+			V.rewarded = true
+			BIG_SLOW.rest_save()
 			return
 		end
 		if type(ROOT_SLOW.clean_crimes) == "function" then pcall(ROOT_SLOW.clean_crimes, ped, "Big One clean getaway") end
@@ -510,10 +518,12 @@ end
 		if not BIG_SLOW.reward(BIG_CFG.pro_points_big, "Big One clean getaway") then
 			E.notice("Clean getaway", "The cameras have nothing on you")
 		end
+		V.rewarded = true
+		BIG_SLOW.rest_save()
 	end
 	function BIG_SLOW.rest_end(reason: string): ()
 		local V = BIG_SLOW.REST
-		V.at, V.closed, V.away = nil, false, nil
+		V.at, V.closed, V.away, V.rewarded = nil, false, nil, false
 		BIG_SLOW.NAT.got, BIG_SLOW.NAT.base = 0, nil
 		BIG_SLOW.vm_done, BIG_SLOW.vm_took, BIG_SLOW.vm_chk, BIG_SLOW.vm_lost_n = {}, {}, {}, {}
 		BIG_SLOW.rest_save()
@@ -534,7 +544,7 @@ end
 			V.read = true
 			local ok, data = pcall(vise.storage.get, "zed_big_robbed")
 			if ok and type(data) == "table" and type(data.at) == "number" then
-				V.at, V.clean = data.at, data.clean == true
+				V.at, V.clean, V.rewarded = data.at, data.clean == true, data.rewarded == true
 				for _, entry in type(data.took) == "table" and data.took or {} do
 					BIG_SLOW.vm_took[entry.s] = BIG_SLOW.vm_took[entry.s] or {}
 					BIG_SLOW.vm_took[entry.s][entry.p] = true
@@ -544,13 +554,13 @@ end
 		if not V.at and next(BIG_SLOW.vm_took) ~= nil and not near then
 			V.at = now
 			V.clean = V.wiped == true or BIG_SLOW.cards.wiped == true
-			V.away = true
+			V.away, V.rewarded = true, false
 			BIG_SLOW.rest_save()
 			big_log("Big One robbed; bank closed for " .. BIG_CFG.big_closed_days .. " in-game days")
 		end
 		if V.at and now < V.at then BIG_SLOW.rest_end("an older save was loaded") end
 		if V.at and now - V.at >= BIG_CFG.big_closed_days * 1440 and not near then BIG_SLOW.rest_end("the closure period expired") end
-		if near then V.wiped = nil end
+		if near then V.wiped = nil elseif V.at and not V.rewarded then V.away = true end
 		if V.away then BIG_SLOW.big_away() end
 		V.closed = V.at ~= nil
 	end
@@ -577,8 +587,10 @@ end
 	local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		dt = math.max(0, math.min(tonumber(dt) or 0, 0.25))
 		last_x, last_y, last_z = x, y, z
-		if vise.input.just_pressed(BIG_CFG.language_key) == true then set_language() end
-		if vise.input.just_pressed(BIG_CFG.music_key) == true then toggle_music() end
+		local ok_language_key, language_pressed = pcall(vise.input.just_pressed, BIG_CFG.language_key)
+		local ok_music_key, music_pressed = pcall(vise.input.just_pressed, BIG_CFG.music_key)
+		if ok_language_key and language_pressed == true then set_language() end
+		if ok_music_key and music_pressed == true then toggle_music() end
 		pcall(BIG_SLOW.breach_wait, dt)
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
 		local H = BIG_SLOW.HEIST
