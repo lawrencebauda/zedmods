@@ -554,7 +554,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				-- responding officers must still pursue instead of reverting to local patrol.
 				if CFG.zone_player_engage and wanted > 0 then
 					if O.phase ~= "combat" or O.patrol_timer >= 3.0 then
-						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "i32,f32->", O.ped, 1.0)
+						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
 						local ok_combat = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
 						if ok_combat then O.phase, O.patrol_timer = "combat", 0.0 end
 					end
@@ -562,7 +562,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
 					-- Keep the native wander task/route, but raise the officer's movement
 					-- rate so the scene patrol is a purposeful jog rather than a stroll.
-					pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "i32,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
+					pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
 					local ok_patrol = pcall(vise.native.call, SLOW.N_TASK_WANDER_IN_AREA[1], SLOW.N_TASK_WANDER_IN_AREA[2], O.ped, Z.x, Z.y, Z.z, radius, 2.0, 10.0, false)
 					if ok_patrol then O.phase, O.patrol_timer = "patrol", 0.0 end
 				end
@@ -1019,25 +1019,20 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	return true
 end
 
--- Keep every ZED_BankHeist response helicopter in an all-black police livery.
--- Apply palette black to both body colours and the extra/pearlescent colour
--- slots as soon as the async vehicle exists, then reapply after pilot seating.
+-- GTA VI 1.0.2.1 removed the classic GTA V SET_VEHICLE_COLOURS and
+-- SET_VEHICLE_EXTRA_COLOURS natives. VISE documents the replacement as
+-- catalog-backed paint mod items installed with VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE,
+-- but this Luau mod has no verified black paint mod-item hash for the Buzzard.
+-- Never call the removed natives or guess a catalog item hash.
 local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
 	if not H or not zone_entity_exists(H.vehicle) then return false end
-	-- VISE entity handles are scrGuids and must use the native "h" signature.
-	-- i32 incorrectly rejects the string-form handle returned by tracked_poll().
-	local primary_ok, primary_err = pcall(vise.native.call,
-		"VEHICLE::SET_VEHICLE_COLOURS", "h,i32,i32->", H.vehicle, 0, 0)
-	local extra_ok, extra_err = pcall(vise.native.call,
-		"VEHICLE::SET_VEHICLE_EXTRA_COLOURS", "h,i32,i32->", H.vehicle, 0, 0)
-	if not primary_ok or not extra_ok then
-		log_("helicopter black paint application failed; bank=" .. tostring(bank_id)
-			.. " primary=" .. tostring(primary_err) .. " extra=" .. tostring(extra_err))
-		return false
+	if not H.black_paint_warning_logged then
+		H.black_paint_warning_logged = true
+		log_("helicopter black paint skipped: GTA VI removed legacy colour natives; "
+			.. "no verified Buzzard black paint item hash is available to this Luau script; bank="
+			.. tostring(bank_id))
 	end
-	H.black_paint_applied = true
-	log_("responding helicopter paint set to black (primary=0 secondary=0 extras=0/0); bank=" .. tostring(bank_id))
-	return true
+	return false
 end
 
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
