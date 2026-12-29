@@ -2431,7 +2431,8 @@ end
 -- Layout of build 1.0.2.1: count block at image+0x7C22880, object pool pointer at image+0xABBE2E8.
 SLOW.REG = { wait = 60 } :: any
 function SLOW.door_kickable(flags: number?): boolean
-	return flags ~= nil and bit32.band(flags, 0x1FC0) ~= 0
+	-- all of 0x10C0 must be set: kickable doors read 0x..1FC3 far away and 0x..10C3 close by. A single stray bit (0x01000201) is not enough.
+	return flags ~= nil and bit32.band(flags, 0x10C0) == 0x10C0
 end
 function SLOW.mem(at: number, size: number): any
 	local ok, b = pcall((vise :: any).memory.read, at, size)
