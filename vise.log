@@ -13,7 +13,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 597 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 596 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -69,9 +69,3 @@
 [INFO] game ui pause rows: ready
 [INFO] game ui settings rows: ready (two detours installed)
 [INFO] game ui settings rows: ready
-[INFO] game ui settings pages: ready (eight detours installed)
-[INFO] game ui settings pages: ready
-[INFO] game ui: picture asset override and image gates installed
-[INFO] game ui picture override: ready
-[INFO] game ui: radio station parser hook installed
-[INFO] game ui radio: ready
