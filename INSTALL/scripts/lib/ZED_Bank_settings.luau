@@ -423,7 +423,7 @@ return {
 		--                     an ordinary open door (the game may shut it, X2 can be shut with its button). Needs use = true
 		--             false = it starts shut
 		--   keycard   true  = the keycard opens it         false = the card does not work here
-		--   card      1     = security card                2     = server card
+		--   card      1     = security card                2     = server card        "any" = one of the two is enough
 		--   snap_gun  true  = the game's own Snap Gun mini-game opens it   false = no Snap Gun here; a door picked anyway closes and locks again
 		--   kick      true  = kicked in, it stays open and the alarm goes off
 		--             false = no such kick here
@@ -443,7 +443,7 @@ return {
 		--   prompt    "OPEN" (or any words) = the words shown once she may open the door; using it opens the door. The other switches still count:
 		--             keycard = true: "... NEEDED" until she has the card, then OPEN. After that the door stays unlocked.
 		--             keycard, snap_gun, kick, rammable all false: OPEN from the start, nothing needed. Needs locked = true.
-		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Without the card it is dead and shows locked_prompt;
+		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Without its card it is dead and shows locked_prompt;
 		--             with the card the game's own OPEN is there, and once opened the door stays unlocked. keycard = false: anyone may use it.
 		--             prompt, snap_gun, kick, rammable do nothing on such a door. A sticky bomb or breaching charge opens it in any case.
 		--   locked_prompt  what a locked door says while nothing opens it for you (no card, no snap gun where that is allowed):
@@ -490,7 +490,7 @@ return {
 			{ id = "0xFF6A138D1BA5A908", name = "D24", use = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, locked_prompt = "auto", x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, locked_prompt = "auto", x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
-			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = true,  card = 2, snap_gun = false, kick = false, rammable = false, locked_prompt = "BANK CARD NEEDED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
+			{ id = "0x1E595BE4F4838117", name = "X2",  use = true,  locked = true,  is_open = false, keycard = true,  card = "any", snap_gun = false, kick = false, rammable = false, locked_prompt = "BANK CARD NEEDED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  use = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  locked_prompt = "auto", x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },
 			{ id = "0xE5C97112ADB02A14", name = "X4",  use = false, locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  locked_prompt = "auto", x = -963.383, y = -1235.775, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -963.52, -1236.15, -0.12 } },
 			{ id = "0x7F46F70C393E0286", name = "X5",  use = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, locked_prompt = "auto", x = -961.151, y = -1235.585, z = 0.002,  h = 4.3621, prompt_at = "auto", handle = { -961.29, -1235.96, -0.10 } },

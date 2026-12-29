@@ -649,7 +649,13 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	if not ok then log_("vault money: " .. tostring(err)) end
 end
 SLOW.CARD_KIND = { s1_card = "card1", s3_card = "blank" }
-SLOW.CARD_NAME = { card1 = "SECURITY CARD", card2 = "SERVER CARD", blank = "BLANK CARD" }
+SLOW.CARD_NAME = { card1 = "SECURITY CARD", card2 = "SERVER CARD", blank = "BLANK CARD", any = "BANK CARD" }
+-- Does she carry the card for this role? "any" (card = "any" on a door) = one of the two access cards; the blank one opens nothing.
+function SLOW.has_card(role: string): boolean
+	local have = SLOW.cards.have
+	if role == "any" then return have.card1 == true or have.card2 == true end
+	return have[role] == true
+end
 SLOW.CARD_LOOKS = {
 	{ "0xC6F5D49ABAC8D1E3", "ours: security", own = true },
 	{ "0xECE5BC4843BE4724", "ours: blank", own = true },
@@ -2139,7 +2145,7 @@ function SLOW.door_mark(m: any): ()
 	if r and r.use == false then
 		m.role = nil -- left to the game
 	elseif r and r.locked == true then
-		m.role = r.card == 2 and "card2" or r.card == 1 and "card1" or SLOW.CARD_NAME[m.role0] and m.role0 or "card1"
+		m.role = r.card == "any" and "any" or r.card == 2 and "card2" or r.card == 1 and "card1" or SLOW.CARD_NAME[m.role0] and m.role0 or "card1"
 	else
 		m.role = m.role0 ~= "free" and m.role0 or nil
 	end
@@ -2151,7 +2157,7 @@ function SLOW.door_own(marks: any): any
 	for _, m in marks do if type(m) == "table" and type(m.door_id) == "string" then known[m.door_id] = true end end
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and d.use ~= false and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
-			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == 2 and "card2" or "card1", center = true }
+			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == "any" and "any" or d.card == 2 and "card2" or "card1", center = true }
 			SLOW.DOOR_OWN[d.id] = m
 			out[#out + 1] = m
 		end
@@ -2381,7 +2387,7 @@ SLOW.SWITCH_MODEL = "0x776E58FB11B76E15"
 function SLOW.switch_may(m: any): boolean
 	local C, id = SLOW.cards, m.door_id
 	local rule = SLOW.door_rule(id)
-	return C.open[id] == true or (C.forced and C.forced[id] == true) or rule.locked == false or rule.keycard == false or C.have[m.role] == true
+	return C.open[id] == true or (C.forced and C.forced[id] == true) or rule.locked == false or rule.keycard == false or SLOW.has_card(m.role)
 end
 -- locked_prompt = "BANK CARD NEEDED": these words, faded, while nothing opens the door for her. "auto", "nil", "" or no such entry = nil here.
 function SLOW.locked_custom(rule: any): string?
@@ -2606,14 +2612,14 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	local r, how = SLOW.door_rule(rec.id), {}
 	if r.button then
 		local asks = r.locked ~= false and r.keycard ~= false and not SLOW.cards.open[rec.id]
-		return asks and (rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") .. " AT THE SWITCH" or "THE GAME'S SWITCH", not asks
+		return asks and (rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") .. " AT THE SWITCH" or "THE GAME'S SWITCH", not asks
 	end
 	if SLOW.door_words(r) then
 		local open = string.upper(SLOW.door_words(r))
 		if not SLOW.door_need(r) or SLOW.cards.open[rec.id] then return "PROMPT: " .. open, true end
-		return (r.keycard ~= false and (rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") or "LOCKED") .. ", THEN " .. open, r.snap_gun ~= false or r.kick ~= false
+		return (r.keycard ~= false and (rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") or "LOCKED") .. ", THEN " .. open, r.snap_gun ~= false or r.kick ~= false
 	end
-	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
+	if r.keycard ~= false then how[#how + 1] = rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
 	if SLOW.door_rams(r) then how[#how + 1] = "RAM" end
@@ -3126,7 +3132,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local px, py, pz = g and tonumber(g[1]) or best.center and best.x or q.x, g and tonumber(g[2]) or best.center and best.y or q.y, g and tonumber(g[3]) or best.z
 		local id = best.door_id
 		local ready = C.open[id] == true or (C.forced and C.forced[id] == true) or not SLOW.door_need(rule) -- already unlocked, or nothing asked for
-		local holds = not ready and rule.keycard ~= false and C.have[best.role] == true
+		local holds = not ready and rule.keycard ~= false and SLOW.has_card(best.role)
 		if not (ready or holds) and (rule.keycard == false or SLOW.door_native(id)) then return end -- the game's own prompts (snap gun, break open) are there
 		local go = ready or holds
 		if world_prompt("card", 7000 + bn * 4 + (side > 0 and 1 or 0) + (go and 2 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0, grey = not go }, 0.0, 0.0,
@@ -3136,7 +3142,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	local card = rule.keycard ~= false and C.have[best.role] == true
+	local card = rule.keycard ~= false and SLOW.has_card(best.role)
 	-- snap_gun = true means the GAME's snap gun with its mini-game. The mod's own instant one only with big_one.snap_gun_instant = true.
 	local gun = SLOW.snap_have(ped)
 	local snap = CFG.snap_gun_instant == true and not card and rule.snap_gun ~= false and gun
@@ -3183,7 +3189,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
 		if not C.open[best.door_id] then unlock() end
 		LOGN.n = 0
-		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
+		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "any" and "With a bank card" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
 		C.t = 1
 		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", tostring(best.role), SLOW.door_name(best.door_id), tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
 	end

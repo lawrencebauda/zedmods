@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.29: all prompts of the mod in lib/ZED_Bank_custom_prompt.luau") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.30: card = any, X2 opens with one bank card (security or server)") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
