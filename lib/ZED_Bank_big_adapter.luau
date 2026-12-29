@@ -580,6 +580,78 @@ end
 		local near = (x + 960) ^ 2 + (y + 1240) ^ 2 < radius * radius
 		BIG_SLOW.rest_tick(x, y, z, near)
 	end
+	-- Generic mission-door locking from the upstream runtime, scoped to Big One marks only.
+	BIG_CFG.door_ray_length = 3.0
+	local function big_find_door(ped: any, door: any): any
+		local heading = type(door.h) == "number" and door.h or 0.0
+		local fx, fy = -math.sin(heading), math.cos(heading)
+		local sx, sy, sz = door.x, door.y, door.z + 0.5
+		local probe = big_nat(BIG_N.LOS_PROBE, sx, sy, sz,
+			sx + fx * BIG_CFG.door_ray_length, sy + fy * BIG_CFG.door_ray_length, sz, -1, ped, 4)
+		if type(probe) ~= "number" or probe == 0 then return nil end
+		local hit, hpos, hnorm, hent = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+		big_nat(BIG_N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
+		local entity = buffer.tostring(hent)
+		if buffer.readi32(hit, 0) ~= 0 and vise.native.handle_valid(entity) then return entity end
+		return nil
+	end
+	function BIG_SLOW.heist_doors(px: number, py: number, pz: number): ()
+		BIG_SLOW.door_marks_t = (BIG_SLOW.door_marks_t or 0) - 1
+		if not BIG_SLOW.door_marks or BIG_SLOW.door_marks_t <= 0 then
+			local ok_marks, marks = BIG_SLOW.heist_data("heist_marks")
+			BIG_SLOW.door_marks, BIG_SLOW.door_marks_t = {}, 5
+			if ok_marks and type(marks) == "table" then
+				for _, mark in marks do
+					if type(mark) == "table" and mark.kind == "door_obj" and type(mark.model) == "string"
+						and mark.model ~= "nil" and not BIG_SLOW.KEEP_SKIP[mark.model]
+						and mark.action ~= "lock" and not BIG_SLOW.CARD_NAME[mark.role or ""]
+						and type(mark.x) == "number" then
+						table.insert(BIG_SLOW.door_marks, mark)
+					end
+				end
+			end
+		end
+		BIG_SLOW.door_seen, BIG_SLOW.door_ids = BIG_SLOW.door_seen or {}, BIG_SLOW.door_ids or {}
+		BIG_SLOW.door_reray = (BIG_SLOW.door_reray or 0) - 1
+		if BIG_SLOW.door_reray <= 0 then BIG_SLOW.door_reray = 30 BIG_SLOW.door_ids = {} end
+		local ped = E.player()
+		for index, mark in BIG_SLOW.door_marks do
+			if E.dist(px, py, pz, mark.x, mark.y, mark.z) < 60 then
+				local id, state = BIG_SLOW.door_ids[index], nil
+				if not id then
+					local entity = big_find_door(ped, { x = mark.x, y = mark.y, z = mark.z, h = type(mark.h) == "number" and mark.h or 0 })
+					if entity then
+						local door_id = big_nat(BIG_N.DOOR_FROM_ENTITY, entity)
+						if type(door_id) == "string" and door_id ~= "0x0000000000000000" then
+							id = door_id
+							BIG_SLOW.door_ids[index] = id
+						else
+							state = "found, but no door id (" .. tostring(door_id) .. ")"
+						end
+					else
+						state = "not found by mission door ray"
+					end
+				end
+				local fx, fy = px + 966.0, py + 1242.0
+				local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0
+				if id and BIG_SLOW.REST.closed and not inside and mark.z > 4.0 and mark.z < 8.0 then
+					if big_nat(BIG_N.DOOR_IS_LOCKED, id) ~= true then big_nat(BIG_N.DOOR_SET_RATIO, id, 0.0, false, 2) end
+					big_nat(BIG_N.DOOR_LOCK_STATE, id, 1)
+					big_nat(BIG_N.DOOR_FLAGS, id, true, 1, 1, 0)
+					state = "bank closed, locked"
+				elseif id then
+					local locked = big_nat(BIG_N.DOOR_IS_LOCKED, id)
+					big_nat(BIG_N.DOOR_LOCK_STATE, id, 0)
+					big_nat(BIG_N.DOOR_FLAGS, id, true, 1, 0, 0)
+					state = "id " .. tostring(id) .. ", was locked: " .. tostring(locked)
+				end
+				if BIG_SLOW.door_seen[index] ~= state then
+					BIG_SLOW.door_seen[index] = state
+					big_log(string.format("mission doors: mark %d (%.1f, %.1f): %s", index, mark.x, mark.y, tostring(state)))
+				end
+			end
+		end
+	end
 	local function set_language(): ()
 		local current = table.find(TR.order, TR.lang) or 1
 		TR.lang = TR.order[current % #TR.order + 1]
@@ -625,6 +697,7 @@ end
 		BIG_SLOW.door_t = (BIG_SLOW.door_t or 0) + dt
 		if BIG_SLOW.door_t >= 2.0 then
 			BIG_SLOW.door_t = 0.0
+			pcall(BIG_SLOW.heist_doors, x, y, z)
 			pcall(BIG_SLOW.hide_tick, ped, x, y, z)
 			if not BIG_SLOW.vm_adj then run("basement loot", BIG_SLOW.vm_tick, ped, x, y, z) end
 		end
