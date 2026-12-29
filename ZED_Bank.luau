@@ -3,7 +3,7 @@
 -- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE v1.2.0 guarded civilian behavior presets
-local MOD_VERSION = "1.0.16"
+local MOD_VERSION = "1.0.17"
 
 -- VISE Luau does not guarantee math.clamp; provide the standard helper for all BHM modules.
 if type(math.clamp) ~= "function" then
@@ -3844,7 +3844,6 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 end
 
 vise.on_tick(function(dt: number)
-	local perf_start = ZED_Bank_perf_clock()
 	snd_success_flush()
 	WP.kit.want, WP.buy.want = false, false
 	if S.toast_t > 0 then S.toast_t = S.toast_t - (dt or 0) end
