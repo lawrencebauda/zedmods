@@ -4906,7 +4906,7 @@ function SLOW.save_heat()
 	-- Persist the configured duration so a CFG edit can invalidate stale saved countdowns.
 	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, red_zone_duration = CFG.red_zone_seconds, zones = {}, timers = {}, timer_sound_played = TIMER_SND.played, timer_sound_vi = TIMER_SND.vi }
 	for i, Z in pairs(SLOW.heist.zones) do
-		table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered })
+		if not Z.big_one then table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered }) end
 	end
 	for i, left in pairs(SLOW.heist.timers) do
 		table.insert(out.timers, { i = i, left = left })
