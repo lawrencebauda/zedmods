@@ -85,14 +85,18 @@ function SLOW.zone_esp_sync()
 		end
 	end
 end
--- hides or redraws the zone circle each time the blink interval passes
+-- Blink the active red-zone circle during its final four seconds.
+-- The final two seconds use a faster cadence to signal imminent expiration.
 function SLOW.zone_blink(Z, dt: number)
-	if (Z.flips or 0) <= 0 then return end
-	Z.flip_t = (Z.flip_t or 0) + dt
-	local interval = math.max(0.05, CFG.zone_blink_speed or 0.15)
+	local start_at = CFG.zone_blink_start or 4.0
+	if (Z.left or 0) > start_at then return end
+	Z.flip_t = (Z.flip_t or 0) + math.max(0.0, dt or 0.0)
+	local interval = (Z.left or 0) <= 2.0
+		and (CFG.zone_blink_urgent_speed or 0.12)
+		or (CFG.zone_blink_speed or 0.35)
+	interval = math.max(0.05, interval)
 	if Z.flip_t < interval then return end
 	Z.flip_t = 0
-	Z.flips -= 1
 	if not Z.blink_hidden then
 		Z.blink_hidden = true
 		for _, id in ipairs(Z.blips) do
@@ -145,8 +149,8 @@ function SLOW.zone_make(i: number)
 		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
 	end
 	Z.show()
-	-- each blink is one "off" then one "on"
-	Z.flips, Z.flip_t, Z.blink_hidden = math.max(0, math.floor(CFG.zone_blinks or 2)) * 2, 0, false
+	-- Blinking begins only in the final four seconds; begin fully visible.
+	Z.flip_t, Z.blink_hidden = 0, false
 	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
 	Z.spawn_cooldown = 0.0
 	SLOW.heist.zones[i] = Z
