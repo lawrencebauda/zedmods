@@ -2774,7 +2774,8 @@ function SLOW.npc_spawn(ped, n: any): ()
 	nat(N.SET_VISIBLE, L.e, true)
 	SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", L.e, 255, false)
 	pcall(vise.native.call, "ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", L.e, true, true)
-	SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, true)
+	-- Staff and customers ignore the world's events; guards keep the game's own reactions (set when it spawns).
+	if not (SLOW.EYE_GUARD[n.kind] or n.kind == "patrol") then SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, true) end
 	SLOW.npc_act(n)
 end
 function SLOW.npc_near(ped, r: number, kind: string?): any
@@ -3012,20 +3013,8 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				L.full = L.fear
 				LOGN.n = 0
 				log_(string.format("eyes: %s noticed (%s), alarm in %.1f s if nobody stops him", SLOW.npc_name(n), bad, L.fear))
-				if guard and not L.sit then
-					L.busy, L.go = true, nil
-					nat(N.CLEAR_TASKS, L.e, false, false)
-					if bad == "hurt" then
-						-- A punched guard fights back at once and keeps that task. Before, he only turned to face her, so the
-						-- game's own idle scenario put him back to standing with crossed arms.
-						nat(N.FREEZE, L.e, false)
-						SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
-						pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", L.e, ped, 0, 16, 0, 0)
-						SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, true)
-					else
-						pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
-					end
-				end
+				-- Guards are left alone here: the game's own security behaviour (scenario + its hit reactions) handles a punch.
+				-- Clearing their tasks made a punched guard drop and snap straight back up.
 				if not E.call then
 					E.call = n
 					SLOW.eye_say(n, bad == "gun" and "Gun! Drop it!" or bad == "body" and "Somebody's down over here!" or "What was that?")
@@ -3060,10 +3049,12 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then E.grace = math.min(E.grace, 3.0) end
 		local L = P.live[seen]
 		if L then
-			L.busy, L.go = true, nil
-			if not L.sit then
-				nat(N.CLEAR_TASKS, L.e, false, false)
-				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
+			if not guard then
+				L.busy, L.go = true, nil
+				if not L.sit then
+					nat(N.CLEAR_TASKS, L.e, false, false)
+					pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
+				end
 			end
 		end
 		SLOW.eye_say(seen, E.count == 1 and "Hey! You can't be in here. Leave, now." or E.count == 2 and "You again? Out! Last warning." or "That's it, I'm calling this in!")
