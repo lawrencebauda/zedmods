@@ -2123,12 +2123,14 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 		if dist(x, y, z, m.x, m.y, m.z) < (tonumber(CFG.door_esp_range) or 80.0) then
 			local r = SLOW.door_rule(m.door_id)
 			local open = r.locked == false or C.open[m.door_id] == true or (C.forced and C.forced[m.door_id] == true)
+			-- Short text on purpose: the game's UI allows only 400 sprites per script and every glyph is one sprite.
 			local how = {}
-			if r.keycard ~= false then how[#how + 1] = string.upper(m.role) end
-			how[#how + 1] = r.snap_gun ~= false and "SNAP GUN OK" or "NO SNAP GUN"
+			if r.keycard ~= false then how[#how + 1] = m.role == "card2" and "C2" or "C1" end
+			if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
+			if #how == 0 then how[1] = "KICK" end
 			local p = C.pos[m.door_id]
 			D.list[#D.list + 1] = { x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
-				text = string.format("DOOR %d  %s  %s", n, open and "UNLOCKED" or "LOCKED", open and "" or table.concat(how, " | ")),
+				text = string.format("D%d %s %s", n, open and "OPEN" or "LOCKED", open and "" or table.concat(how, "+")),
 				d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
 		end
 	end
@@ -2143,15 +2145,16 @@ do
 			D.drawn = (D.drawn or 0) + 1
 			if D.drawn == 1 then log_("doors: ESP is drawing (" .. #D.list .. " doors)") end
 			table.sort(D.list, function(a, b) return a.d < b.d end)
-			kit.text(string.format("DOOR ESP: %d in range", #D.list), 26, 330, { size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
-			for i = 1, math.min(#D.list, 8) do
+			kit.text("DOORS (C=card SNAP=snap gun)", 26, 330, { size = 14, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+			for i = 1, math.min(#D.list, 4) do
 				local d = D.list[i]
 				kit.text(string.format("%dm  %s", d.d, d.text), 26, 330 + i * 22, { size = 14, face = "condensed", align = "left", capline = true,
 					color = d.open and { 120, 255, 140, 1 } or { 255, 110, 100, 1 } })
 			end
 			local W = SLOW.N_ESP_WORLD_TO_SCREEN
 			local bx, by = buffer.create(4), buffer.create(4)
-			for _, d in D.list do
+			for i = 1, math.min(#D.list, 4) do
+				local d = D.list[i]
 				local okp, vis = pcall(vise.native.call, W[1], W[2], d.x, d.y, d.z, bx, by)
 				if okp and vis == true then
 					local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
