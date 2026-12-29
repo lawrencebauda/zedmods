@@ -2137,9 +2137,11 @@ end
 do
 	local ok, kit = pcall(require, "ui_kit")
 	if ok and type(kit) == "table" and type(kit.hud) == "function" then
-		local okh = pcall(kit.hud, function(_dt: number)
+		local function paint(): ()
 			local D = SLOW.DESP
-			if CFG.door_esp ~= true or #D.list == 0 or (kit.busy and kit.busy()) then return end
+			if CFG.door_esp ~= true or #D.list == 0 then return end
+			D.drawn = (D.drawn or 0) + 1
+			if D.drawn == 1 then log_("doors: ESP is drawing (" .. #D.list .. " doors)") end
 			table.sort(D.list, function(a, b) return a.d < b.d end)
 			kit.text(string.format("DOOR ESP: %d in range", #D.list), 26, 330, { size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
 			for i = 1, math.min(#D.list, 8) do
@@ -2159,6 +2161,10 @@ do
 					end
 				end
 			end
+		end
+		local okh = pcall(kit.hud, function(_dt: number)
+			local okd, err = pcall(paint)
+			if not okd and SLOW.DESP.err ~= tostring(err) then SLOW.DESP.err = tostring(err) log_("doors: ESP draw error: " .. tostring(err)) end
 		end)
 		log_("doors: ESP labels " .. (okh and "registered" or "FAILED to register"))
 	else
@@ -2191,6 +2197,23 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if SLOW.card_adj then C.t = 60 end
 	do
 		SLOW.FR.n += 1
+		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
+		if next(C.shut) ~= nil then
+			for _, m in C.doors do
+				local id = m.door_id
+				if C.shut[id] and not C.open[id] and not (C.forced and C.forced[id]) and math.abs(z - m.z) < 4.0
+					and (x - m.x) ^ 2 + (y - m.y) ^ 2 < 100.0 and SLOW.door_rule(id).locked ~= false then
+					local was_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
+					if was_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.08) then
+						C.forced = C.forced or {}
+						C.forced[id] = true
+						LOGN.n = 0
+						log_(string.format("cards: door %s was forced (locked %s, ratio %s): alarm, door stays open", id, tostring(was_locked), tostring(ratio)))
+						SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+					end
+				end
+			end
+		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
 	end
 	if C.t <= 0 then
