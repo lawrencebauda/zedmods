@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.2: anchor points (prompt_at, handle, reader) in the door list") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.3: guards only shoot at what they see") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
