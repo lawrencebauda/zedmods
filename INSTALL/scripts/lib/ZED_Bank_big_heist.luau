@@ -2197,7 +2197,8 @@ function SLOW.door_kick_check(): ()
 		local rec, rule = D.by[id], SLOW.door_rule(id)
 		if rec then
 			local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", id)
-			rec.flags = ok and found == true and type(flags) == "number" and flags or nil
+			-- 0x01000000 is missing until the door is loaded: far doors read a bare 0x00000001 and say nothing about kicking
+			rec.flags = ok and found == true and type(flags) == "number" and bit32.band(flags, 0x01000000) ~= 0 and flags or nil
 		end
 		if rec and rule.locked ~= false and (not rec.flags or not C.shut[id]) then unseen += 1 end
 		if rec and rec.flags and rule.locked ~= false and C.shut[id] and not C.open[id] and not (C.auto and C.auto[id]) and not (C.forced and C.forced[id]) then
