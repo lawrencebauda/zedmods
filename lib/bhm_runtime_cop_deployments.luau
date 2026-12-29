@@ -467,34 +467,20 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		else
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
-			-- Wanted response takes priority over arrival, parking and foot-patrol
-			-- state transitions. Previously an officer stuck in "exiting" or "parking"
-			-- never reached the combat branch, so he looked hostile but stayed at post.
-			if CFG.zone_player_engage and wanted > 0 and player_ped and zone_entity_exists(player_ped) then
-				if nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
-					if O.phase ~= "engage_exit" or (O.engage_exit_timer or 0.0) >= 2.0 then
-						local ok_leave, leave_err = pcall(vise.native.call,
-							SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
-						O.phase, O.engage_exit_timer = "engage_exit", 0.0
-						if not ok_leave then log_("[bhm] wanted response: officer dismount task failed: " .. tostring(leave_err)) end
-					end
+			-- Hand the officer to GTA's native combat/awareness AI once.
+			-- Do not repeatedly replace its task or force a dismount: that suppresses
+			-- native vehicle pursuit, target reacquisition, cover selection and search.
+			-- Once combat is assigned, GTA owns the officer's subsequent decisions.
+			if CFG.zone_player_engage and wanted > 0 and player_ped and zone_entity_exists(player_ped)
+				and O.phase ~= "combat" and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+				local ok_combat, combat_err = pcall(vise.native.call,
+					SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
+				if ok_combat then
+					O.phase = "combat"
+					log_("[bhm] wanted response: native police AI engaged player; GTA awareness retained; bank=" .. tostring(Z.i))
 				else
-					if O.phase ~= "combat" or (O.combat_refresh or 0.0) >= 2.0 then
-						local ok_combat, combat_err = pcall(vise.native.call,
-							SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
-						if ok_combat then
-							if O.phase ~= "combat" then
-								log_("[bhm] wanted response: bank officer switched to player pursuit; bank=" .. tostring(Z.i))
-							end
-							O.phase, O.combat_refresh = "combat", 0.0
-						else
-							log_("[bhm] wanted response: officer combat task failed: " .. tostring(combat_err))
-						end
-					end
+					log_("[bhm] native police engagement task failed: " .. tostring(combat_err))
 				end
-				O.engage_exit_timer = (O.engage_exit_timer or 0.0) + math.max(0.0, step or 0.0)
-				O.combat_refresh = (O.combat_refresh or 0.0) + math.max(0.0, step or 0.0)
-				continue
 			end
 			if O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
