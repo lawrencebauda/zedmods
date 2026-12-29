@@ -86,3 +86,12 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 - Look things up there when something looks wrong, then fix it in our files. Check its licence (credit "Bank Heist Mod
   by SIEMIPIER" with a link wherever we publish; say we changed it) before adapting code, and never copy GTA V/FiveM
   natives.
+
+
+## Naming policy: everything is `ZED_Bank*`
+
+Scripts, libs, assets, storage keys and **plugins** use the `ZED_Bank` prefix (`ZED_Bank.luau`, `lib/ZED_Bank_*.luau`,
+`ZED_Bank_images/`, `ZED_Bank_sounds/`, `plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
+the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
+`plugin-src/` (see its README); the upstream `bhm-*.asi` in `plugins/` are unrenamed upstream builds kept for reference.
+A new file/plugin/event/storage key without the prefix is a bug.
