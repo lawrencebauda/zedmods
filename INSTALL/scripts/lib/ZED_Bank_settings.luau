@@ -391,6 +391,7 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
+		wander_customers = true, -- customers walk between lobby spots instead of standing still (tellers always keep their posts)
 		kit_required = true,
 		leave_radius = 120.0,
 		status_badges = false,

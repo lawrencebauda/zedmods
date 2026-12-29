@@ -2420,6 +2420,23 @@ function SLOW.npc_load(): any
 				table.insert(P.list, n)
 			end
 		end
+		-- Customers used to stand frozen where they spawned. Give each one a loop through the OTHER customers' spots
+		-- (all standing places in the lobby, so the nav-mesh path is known good) and back home. Tellers, guards and
+		-- office staff are untouched: tellers keep their banking posts. Switch: big_one.wander_customers.
+		if CFG.wander_customers ~= false then
+			local spots = {}
+			for _, n in P.list do
+				if n.kind == "customer" and not n.chair and not n.route then spots[#spots + 1] = n end
+			end
+			for i, n in spots do
+				local route = {}
+				for k = 1, math.min(3, #spots - 1) do
+					local o = spots[(i + k * 3 - 1) % #spots + 1]
+					if o ~= n then route[#route + 1] = { x = o.x, y = o.y, z = o.z } end
+				end
+				if #route > 0 then n.route = route end
+			end
+		end
 	end
 	return P.list
 end
