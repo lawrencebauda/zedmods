@@ -3175,7 +3175,7 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 -- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
 local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
-local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP })
+local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP, UI=UI })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
 local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
 local zone_retreat_tick = cop_exports.zone_retreat_tick

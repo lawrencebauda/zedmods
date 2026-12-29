@@ -40,6 +40,9 @@
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
 return function(E)
  local CFG, N, log_, nat, dist, player, SLOW, MAP = E.CFG, E.N, E.log_, E.nat, E.dist, E.player, E.SLOW, E.MAP
+ -- ui_kit is a local of the main script, not a global: it must be passed in. Without it
+ -- every `if UI then` HUD block below (ESP labels, helicopter marker) was skipped.
+ local UI: any = E.UI
 local CRUISER_MODELS = { "0x4A107770FE63D53A" } -- buffalo
 local CRUISER_PRESET = 0x1FD2CC6C -- exact VISE Menu preset: "buffalo:0x1FD2CC6C"
 local COP_PED_MODELS = {
