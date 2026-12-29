@@ -640,8 +640,26 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		else
 			pending = true
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-			local in_vehicle = zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true
+			-- IS_PED_IN_ANY_VEHICLE is not enough here: it can be true for a
+			-- passenger or for an officer who entered a different traffic vehicle.
+			-- Confirm this officer is in THIS tracked cruiser and occupies its driver seat.
+			local in_vehicle = false
+			if zone_entity_exists(O.vehicle) and zone_entity_exists(O.ped) then
+				local vehicle_ok, ped_vehicle = pcall(vise.native.call,
+					"PED::GET_VEHICLE_PED_IS_IN", "h,b->h", O.ped, false)
+				local driver_ok, driver_ped = pcall(vise.native.call,
+					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
+				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
+				if ped_vehicle == O.vehicle and driver_ok and driver_ped ~= O.ped and not O.retreat_seat_warning then
+					O.retreat_seat_warning = true
+					log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i))
+				elseif vehicle_ok and ped_vehicle ~= O.vehicle and not O.retreat_vehicle_warning then
+					O.retreat_vehicle_warning = true
+					log_("cruiser withdrawal: officer is not inside the tracked cruiser; boarding task required; bank=" .. tostring(Z.i))
+				end
+			end
 			if in_vehicle then
+				O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
 				-- A successful native call only means the task was accepted; it does
 				-- not prove the cruiser is moving. Track real speed and displacement.
 				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
@@ -684,13 +702,18 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				end
 			else
 				O.retreat_driving = false
-				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-				if zone_entity_exists(O.vehicle) and O.retreat_drive_retry >= 2.0 and O.retreat_timer < 12.0 then
-					local enter_ok, enter_err = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32,i32->",
-						O.ped, O.vehicle, 8000, -1, 2.0, 1, 0)
-					O.retreat_drive_retry = 0.0
-					log_("cruiser withdrawal boarding retry " .. (enter_ok and "issued" or ("failed: " .. tostring(enter_err))) .. "; bank=" .. tostring(Z.i))
-				elseif O.retreat_timer >= 12.0 and not O.retreat_walking then
+				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				-- TASK_ENTER_VEHICLE is a six-argument native. Reissuing it every
+				-- two seconds reset the approach/entry animation before it completed.
+				if zone_entity_exists(O.vehicle) and (not O.retreat_boarding or O.retreat_boarding_timer >= 7.0)
+					and O.retreat_timer < 20.0 then
+					local enter_ok, enter_result = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
+						O.ped, O.vehicle, 8000, -1, 2.0, 0)
+					O.retreat_boarding = enter_ok and enter_result ~= false
+					O.retreat_boarding_timer = 0.0
+					log_("cruiser withdrawal boarding " .. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
+						.. "; bank=" .. tostring(Z.i))
+				elseif O.retreat_timer >= 20.0 and not O.retreat_walking and not O.retreat_boarding then
 					local tx, ty, tz = retreat_target(O.ped, 500.0)
 					local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
 						"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
