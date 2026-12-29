@@ -662,16 +662,22 @@ end
 -- Removes the officer's whole weapon library: the all-weapons native, every carry class
 -- (long guns 1, handguns 2, melee 3, throwable 4; _REMOVE_PED_WEAPONS_OF_TYPE takes the first
 -- carried weapon of a class, so it is repeated) and all ammo. Returns accepted native calls.
-local function cop_strip_everything(O: any): number
-	local accepted = 0
-	if pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true) then accepted += 1 end
-	for _ = 1, 3 do
-		for class = 1, 4 do
-			if pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, class, 0) then accepted += 1 end
-		end
+-- Performance: the removal natives are heavy (the game runs a remove transaction per call), so ONE
+-- native is issued per tick instead of ~14 in a single frame. Returns true when the pass is complete.
+local function cop_strip_step(O: any, pass: number): boolean
+	local key, acc = "strip_i" .. pass, "strip_ok" .. pass
+	local i = (O[key] or 0) + 1
+	O[key] = i
+	local ok
+	if i == 1 then
+		ok = pcall(vise.native.call, "PED::_REMOVE_PED_ALL_WEAPONS", "h,b,b->", O.ped, true, true)
+	elseif i <= 13 then
+		ok = pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 2) % 4) + 1, 0)
+	else
+		ok = pcall(vise.native.call, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped)
 	end
-	if pcall(vise.native.call, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped) then accepted += 1 end
-	return accepted
+	if ok then O[acc] = (O[acc] or 0) + 1 end
+	return i >= 14
 end
 local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if CFG.zone_cop_weapon == false then return end
@@ -693,17 +699,21 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	-- Strip the default loadout first (PED::_REMOVE_PED_ALL_WEAPONS h,b,b->; the two flags'
 	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
 	if not O.arm_stripped then
-		local before = officer_current_weapon(O)
-		local n_ok = cop_strip_everything(O)
-		wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted); held before strip: %s", n_ok, weapon_name(before)))
-		O.arm_stripped, O.arm_t = true, 0.0
+		if O.strip_before == nil then O.strip_before = officer_current_weapon(O) or false end
+		if cop_strip_step(O, 1) then
+			wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted, spread over frames); held before strip: %s",
+				O.strip_ok1 or 0, weapon_name(O.strip_before or nil)))
+			O.arm_stripped, O.arm_t = true, 0.0
+		end
 		return
 	end
 	-- Second sweep just before the give: catches anything the first pass queued/finished late.
 	if not O.arm_stripped2 and O.arm_t >= 0.4 then
-		local n_ok = cop_strip_everything(O)
-		O.arm_stripped2 = true
-		wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s", n_ok, weapon_name(officer_current_weapon(O))))
+		if cop_strip_step(O, 2) then
+			O.arm_stripped2 = true
+			wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s",
+				O.strip_ok2 or 0, weapon_name(officer_current_weapon(O))))
+		end
 		return
 	end
 	if not O.arm_stripped2 then return end
