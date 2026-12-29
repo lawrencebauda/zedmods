@@ -19,30 +19,31 @@ VODKA\                                   (VISE root)
 └── scripts\
     ├── ZED_Bank.luau                     [repo]  REQUIRED main script (loads everything below)
     ├── lib\
-    │   ├── ZED_Bank_core.luau            [repo]  REQUIRED mother file: settings, natives, log, helpers (every file requires it)
-    │   ├── ZED_Bank_input.luau           [repo]  REQUIRED keyboard and controller
-    │   ├── ZED_Bank_sound.luau           [repo]  REQUIRED every sound of the bank robberies
-    │   ├── ZED_Bank_hud.luau             [repo]  REQUIRED everything drawn on the screen, its words and layout
-    │   ├── ZED_Bank_evacuation.luau      [repo]  REQUIRED customers and tellers leave, guards react
-    │   ├── ZED_Bank_shop.luau            [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
-    │   ├── ZED_Bank_vaults.luau          [repo]  REQUIRED the eight banks, their borders and vault doors
-    │   ├── ZED_Bank_bank_state.luau      [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves
-    │   ├── ZED_Bank_drilling.luau        [repo]  REQUIRED the drill on the vault door, the ring mini-game
-    │   ├── ZED_Bank_menu.luau            [repo]  REQUIRED pages in the VISE menu, changing keys, moving borders
-    │   ├── ZED_Bank_settings.luau        [repo]  REQUIRED single settings file (every switch)
-    │   ├── ZED_Bank_alarms.luau          [repo]  fallback config
-    │   ├── ZED_Bank_drills.luau          [repo]  fallback config
-    │   ├── ZED_Bank_cop_deployments.luau [repo]  fallback config (police)
-    │   ├── ZED_Bank_runtime_alarms.luau          [repo]
-    │   ├── ZED_Bank_runtime_drills.luau          [repo]
-    │   ├── ZED_Bank_runtime_cop_deployments.luau [repo]  cruisers, officers, helicopter, ESP
-    │   ├── ZED_Bank_runtime_map_placements.luau  [repo]
-    │   ├── ZED_Bank_menu_audio.luau / _controls / _debug / _inventory / _mission.luau  [repo]
-    │   ├── ZED_Bank_custom_prompt.luau   [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
-    │   ├── ZED_Bank_big_adapter.luau     [repo]  Big One (Sinfrontera) loader
-    │   ├── ZED_Bank_big_heist.luau       [repo]  Big One: loads its nine parts; lift, vault music, map marker
-    │   ├── ZED_Bank_big_data / _loot / _cards / _puzzles / _doors / _door_esp / _rooms / _people / _breach.luau  [repo]  REQUIRED, the parts
-    │   ├── ZED_Bank_big_words.luau       [repo]  Big One texts
+    │   ├── ZED_Core\                    [repo]  REQUIRED our own folder: every file of the mod except the main script
+    │   │   ├── ZED_Core.luau                    [repo]  REQUIRED mother file: settings, natives, log, helpers (every file requires it)
+    │   │   ├── ZED_Input.luau                   [repo]  REQUIRED keyboard and controller
+    │   │   ├── ZED_Sound.luau                   [repo]  REQUIRED every sound of the bank robberies
+    │   │   ├── ZED_Hud.luau                     [repo]  REQUIRED everything drawn on the screen, its words and layout
+    │   │   ├── ZED_Evacuation.luau              [repo]  REQUIRED customers and tellers leave, guards react
+    │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
+    │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors
+    │   │   ├── ZED_BankState.luau               [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves
+    │   │   ├── ZED_Drilling.luau                [repo]  REQUIRED the drill on the vault door, the ring mini-game
+    │   │   ├── ZED_Menu.luau                    [repo]  REQUIRED pages in the VISE menu, changing keys, moving borders
+    │   │   ├── ZED_Settings.luau                [repo]  REQUIRED single settings file (every switch)
+    │   │   ├── ZED_Alarms.luau                  [repo]  fallback config
+    │   │   ├── ZED_Drills.luau                  [repo]  fallback config
+    │   │   ├── ZED_CopDeployments.luau          [repo]  fallback config (police)
+    │   │   ├── ZED_RuntimeAlarms.luau           [repo]
+    │   │   ├── ZED_RuntimeDrills.luau           [repo]
+    │   │   ├── ZED_RuntimeCopDeployments.luau   [repo]  cruisers, officers, helicopter, ESP
+    │   │   ├── ZED_RuntimeMapPlacements.luau    [repo]
+    │   │   ├── ZED_MenuAudio / MenuControls / MenuDebug / MenuInventory / MenuMission.luau  [repo]  REQUIRED, the menu pages
+    │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
+    │   │   ├── ZED_BigAdapter.luau              [repo]  Big One (Sinfrontera) loader
+    │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its nine parts; lift, vault music, map marker
+    │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigDoorEsp / BigRooms / BigPeople / BigBreach.luau  [repo]  REQUIRED, the parts
+    │   │   ├── ZED_BigWords.luau                [repo]  Big One texts
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring

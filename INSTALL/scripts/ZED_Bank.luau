@@ -91,28 +91,28 @@
 local RELEASE = true
 local MOD_VERSION = "1.0.26"
 
--- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Bank_core.luau; every other file requires the same one.
-local Core = require("ZED_Bank_core")
+-- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
+local Core = require("ZED_Core/ZED_Core")
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill", "key_interact" }) do
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.35: the Big One in nine parts (nothing else changed)") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.36: our files are in lib/ZED_Core/ now, named ZED_*") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
 
 local S = Core.S
 
--- Screen: lib/ZED_Bank_hud.luau (words and layout to edit are at its top). After the key names above are in capitals, it binds one of them.
-local Hud = require("ZED_Bank_hud")
+-- Screen: lib/ZED_Core/ZED_Hud.luau (words and layout to edit are at its top). After the key names above are in capitals, it binds one of them.
+local Hud = require("ZED_Core/ZED_Hud")
 local TEXT = Hud.TEXT
 local UI, STATUS, HACK, ACQ = Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ
 local toast, notice = Hud.toast, Hud.notice
 
--- Every prompt of the mod: lib/ZED_Bank_custom_prompt.luau
-local CustomPrompt = require("ZED_Bank_custom_prompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
+-- Every prompt of the mod: lib/ZED_Core/ZED_CustomPrompt.luau
+local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
 if not UI or not CustomPrompt.ready() then
 	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
 	return
@@ -125,17 +125,17 @@ local function drill_prompt(vi: number, door: any, text: string, dt: number): bo
 	return world_prompt("drill", vi, door, 0.7, 0.35, text, dt)
 end
 
--- Yasmani: lib/ZED_Bank_shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
-local Shop = require("ZED_Bank_shop")
+-- Yasmani: lib/ZED_Core/ZED_Shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
+local Shop = require("ZED_Core/ZED_Shop")
 local KIT, YAS, COUNTER, HAND, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.PICK_SPOT
 local yas_say, yas_give, yas_tick, yas_open_list = Shop.yas_say, Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
--- The banks and their vault doors: lib/ZED_Bank_vaults.luau
-local Vaults = require("ZED_Bank_vaults")
+-- The banks and their vault doors: lib/ZED_Core/ZED_Vaults.luau
+local Vaults = require("ZED_Core/ZED_Vaults")
 local OPENED, find_door, open_door, nearest_vault = Vaults.OPENED, Vaults.find_door, Vaults.open_door, Vaults.nearest_vault
 local in_bank_interior = Vaults.in_bank_interior
 local DOOR_KEEP_T = 0
--- Robbed banks, cooldown, heat, getaway, loaded saves: lib/ZED_Bank_bank_state.luau
-local State = require("ZED_Bank_bank_state")
+-- Robbed banks, cooldown, heat, getaway, loaded saves: lib/ZED_Core/ZED_BankState.luau
+local State = require("ZED_Core/ZED_BankState")
 local GUARD, save_state = State.GUARD, State.save_state
 
 
@@ -150,7 +150,7 @@ local function is_jason(ped): boolean
 	return SLOW.jv
 end
 
-local DrillModule = require("ZED_Bank_runtime_drills")
+local DrillModule = require("ZED_Core/ZED_RuntimeDrills")
 local Drill = DrillModule()
 local DRILL_DICT, DRILL_CLIPS = Drill.DRILL_DICT, Drill.DRILL_CLIPS
 local DRILL_ENTER, DRILL_EXIT = Drill.DRILL_ENTER, Drill.DRILL_EXIT
@@ -158,15 +158,15 @@ local j32 = Drill.j32
 local anim_params, ANIM_STATE = Drill.anim_params, Drill.ANIM_STATE
 local play_drill_anim = Drill.play_drill_anim
 
--- Keyboard and controller: lib/ZED_Bank_input.luau
-local Input = require("ZED_Bank_input")
+-- Keyboard and controller: lib/ZED_Core/ZED_Input.luau
+local Input = require("ZED_Core/ZED_Input")
 SLOW.key_just, SLOW.pad_val, SLOW.pad_label, SLOW.GLYPH = Input.key_just, Input.pad_val, Input.pad_label, Input.GLYPH
 
--- Every sound of the bank robberies: lib/ZED_Bank_sound.luau
-local Sound = require("ZED_Bank_sound")
+-- Every sound of the bank robberies: lib/ZED_Core/ZED_Sound.luau
+local Sound = require("ZED_Core/ZED_Sound")
 
--- The drill, her drilling, the two rings: lib/ZED_Bank_drilling.luau. Drilling.anchor (where she kneels) changes, so it is always read there.
-local Drilling = require("ZED_Bank_drilling")
+-- The drill, her drilling, the two rings: lib/ZED_Core/ZED_Drilling.luau. Drilling.anchor (where she kneels) changes, so it is always read there.
+local Drilling = require("ZED_Core/ZED_Drilling")
 local PROP, MG = Drilling.PROP, Drilling.MG
 Hud.gauges(MG) -- drill rings, hacking, messages
 
@@ -175,7 +175,7 @@ local RACK_KEYS = { "0x1D76C3A09945F3A7" }
 local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: string?, status = {} :: { string }, bank = "" }
 
 local SCAN_ACC = 0.0
-require("ZED_Bank_evacuation") -- SLOW.evac_start, SLOW.evac_tick, SLOW.guard_hostile_tick
+require("ZED_Core/ZED_Evacuation") -- SLOW.evac_start, SLOW.evac_tick, SLOW.guard_hostile_tick
 
 function SLOW.native_audit_tick(dt: number): ()
 	if CFG.native_call_audit ~= true then
@@ -267,7 +267,7 @@ SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v
 
 -- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
 -- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
-local CopDeployments = require("ZED_Bank_runtime_cop_deployments")
+local CopDeployments = require("ZED_Core/ZED_RuntimeCopDeployments")
 local cop_exports = CopDeployments({ MAP=MAP })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
 local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
@@ -286,9 +286,9 @@ local function run_zone_dispatch(kind: string, fn: any, Z: any, ped: any, step: 
 	local ok, err = pcall(fn, Z, ped, step)
 	if not ok then log_(kind .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(err)) end
 end
-local MapPlacements = require("ZED_Bank_runtime_map_placements")
+local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
 MapPlacements({ COP=cop_exports })
-local AlarmModule = require("ZED_Bank_runtime_alarms")
+local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
 AlarmModule({ save_state=function() save_state() end })
 
 Hud.timer(YAS, Shop.money) -- countdown, Yasmani's list
@@ -329,11 +329,11 @@ if UI then
 	end)
 end
 
-require("ZED_Bank_menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
+require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
 
 -- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
 -- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
-local BIG = require("ZED_Bank_big_adapter")()
+local BIG = require("ZED_Core/ZED_BigAdapter")()
 
 local function ZED_Bank_perf_clock(): number?
 	if type(os) == "table" and type(os.clock) == "function" then

@@ -82,15 +82,18 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 - Never edit, load, require or ship anything from that folder; never "restore" our code to match it. Differences are
   intentional (see that folder's `README.md`).
-- Its names (`bhm.luau`, `bhm_heist.luau`, `bhm.json`, `bhm_*`) are not ours; ours are `ZED_Bank_*` / `zed_big_*`.
+- Its names (`bhm.luau`, `bhm_heist.luau`, `bhm.json`, `bhm_*`) are not ours; ours are `ZED_*` / `zed_big_*`.
 - Look things up there when something looks wrong, then fix it in our files. Check its licence (credit "Bank Heist Mod
   by SIEMIPIER" with a link wherever we publish; say we changed it) before adapting code, and never copy GTA V/FiveM
   natives.
 
 
-## Naming policy: everything is `ZED_Bank*`
+## Naming policy: `ZED_*`
 
-Scripts, libs, assets, storage keys and **plugins** use the `ZED_Bank` prefix (`ZED_Bank.luau`, `lib/ZED_Bank_*.luau`,
+All our Luau files except the main script are in our own folder `INSTALL/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
+(`ZED_Core.luau`, `ZED_BigDoors.luau`); load them with the folder: `require("ZED_Core/ZED_Hud")`. VISE allows only letters, digits, `_`, `-`
+and `.` in these names, no brackets. The main script stays `ZED_Bank.luau`: VISE names its save file after it (`.data/ZED_Bank.json`) and
+`ZED_Bank_alarm_guard.asi` reads that file. Assets, menu ids, storage keys and **plugins** keep the `ZED_Bank` prefix (
 `INSTALL/scripts/ZED_Bank_images/`, `INSTALL/scripts/ZED_Bank_sounds/`, `INSTALL/plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
 `plugin-src/` (see its README); built `INSTALL/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
@@ -98,19 +101,19 @@ A new file/plugin/event/storage key without the prefix is a bug.
 
 ## Shared files: require them, do not copy
 
-`lib/ZED_Bank_core.luau` is the mother file. Any file of the mod gets the same tables with `local Core = require("ZED_Bank_core")`:
+`lib/ZED_Core/ZED_Core.luau` is the mother file. Any file of the mod gets the same tables with `local Core = require("ZED_Core/ZED_Core")`:
 `Core.CFG` (settings), `Core.N` + `Core.nat` (natives), `Core.log`, `Core.dist`, `Core.player`, and the shared state `Core.SLOW`,
-`Core.S`, `Core.VAULTS`. On top of it stand `ZED_Bank_input` (keyboard, controller), `ZED_Bank_sound`, `ZED_Bank_custom_prompt` (every
-prompt the mod shows), `ZED_Bank_hud` (everything else drawn on the screen), `ZED_Bank_evacuation`, `ZED_Bank_shop` (Yasmani),
-`ZED_Bank_vaults` (the eight banks), `ZED_Bank_bank_state` (what stays after a robbery or a loaded save), `ZED_Bank_drilling` and
-`ZED_Bank_menu`. How each is used is at its top. `ZED_Bank.luau` itself is the main loop: what runs, and in which order.
+`Core.S`, `Core.VAULTS`. On top of it stand `ZED_Input` (keyboard, controller), `ZED_Sound`, `ZED_CustomPrompt` (every
+prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Evacuation`, `ZED_Shop` (Yasmani),
+`ZED_Vaults` (the eight banks), `ZED_BankState` (what stays after a robbery or a loaded save), `ZED_Drilling` and
+`ZED_Menu`. How each is used is at its top. `ZED_Bank.luau` itself is the main loop: what runs, and in which order.
 
 - Which vaults are paid is not kept over a restart or reload. That is on purpose, do not "fix" it (`Shop.save_kit`).
 
 - VISE caches a module per script, so all files share one state. No circular requires: core requires no file of ours except settings
-  and the fallback configs; the shared files never require `ZED_Bank.luau`, a `runtime_*` file or the Big One.
+  and the fallback configs; the shared files never require `ZED_Bank.luau`, a `ZED_Runtime*` file or the Big One.
 - `ZED_Bank.luau` must stay under 256 KiB and 200 top-level locals: put new shared code into a module.
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
-- The Big One is cut by topic into `ZED_Bank_big_<data|loot|cards|puzzles|doors|door_esp|rooms|people|breach>.luau`. `ZED_Bank_big_heist.luau`
-  loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_Bank_big_doors.luau`.
+- The Big One is cut by topic into `ZED_Big<Data|Loot|Cards|Puzzles|Doors|DoorEsp|Rooms|People|Breach>.luau`. `ZED_BigHeist.luau`
+  loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_BigDoors.luau`.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 55.
