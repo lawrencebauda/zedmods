@@ -124,8 +124,15 @@ function SLOW.zone_esp_sync()
 		end
 	end
 end
--- Play a short arrival animation when a red zone is first created.
--- One blink is a hide/show pair; count and cadence are editable in ZED_Bank_alarms.luau.
+-- PROTECTED RED-ZONE BLINK IMPLEMENTATION:
+-- The active circle is a native BLIP_ADD_FOR_RADIUS handle. The current VISE
+-- wrapper/build has no verified visibility-toggle for this radius blip, so a
+-- blink intentionally removes the current handle and recreates the same circle
+-- through Z.show(). A new numeric blip ID on each visible phase is expected;
+-- this is cadence-bounded (arrival + final-four-second warning), NOT per-tick
+-- recreation. Do not replace this with an unverified native or alter cadence
+-- without preserving the native wanted-radius style and the 30-second lifetime.
+
 function SLOW.zone_appear_blink(Z, dt: number)
 	if not Z or Z.appear_blink_done or not Z.appear_blink_active then return end
 	Z.appear_blink_elapsed = (Z.appear_blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
