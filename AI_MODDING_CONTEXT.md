@@ -49,3 +49,27 @@ This instruction applies to every AI inquiry, code review, debugging session, im
 - Changelog: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
 
 **Instruction to every AI assistant and modder:** Before answering or changing code, recognize this repository as a GTA VI mod that uses VISE, check the latest relevant VISE source/docs, and use GTA VI + VISE-compatible APIs only. Never confuse this project with GTA V/FiveM.
+
+
+## Kerosene databases (reference data) — KEROSENE DATABASE REFERENCE
+
+Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) publishes game databases as plain text in its `data/` folder.
+Use them to look up model names, 64-bit model keys, weapon/item/part hashes and map coordinates. Kerosene is **not** a
+dependency of this mod: copy the value you need into the script as a constant and confirm it in game.
+Every `.luau` file in this repository carries a header comment pointing here.
+
+| File (raw URL prefix `https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/`) | Format | Use for |
+| :--- | :--- | :--- |
+| `peds.txt` | `category\|model name` | ped models (SWAT & Tactical, Service & Workers incl. bank tellers, ...) |
+| `vehicles.txt` | `category\|model name` | cruisers, helicopters, getaway cars |
+| `weapons.txt` | `0xHASH\|name\|category\|maker\|class\|caliber` + `variant` rows | weapon hashes (e.g. Fairview Kalinga .50 = `0x29EB8AE0`) |
+| `items.txt` | `0xHASH\|name\|category\|group` | inventory/loot item hashes |
+| `objects.txt` | `category\|prop model name` | prop names (not exhaustive) |
+| `vehicle_parts.txt` | `S\|slot\|group\|name`, `P\|item\|name`, `K\|model\|kit\|name\|presets` | mod slots/parts (armour, paint, tyres) |
+| `vehicle_model_parts.txt` | `model\|item hashes` | parts each model's kits use |
+| `locations.txt`, `locations_surveyed.txt` | `id\|x\|y\|z\|...` | map coordinates, hotel doors |
+| `locales/en-US.ini` | `key=English` | display names for every model/weapon/text |
+| `research/*.md` | notes | wanted/heat/vehicle/weapon/police behaviour findings |
+
+Rules: treat entries as reference, not proof (some model names are rejected by the game; the armour parts are
+refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook exports into Luau.

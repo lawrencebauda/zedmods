@@ -62,3 +62,11 @@ Integration notes:
   - Alarm escalation uses ZED's shared red-zone, cruiser and helicopter lifecycle.
   - Synthetic Big One zone state is not written into the eight-bank heat save.
   - Runtime/in-game verification still requires testing in VISE with a fresh log.
+
+----------------------------------------------------------------------
+KEROSENE DATABASE REFERENCE
+Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha) publishes game databases (peds, vehicles, weapons,
+items, objects, vehicle parts, map locations, English names) as plain text:
+https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
+Use them only as reference data; Kerosene is not required to run this mod.
+See AI_MODDING_CONTEXT.md for the file formats.

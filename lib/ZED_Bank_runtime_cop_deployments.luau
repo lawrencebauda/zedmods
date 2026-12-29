@@ -1,4 +1,24 @@
 -- ============================================================================
+-- KEROSENE DATABASE REFERENCE (for AIs and modders)
+-- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
+-- databases that can be READ as reference data. Kerosene is NOT a runtime
+-- dependency of this mod; only look values up, then paste them in as constants
+-- and verify them in game (the game, not the list, is the final authority).
+--   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
+--   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
+--   vehicles.txt          category|model name            (all 327 vehicle models)
+--   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
+--   items.txt             0xHASH|name|category|group     (inventory/loot items)
+--   objects.txt           category|prop model name       (props seen in game; not exhaustive)
+--   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
+--   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
+--   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
+--   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
+--   locales/en-US.ini     every English display name and key (other locales alongside)
+--   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
+-- Useful here: cruiser/officer/helicopter models -> vehicles.txt, peds.txt (SWAT & Tactical); Kalinga .50 and other weapon hashes -> weapons.txt; slot/item hashes for armour, paint, tyres -> vehicle_parts.txt, vehicle_model_parts.txt.
+-- ============================================================================
+-- ============================================================================
 -- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
 -- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
 -- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
