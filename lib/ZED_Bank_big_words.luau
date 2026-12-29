@@ -1,6 +1,6 @@
 -- ZED_BankHeist Sinfrontera Big One translation data, ported from Bank Heist Mod 1.1.0.
-Original source: https://github.com/SIEMIPIER/Bank-Heist-Mod
-English is the source language; German, French, and Spanish are retained.
+-- Original source: https://github.com/SIEMIPIER/Bank-Heist-Mod
+-- English is the source language; German, French, and Spanish are retained.
 return function(E: any): ()
 local TR = E.TR
 TR.words = {
