@@ -133,6 +133,17 @@ local CFG = {
 	phone_text = false,            -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 	yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
 	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
+	kit_pickup_simple = true,      -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations
+	kit_pickup_reverse = true, -- true: that grab is the put-down hammer animation run backwards; false: the hammer pickup clips
+	kit_pickup_reverse_time = 1.5, -- seconds for each of its two halves (reach, lift)
+	kit_pickup_slow_from = 1.6, -- metres before the drill spot where she starts to slow down
+	kit_pickup_slowest = 0.4, -- her walking speed when she arrives (1 = normal walk)
+	kit_pickup_reach_start = 0.7, -- where in the reach she starts: 0.99 = the whole motion, lower = her hand is already on its way
+	kit_pickup_pause = 0.35, -- seconds she stands still on the exact spot before the animation starts
+	kit_pickup_ease = 0.7, -- seconds from standing still into the reach (higher = softer)
+	kit_pickup_grab_at = 0.9, -- the drill moves when her hand reaches it; this is the latest moment of the lift for it (1 = at once, 0.3 = late)
+	kit_pickup_lift_end = 0.35, -- where the lift stops and the put-away starts (higher = sooner)
+	kit_pickup_blend = 0.5, -- seconds the lift melts into the put-away
 	drill_prop = true,             -- put the drill on the vault door
 	drill_fwd = 0.55,              -- metres in front of Lucia where the drill sits
 	drill_up = -0.07,              -- metres up from Lucia's hips
@@ -224,6 +235,7 @@ local N = {
 	OBJ_EXISTS = { "OBJECT::DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS", "v3,f32,u64,b->b" },
 	SCENARIO = { "0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->" },
 	CLEAR_TASKS = { "0x834CDF67555CB075", "h,b,b->" },
+	CLEAR_TASKS_SOFT = { "0xE9500D321E10C3ED", "h,b,b->" },
 	GO_TO_COORD = { "0x8705C177A43BB734", "h,v3,f32,h,u64,u32,f32->" },
 	SET_WANTED = { "0x88C97E5E37D82C5F", "h,i32->" },
 	LOS_PROBE = { "0x5CE1AA79C886F927", "v3,v3,i32,h,i32->i32" },

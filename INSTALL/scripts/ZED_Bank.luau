@@ -98,7 +98,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.36: our files are in lib/ZED_Core/ now, named ZED_*") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.37: she walks to the counter and takes the drill (ZED_Pickup)") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -468,14 +468,21 @@ vise.on_tick(function(dt: number)
 				if YAS.take then YAS.take:hide() end
 				if YAS.buy then YAS.buy:hide() end
 				local ok, done = pcall(COUNTER.pickup, ped)
+				COUNTER.pace(ped, nil) -- also after an error: she must never stay slow
+				ANIM_STATE.each, HAND.custom = nil, nil
 				if not (ok and done) then
 					log_("pickup: did not play through (" .. tostring(done) .. ")")
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
-				yas_say(TEXT.yas_kit_short)
-				ACQ.title, ACQ.sub = "VAULT KIT ACQUIRED", string.format("DRILL + %d CHARGES", CFG.kit_gift_charges)
-				ACQ.t = ACQ.len
+				if ok and done == "retry" then
+					YAS.take_back() -- the desk was out of reach: the drill stays there and can be taken again
+					toast("Get closer to the desk")
+				else
+					yas_say(TEXT.yas_kit_short)
+					ACQ.title, ACQ.sub = "VAULT KIT ACQUIRED", string.format("DRILL + %d CHARGES", CFG.kit_gift_charges)
+					ACQ.t = ACQ.len
+				end
 			end
 		elseif near_shop then
 				if not KIT.drill then

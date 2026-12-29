@@ -26,6 +26,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Hud.luau                     [repo]  REQUIRED everything drawn on the screen, its words and layout
     │   │   ├── ZED_Evacuation.luau              [repo]  REQUIRED customers and tellers leave, guards react
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
+    │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill
     │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors
     │   │   ├── ZED_BankState.luau               [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves
     │   │   ├── ZED_Drilling.luau                [repo]  REQUIRED the drill on the vault door, the ring mini-game

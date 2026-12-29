@@ -27,4 +27,5 @@ Needs GTA VI 1.0.2.1 and VISE 0.9+ (https://github.com/letilav0/VISE). Nothing o
 ## Credit
 The Big One is adapted (and changed) from **Bank Heist Mod by SIEMIPIER**,
 https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0). Keep this credit wherever the mod is offered.
+Taking the drill from Yasmani's counter (`ZED_Pickup.luau`) comes from https://github.com/sanjooo-wav/zedmods.
 Kerosene (https://github.com/ACDevkit/Kerosene) is only a reference database.

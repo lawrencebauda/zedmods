@@ -9,6 +9,7 @@
 --   Shop.YAS                  her state: .list, .pick, .at_counter         Shop.yas_tick(near, at_spot, buy)   every tick
 --   Shop.yas_say("text")      subtitle        Shop.money(2500) = "$2,500"        Shop.YAS.pay(price) = "ok" / "poor" / ...
 --   Shop.COUNTER, Shop.HAND   the drill on the counter / in her hand       Shop.anim_once(ped, dict, clip, at, fn, cut)   plays a clip once
+--   Shop.YAS.take_back()      the kit goes back on the counter (drill and gift charges)      ZED_Pickup.luau: how she takes it from there
 --   Shop.STORY.past(dt)       true once the story is far enough            Shop.kit_text_tick(dt)
 -- Prices and switches: charge_packs, kit_*, yasmani_* in ZED_Settings.luau. Words: TEXT in ZED_Hud.luau.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
@@ -21,7 +22,7 @@ local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
 local SLOW = Core.SLOW
 local DRILL_PROP_KEY = Core.DRILL_PROP_KEY
 local UI, TEXT, ACQ, toast, notice = Hud.UI, Hud.TEXT, Hud.ACQ, Hud.toast, Hud.notice
-local j32, anim_params = Drill.j32, Drill.anim_params
+local j32, anim_params, ANIM_STATE = Drill.j32, Drill.anim_params, Drill.ANIM_STATE
 local Shop = {} :: any
 
 local KIT = { drill = false, charges = 0, texted = false }
@@ -68,6 +69,16 @@ local function yas_say(line: string): ()
 	else
 		log_("Yasmani (no native subtitles in this VISE): " .. line)
 	end
+end
+
+-- Undo the take: the desk was out of reach, so the drill stays on Yasmani's counter and can be taken again.
+function YAS.take_back(): boolean
+	if not KIT.drill then return false end
+	KIT.drill = false
+	KIT.charges = math.max(0, KIT.charges - CFG.kit_gift_charges)
+	KIT.texted = true
+	Shop.save_kit()
+	return true
 end
 
 local function yas_give(): ()
@@ -289,17 +300,23 @@ end
 
 local D_HD2 = "ambient@iteminteraction@inspection@misc@harddrive@righthand@female@2h"
 N.ANIM_TIME = { "0x61D7758C9D8ADFC7", "h,u32,u32->f32" }
-local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -> ())?, cut: boolean?): (boolean, number)
+local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -> ())?, cut: boolean?, blend: number?): (boolean, number)
 	local dh, ch = j32(dict), j32(clip)
 	nat(N.REQ_ANIM_DICT, dh)
 	for _ = 1, 120 do
 		if nat(N.ANIM_DICT_LOADED, dh) == true then break end
 		vise.wait(0)
 	end
-	nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, ch, { name = "once", dur = -1, flags = 0 }))
+	local params = anim_params(dh, ch, { name = "once", dur = -1, flags = 0 })
+	if blend then
+		buffer.writef32(params, 0x20, blend)
+		buffer.writef32(params, 0x50, blend)
+	end
+	nat(N.PLAY_SCRIPTED_ANIM, ped, params)
 	local n, seen, done = 0, false, fn == nil
 	for f = 1, 480 do
 		vise.wait(0)
+		if ANIM_STATE.each then ANIM_STATE.each() end
 		local on = nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true
 		if on then
 			seen = true
@@ -345,6 +362,11 @@ end
 local function hand_attach(ped): ()
 	if not HAND.ent or HAND.bone < 1 then return end
 	local f = HAND.fit
+	if HAND.custom then -- COUNTER.hold_take / hold_put, in degrees; the native takes radians
+		local m = HAND.custom
+		nat(N.ATTACH, HAND.ent, ped, HAND.bone, m.x, m.y, m.z, math.rad(m.rx), math.rad(m.ry), math.rad(m.rz), false, false, false, true, 2)
+		return
+	end
 	nat(N.ATTACH, HAND.ent, ped, HAND.bone, f.x, f.y, f.z, f.rx, f.ry, f.rz, false, false, false, true, 2)
 end
 local function hand_use(mode: string, ped): ()
@@ -441,8 +463,59 @@ COUNTER.spawn = function(ped): boolean
 	log_("pickup: counter drill not found after the spawn")
 	return false
 end
-COUNTER.pickup = function(ped): boolean
+-- COUNTER.walk_up, .reverse_take, .switch_to_put and .pace
+require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach })
+-- true = she has it, false = it did not play through, "retry" = she could not get to the counter, the drill still lies there
+COUNTER.pickup = function(ped): any
 	if not COUNTER.ent then return false end
+	if CFG.kit_pickup_simple ~= false then
+		-- simple pickup: Lucia walks up, takes the drill off the counter and puts it away; no inspecting or flipping.
+		HAND.custom = COUNTER.hold_take
+		HAND.bone = hand_bone(ped)
+		local function take()
+			local h = COUNTER.ent
+			COUNTER.ent = nil
+			COUNTER.kit = false
+			if h then
+				nat(N.FREEZE, h, false)
+				HAND.ent = h
+				hand_use("look", ped)
+			end
+		end
+		-- the clips are made for this spot, else her hand misses the drill
+		if not COUNTER.walk_up(ped) then return "retry" end
+		if not (CFG.kit_pickup_reverse ~= false and COUNTER.reverse_take(ped, take)) then
+			for _, d in ipairs({ T_ENTER, T_BASE, T_EXIT }) do nat(N.REQ_ANIM_DICT, j32(d)) end
+			for _ = 1, 240 do
+				if nat(N.ANIM_DICT_LOADED, j32(T_ENTER)) == true and nat(N.ANIM_DICT_LOADED, j32(T_BASE)) == true
+					and nat(N.ANIM_DICT_LOADED, j32(T_EXIT)) == true then break end
+				vise.wait(0)
+			end
+			for _, st in ipairs({ { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, take } }) do
+				local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
+				log_(string.format("pickup: %s played=%s, ~%d frames", st[2], tostring(ok), frames))
+			end
+		end
+		if not HAND.ent then take() end
+		yas_say(TEXT.yas_careful)
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+		if type(px) == "number" and type(vise.audio) == "table" then
+			pcall(vise.audio.play_at, "ZED_Bank_sounds/drill_start.wav", px, py, pz + 1.0, { near = 2, far = 20, volume = 0.8 })
+		end
+		-- Lucia and the drill together: the put-away clip, the drill leaves her hand halfway through (into the bag)
+		nat(N.REQ_ANIM_DICT, j32(D_HD2))
+		for _ = 1, 240 do
+			if nat(N.ANIM_DICT_LOADED, j32(D_HD2)) == true then break end
+			vise.wait(0)
+		end
+		COUNTER.switch_to_put(ped)
+		local ok, frames = anim_once(ped, D_HD2, "putaway", 0.5, function() hand_remove() end, false, CFG.kit_pickup_blend or 0.5)
+		ANIM_STATE.each = nil
+		log_(string.format("pickup: putaway played=%s, ~%d frames", tostring(ok), frames))
+		hand_remove()
+		log_("pickup: the drill went into the bag (simple pickup)")
+		return true
+	end
 	pickup_snap(ped)
 	HAND.bone = hand_bone(ped)
 	local function grab()
