@@ -74,9 +74,9 @@ Every `.luau` file in this repository carries a header comment pointing here.
 Rules: treat entries as reference, not proof (some model names are rejected by the game; the armour parts are
 refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook exports into Luau.
 
-## REFERENCE-ONLY WARNING: "BANK HEIST MOD (ORIGINAL FOLDER)"
+## REFERENCE-ONLY WARNING: "BANK HEIST MOD (ORIGINAL)"
 
-`BANK HEIST MOD (ORIGINAL FOLDER)/` holds an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
+`BANK HEIST MOD (ORIGINAL)/` holds an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
 (https://github.com/SIEMIPIER/Bank-Heist-Mod, commit `c650a7b`). It is a **reference only**. This repository builds a
 **custom version of one very specific build (ZED_BankHeist for GTA VI on VISE)**; the Big One is adapted from it.
 

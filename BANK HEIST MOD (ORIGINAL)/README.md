@@ -1,4 +1,4 @@
-# BANK HEIST MOD (ORIGINAL FOLDER) — REFERENCE ONLY
+# BANK HEIST MOD (ORIGINAL) — REFERENCE ONLY
 
 **Read this before touching anything in this folder. It is NOT part of our mod.**
 
