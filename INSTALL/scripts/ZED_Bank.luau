@@ -477,7 +477,7 @@ local function log_(msg: string): ()
 	if n > 3 then return end
 	vise.log("[ZED_BankHeist] " .. msg)
 end
-log_("BUILD 2026-12-30.23: X2 locked = faded BANK CARD NEEDED on its switch, with the card the game's own OPEN") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.24: locked_prompt for every door, auto = the game's own prompt stays alone") -- raise with every release, tells which files run
 
 local function nat(entry, ...)
 	if entry == nil then
