@@ -1703,7 +1703,7 @@ local function snd_alarm(x: number, y: number, z: number): ()
 				return
 			end
 			log_("[ZED_BankHeist] bank alarm spatial playback rejected: " .. path .. " result=" .. tostring(result))
-			return
+			continue
 		end
 		if type(vise.audio.play) == "function" then
 			local ok2, result2 = pcall(vise.audio.play, path)
@@ -3995,6 +3995,7 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 end
 
 vise.on_tick(function(dt: number)
+	local main_perf_started = ZED_Bank_perf_clock()
 	audio_probe_tick(dt or 0)
 	snd_success_flush()
 	WP.kit.want, WP.buy.want = false, false
@@ -4835,6 +4836,7 @@ vise.on_tick(function(dt: number)
 	for slot, P in WP do
 		if not P.want and P.id then wp_drop(slot) end
 	end
+	ZED_Bank_perf_report("main tick total", main_perf_started)
 end)
 
 load_vaults()
