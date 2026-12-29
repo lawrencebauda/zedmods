@@ -1,4 +1,4 @@
--- BHM category: Audio
+-- ZED_BankHeist category: Audio
 return function(page, c)
 	page:add_action("drill_volume", c.SLOW.vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
 		local nxt = c.SLOW.vols[1]
