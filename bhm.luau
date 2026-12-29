@@ -1,4 +1,6 @@
 
+-- ZED_BankHeist source credit: https://github.com/SIEMIPIER/Bank-Heist-Mod
+-- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
 local RELEASE = true
 local NpcDirector = require("npc_director") -- VISE v1.2.0 guarded civilian behavior presets
 local MOD_VERSION = "1.0.15"
@@ -3579,7 +3581,7 @@ function SLOW.xyz_save(): ()
 	end
 	for k in SLOW.size_def do vise.log(string.format("[bhm] size: %s = %.2f", k, CFG[k])) end
 	local ok = pcall(vise.storage.set, "xyz", out)
-	notice("Bank Heist Mod", ok and "Positions and sizes saved." or "Could not save.")
+	notice("ZED_BankHeist", ok and "Positions and sizes saved." or "Could not save.")
 end
 -- back to the file's values for the selected bank and this page
 function SLOW.xyz_reset(pg: any): ()
@@ -3624,7 +3626,7 @@ function SLOW.xyz_load(): ()
 end
 function SLOW.xyz_menu(bridge: any): ()
 	for n, pg in SLOW.PAGES do
-		local page = bridge:add_menu("bhm_xyz_" .. n, "BHM: " .. pg.name, "X = east, Y = north, Z = up (metres)")
+		local page = bridge:add_menu("bhm_xyz_" .. n, "ZED_BankHeist: " .. pg.name, "X = east, Y = north, Z = up (metres)")
 		local function bank_label(): string return "Bank " .. SLOW.bank .. " of " .. #VAULTS .. " (select to change)" end
 		page:add_action("bank", bank_label(), "Which bank's values you are editing.", function()
 			SLOW.bank = SLOW.bank % math.max(1, #VAULTS) + 1
@@ -3672,7 +3674,7 @@ do
 	if okm and type(MB) == "table" and type((vise :: any).menu) == "table" then
 		local okb, err = pcall(function()
 			local bridge = MB.new()
-			local page = bridge:add_menu("bank_heist_mod", "Bank Heist Mod", "BHM settings are separated by category.")
+			local page = bridge:add_menu("bank_heist_mod", "ZED_BankHeist", "ZED_BankHeist settings are separated by category.")
 			SLOW.bridge, SLOW.page = bridge, page
 
 			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
@@ -3713,7 +3715,7 @@ function SLOW.capture_tick(dt: number): ()
 	if c.t <= 0 then
 		SLOW.cap = nil
 		SLOW.relabel()
-		notice("Bank Heist Mod", "No new key for " .. c.slot.name .. ": it stays " .. tostring(CFG["key_" .. c.slot.id]) .. " / "
+		notice("ZED_BankHeist", "No new key for " .. c.slot.name .. ": it stays " .. tostring(CFG["key_" .. c.slot.id]) .. " / "
 			.. tostring(CFG["pad_" .. c.slot.id]) .. ".")
 		return
 	end
@@ -3743,7 +3745,7 @@ function SLOW.capture_tick(dt: number): ()
 		SLOW.relabel()
 		SLOW.save_settings()
 		log_("settings: " .. c.slot.name .. " = " .. found)
-		notice("Bank Heist Mod", c.slot.name .. " is now " .. found .. ".")
+		notice("ZED_BankHeist", c.slot.name .. " is now " .. found .. ".")
 	end
 end
 function SLOW.menu_tick(dt: number): ()
@@ -4827,7 +4829,7 @@ vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
 		CFG.fix.enabled = not CFG.fix.enabled
-		notice("Bank Heist Mod", CFG.fix.enabled and "Fixes on" or "Fixes off")
+		notice("ZED_BankHeist", CFG.fix.enabled and "Fixes on" or "Fixes off")
 	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end
