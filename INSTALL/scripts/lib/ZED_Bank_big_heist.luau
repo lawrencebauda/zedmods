@@ -691,7 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
-	C.closing, C.relock = {}, {}
+	C.closing, C.relock, C.drive = {}, {}, {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2247,7 +2247,7 @@ function SLOW.door_sigs(): any
 	local out = {}
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" then
-			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)))
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt))
 		end
 	end
 	return out
@@ -2311,6 +2311,35 @@ end
 function SLOW.door_native(id: string): boolean
 	local ok, can = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", id)
 	return ok and can == true
+end
+-- prompt = "OPEN" (any words) on a door line: the door shows exactly that and opens when it is used, no card or tool needed (X2, the garage
+-- door). It is unlocked and driven open the way the VISE notes opened a garage: lock request cleared, then the open ratio set.
+function SLOW.door_words(rule: any): string?
+	return type(rule.prompt) == "string" and #rule.prompt > 0 and #rule.prompt <= 60 and rule.prompt or nil
+end
+function SLOW.door_use(m: any): ()
+	local C = SLOW.cards
+	C.drive = C.drive or {}
+	C.open[m.door_id] = true
+	C.drive[m.door_id] = { t = 0, to = 1.0 }
+	SLOW.door_free(m.door_id)
+	LOGN.n = 0
+	log_("cards: " .. SLOW.door_name(m.door_id) .. " opened with its own prompt \"" .. tostring(SLOW.door_words(SLOW.door_rule(m.door_id))) .. "\"")
+end
+function SLOW.door_drive_tick(): ()
+	local C = SLOW.cards
+	if not C.drive or next(C.drive) == nil then return end
+	for id, D in table.clone(C.drive) do
+		local r = tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0
+		if D.t % 30 == 2 then nat(N.DOOR_SET_RATIO, id, D.to, false, 2) end -- first asked two frames after the unlocking
+		D.t += 1
+		if D.t == 150 and math.abs(r) < 0.02 then D.to = -1.0 end -- did not move in 2.5 s: the other way round
+		if math.abs(r) > 0.95 or D.t > 900 then
+			C.drive[id] = nil
+			LOGN.n = 0
+			log_(string.format("cards: %s is %s (ratio %.2f after %.1f s, locked %s)", SLOW.door_name(id), math.abs(r) > 0.95 and "open" or "NOT fully open", r, D.t / 60, tostring(nat(N.DOOR_IS_LOCKED, id))))
+		end
+	end
 end
 -- Is a prompt of the game really on this door now? The door is then what the player interacts with. Asked every 10 frames at the nearest door.
 function SLOW.door_offered(m: any): boolean
@@ -2440,6 +2469,7 @@ function SLOW.door_opens(rec: any): (string, boolean)
 	end
 	if rec.kind ~= "card" then return "NO KEY", false end
 	local r, how = SLOW.door_rule(rec.id), {}
+	if SLOW.door_words(r) then return "PROMPT: " .. string.upper(SLOW.door_words(r)), true end
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
@@ -2777,6 +2807,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
+		SLOW.door_drive_tick()
 		SLOW.door_keys(ped, x, y, z)
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
 		if next(C.shut) ~= nil then
@@ -2926,12 +2957,13 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
 		local r = SLOW.door_rule(m.door_id)
-		if q and not C.open[m.door_id] and not (C.forced and C.forced[m.door_id]) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false) and math.abs(z - m.z) < 1.5 then
+		if q and not C.open[m.door_id] and not (C.forced and C.forced[m.door_id]) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt) and math.abs(z - m.z) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
 			for _, sl in SLOW.PAD_SLOT do
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
 				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
 			end
+			if r.prompt and m.center then d = d * 0.6 end -- a garage door is wide: 3 m from its middle still count
 			if d < bd then best, bd, bn = m, d, n end
 		end
 	end
@@ -2941,6 +2973,16 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
 	local side = ((x - q.x) * fx + (y - q.y) * fy) >= 0 and 1 or -1
 	local rule = SLOW.door_rule(best.door_id)
+	local words = SLOW.door_words(rule)
+	if words then
+		local g = rule.prompt_at == "handle" and type(rule.handle) == "table" and rule.handle or nil
+		local px, py, pz = g and tonumber(g[1]) or best.center and best.x or q.x, g and tonumber(g[2]) or best.center and best.y or q.y, g and tonumber(g[3]) or best.z
+		if world_prompt("card", 7000 + bn * 2 + (side > 0 and 1 or 0), { x = px + fx * side * 0.2, y = py + fy * side * 0.2, z = pz, h = 0.0 }, 0.0, 0.0, words, 1 / 60) then
+			wp_drop("card")
+			SLOW.door_use(best)
+		end
+		return
+	end
 	local card = rule.keycard ~= false and C.have[best.role] == true
 	-- snap_gun = true means the GAME's snap gun with its mini-game. The mod's own instant one only with big_one.snap_gun_instant = true.
 	local gun = SLOW.snap_have(ped)
