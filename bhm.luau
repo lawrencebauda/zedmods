@@ -170,6 +170,7 @@ do
 		"zone_helicopter_enabled" }) do
 		if type(CFG[key]) ~= "boolean" then CFG[key] = true end
 	end
+	log_(string.format("[bhm] active red-zone lifetime: %d seconds (source: bhm_alarms.luau)", CFG.red_zone_seconds))
 end
 
 -- ============================================================================
