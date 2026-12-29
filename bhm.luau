@@ -161,7 +161,7 @@ do
 	for key, rule in pairs(numeric) do
 		local value = tonumber(CFG[key])
 		if value == nil or value ~= value or value == math.huge or value == -math.huge then value = rule[1] end
-		value = math.clamp(value, rule[2], rule[3])
+		value = math.max(rule[2], math.min(value, rule[3]))
 		if key == "wanted_on_alarm" or key == "civilian_evacuation_max_peds"
 			or key == "zone_cruisers_max" or key == "zone_helicopter_path_segments" then value = math.floor(value) end
 		CFG[key] = value
