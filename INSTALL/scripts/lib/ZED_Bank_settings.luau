@@ -392,6 +392,7 @@ return {
 	-- ========================================================================
 	big_one = {
 		door_esp = true, -- labels above every card door in range (door_esp_range) (DOOR n  LOCKED/UNLOCKED  what opens it). true/false
+		door_esp_label_range = 12.0, -- metres: door labels show within this distance (keep it small, the game allows 400 UI sprites per frame)
 		door_esp_range = 80.0, -- metres: doors closer than this get a label
 		-- DOORS of the Big One (the vault is not here). One line per door:
 		--   locked   = false -> the door is always open, no prompt   (true = locked until opened)

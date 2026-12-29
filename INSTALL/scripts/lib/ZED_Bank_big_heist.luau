@@ -2118,7 +2118,10 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	local C, D = SLOW.cards, SLOW.DESP
 	local old = #D.list
 	D.list = {}
-	if CFG.door_esp ~= true then return end
+	if CFG.door_esp ~= true then
+		for id, h in (D.lab or {}) do pcall(h.remove, h) D.lab[id] = nil end
+		return
+	end
 	for n, m in C.doors do
 		if dist(x, y, z, m.x, m.y, m.z) < (tonumber(CFG.door_esp_range) or 80.0) then
 			local r = SLOW.door_rule(m.door_id)
@@ -2129,50 +2132,38 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 			if #how == 0 then how[1] = "KICK" end
 			local p = C.pos[m.door_id]
-			D.list[#D.list + 1] = { x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
+			D.list[#D.list + 1] = { id = m.door_id, x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
 				text = string.format("D%d %s %s", n, open and "OPEN" or "LOCKED", open and "" or table.concat(how, "+")),
 				snap = r.snap_gun ~= false, d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
+		end
+	end
+	local kit = D.kit
+	if kit then
+		D.lab = D.lab or {}
+		local want = {}
+		for _, d in D.list do
+			want[d.id] = true
+			local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
+			local h = D.lab[d.id]
+			if not h then
+				local okl, hl = pcall(kit.label, { x = d.x, y = d.y, z = d.z }, d.text, { distance = true, max_distance = tonumber(CFG.door_esp_label_range) or 12.0, color = colour })
+				if okl and hl then D.lab[d.id] = hl D.txt = D.txt or {} D.txt[d.id] = d.text else log_("doors: label failed: " .. tostring(hl)) end
+			elseif D.txt[d.id] ~= d.text then
+				D.txt[d.id] = d.text
+				pcall(h.set, h, { text = d.text, color = colour })
+			end
+		end
+		for id, h in D.lab do
+			if not want[id] then pcall(h.remove, h) D.lab[id] = nil end
 		end
 	end
 	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
 end
 do
+	-- Labels use the kit's own UI.label (a box with the words at a place in the world, drawn by the kit's world tracker).
 	local ok, kit = pcall(require, "ui_kit")
-	if ok and type(kit) == "table" and type(kit.hud) == "function" then
-		local function paint(): ()
-			local D = SLOW.DESP
-			if CFG.door_esp ~= true or #D.list == 0 then return end
-			D.drawn = (D.drawn or 0) + 1
-			if D.drawn == 1 then log_("doors: ESP is drawing (" .. #D.list .. " doors)") end
-			table.sort(D.list, function(a, b) return a.d < b.d end)
-			kit.text("DOORS (C=card SNAP=snap gun)", 26, 330, { size = 14, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
-			for i = 1, math.min(#D.list, 4) do
-				local d = D.list[i]
-				kit.text(string.format("%dm  %s", d.d, d.text), 26, 330 + i * 22, { size = 14, face = "condensed", align = "left", capline = true,
-					color = d.open and { 120, 255, 140, 1 } or { 255, 110, 100, 1 } })
-			end
-			local W = SLOW.N_ESP_WORLD_TO_SCREEN
-			local bx, by = buffer.create(4), buffer.create(4)
-			for i = 1, math.min(#D.list, 4) do
-				local d = D.list[i]
-				local okp, vis = pcall(vise.native.call, W[1], W[2], d.x, d.y, d.z, bx, by)
-				if okp and vis == true then
-					local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
-					if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-						kit.text(d.text, px * kit.draw.width(), py * kit.draw.height(), { size = 14, face = "condensed", align = "center",
-							capline = true, tracking = 0.8, color = d.open and { 120, 255, 140, 1 } or { 255, 110, 100, 1 } })
-					end
-				end
-			end
-		end
-		local okh = pcall(kit.hud, function(_dt: number)
-			local okd, err = pcall(paint)
-			if not okd and SLOW.DESP.err ~= tostring(err) then SLOW.DESP.err = tostring(err) log_("doors: ESP draw error: " .. tostring(err)) end
-		end)
-		log_("doors: ESP labels " .. (okh and "registered" or "FAILED to register"))
-	else
-		log_("doors: ESP labels unavailable (ui_kit missing)")
-	end
+	SLOW.DESP.kit = ok and type(kit) == "table" and type(kit.label) == "function" and kit or nil
+	log_("doors: ESP labels " .. (SLOW.DESP.kit and "use UI.label" or "unavailable (ui_kit.label missing)"))
 end
 SLOW.FR = { n = 0 } :: any
 SLOW.SNAP = { t = -1000, have = false, said = nil } :: any
@@ -3024,7 +3015,16 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				if guard and not L.sit then
 					L.busy, L.go = true, nil
 					nat(N.CLEAR_TASKS, L.e, false, false)
-					pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
+					if bad == "hurt" then
+						-- A punched guard fights back at once and keeps that task. Before, he only turned to face her, so the
+						-- game's own idle scenario put him back to standing with crossed arms.
+						nat(N.FREEZE, L.e, false)
+						SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
+						pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", L.e, ped, 0, 16, 0, 0)
+						SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, true)
+					else
+						pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
+					end
 				end
 				if not E.call then
 					E.call = n
