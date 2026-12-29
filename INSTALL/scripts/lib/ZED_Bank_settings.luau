@@ -404,6 +404,11 @@ return {
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
 		guard_calm_seconds = 8.0, -- stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
+		-- BOUNDARY ESP: dotted outline of every zone of the bank on your floor, one colour per kind:
+		--   green = public | light green = public stairs | yellow = staff only | orange = staff stairs | blue = office | purple = security office
+		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.
+		room_esp = true, -- true/false
+		room_esp_range = 25.0, -- metres: dots closer than this are shown
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.

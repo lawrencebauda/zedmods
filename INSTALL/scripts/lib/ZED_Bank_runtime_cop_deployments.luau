@@ -426,6 +426,7 @@ if UI then
 				local bx, by = buffer.create(4), buffer.create(4)
 				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
 				local left = #SLOW.responding_esp_items > 0 and 150 or 230
+				if SLOW.room_esp_data and SLOW.room_esp_data.on then left = 120 end -- leaves room for the boundary dots
 				local function put(text: string, sx: number, sy: number, colour: any): boolean
 					local cost = #string.gsub(text, " ", "")
 					if cost > left then return false end
@@ -457,6 +458,56 @@ if UI then
 				DD.frames = (DD.frames or 0) + 1
 				if DD.frames == 1 or DD.frames == 600 or DD.frames == 6000 then
 					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
+				end
+			end
+			-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Bank_big_heist.luau).
+			local RE = SLOW.room_esp_data
+			if SLOW.big_ui == true and RE and RE.on and #RE.list > 0 then
+				local COL = {
+					public = { 60, 255, 90, 1 }, stairs = { 170, 255, 60, 1 }, staff = { 255, 225, 40, 1 }, backstairs = { 255, 140, 30, 1 },
+					office = { 70, 140, 255, 1 }, security = { 200, 90, 255, 1 }, server = { 40, 225, 255, 1 }, vault = { 255, 50, 50, 1 },
+					garage = { 200, 140, 80, 1 }, roof = { 255, 255, 255, 1 }, outside = { 150, 150, 150, 1 }, redzone = { 255, 70, 170, 1 },
+				}
+				local cx, cy, cz = nat(N.CAM_COORD)
+				local rx, _, rz = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }, 2)
+				local fov = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" })
+				if type(cx) == "number" and type(rx) == "number" and type(rz) == "number" and type(fov) == "number" and fov > 1 then
+					local W, HH = Draw.width(), Draw.height()
+					local focal = HH / 2 / math.tan(math.rad(fov) / 2)
+					local sp, cp, sy, cyw = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
+					local function spot(px: number, py: number, pz: number): (number?, number?)
+						local dx, dy, dz = px - cx, py - cy, pz - cz
+						local depth = -dx * sy * cp + dy * cyw * cp + dz * sp
+						if depth < 0.3 then return nil, nil end
+						local u = W / 2 + (dx * cyw + dy * sy) / depth * focal
+						local v = HH / 2 - (dx * sy * sp - dy * cyw * sp + dz * cp) / depth * focal
+						if u < 0 or u > W or v < 0 or v > HH then return nil, nil end
+						return u, v
+					end
+					local budget = 130
+					for _, d in RE.list do -- nearest first
+						if budget <= 0 then break end
+						local u, v = spot(d.x, d.y, d.z)
+						if u and v then
+							budget -= 1
+							local size = math.clamp(34 / math.max(1.0, d.d), 4, 9)
+							Draw.shape("circle", u - size / 2, v - size / 2, size, size, COL[d.kind] or COL.outside)
+						end
+					end
+					if RE.labels then
+						local shown, used = 0, {}
+						for _, l in RE.labels do
+							if shown >= 4 then break end
+							local u, v = spot(l.x, l.y, l.z)
+							if u and v and not used[l.kind] then
+								used[l.kind] = true
+								UI.text(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
+								shown += 1
+							end
+						end
+					end
+					UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
+						{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside })
 				end
 			end
 			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
