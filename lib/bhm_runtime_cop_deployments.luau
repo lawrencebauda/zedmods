@@ -609,7 +609,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 			local in_vehicle = zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true
 			if in_vehicle then
-				if not O.retreat_driving or O.retreat_timer >= (O.retreat_drive_retry or 5.0) then
+				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				if not O.retreat_driving or O.retreat_drive_retry >= 5.0 then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
 					local ok_drive, drive_err = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 35.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
