@@ -853,9 +853,7 @@ local function world_prompt(slot: string, vi: number, spot: any, ahead: number, 
 		if P.failed > 0 then return false end
 		local h = spot.h or 0.0
 		local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
-		local ok, id = false, nil
-		if spot.on then ok, id = pcall(PromptLib.on, spot.on.e, text, spot.on.x, spot.on.y, spot.on.z) end -- fixed to an object (a door)
-		if not ok or type(id) ~= "number" then ok, id = pcall(PromptLib.at, px, py, spot.z + up, text) end
+		local ok, id = pcall(PromptLib.at, px, py, spot.z + up, text)
 		if ok and type(id) == "number" then
 			P.id, P.vi, P.text = id, vi, text
 		else

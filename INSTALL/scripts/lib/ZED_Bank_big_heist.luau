@@ -2263,16 +2263,54 @@ function SLOW.door_name(key: string): string
 	local rec = SLOW.DESP.by[id]
 	return (rec and rec.name or "door") .. rest .. " (" .. id .. ")"
 end
+-- Doors the game lets her break open have the game's OWN prompts: USE SNAP GUN (F, with its mini-game) and BREAK OPEN (R). Which one opened
+-- the door is told by the last of the two buttons she pressed at it. Pad: Y uses, anything else counts as a kick.
+function SLOW.door_keys(ped, x: number, y: number, z: number): ()
+	local C, K = SLOW.cards, SLOW.LASTKEY
+	local used = vise.input.just_pressed("F") == true or pad_just("Y")
+	local kick = vise.input.just_pressed("R") == true
+	if not (used or kick) then return end
+	local gun = used and SLOW.snap_have(ped) -- asked now: the game may use it up
+	for _, m in C.doors do
+		local q = C.pos[m.door_id] or m
+		if (x - q.x) ^ 2 + (y - q.y) ^ 2 < 6.3 and math.abs(z - m.z) < 2.0 then K[m.door_id] = { snap = gun and not kick, n = SLOW.FR.n } end
+	end
+end
+SLOW.LASTKEY = {} :: any
+function SLOW.door_picked(m: any): boolean
+	local k = SLOW.LASTKEY[m.door_id]
+	return k ~= nil and k.snap == true and SLOW.FR.n - k.n < 7200
+end
+-- Does the game itself offer its prompts on this locked door? (OBJECT::_IS_BREACHABLE_DOOR)
+function SLOW.door_native(id: string): boolean
+	local ok, can = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", id)
+	return ok and can == true
+end
 -- A locked door found unlocked or swung open without our card / snap gun flow was kicked. kick = false: shut and lock it
 -- again, no alarm. Otherwise it stays open and the alarm goes off. Returns true when the door is now open for good.
 function SLOW.door_forced(ped, m: any): boolean
 	local C, id = SLOW.cards, m.door_id
 	local is_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
 	if not (is_locked == false or (type(ratio) == "number" and math.abs(ratio) > 0.08)) then return false end
-	if SLOW.door_rule(id).kick == false then
+	local rule = SLOW.door_rule(id)
+	local picked = SLOW.door_picked(m)
+	if picked and rule.snap_gun ~= false then
+		local a = C.pos[id] or m
+		for _, o in C.doors do -- both leaves of a double door
+			local p = C.pos[o.door_id] or o
+			if o == m or (o.role == m.role and dist(a.x, a.y, m.z, p.x, p.y, o.z) < 2.5) then
+				C.open[o.door_id] = true
+				SLOW.door_free(o.door_id)
+			end
+		end
+		LOGN.n = 0
+		log_(string.format("cards: %s opened with the game's own snap gun mini-game (ratio %s), no alarm", SLOW.door_name(id), tostring(ratio)))
+		return true
+	end
+	if picked or rule.kick == false then
 		C.slam = C.slam or {}
 		if (C.slam[id] or 0) <= SLOW.FR.n then
-			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. " was kicked, but kick = false: shut and locked again") end
+			if not C.slam[id] then LOGN.n = 0 log_("cards: " .. SLOW.door_name(id) .. (picked and " was picked, but snap_gun = false: shut and locked again" or " was kicked, but kick = false: shut and locked again")) end
 			C.slam[id] = SLOW.FR.n + 20
 			nat(N.DOOR_LOCK_STATE, id, 1)
 			nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
@@ -2660,27 +2698,6 @@ function SLOW.door_object(ped, m: any, x: number, y: number): ()
 		SLOW.door_bind(rec, e, model)
 	end
 end
--- Where our prompt goes on a door that has the game's own BREAK OPEN. The game merges prompts that sit together into one list and marks the
--- anchor of the other one with a small dot (seen in game 2026-12-30), so ours is fixed to the same door object, at its handle: the edge away
--- from the hinge, 1 m above the foot, on her side. A little lower than the game's, so the list covers the dot; on exactly the same point the
--- two were drawn over each other. big_one.door_prompt_up / door_prompt_on_door to adjust while playing.
-function SLOW.door_handle(id: string, x: number, y: number): any
-	local rec = SLOW.DESP.by[id]
-	if not rec or not rec.e or not rec.lo or not vise.native.handle_valid(rec.e) or nat(N.ENTITY_EXISTS, rec.e) ~= true then return nil end
-	local lo, hi = rec.lo, rec.hi
-	local lx, lz = math.abs(lo[1]) > math.abs(hi[1]) and lo[1] + 0.1 or hi[1] - 0.1, lo[3] + 1.0 + (tonumber(CFG.door_prompt_up) or -0.05)
-	local best, gap = nil, math.huge
-	for _, ly in { (lo[2] + hi[2]) / 2 - 0.08, (lo[2] + hi[2]) / 2 + 0.08 } do
-		local wx, wy, wz = nat(N.OFFSET_IN_WORLD, rec.e, lx, ly, lz)
-		if type(wx) == "number" and type(wy) == "number" and type(wz) == "number" then
-			local d = (x - wx) ^ 2 + (y - wy) ^ 2
-			if d < gap then
-				best, gap = { x = wx, y = wy, z = wz, h = 0.0, on = CFG.door_prompt_on_door ~= false and { e = rec.e, x = lx, y = ly, z = lz } or nil }, d
-			end
-		end
-	end
-	return best
-end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
@@ -2692,6 +2709,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
+		SLOW.door_keys(ped, x, y, z)
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
 		if next(C.shut) ~= nil then
 			for _, m in C.doors do
@@ -2703,7 +2721,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
-		if SLOW.DESP.all and SLOW.door_near(x, y) then -- the door objects are needed for the prompts too, not only for the ESP
+		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then
 			SLOW.door_esp_find(ped, x, y, z)
 		end
 		if SLOW.DESP.all then
@@ -2849,23 +2867,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local snap = not card and rule.snap_gun ~= false and SLOW.snap_have(ped)
 	local have = card or snap
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
-	-- Does the game offer its own prompt here? (OBJECT::_IS_BREACHABLE_DOOR)
-	local okb, can = pcall(vise.native.call, "0xFB6559CAAF4BB56B", "u64->b", best.door_id)
-	local native = okb and can == true
-	if native and not have then return end -- only the game's BREAK OPEN; "... NEEDED" would be a second prompt
-	local handle = native and SLOW.door_handle(best.door_id, x, y) or nil
-	if handle then C.await = 0
-	elseif native then -- the door object is still being looked for: wait up to a second rather than show the prompt in the middle of the door
-		C.await = (C.await or 0) + 1
-		if C.await < 60 then return end
-	end
-	local pad = not handle and SLOW.pad_side(best, q, fx, fy, side) or nil
+	local pad = SLOW.pad_side(best, q, fx, fy, side)
+	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
+	if SLOW.door_native(best.door_id) and not (card and (pad or not SLOW.snap_have(ped))) then return end
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
-	local spot = handle or pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
+	local spot = pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (handle and 5000 or pad and 2 or 0), spot,
-		0.0, (pad or handle) and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
+	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0), spot,
+		0.0, pad and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (name .. " NEEDED"), 1 / 60)
 	if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if hit and have then
 		wp_drop("card")
