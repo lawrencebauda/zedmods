@@ -691,7 +691,7 @@ function SLOW.big_fresh(why: string): ()
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
-	C.closing, C.relock, C.drive = {}, {}, {}
+	C.closing, C.relock, C.drive, C.started = {}, {}, {}, {}
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
@@ -2160,7 +2160,13 @@ end
 function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
 	C.closing = C.closing or {}
-	if SLOW.door_rule(id).button then -- closed but not blocked: the game's own wall button opens and shuts it
+	local rule = SLOW.door_rule(id)
+	if rule.is_open == true and not rule.button then -- starts open: never locked, door_start_tick swings it open
+		C.open[id], C.closing[id] = true, nil
+		SLOW.door_free(id)
+		return
+	end
+	if rule.button then -- closed but not blocked: the game's own wall button opens and shuts it
 		C.shut[id], C.closing[id] = nil, nil
 		SLOW.door_free(id)
 		C.freed = C.freed or {}
@@ -2261,7 +2267,7 @@ function SLOW.door_sigs(): any
 	local out = {}
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" then
-			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt) .. tostring(d.button ~= nil))
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt) .. tostring(d.button ~= nil) .. tostring(d.is_open == true))
 		end
 	end
 	return out
@@ -2339,6 +2345,29 @@ function SLOW.door_use(m: any, why: string?): ()
 	SLOW.door_free(m.door_id)
 	LOGN.n = 0
 	log_("cards: " .. SLOW.door_name(m.door_id) .. " opened by " .. (why or "its own prompt \"" .. tostring(SLOW.door_words(SLOW.door_rule(m.door_id))) .. "\""))
+end
+-- is_open = true: the door stands open when the heist starts (and after saving the settings). A door without its object loaded does not move,
+-- so this waits until she is near and looks at the result: at once first, then swinging, then the other way round.
+function SLOW.door_start_tick(x: number, y: number, z: number): ()
+	local C = SLOW.cards
+	if SLOW.FR.n % 30 ~= 11 or SLOW.REST.closed or type(CFG.doors) ~= "table" then return end
+	C.started = C.started or {}
+	for _, d in CFG.doors do
+		if type(d) == "table" and d.is_open == true and d.use ~= false and type(d.id) == "string" and C.started[d.id] ~= true
+			and dist(x, y, z, tonumber(d.x) or 0, tonumber(d.y) or 0, tonumber(d.z) or 0) < 35.0 then
+			local n = (C.started[d.id] or 0) + 1
+			local r = tonumber(nat(N.DOOR_GET_RATIO, d.id)) or 0.0
+			C.started[d.id] = n
+			if math.abs(r) > 0.6 or n > 30 then
+				C.started[d.id] = true
+				LOGN.n = 0
+				log_(string.format("doors: %s %s (is_open = true, ratio %.2f, try %d)", SLOW.door_name(d.id), n > 30 and "could NOT be opened at the start" or "stands open", r, n))
+			else
+				SLOW.door_free(d.id)
+				nat(N.DOOR_SET_RATIO, d.id, n % 12 < 6 and 1.0 or -1.0, n <= 2, 2)
+			end
+		end
+	end
 end
 -- A sticky bomb (tag 1) or breaching charge (tag 58) going off at a door with a wall button opens it too, as in the original
 -- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
@@ -2838,6 +2867,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
 		SLOW.door_drive_tick()
+		SLOW.door_start_tick(x, y, z)
 		SLOW.door_blast_tick(x, y, z)
 		SLOW.door_keys(ped, x, y, z)
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
