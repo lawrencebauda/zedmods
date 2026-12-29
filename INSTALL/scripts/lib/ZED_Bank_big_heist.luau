@@ -2328,6 +2328,7 @@ function SLOW.door_forced(ped, m: any): boolean
 	end
 	C.forced = C.forced or {}
 	C.forced[id] = true
+	if SLOW.KICK then SLOW.KICK.hit(ped, m) end
 	LOGN.n = 0
 	log_(string.format("cards: %s was forced (locked %s, ratio %s): alarm, door stays open", SLOW.door_name(id), tostring(is_locked), tostring(ratio)))
 	SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
@@ -2758,16 +2759,26 @@ function SLOW.door_kick_prompt(ped, m: any, x: number, y: number): ()
 	if not world_prompt("card", 1000 + n * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, "KICK DOOR", 1 / 60) then return end
 	wp_drop("card")
 	C.forced, C.swing = C.forced or {}, C.swing or {}
-	for _, o in leaves do
-		if SLOW.door_rule(o.door_id).kick ~= false then
-			C.forced[o.door_id] = true
-			C.swing[o.door_id] = { t = 0, dir = 1.0 }
-			SLOW.door_free(o.door_id)
+	for _, o in leaves do if SLOW.door_rule(o.door_id).kick ~= false then C.forced[o.door_id] = true end end
+	local function give(): ()
+		for _, o in leaves do
+			if SLOW.door_rule(o.door_id).kick ~= false then
+				C.swing[o.door_id] = { t = 0, dir = 1.0 }
+				SLOW.door_free(o.door_id)
+			end
 		end
+		LOGN.n = 0
+		log_("cards: " .. SLOW.door_name(id) .. " kicked in with our prompt (sealed by the game): alarm, door stays open")
+		SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
 	end
-	LOGN.n = 0
-	log_("cards: " .. SLOW.door_name(id) .. " kicked in with our prompt (sealed by the game): alarm, door stays open")
-	SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+	-- with a recorded kick the door gives way when her foot reaches it, else at once
+	local K = SLOW.KICK
+	if not (K and K.play(ped, m, x, y, give)) then give() end
+end
+do
+	local ok, kick = pcall(require, "ZED_Bank_big_kick")
+	if ok and type(kick) == "function" then ok, kick = pcall(kick, E) end
+	if not ok then LOGN.n = 0 log_("kick recorder not loaded: " .. tostring(kick)) end
 end
 -- Swings a kicked sealed door open; when it does not move one way it goes the other.
 function SLOW.door_swing_tick(): ()
@@ -2794,6 +2805,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	do
 		SLOW.FR.n += 1
 		SLOW.door_swing_tick()
+		if SLOW.KICK then SLOW.KICK.tick(ped, x, y, z) end
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
@@ -2931,8 +2943,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	-- The door prompt sits exactly on the handle, where the game puts its own BREAK OPEN: at the same spot the game stacks the two into one
-	-- list (seen in game 2026-12-30: ours on F, BREAK OPEN on R). Anywhere else on the door they float apart.
+	-- The door prompt sits on the handle, just above the game's own BREAK OPEN where the door has one (ours on F, BREAK OPEN on R).
 	-- A kickable door she has nothing for shows only the game's prompt, or KICK DOOR from us where the game seals the door.
 	local best, bd, bn = nil, 1.8, 0
 	for n, m in C.doors do
@@ -2963,6 +2974,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
 	local handle = SLOW.door_handle(best.door_id, side, fx, fy)
 	local spot = handle or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
+	-- exactly on the same point the two are drawn over each other (seen in game 2026-12-30): ours goes a hand's width higher
+	if rule.kick ~= false and not SLOW.SEALED[best.door_id] then spot.z += 0.13 end
 	local hit = world_prompt("card", 3000 + bn * 4 + (side > 0 and 1 or 0) + (handle and 2 or 0), spot, 0.0, 0.0, have and "USE " .. name or name .. " NEEDED", 1 / 60)
 	if hit and have then
 		wp_drop("card")
