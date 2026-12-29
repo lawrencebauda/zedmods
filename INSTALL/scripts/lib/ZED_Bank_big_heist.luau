@@ -2160,17 +2160,9 @@ end
 function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
 	C.closing = C.closing or {}
-	local W = C.relock and C.relock[id]
-	if W then
-		-- Rammed (kick = false): the GAME swings and closes the door in its own way; nothing here moves it and there is no timer. It is locked
-		-- again only once the game has it shut: half a second at rest after it moved, or two seconds when it never moved.
-		local r = math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0)
-		if r > 0.03 then W.moved, W.shut = true, nil return end
-		W.shut = W.shut or SLOW.FR.n
-		if SLOW.FR.n - W.shut < (W.moved and 30 or 120) then return end
+	if C.relock and C.relock[id] then -- rammed a moment ago: it stays open until its time is up
+		if SLOW.FR.n < C.relock[id] then return end
 		C.relock[id], C.closing[id] = nil, nil
-		LOGN.n = 0
-		log_("cards: " .. SLOW.door_name(id) .. ": the game has closed it, locked again")
 	end
 	local first = not C.shut[id]
 	if first and math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0) > 0.03 then
@@ -2195,8 +2187,8 @@ end
 -- not give way. ALL these bits are named every time: the game keeps bits that a new request does not mention, so D9 / D10 stayed breakable
 -- after snap_gun was switched off (log 2026-12-30).
 --   snap_gun = true    0x1FC3 (picked or broken open)
---   snap_gun = false   0x1FC1 (only broken open). kick = true: it stays open, with alarm. kick = false: it can still be rammed, the game
---                      closes it in its own way and then it is locked again (door_forced, C.relock).
+--   snap_gun = false   0x1FC1 (only broken open). kick = true: it stays open, with alarm. kick = false: it can still be rammed, but it closes
+--                      and locks itself again after door_relock_seconds (door_forced, C.relock).
 SLOW.DOOR_SEALED = { ["0x297343510066462D"] = true, ["0xDCF99067DB82602A"] = true, ["0xD642DE00A0013BD6"] = true, ["0x5B4A4FB0F2B71D41"] = true,
 	["0xE40F84F197C16C80"] = true, ["0x0F8A961FBD25E117"] = true, ["0x3795C6E77E92B97F"] = true, ["0xEC5AB3AA45A75C61"] = true, ["0xB878EF67EC6782A1"] = true,
 	["0xA8922091492D71AA"] = true } :: any
@@ -2359,12 +2351,13 @@ function SLOW.door_forced(ped, m: any): boolean
 		return true
 	end
 	if picked or rule.kick == false then
-		-- It gave way, but not for good: the game closes it by itself, then door_lock locks it (looked at every frame while C.closing is set).
+		-- Not allowed for good: it gave way, she may slip through, then it closes and locks again (door_lock runs every frame while C.closing is set).
+		local secs = math.clamp(tonumber(CFG.door_relock_seconds) or 1.0, 0.0, 60.0)
 		C.relock, C.closing = C.relock or {}, C.closing or {}
-		C.relock[id], C.closing[id] = {}, SLOW.FR.n
+		C.relock[id], C.closing[id] = SLOW.FR.n + math.floor(secs * 60), SLOW.FR.n
 		C.shut[id] = nil
 		LOGN.n = 0
-		log_(string.format("cards: %s was %s: left to the game, locked again when the game has closed it", SLOW.door_name(id), picked and "picked (snap_gun = false)" or "rammed (kick = false)"))
+		log_(string.format("cards: %s was %s: it closes and locks again in %.1f s", SLOW.door_name(id), picked and "picked (snap_gun = false)" or "rammed (kick = false)", secs))
 		return false
 	end
 	C.forced = C.forced or {}
