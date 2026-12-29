@@ -467,7 +467,15 @@ end
 local function nat(entry, ...)
 	if entry == nil then
 		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
-		local where = debug and debug.traceback and string.gsub(debug.traceback("", 2), "\n", " <- ") or "?"
+		-- Luau: debug.info(level, "sl") gives source + line of each caller (debug.traceback is not exposed here).
+		local frames = {}
+		if debug and debug.info then
+			for level = 2, 6 do
+				local ok_i, src, line = pcall(debug.info, level, "sl")
+				if ok_i and line then frames[#frames + 1] = tostring(src) .. ":" .. tostring(line) end
+			end
+		end
+		local where = #frames > 0 and table.concat(frames, " <- ") or "no debug info"
 		local audit: any = NATIVE_AUDIT
 		if not audit.nil_seen then audit.nil_seen = {} end
 		if not audit.nil_seen[where] then
