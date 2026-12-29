@@ -588,6 +588,7 @@ end
 		BIG_SLOW.rest_tick(x, y, z, near)
 	end
 	-- Generic mission-door locking from the upstream runtime, scoped to Big One marks only.
+	BIG_SLOW.KEEP_SKIP = { ["0x35B017BFD2270403"] = true }
 	BIG_CFG.door_ray_length = 3.0
 	local function big_find_door(ped: any, door: any): any
 		local heading = type(door.h) == "number" and door.h or 0.0
