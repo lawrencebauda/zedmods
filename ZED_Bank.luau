@@ -1561,8 +1561,19 @@ local function snd_once(name: string): ()
 	local path = "ZED_Bank_sounds/" .. name .. ".wav"
 	local ok, result = pcall(vise.audio.play_at, path, x, y, z,
 		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
-	if not audio_accepted(ok, result) then
-		log_("[ZED_BankHeist] sound request failed: " .. path .. " pcall=" .. tostring(ok) .. " result=" .. tostring(result))
+	if audio_accepted(ok, result) then return end
+	if type(vise.audio.play) == "function" then
+		local ok2, result2 = pcall(vise.audio.play, path, { volume = CFG.drill_sound_volume })
+		if audio_accepted(ok2, result2) then
+			log_("[ZED_BankHeist] one-shot sound accepted via 2D fallback: " .. path
+				.. " result_type=" .. type(result2) .. " result=" .. tostring(result2))
+			return
+		end
+		log_("[ZED_BankHeist] one-shot sound failed: " .. path .. " 3D=" .. tostring(result)
+			.. " 2D=" .. tostring(result2))
+	else
+		log_("[ZED_BankHeist] one-shot sound failed: " .. path .. " pcall=" .. tostring(ok)
+			.. " result_type=" .. type(result) .. " result=" .. tostring(result))
 	end
 end
 local function snd_loop(name: string): ()
