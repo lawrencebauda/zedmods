@@ -1,0 +1,35 @@
+ZED_BankHeist — Sinfrontera Big One integration
+=================================================
+
+Required alongside the existing ZED_BankHeist files:
+
+  ZED_Bank.luau
+  lib/ZED_Bank_big_adapter.luau
+  lib/ZED_Bank_big_heist.luau
+  lib/ZED_Bank_big_words.luau
+  lib/ZED_Bank_runtime_map_placements.luau
+
+Keep the rest of the existing ZED_BankHeist runtime/config/menu modules installed.
+The root script loads the Big One adapter automatically; do not load the mission
+module directly.
+
+Controls:
+  F10  Cycle Big One language: English -> German -> French -> Spanish
+  F11  Toggle Big One vault music
+
+Music:
+  Put your own supported audio file in ZED_Bank_sounds/vault_song.wav, or edit
+  BIG_CFG.vault_music_path in lib/ZED_Bank_big_adapter.luau. Music starts disabled.
+
+Optional dependency:
+  The upstream companion bhm-heist.asi is not bundled. The core Luau mission,
+  card progression, guards/staff, basement breach, locker loot and ZED police
+  deployment handoff do not require it. The optional whole-stack bag-capacity
+  reduction/plugin-side stack reporting is not available without a compatible
+  companion binary.
+
+Integration notes:
+  - Big One mission/persistence state is isolated from the eight standard banks.
+  - Alarm escalation uses ZED's shared red-zone, cruiser and helicopter lifecycle.
+  - Synthetic Big One zone state is not written into the eight-bank heat save.
+  - Runtime/in-game verification still requires testing in VISE with a fresh log.
