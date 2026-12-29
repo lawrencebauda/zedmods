@@ -669,6 +669,11 @@ end
 		big_nat(BIG_N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
 		local entity = buffer.tostring(hent)
 		if buffer.readi32(hit, 0) ~= 0 and vise.native.handle_valid(entity) then return entity end
+		-- The ray fails while the door's collision is still streaming in. Fall back to the door's own model near the mark.
+		if type(door.model) == "string" and door.model ~= "nil" then
+			local near = big_nat(BIG_N.CLOSEST_OBJ, door.x, door.y, door.z, 2.6, door.model, "0x0000000000000000", false)
+			if near and vise.native.handle_valid(near) then return near end
+		end
 		return nil
 	end
 	function BIG_SLOW.heist_doors(px: number, py: number, pz: number): ()
@@ -705,7 +710,7 @@ end
 							state = "found, but no door id (" .. tostring(door_id) .. ")"
 						end
 					else
-						state = "not found by mission door ray"
+						state = "not found by mission door ray or by model yet (still streaming, retrying)"
 					end
 				end
 				local fx, fy = px + 966.0, py + 1242.0

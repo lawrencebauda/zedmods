@@ -2165,11 +2165,13 @@ do
 		log_("doors: ESP labels unavailable (ui_kit missing)")
 	end
 end
-SLOW.SNAP = { t = -10.0, have = false, said = nil } :: any
+SLOW.FR = { n = 0 } :: any
+SLOW.SNAP = { t = -1000, have = false, said = nil } :: any
 function SLOW.snap_have(ped): boolean
 	local S = SLOW.SNAP
-	local now = os.clock()
-	if now - S.t < 2.0 then return S.have end
+	-- No os library in this runtime (os is nil): count frames instead (about 2 s at 60 fps).
+	local now = SLOW.FR.n
+	if now - S.t < 120 then return S.have end
 	S.t = now
 	local have = false
 	local ok, inv = pcall(vise.native.call, "0x5C09919CEC2DCB5D", "h->i32", ped)
@@ -2188,8 +2190,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	C.t -= 1
 	if SLOW.card_adj then C.t = 60 end
 	do
-		local now = os.clock()
-		if now - (SLOW.DESP.at or -1.0) > 0.25 then SLOW.DESP.at = now SLOW.door_esp_fill(x, y, z) end
+		SLOW.FR.n += 1
+		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
 	end
 	if C.t <= 0 then
 		C.t = 60
