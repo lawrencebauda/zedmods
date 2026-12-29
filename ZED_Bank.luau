@@ -4023,7 +4023,7 @@ vise.on_tick(function(dt: number)
 	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
 		log_("new player ped (save loaded or character switched): resetting the mod's session state")
-		if BIG and BIG.ready then pcall(BIG.player_changed) end
+		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
 		snd_stop()
 		snd_alarm_stop()
 		snd_hack_stop()
