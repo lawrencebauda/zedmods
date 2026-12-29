@@ -425,6 +425,16 @@ if UI then
 			if DD and DD.on and DD.list and #DD.list > 0 then
 				table.sort(DD.list, function(a, b) return a.d < b.d end)
 				local bx, by = buffer.create(4), buffer.create(4)
+				-- Corner list in the same style as the unit status lines below: always on screen, no projection needed.
+				for i = 1, math.min(#DD.list, 4) do
+					local d = DD.list[i]
+					UI.text(string.format("%dm %s", d.d, d.text), 26, 330 + i * 22,
+						{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+				end
+				DD.frames = (DD.frames or 0) + 1
+				if DD.frames == 1 or DD.frames == 600 then
+					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) listed, nearest %s", DD.frames, #DD.list, DD.list[1].text))
+				end
 				for i = 1, math.min(#DD.list, 6) do
 					local d = DD.list[i]
 					local okp, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], d.x, d.y, d.z, bx, by)
