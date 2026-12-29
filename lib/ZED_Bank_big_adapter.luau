@@ -638,6 +638,11 @@ end
 		if current_ped then
 			for name in BIG_SLOW.NPC and BIG_SLOW.NPC.live or {} do pcall(BIG_SLOW.npc_drop, name) end
 			for kind in BIG_SLOW.CARD_KIND or {} do pcall(BIG_SLOW.card_drop, kind) end
+			if BIG_SLOW.vm_spots and BIG_SLOW.vm_base then
+				for _, spot in BIG_SLOW.vm_spots() do
+					if BIG_SLOW.vm_base[spot.id] then pcall(BIG_SLOW.vm_wipe, current_ped, spot) end
+				end
+			end
 			pcall(BIG_SLOW.bang_remove, current_ped)
 			for _, pad in BIG_SLOW.cards and BIG_SLOW.cards.pad or {} do
 				pcall(BIG_SLOW.keypad_drop, pad)
