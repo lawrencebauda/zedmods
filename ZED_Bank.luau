@@ -6,6 +6,7 @@
 -- Modding guide: https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md
 -- Luau cookbook: https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md
 -- Gameplay libraries: https://github.com/letilav0/VISE/blob/main/docs/gameplay-libs.md
+-- GTA VI vehicle paints: https://github.com/letilav0/VISE/blob/main/docs/re-deep/vehicle-paints-cosmetics-1.0.2.1.md
 -- Changelog/releases: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
 --
 -- MANDATORY FOR EVERY FUTURE AI INQUIRY OR CODE CHANGE:
@@ -29,7 +30,9 @@
 --    Add an API only after confirming it exists in current SDK/source.
 -- 5) Verify gameplay natives against VISE's current GTA VI build/profile and
 --    documented ABI. Preserve pcall/error handling, tick-thread restrictions,
---    cleanup, and native ownership/lifecycle rules.
+--    cleanup, and native ownership/lifecycle rules. GTA VI 1.0.2.1 removed
+--    classic GTA V vehicle colour/mod setters; use catalog-backed mod items
+--    only with a verified item hash. Never guess a paint hash.
 -- 6) Preserve the protected native helicopter map-blip and red-zone blink
 --    implementations unless explicitly asked to change them. Never replace
 --    working native behavior with guessed substitutes.
