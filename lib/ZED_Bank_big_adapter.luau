@@ -85,6 +85,19 @@ return function(E: any): any
 	BIG_N.PRO_SET = { "0x4FA3A918D3A62600", "u32,f32->" }
 	BIG_N.PRO_BROKEN = { "0x8E7E5529D775CC9F", "u32->i32" }
 
+	local last_x, last_y, last_z = nil, nil, nil
+	local function big_nat(entry: any, ...): (any, any, any)
+		local args = table.pack(...)
+		local a, b, c = E.nat(entry, table.unpack(args, 1, args.n))
+		local wanted = tonumber(args[2])
+		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
+			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
+			local ok, zone = pcall(E.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
+				type(E.CFG.bank_radius) == "number" and E.CFG.bank_radius or 75.0, last_x, last_y)
+			if not ok then big_log("ZED deployment handoff failed: " .. tostring(zone)) end
+		end
+		return a, b, c
+	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
 	function BIG_SLOW.heist_near(x: number, y: number): boolean
@@ -421,7 +434,7 @@ end
 		N = BIG_N, RELEASE = true, S = BIG_S, SLOW = BIG_SLOW, STATUS = BIG_STATUS, TR = TR,
 		UI = nil, UI_KEEP = BIG_UI_KEEP, VAULTS = BIG_VAULTS, WP = BIG_WP, YAS = BIG_YAS,
 		anim_once = E.anim_once, anim_params = E.anim_params, dist = dist, j32 = E.j32,
-		log_ = big_log, nat = E.nat, nearest_vault = function(...) return nil, nil, math.huge end,
+		log_ = big_log, nat = big_nat, nearest_vault = function(...) return nil, nil, math.huge end,
 		notice = function(title, message) E.notice(title, message) end,
 		pad_axis = E.pad_axis, pad_down = E.pad_down, pad_just = E.pad_just, pad_on = E.pad_on,
 		player = E.player, save_kit = persist_kit, save_state = big_save_state,
@@ -563,6 +576,7 @@ end
 	end
 	local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		dt = math.max(0, math.min(tonumber(dt) or 0, 0.25))
+		last_x, last_y, last_z = x, y, z
 		if vise.input.just_pressed(BIG_CFG.language_key) == true then set_language() end
 		if vise.input.just_pressed(BIG_CFG.music_key) == true then toggle_music() end
 		pcall(BIG_SLOW.breach_wait, dt)
