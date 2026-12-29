@@ -2914,6 +2914,7 @@ local CopDeployments = require("bhm_runtime_cop_deployments")
 local cop_exports = CopDeployments({ CFG=CFG, N=N, log_=log_, nat=nat, dist=dist, player=player, SLOW=SLOW, MAP=MAP })
 local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
 local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
+local zone_retreat_tick = cop_exports.zone_retreat_tick
 if type(zone_spawn_cruiser) ~= "function" or type(zone_spawn_helicopter) ~= "function" then
 	log_("ERROR: police deployment functions were not exported; patrol dispatch is unavailable")
 else
@@ -4497,13 +4498,18 @@ vise.on_tick(function(dt: number)
 			end
 		end
 		for zi, Z in pairs(T.zones) do
-			Z.left -= step
-			SLOW.zone_appear_blink(Z, step)
-			SLOW.zone_blink(Z, step)
-			if Z.left <= 0 then
-				log_(string.format("[bhm] red zone expired: bank=%d configured_lifetime=%.1f s; removing active blips and patrol state", zi, CFG.red_zone_seconds))
-				SLOW.zone_clear(zi)
+			if Z.retreating then
+				if type(zone_retreat_tick) == "function" and zone_retreat_tick(Z, ped, step) then
+					log_("[bhm] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
+					SLOW.zone_clear(zi)
+				end
 			else
+				Z.left -= step
+				SLOW.zone_appear_blink(Z, step)
+				SLOW.zone_blink(Z, step)
+				if Z.left <= 0 then
+					SLOW.zone_retire(zi)
+				else
 				-- Spawn bank patrols as soon as this red zone exists. This runs
 				-- regardless of whether the player is inside, outside, or near it.
 				-- Spawn coordinates and driving destination are derived only from Z.
@@ -4541,6 +4547,7 @@ vise.on_tick(function(dt: number)
 						ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true)
 					end
 				end
+			end
 			end
 		end
 
