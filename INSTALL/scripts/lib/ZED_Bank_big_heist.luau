@@ -2144,7 +2144,7 @@ function SLOW.door_own(marks: any): any
 	local known, out = {}, {}
 	for _, m in marks do if type(m) == "table" and type(m.door_id) == "string" then known[m.door_id] = true end end
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
+		if type(d) == "table" and d.use ~= false and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
 			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == 2 and "card2" or "card1", center = true }
 			SLOW.DOOR_OWN[d.id] = m
 			out[#out + 1] = m
@@ -2221,20 +2221,34 @@ function SLOW.door_esp_build(): ()
 		add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. (number[m.door_id] or 0), m, "card")
 	end
 	for _, m in marks do
-		if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then add(SLOW.BANG.id, "V1", m, "vault") break end
+		if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then
+			D.models["35B017BFD2270403"] = true
+			add(SLOW.BANG.id, "V1", { x = m.x, y = m.y, z = m.z, h = m.h, model = "0x35B017BFD2270403" }, "vault")
+			break
+		end
+	end
+	-- use = false: the door stays the way the game has it, the ESP only shows it
+	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
+		if type(d) == "table" and d.use == false and type(d.id) == "string" and not D.by[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
+			add(d.id, type(d.name) == "string" and d.name or "X", { x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, center = true }, "game")
+		end
 	end
 end
 -- What opens the door while it is locked. Kicking is the game's own action on any locked card door; the vault only takes the charge.
 function SLOW.door_opens(rec: any): (string, boolean)
 	if rec.kind == "vault" then return "CHARGE ONLY", false end
 	if rec.kind == "new" then return SLOW.door_kickable(rec.flags) and "KICK / NOT IN LIST" or "SEALED / NOT IN LIST", false end
+	if rec.kind == "game" then -- second value: can it be opened without a card (orange instead of red in the ESP)
+		local kick = SLOW.door_rule(rec.id).kick ~= false
+		return kick and "KICK" or "SEALED", kick
+	end
 	if rec.kind ~= "card" then return "NO KEY", false end
 	local r, how = SLOW.door_rule(rec.id), {}
 	if r.keycard ~= false then how[#how + 1] = rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
 	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
 	if r.kick ~= false then how[#how + 1] = "KICK" end
 	if #how == 0 then how[1] = "NOTHING" end
-	return table.concat(how, " / "), r.snap_gun ~= false
+	return table.concat(how, " / "), r.snap_gun ~= false or r.kick ~= false
 end
 -- Ties a door object to its line. Only objects whose MODEL is a known bank door model may be asked for a door id: the VISE
 -- docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
@@ -2426,8 +2440,9 @@ function SLOW.door_reg_bind(rec: any): ()
 	if listed then
 		log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz))
 	else
-		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, x = %.3f, y = %.3f, z = %.3f, h = %.4f }, -- found by scan, flags 0x%08X, model %s',
-			rec.id, rec.name, tostring(locked), tostring(not locked or SLOW.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h, rec.flags or 0, tostring(rec.model)))
+		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", use = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
+			rec.id, rec.name, tostring(locked), tostring(not locked or SLOW.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h))
+		log_(string.format("doors: scan: %s flags 0x%08X, model %s", rec.name, rec.flags or 0, tostring(rec.model)))
 	end
 	rec.fresh, rec.report = nil, nil
 end
@@ -2438,9 +2453,16 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	if not D.all then SLOW.door_esp_build() end
 	local list, range = {}, tonumber(CFG.door_esp_range) or 80.0
 	D.detail = tonumber(CFG.door_esp_label_range) or 12.0
-	for _, rec in D.all do
+	D.fills = (D.fills or 0) + 1
+	for n, rec in D.all do
 		local m = rec.m
-		if dist(x, y, z, m.x, m.y, m.z) < range then
+		local gap = dist(x, y, z, m.x, m.y, m.z)
+		if gap >= range or (CFG.door_esp_same_floor == true and math.abs(z - m.z) > 2.5) then
+			rec.row = nil
+		elseif rec.row and gap > 20.0 and (D.fills + n) % 4 ~= 0 then
+			rec.row.d = dist(x, y, z, rec.row.x, rec.row.y, rec.row.z)
+			list[#list + 1] = rec.row
+		else
 			local h = tonumber(m.h) or 0.0
 			local wx, wy, wz = m.x - math.sin(h) * 0.9, m.y + math.cos(h) * 0.9, m.z + 0.2
 			if m.center then wx, wy, wz = m.x, m.y, m.z end
@@ -2456,6 +2478,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			end
 			local locked = nat(N.DOOR_IS_LOCKED, rec.id) == true
 			local ratio = math.abs(tonumber(nat(N.DOOR_GET_RATIO, rec.id)) or 0.0)
+			if rec.kind == "vault" then locked = ratio <= 0.08 end -- its lock flag reads "unlocked" while it is shut; only the charge moves it
 			local state = ratio > 0.08 and "OPEN" or locked and "LOCKED" or "UNLOCKED"
 			local opens, snap = SLOW.door_opens(rec)
 			local kicked = rec.kind == "card" and C.forced and C.forced[rec.id] == true and SLOW.door_rule(rec.id).locked ~= false
@@ -2466,9 +2489,10 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 				name = rec.name, text = rec.name .. " " .. state, line2 = (locked or rec.kind == "card") and opens or rec.kind == "new" and "NOT IN LIST" or "FREE",
 				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
 				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
-			-- one full line per door in the log, again only when its state changes
+			rec.row = list[#list]
+			-- one full line per door in the log, again only when its state changes (not for the doors the mod leaves alone)
 			local mark_state = tostring(locked) .. tostring(kicked == true) .. tostring(rec.off ~= nil)
-			if rec.logged ~= mark_state and (rec.e or D.passes > 1) then
+			if rec.kind ~= "game" and rec.logged ~= mark_state and (rec.e or D.passes > 1) then
 				rec.logged = mark_state
 				LOGN.n = 0
 				log_(string.format("doors: %s id %s %s | opens with: %s | mark %.2f, %.2f, %.2f heading %.2f | door %.2f, %.2f, %.2f | offset %s | object %s", rec.name, rec.id, state,
