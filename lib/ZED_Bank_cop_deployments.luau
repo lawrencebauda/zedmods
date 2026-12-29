@@ -1,4 +1,4 @@
--- BHM configuration module: bhm_cop_deployments
+-- ZED_BankHeist configuration module: ZED_Bank_cop_deployments
 return {
 	zone_patrol_enabled = true,    -- dispatch native cops toward the bank when the alarm trips
 	responding_unit_esp = false, -- DEBUG ESP: spawned cruiser/officer labels and entity blips; KEEP DISABLED for performance
