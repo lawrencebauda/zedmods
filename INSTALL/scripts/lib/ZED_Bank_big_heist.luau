@@ -2779,6 +2779,9 @@ do
 	local ok, kick = pcall(require, "ZED_Bank_big_kick")
 	if ok and type(kick) == "function" then ok, kick = pcall(kick, E) end
 	if not ok then LOGN.n = 0 log_("kick recorder not loaded: " .. tostring(kick)) end
+	local oks, snap = pcall(require, "ZED_Bank_big_snap")
+	if oks and type(snap) == "function" then oks, snap = pcall(snap, E) end
+	if not oks then LOGN.n = 0 log_("snap gun recorder not loaded: " .. tostring(snap)) end
 end
 -- Swings a kicked sealed door open; when it does not move one way it goes the other.
 function SLOW.door_swing_tick(): ()

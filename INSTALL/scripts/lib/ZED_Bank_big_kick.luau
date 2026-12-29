@@ -42,10 +42,11 @@ local function fail(why: string): any
 	return nil
 end
 
--- The search below runs in small slices (one per tick): done in one go it cost 35 ms.
+-- The search below runs in small slices (one per tick) in a tick handler of its own; vise.wait(0) hands over to the next tick. (Luau's
+-- coroutine library does not exist in VISE.) Done in one go it cost 35 ms.
 local function slice(): ()
 	K.work = (K.work or 0) + 1
-	if K.work % 24 == 0 then coroutine.yield() end
+	if K.work % 24 == 0 then vise.wait(0) end
 end
 -- The player's CPed: the ped of the game's pool that stands where the player stands.
 local function find_ped(): number?
@@ -62,7 +63,7 @@ local function find_ped(): number?
 	local best, gap = nil, 0.6
 	for i = 0, cap - 1, 16 do
 		local n = math.min(16, cap - i)
-		coroutine.yield()
+		vise.wait(0)
 		local x, y, z = K.x, K.y, K.z
 		local b = mem(items + i * size, n * size)
 		if b then
@@ -160,8 +161,7 @@ local function sample(ped: any, now: number, x: number, y: number, z: number, id
 	if not live or ptr(st, 0) ~= S.array or buffer.readu32(live, 0) ~= S.posed then
 		K.ring, K.skel = {}, nil
 		if K.dead or (K.retry or 0) > now then return nil end
-		if type(coroutine) ~= "table" then K.dead = true return fail("no coroutines in this Luau") end
-		K.job = coroutine.create(function() return skeleton(ped) end)
+		K.job = ped
 		return nil
 	end
 	local parts, left = {}, math.min(S.posed, SLOTS)
@@ -422,14 +422,6 @@ function K.tick(ped: any, x: number, y: number, z: number): ()
 	end
 	local now = clock()
 	K.x, K.y, K.z = x, y, z
-	if K.job then
-		local okj, S = coroutine.resume(K.job)
-		if not okj then K.job, K.dead = nil, true say("kick recorder: search failed: " .. tostring(S))
-		elseif coroutine.status(K.job) == "dead" then
-			K.job, K.skel, K.retry = nil, S, now + 5000
-			if not S then K.dead = true end
-		end
-	end
 	if not K.swept and not K.no_tasks then tasks(ped, now, 16) end
 	local okk, r = pcall(vise.input.just_pressed, "R")
 	if okk and r == true and not K.rec then
@@ -452,4 +444,12 @@ function K.tick(ped: any, x: number, y: number, z: number): ()
 	end
 	if K.rec and now >= K.rec.stop then finish() K.ring, K.press = {}, nil end
 end
+vise.on_tick(function()
+	local ped = K.job
+	if not ped then return end
+	local ok, S = pcall(skeleton, ped)
+	if not ok then say("kick recorder: search failed: " .. tostring(S)) S = nil end
+	K.job, K.skel, K.retry = nil, S, clock() + 5000
+	if not S then K.dead = true end
+end)
 end

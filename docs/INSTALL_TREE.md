@@ -32,6 +32,7 @@ VODKA\                                   (VISE root)
     │   ├── ZED_Bank_big_heist.luau       [repo]  Big One mission
     │   ├── ZED_Bank_big_words.luau       [repo]  Big One texts
     │   ├── ZED_Bank_big_kick.luau        [repo]  Big One kick recorder / replay
+    │   ├── ZED_Bank_big_snap.luau        [repo]  snap gun mini-game recorder (log only)
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring

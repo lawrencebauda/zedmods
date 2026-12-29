@@ -402,6 +402,8 @@ return {
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		door_kick_prompt = true, -- kick = true on a door the game seals (D21, D22, D25): KICK DOOR prompt of the mod
 		door_both_prompts = false, -- true = with a card / snap gun show USE ... AND the game's BREAK OPEN below it; false = only USE ...
+		snap_recorder = true, -- watches the game's own snap gun mini-game anywhere in the world and writes its calls to vise.log
+		snap_recorder_key = "F6", -- press just before using the snap gun to record 30 seconds by hand; "" = off
 		kick_recorder = true, -- records your last kick with the game's own BREAK OPEN (R) and writes its calls, handles and motion to vise.log
 		kick_replay = true, -- KICK DOOR plays that recorded kick; false = the door just opens
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
