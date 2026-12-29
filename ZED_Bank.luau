@@ -2755,6 +2755,12 @@ end
 -- ============================================================================
 -- Alarm activation is the ONLY entry point. Merely entering/loading a bank does
 -- not start evacuation. Both bank security guard models are explicitly exempt.
+-- Model keys compare by a normalised form: any case, any "0x" padding, string or number.
+SLOW.evac_norm = function(hash: any): string
+	local text = string.upper(tostring(hash))
+	text = string.gsub(text, "^0X0*", "0X")
+	return text
+end
 local SECURITY_GUARD_MODEL_HASHES: { [string]: boolean } = {}
 for _, model_name in {
 	"s_f_x_aa_securityguardbank_00",
@@ -2762,7 +2768,7 @@ for _, model_name in {
 } do
 	local ok_hash, hash = pcall(vise.mm3_64, model_name)
 	if ok_hash and type(hash) == "string" then
-		SECURITY_GUARD_MODEL_HASHES[string.upper(hash)] = true
+		SECURITY_GUARD_MODEL_HASHES[SLOW.evac_norm(hash)] = true
 	end
 end
 
@@ -2775,7 +2781,7 @@ for _, model_name in {
 	"s_m_x_aa_banktellermid_00", "s_m_x_aa_fleecabankteller_00",
 } do
 	local ok_hash, hash = pcall(vise.mm3_64, model_name)
-	if ok_hash and type(hash) == "string" then BANK_TELLER_HASHES[string.upper(hash)] = true end
+	if ok_hash and type(hash) == "string" then BANK_TELLER_HASHES[SLOW.evac_norm(hash)] = true end
 end
 
 SLOW.evac = SLOW.evac or {}
@@ -2790,7 +2796,7 @@ end
 
 local function evac_is_exempt(ped: string): boolean
 	local model = nat(N.GET_ENTITY_MODEL, ped)
-	return type(model) == "string" and SECURITY_GUARD_MODEL_HASHES[string.upper(model)] == true
+	return model ~= nil and SECURITY_GUARD_MODEL_HASHES[SLOW.evac_norm(model)] == true
 end
 
 local function evac_inside_active_zone(bank_index: number, px: number, py: number): boolean
@@ -2802,7 +2808,7 @@ end
 
 local function evac_is_teller(ped: string): boolean
 	local model = nat(N.GET_ENTITY_MODEL, ped)
-	return type(model) == "string" and BANK_TELLER_HASHES[string.upper(model)] == true
+	return model ~= nil and BANK_TELLER_HASHES[SLOW.evac_norm(model)] == true
 end
 
 local function evac_order_flee(ped: string, v: any?): boolean
@@ -2864,12 +2870,23 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if not E or E.peds[ped] or not evac_valid_ped(ped) then return end
 	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(px) ~= "number" then return end
-	if not SLOW.in_bank(v, px, py, pz) and not evac_inside_active_zone(bank_index, px, py) then return end
+	local teller = evac_is_teller(ped)
+	local inside = SLOW.in_bank(v, px, py, pz) or evac_inside_active_zone(bank_index, px, py)
+	if not inside and teller then
+		-- Counter staff can stand just outside the walkable bank polygon (behind the counter):
+		-- a teller anywhere near the bank is still bank staff and must leave.
+		local cx, cy = SLOW.center(v, "bank")
+		inside = (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
+	end
+	-- Diagnostic (rate-limited by log_): what the discovery probes actually find.
+	log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
+		bank_index, SLOW.evac_norm(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside)))
+	if not inside then return end
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	if evac_order_flee(ped, v) then
-		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = evac_is_teller(ped) }
-		if E.peds[ped].teller then log_("civilian evacuation: bank teller ordered to the door; bank=" .. tostring(bank_index)) end
+		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = teller }
+		if teller then log_("civilian evacuation: bank teller ordered to the door; bank=" .. tostring(bank_index)) end
 		E.count += 1
 	end
 end
@@ -2881,8 +2898,18 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 		"PED::GET_CLOSEST_PED",
 		"v3,f32,b,b,buf,b,b,b,b->b",
 		x, y, z, radius or CFG.civilian_evacuation_scan_radius or 55.0,
-		false, false, closest, false, false, false, false
+		true, true, closest, false, false, false, false
 	)
+	if not ok_closest or found ~= true then
+		-- Fall back to the flag set used before (p4/p5 false) in case it reaches different peds.
+		ok_closest, found = pcall(
+			vise.native.call,
+			"PED::GET_CLOSEST_PED",
+			"v3,f32,b,b,buf,b,b,b,b->b",
+			x, y, z, radius or CFG.civilian_evacuation_scan_radius or 55.0,
+			false, false, closest, false, false, false, false
+		)
+	end
 	if not ok_closest or found ~= true then return end
 	local seed = buffer.tostring(closest)
 	if not vise.native.handle_valid(seed) then return end
