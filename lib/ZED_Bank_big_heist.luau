@@ -1,8 +1,8 @@
 -- ZED_BankHeist Sinfrontera Big One port, adapted from Bank Heist Mod 1.1.0.
 -- Original source: https://github.com/SIEMIPIER/Bank-Heist-Mod
 -- Original author credit retained. This module is a factory and MUST be initialized
-through the ZED Big One adapter; do not load it directly or merge its state into
-the existing eight-bank SLOW namespace.
+-- through the ZED Big One adapter; do not load it directly or merge its state into
+-- the existing eight-bank SLOW namespace.
 return function(E: any): ()
 local ACQ = E.ACQ
 local ANIM_BLEND = E.ANIM_BLEND
