@@ -400,6 +400,8 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards and staff say their warning lines with the ped's own game voice (plus the subtitle)
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
+		door_kick_prompt = "auto", -- kick = true on a door the game seals (D21, D22, D25): "auto" = KICK DOOR prompt of the mod only while the game says the
+		                           -- door cannot be breached; true = always the mod's prompt (no animation); false = only the game's kick
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
@@ -420,7 +422,7 @@ return {
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- NO EXTRA PROMPTS: carry the right card or a Snap Gun and the door unlocks while you stand at it, then use the game's own door
 		-- handle. Walk away and it locks again. With nothing to open it, the game offers the kick (kick = true) or nothing at all.
-		-- Doors the game itself seals (D22 for example) have no kick of the game; with kick = true the mod puts KICK DOOR on the handle.
+		-- Doors the game itself seals (D22 for example): see door_kick_prompt above.
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
 		-- On an X line locked / kick tell how the game has the door: locked = true with kick = false is SEALED (cannot be opened).
 		-- To take over an X door: use = true, then set locked, keycard, card, snap_gun, kick as you like.
