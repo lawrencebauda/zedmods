@@ -1,3 +1,8 @@
+REM ============================================================================
+REM GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+REM This repository is a GRAND THEFT AUTO VI single-player mod built for VISE.
+REM It is NOT a GTA V or FiveM mod. Do not use GTA V/FiveM APIs or assumptions.
+REM ============================================================================
 @echo off
 setlocal EnableExtensions
 title ZED_Bank - Legacy BHM Cleanup
