@@ -524,11 +524,15 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				-- responding officers must still pursue instead of reverting to local patrol.
 				if CFG.zone_player_engage and wanted > 0 then
 					if O.phase ~= "combat" or O.patrol_timer >= 3.0 then
+						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "i32,f32->", O.ped, 1.0)
 						local ok_combat = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
 						if ok_combat then O.phase, O.patrol_timer = "combat", 0.0 end
 					end
 				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
 					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
+					-- Keep the native wander task/route, but raise the officer's movement
+					-- rate so the scene patrol is a purposeful jog rather than a stroll.
+					pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "i32,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
 					local ok_patrol = pcall(vise.native.call, SLOW.N_TASK_WANDER_IN_AREA[1], SLOW.N_TASK_WANDER_IN_AREA[2], O.ped, Z.x, Z.y, Z.z, radius, 2.0, 10.0, false)
 					if ok_patrol then O.phase, O.patrol_timer = "patrol", 0.0 end
 				end
