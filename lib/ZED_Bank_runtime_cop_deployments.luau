@@ -418,6 +418,9 @@ local function cruiser_upgrade(vehicle: any): ()
 	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
 	call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
 	for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
+	-- Protected fuel tank (Kerosene's "Full Armour" also does this): no tank damage, no tank fires.
+	call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", "h,b->", true)
+	call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
 	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
 	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
 	local fitted = {}
