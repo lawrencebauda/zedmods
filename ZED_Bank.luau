@@ -3984,7 +3984,7 @@ local BIG = require("ZED_Bank_big_adapter")({
 	anim_once = anim_once, anim_params = anim_params, j32 = j32,
 	pad_axis = pad_axis, pad_down = pad_down, pad_just = pad_just, pad_on = pad_on,
 	notice = notice, toast = toast, world_prompt = world_prompt, wp_drop = wp_drop,
-	yas_say = yas_say, VAULTS = VAULTS,
+	yas_say = yas_say, VAULTS = VAULTS, get_shop = function() return SHOP end,
 })
 
 local function ZED_Bank_perf_clock(): number?
