@@ -606,29 +606,35 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			log_(string.format("[bhm] withdrawing officer despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
-			if not O.retreat_task then
-				if zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
-					local enter_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32,i32->",
-						O.ped, O.vehicle, 8000, -1, 2.0, 1, 0)
-					O.retreat_boarding = enter_ok
-				end
-				O.retreat_task, O.retreat_timer = true, 0.0
-				log_("[bhm] responding officer leaving expired red-zone scene; bank=" .. tostring(Z.i))
-			end
 			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-			if zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
-				if not O.retreat_driving then
+			local in_vehicle = zone_entity_exists(O.vehicle) and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true
+			if in_vehicle then
+				if not O.retreat_driving or O.retreat_timer >= (O.retreat_drive_retry or 5.0) then
 					local tx, ty, tz = retreat_target(O.vehicle, 650.0)
-					local ok_drive = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+					local ok_drive, drive_err = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
 						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 35.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
 						CFG.zone_cruiser_driving_style or 786487, 5.0, -1.0)
 					O.retreat_driving = ok_drive
+					O.retreat_drive_retry = 0.0
+					log_("[bhm] cruiser withdrawal drive task " .. (ok_drive and "issued" or ("failed: " .. tostring(drive_err))) .. "; bank=" .. tostring(Z.i))
 				end
-			elseif O.retreat_timer >= 8.0 and not O.retreat_walking then
-				local tx, ty, tz = retreat_target(O.ped, 500.0)
-				O.retreat_walking = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
-					"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+			else
+				O.retreat_driving = false
+				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				if zone_entity_exists(O.vehicle) and O.retreat_drive_retry >= 2.0 and O.retreat_timer < 12.0 then
+					local enter_ok, enter_err = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32,i32->",
+						O.ped, O.vehicle, 8000, -1, 2.0, 1, 0)
+					O.retreat_drive_retry = 0.0
+					log_("[bhm] cruiser withdrawal boarding retry " .. (enter_ok and "issued" or ("failed: " .. tostring(enter_err))) .. "; bank=" .. tostring(Z.i))
+				elseif O.retreat_timer >= 12.0 and not O.retreat_walking then
+					local tx, ty, tz = retreat_target(O.ped, 500.0)
+					local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
+						"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+					O.retreat_walking = walk_ok
+					log_("[bhm] officer withdrawal on-foot task " .. (walk_ok and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
+				end
 			end
+			O.retreat_task = true
 		end
 	end
 	for idx = #(Z.cruisers or {}), 1, -1 do
@@ -652,7 +658,14 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	local H = Z.helicopter
 	if H then
 		if not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold then
-			zone_helicopter_delete(H); Z.helicopter = nil
+			delete_entity(H.pilot)
+			delete_entity(H.vehicle)
+			if H.map_blip and H.map_blip > 0 then
+				local b = buffer.create(4)
+				buffer.writei32(b, 0, H.map_blip)
+				pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			end
+			Z.helicopter = nil
 			log_(string.format("[bhm] withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
