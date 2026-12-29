@@ -46,9 +46,33 @@ return function(E)
 local CRUISER_MODELS = { "0x4A107770FE63D53A" } -- buffalo
 local CRUISER_PRESET = 0x1FD2CC6C -- exact VISE Menu preset: "buffalo:0x1FD2CC6C"
 local COP_PED_MODELS = {
-	"0x905A787467808668", -- s_m_x_vc_policedispatch_00
-	"0xD7514B926F90F07D", -- s_f_x_vc_policedispatch_00
+	"0x45BB0D6D02747CD5", -- s_m_x_lc_tacticalheavy_00
+	"0xD40A8807ACD40BB6", -- s_m_x_ca_tacticalheavy_00
+	"0x3E66882A045E8FC4", -- s_m_x_kc_tacticalheavy_00
+	"0x228C23C0ED1ED974", -- s_m_x_lc_tacticallight_00
+	"0xC92A7B24E3281567", -- s_m_x_lx_policelighttactical_00 (no s_m_x_lx_tacticallight_00 exists in the ped catalogue)
+	"0xE3DC50294544F3DB", -- s_m_x_mc_tacticalheavy_00
+	"0x6DBEA7E6647E3173", -- s_m_x_mc_tacticallight_00
 }
+-- Shuffled bag per red zone: every officer of one bank response gets a different model; a model
+-- only repeats once all seven were used, and never twice in a row.
+local function next_cop_model(Z: any): string
+	local bag = Z.cop_model_bag
+	if not bag or #bag == 0 then
+		bag = table.clone(COP_PED_MODELS)
+		for i = #bag, 2, -1 do
+			local j = math.random(i)
+			bag[i], bag[j] = bag[j], bag[i]
+		end
+		if Z.cop_model_last and bag[#bag] == Z.cop_model_last and #bag > 1 then
+			bag[#bag], bag[1] = bag[1], bag[#bag]
+		end
+		Z.cop_model_bag = bag
+	end
+	local model = table.remove(bag)
+	Z.cop_model_last = model
+	return model
+end
 -- Responding-unit ESP is independent from the boundary debug overlay.
 SLOW.responding_unit_blips = SLOW.responding_unit_blips or {}
 SLOW.responding_esp_items = SLOW.responding_esp_items or {}
@@ -1266,7 +1290,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 		if P.partner_roll and not P.partner_done and P.route_started then
 			P.partner_t = (P.partner_t or 0.0) + math.max(0.0, step or 0.0)
 			if not P.partner_req then
-				local partner_model = COP_PED_MODELS[((#Z.cruisers + 1) % #COP_PED_MODELS) + 1]
+				local partner_model = next_cop_model(Z)
 				local okp, reqp = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
 					partner_model, P.sx - 1.5, P.sy, P.sz, P.heading)
 				if okp and type(reqp) == "number" and reqp ~= 0 then P.partner_req = reqp else P.partner_done = true end
@@ -1321,7 +1345,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 	end
 
 	local vehicle_model = CRUISER_MODELS[1]
-	local cop_model = COP_PED_MODELS[((#Z.cruisers) % #COP_PED_MODELS) + 1]
+	local cop_model = next_cop_model(Z)
 	-- Spawn points are bank-relative and remain outside the red-zone radius.
 	local angle = (Z.spawn_angle or 0.0) + 2.1
 	Z.spawn_angle = angle
