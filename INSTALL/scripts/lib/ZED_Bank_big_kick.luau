@@ -232,7 +232,7 @@ local function watch(ped: any, m: any, now: number): ()
 	end
 	local function ask(name: string, sig: string, ...): ()
 		local ok, v = pcall(vise.native.call, name, sig, ...)
-		note(name, ok and v or "failed: " .. tostring(v))
+		if ok then note(name, v) else note(name, "failed: " .. tostring(v)) end
 	end
 	note("DOOR_IS_LOCKED", nat(N.DOOR_IS_LOCKED, id))
 	note("DOOR_GET_RATIO", string.format("%.1f", tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0))
