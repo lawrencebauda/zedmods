@@ -13,7 +13,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 578 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 586 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -84,6 +84,8 @@
 [INFO] game ui map styles: ready
 [INFO] game ui: map sprite hooks installed (lookup=1 list=1 sizing=1)
 [INFO] game ui map sprites: ready
+[WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
+[WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] game ui: map filter row hooks installed (colour=1)
 [INFO] game ui address table: hud verified=15 missing=0; pause verified=7 of 7; settings verified=7 of 7 (no game call is made until every required byte matches); ready=yes
 [INFO] native registry attached to core (count=6989)
@@ -106,10 +108,8 @@
 [INFO] ZED_Bank_big_heist: marker to place: ready (+0x3CD0560)
 [INFO] ZED_Bank_big_heist: marker to place + index: ready (+0x3CD0510)
 [INFO] ZED_Bank_big_heist: light a place up: ready (+0x3E907E0)
-[WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [INFO] ZED_Bank_big_heist: card words: ready (+0x4509C50)
 [INFO] ZED_Bank_big_heist: card numbers: ready (+0x3CD18A0)
-[WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] ZED_Bank_big_heist: card names: ready (+0x3CD1900)
 [INFO] ZED_Bank_big_heist: bag size: ready (+0x3E8CA20)
 [INFO] ZED_Bank_big_heist: closed message: ready (+0x44C1970)
@@ -152,7 +152,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=119 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=91 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -183,7 +183,7 @@
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0x6A727F8804907321,0x200016B33CFC3) pos=(-959.7,-1232.0,13.6) clock=15:08 base=0x7FF8AF960000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0xB63943495F65E5A0,0x200016B33D18E) pos=(-959.7,-1232.0,13.6) clock=15:08 base=0x7FF8AF960000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -206,6 +206,7 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 9 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000002A09D6 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8AF960000)
@@ -223,46 +224,46 @@
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0cb09b30 count 141 wheel 22
-[INFO] wheel: tpl +000: 40734a300d000000 0e00af300d000000 2000000004000000 60734a300d000000
-[INFO] wheel: tpl +020: 706e807f0e000000 3055827f0e000000 d009867f0e000000 c031867f0e000000
-[INFO] wheel: tpl +040: f2a33f0600000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +060: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +080: 0000000000000000 0000000000000000 303100000d000000 0000000000000000
-[INFO] wheel: tpl +0A0: 0000000000000000 0100000000000000 49fd90ed00000000 0000000000000000
-[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +100: d03300000d000000 0000000000000000 0000000000000000 0100000000000000
+[INFO] wheel: obj d0d932420 count 141 wheel 22
+[INFO] wheel: tpl +000: c0006a300d000000 0e00000000000000 2000000004000000 e0006a300d000000
+[INFO] wheel: tpl +020: 306e807f0e000000 f054827f0e000000 9009867f0e000000 8031867f0e000000
+[INFO] wheel: tpl +040: dc1de28643b0b0ab f2f8b3d1b6596da2 00a8dc106556d836 d293dd12794a096b
+[INFO] wheel: tpl +060: f9c4f3e243e19229 b65554d4b1d274a0 1b0a1e225713bab4 ebc7f30d75f035f0
+[INFO] wheel: tpl +080: 92317c02a23aa43a e3cad3a6777c79bf ecc5ae312e7f089b 47eda4cfbb9e439e
+[INFO] wheel: tpl +0A0: 5a4f3c0bdb0e76d7 69bdf2a68294deb9 4a6e1720fde48f24 c2104c6e7b6fe4cb
+[INFO] wheel: tpl +0C0: 63473d2b61836b57 2af04f4fe436ff1f a63104208d5e2e48 41c393c208fe03a1
+[INFO] wheel: tpl +0E0: 5419c5c24acca923 ed9b02fd848ec51b 2615e85bf11620b7 3a5e53a53b153197
+[INFO] wheel: tpl +100: 7b4b8d08a9637039 c6948fab0f528741 629034b97a990154 ae7d795babb998ab
 [INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 a62c9c1d65adb47c ac2c9c1d324e0d20
 [INFO] wheel: tpl +140: 50d341e264e5bf95 7aadb47ca22c9c1d 7badb47cbc2c9c1d 00000000ffffffff
-[INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 40340000e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 d8744a300d000000 0000000000000000
-[INFO] wheel: tpl +1A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1E0: b03400000d000000 0000000000000000 0000000000000000 0100000000000000
-[INFO] wheel: tpl +200: 01a1d38100000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +220: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 503700000d000000 ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 b0754a300d000000 f2a33f0600000000 0000000000000000
+[INFO] wheel: tpl +160: 7f00000000000000 00000000f25b8644 df8b2ac2e8030000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 58026a300d000000 6bda67f625ed3372
+[INFO] wheel: tpl +1A0: 029f8a7b7b686a0d 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 e988854b18af85fd f507814ecc6704df 44f93589669ba7d7
+[INFO] wheel: tpl +1E0: 1c131893bba63335 10e8e0ff3bcccadb 5d8d9b97af35cae7 2266b50fa445be1f
+[INFO] wheel: tpl +200: 38b7139e49d3f686 1b7f76b05988a822 ca250db455ad8ece 710fa80e74fbd66c
+[INFO] wheel: tpl +220: 25528d19e58d142f 6824a116bcbdda87 f2820972562b33b3 8ceba2efdafafb1a
+[INFO] wheel: tpl +240: 11f09e39ab4ec8ea 47e9592574567e4a 45aaec04defe1c75 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 30036a300d000000 5041deb1e7fbd442 cf7573565337a968
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +2C0: 603300000d000000 0000000000000000 0000000000000000 0100000000000000
-[INFO] wheel: tpl +2E0: 49fd90ed00000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +300: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +320: 0000000000000000 0000000000000000 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +2A0: 3c4b3136f8e7ac98 442bc50b9ea9c62c db098905a441a746 9d02c2d7c186ee5b
+[INFO] wheel: tpl +2C0: 9fde72ecd2a01a36 c9c1fe9f6d1fc1b8 b54d0442301709d7 47ae8a8037f9c8a0
+[INFO] wheel: tpl +2E0: 80112a97e5f3c690 e227cc90fbdbc8f7 b0bca22e42a6d4f3 1ec986abe458dd78
+[INFO] wheel: tpl +300: d0ff09ea83ed66ad df1d1e3b8304f26c 993d29ea16f7d999 df2a732ee016093d
+[INFO] wheel: tpl +320: 380e43bf867f13c9 9cf6927f7f97ed25 ffffffff00000000 000000006fb5e996
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: f07acb0d0d000000 0000000000000000 0000000000000000 64b4cb0d0d000000
-[INFO] wheel: tpl +380: e82bca0d0d000000 0000000000000000 0000000000000000 8d327a5bd6ead83f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 6028e4300d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 c0857e300d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 1300000000000001 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +400: 0000000000000000 0000000000000000 000000000d000000 0000000000000000
-[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +440: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +460: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +480: 000000000d000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +360: c006c40d0d000000 0000000000000000 0000000000000000 3440c40d0d000000
+[INFO] wheel: tpl +380: b8b7c20d0d000000 0000000000000000 0000000000000000 18e689fa3742d93f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 a0c650300d000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 07000000d6ac3601 a0c140300d000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 13000000297b4201 0000000000000000 00000000e57c4238 0000000000000000
+[INFO] wheel: tpl +400: 000000004c6797db 0000000000000000 00000000b058b002 0000000000000000
+[INFO] wheel: tpl +420: 00000000f1f40c9a 0000000000000000 000000007c06d2ed 0000000000000000
+[INFO] wheel: tpl +440: 0000000025490334 0000000000000000 00000000f9d3dcb0 0000000000000000
+[INFO] wheel: tpl +460: 000000004c525343 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +480: 00000000bbbbbbbb 0000000000000000 00000000bbbbbbbb 0000000000000000
+[INFO] wheel: tpl +4A0: 0000000006000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4C0: 00000000000045d0 0000000000000000 00000000507a0000 0000000000000000
 [INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -272,22 +273,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 d4e0dda5ffffffff
+[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 87966c9affffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000000000000
-[INFO] wheel: tpl +660: a0794a3060060000 7006000000000104 b0794a300d000000 1100af300d000000
+[INFO] wheel: tpl +660: 20076a3060060000 7006000000000104 30076a300d000000 1100000000000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 0000021843340000 (F60CF1EA) from template d304a7340 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 0000012C68E30000 (F60CF1EA) from template d306a00c0 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010100000000
-[INFO] wheel: obj +020: 407381300d000000 0000000000000000 908681300d000000 0100000000000000
-[INFO] wheel: ui table d30b33a50 count 24 capacity 24
-[INFO] wheel: ui table moved to 0000021843350000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 010001015aba551c
+[INFO] wheel: obj +020: 708669300d000000 00000000e87f7f00 c09969300d000000 01000000df1126c0
+[INFO] wheel: ui table d30f252a0 count 24 capacity 24
+[INFO] wheel: ui table moved to 0000012C68E40000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -300,6 +301,7 @@
 [INFO] [ZED_BankHeist] settings file ZED_Bank_settings.luau loaded
 [INFO] [ZED_BankHeist] police deployment exports ready: cruiser + helicopter
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
+[INFO] [ZED_BankHeist] [Big One] doors: ESP labels registered
 [INFO] [ZED_BankHeist] [Big One] Sinfrontera mission module initialized in isolated state
 [INFO] [ZED_BankHeist] ZED_BankHeist v1.0.26 loaded (public build). 8 vault(s).
 [WARN] game ui atlas: the font file was read when the game opened its archive at start-up
@@ -311,28 +313,29 @@
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\heli_spin.png' as 'ui_kit_ZED_Bank_images_heli_spin_png' 1024x1024 key=0xB80C93A34FB0225C
 [WARN] game ui picture: decoded first=#00000000 checksum=0x1674FCA1 (4194304 bytes)
 [INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 144641, box 3
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card lies on spot 2 of 4
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card lies on spot 1 of 5
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card lies on spot 3 of 4
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card lies on spot 5 of 5
 [INFO] [ZED_BankHeist] native entry is nil (undefined N.* key); caller: no debug info
 [INFO] open_access: V1 loaded (733 places, 1745 interiors; on: weapons=false doors=false places=false). VISE menu > Extensions > Open Access
-[WARN] perf hitch: severe 100488us top vise-luau 100203us, gta6-custom-radio 141us, vise-compat-vicehook 96us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] perf hitch: severe 88147us top vise-luau 87383us, gta6-custom-radio 472us, vise-compat-vicehook 245us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EA7400000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\arrow_spin.png' as 'ui_kit_ZED_Bank_images_arrow_spin_png' 1024x1024 key=0xBB60BCFCBAF6E920
 [WARN] game ui picture: decoded first=#00000000 checksum=0x55A6BE19 (4194304 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
-[INFO] radios: radio object 000200526B33CFC8: off (station 00000000)
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 926 ms
+[INFO] radios: radio object 000200556B33D193: off (station 00000000)
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 957 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
+[INFO] radios: radio object 000200B06B33D193: off (station 00000000)
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
 [INFO] radio HUD: renderer=VISE
-[INFO] radios: radio object 000200DA6B33CFC8: off (station 00000000)
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000002A09D6 (no separate ViceHookOverlay window)
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
 [INFO] [ZED_BankHeist] [Big One] cards: our own model for s3_card did not load, using the game's keycard
 [INFO] [ZED_BankHeist] [Big One] cards: s3_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -971.28, -1238.61, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
-[INFO] [ZED_BankHeist] [Big One] people: free places in the game: 437
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -970.84, -1232.54, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: free places in the game: 447
 [INFO] [ZED_BankHeist] [Big One] people: Guard 10 (s_f_x_aa_securityguardbank_00) at -969.16, -1230.88, 13.62: there
 [INFO] [ZED_BankHeist] [Big One] people: Guard 4 (s_f_x_aa_securityguard_00) at -953.79, -1241.44, 5.63: there
 [INFO] [ZED_BankHeist] [Big One] people: Office worker 2 (s_m_x_aa_officeworkermid_00) at -949.89, -1239.47, 9.62: there
@@ -361,10 +364,8 @@
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): not found by mission door ray
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): not found by mission door ray
 [INFO] [ZED_BankHeist] [Big One] vault money: the last session ended at step 1: clearing table 7 (0 pieces out)
-[INFO] script ticks: 479 in the last 10 s (47.9 Hz, every game frame); 1499 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] world list: 650 vehicles, read in 0.7 ms (again after 0.25 s)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000001913C4 (no separate ViceHookOverlay window)
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000001913C4 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] script ticks: 473 in the last 10 s (47.3 Hz, every game frame); 1341 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] world list: 653 vehicles, read in 1.5 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: true
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: true
@@ -389,13 +390,11 @@
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: false
-[INFO] script ticks: 514 in the last 10 s (51.4 Hz, every game frame); 486 game script contexts passed over (no resource container)
 [INFO] [ZED_BankHeist] [Big One] cards: door 0x3795C6E77E92B97F needs card1, locked: true, ratio 0
+[INFO] script ticks: 573 in the last 10 s (57.3 Hz, every game frame); 507 game script contexts passed over (no resource container)
 [INFO] [ZED_BankHeist] [Big One] people: Guard 3 (s_m_x_aa_securityguard_00) at -956.30, -1247.22, 5.63: there
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 (s_f_x_aa_officeworkermid_00) at -954.96, -1255.16, 9.62: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 2 (s_m_x_aa_banktellerhigh_00) at -960.14, -1250.26, 4.81: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 2 (man), sitting by clip, held: playing true, then true; head -9.00 before, -9.00 after, body moved 0.00: sits, as far as I can tell
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 reached point 1 after 0 s
 [INFO] [ZED_BankHeist] [Big One] people: Customer 9 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -960.19, -1248.20, 4.83: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 1 (s_f_x_aa_banktellerhigh_00) at -961.93, -1255.00, 4.81: there
 [INFO] [ZED_BankHeist] [Big One] people: Customer 10 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -962.67, -1253.18, 4.83: there
@@ -407,169 +406,53 @@
 [INFO] [ZED_BankHeist] [Big One] people: Customer 2 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -966.56, -1249.47, 5.63: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 4 (s_m_x_aa_banktellermid_00) at -966.00, -1241.40, 5.62: there
 [INFO] [ZED_BankHeist] [Big One] people: Customer 1 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -966.93, -1251.15, 5.63: there
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -971.28, -1238.61, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
 [INFO] [ZED_BankHeist] [Big One] people: Customer 6 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -968.18, -1246.00, 5.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 5 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -969.58, -1246.99, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 (s_f_x_aa_officeworkermid_00) at -954.96, -1255.16, 9.62: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 5 (s_f_x_aa_banktellerhigh_00) at -968.07, -1253.87, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 5 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -969.58, -1246.99, 5.62: there
 [INFO] [ZED_BankHeist] [Big One] people: Customer 4 (a_m_x_aa_genpop_casual_mixed_mid_00) at -970.59, -1249.42, 5.63: there
 [INFO] [ZED_BankHeist] [Big One] people: Bank teller 6 (s_m_x_aa_banktellerhigh_00) at -971.73, -1252.41, 5.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 1 (s_m_x_aa_securityguardbank_00) at -973.93, -1249.35, 5.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 3 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 5 (s_m_x_aa_securityguardbank_00) at -974.55, -1237.42, 5.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 7 (s_m_x_aa_securityguard_00) at -960.23, -1233.89, 9.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 8 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Customer 2 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 15 (g_m_m_penthouse_security_00) at -963.67, -1237.60, -0.18: there
-[INFO] script ticks: 581 in the last 10 s (58.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] [Big One] people: Guard 14 (g_m_m_penthouse_security_00) at -965.88, -1243.67, -0.18: there
-[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 (g_m_m_penthouse_security_00) at -984.60, -1240.07, 5.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 1 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 17 (s_m_x_aa_privatesecurityhighend_00) at -966.94, -1235.06, -0.18: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 7 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 18 (s_f_x_aa_securityguardbank_00) at -967.80, -1231.05, -0.18: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 6 (s_f_x_aa_securityguardbank_00) at -971.14, -1226.17, 9.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 13 (s_m_x_aa_securityguardbank_00) at -971.74, -1239.90, -1.00: there
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 3 (a_f_m_aa_corporate_formal_mixed_high_00) at -976.28, -1225.89, 9.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 8 (s_f_x_aa_securityguard_00) at -976.53, -1245.45, 9.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Customer 6 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 16 (s_f_x_aa_securityguard_00) at -959.57, -1226.12, -1.13: there
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 (s_f_x_aa_officeworkermid_00) at -972.37, -1251.40, 13.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 9 (s_m_x_aa_securityguardbank_00) at -978.41, -1247.59, 13.62: there
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -971.28, -1238.61, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
-[INFO] [ZED_BankHeist] [Big One] people: Customer 5 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 (a_m_m_aa_corporate_formal_mixed_high_00) at -968.80, -1256.07, 13.62: there
-[INFO] [ZED_BankHeist] [Big One] people: Guard 19 (s_m_x_aa_privatesecurityhighend_00) at -974.11, -1253.63, -0.18: there
-[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 (s_m_x_aa_securityguardbank_00) at -959.82, -1232.53, 48.69: there
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] people: Guard 12 (s_f_x_aa_securityguardbank_00) at -968.32, -1247.96, 48.72: there
-[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 reached point 1 after 2 s
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 reached point 1 after 2 s
 [INFO] [ZED_BankHeist] [Big One] cards: our own model for s1_card did not load, using the game's keycard
 [INFO] [ZED_BankHeist] [Big One] cards: s1_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -989.23, -1250.53, 5.58: did not spawn, size 0.054 x 0.086 x 0.004
-[INFO] [ZED_BankHeist] [Big One] people: Customer 4 reached point 1 after 3 s
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -949.90, -1237.95, 9.44: did not spawn, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: Customer 3 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Guard 1 (s_m_x_aa_securityguardbank_00) at -973.93, -1249.35, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 8 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Customer 2 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Guard 5 (s_m_x_aa_securityguardbank_00) at -974.55, -1237.42, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 reached point 1 after 0 s
+[INFO] [ZED_BankHeist] [Big One] people: Guard 7 (s_m_x_aa_securityguard_00) at -960.23, -1233.89, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 1 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Guard 14 (g_m_m_penthouse_security_00) at -965.88, -1243.67, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 15 (g_m_m_penthouse_security_00) at -963.67, -1237.60, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 17 (s_m_x_aa_privatesecurityhighend_00) at -966.94, -1235.06, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 7 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 (g_m_m_penthouse_security_00) at -984.60, -1240.07, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 8 (s_f_x_aa_securityguard_00) at -976.53, -1245.45, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 6 reached point 1 after 1 s
+[INFO] script ticks: 583 in the last 10 s (58.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] [Big One] people: Guard 13 (s_m_x_aa_securityguardbank_00) at -971.74, -1239.90, -1.00: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 18 (s_f_x_aa_securityguardbank_00) at -967.80, -1231.05, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 6 (s_f_x_aa_securityguardbank_00) at -971.14, -1226.17, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 16 (s_f_x_aa_securityguard_00) at -959.57, -1226.12, -1.13: there
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 3 (a_f_m_aa_corporate_formal_mixed_high_00) at -976.28, -1225.89, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 19 (s_m_x_aa_privatesecurityhighend_00) at -974.11, -1253.63, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 5 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 (s_f_x_aa_officeworkermid_00) at -972.37, -1251.40, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 (a_m_m_aa_corporate_formal_mixed_high_00) at -968.80, -1256.07, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 9 (s_m_x_aa_securityguardbank_00) at -978.41, -1247.59, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 (s_m_x_aa_securityguardbank_00) at -959.82, -1232.53, 48.69: there
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -970.84, -1232.54, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -970.84, -1232.54, -0.37: did not spawn, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: Customer 4 reached point 1 after 2 s
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 reached point 1 after 2 s
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 reached point 1 after 1 s
+[INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
+[INFO] [ViceHook] [Kerosene] banner.png loaded
+[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
 [INFO] [ZED_BankHeist] [Big One] cards: s1_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -989.23, -1250.53, 5.58: did not spawn, size 0.054 x 0.086 x 0.004
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card not found after create: model 0xEB1BF97ACEA774ED loaded true, create answered 1, 0 object(s) within 1.5 m
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -989.23, -1250.53, 5.58: did not spawn, size 0.054 x 0.086 x 0.004
-[INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] [Big One] cards: door 0xB878EF67EC6782A1 needs card1, locked: true, ratio -0
-[INFO] [ZED_BankHeist] [Big One] cards: door 0xEC5AB3AA45A75C61 needs card1, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xEC5AB3AA45A75C61: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x48A9767753BFA9F2 needs card1, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x48A9767753BFA9F2: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x71EA9FE67FC66AB3 needs card1, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x5B4A4FB0F2B71D41 needs card1, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x5B4A4FB0F2B71D41: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x67EF44D47631B019 needs card1, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x67EF44D47631B019: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791#2: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xD642DE00A0013BD6: asked for, but not there yet, try 1
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x0F8A961FBD25E117 needs card2, locked: true, ratio -0
-[INFO] [ZED_BankHeist] [Big One] cards: door 0xE40F84F197C16C80 needs card2, locked: true, ratio 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xE40F84F197C16C80: asked for, but not there yet, try 1
-[INFO] script ticks: 601 in the last 10 s (60.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xEC5AB3AA45A75C61: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x48A9767753BFA9F2: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x5B4A4FB0F2B71D41: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x67EF44D47631B019: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791#2: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xD642DE00A0013BD6: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 4 (-940.6, -1246.0): id 0xE12AD4A2DF65331D, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 5 (-941.2, -1246.1): id 0x3CD636624D9C8DF9, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 6 (-943.0, -1252.2): id 0x9DD21EB3DF735384, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 8 (-943.1, -1251.5): id 0x998B059845224740, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: true
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: true
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xEC5AB3AA45A75C61: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x48A9767753BFA9F2 was forced (locked false, ratio -0.445068359375): alarm, door stays open
-[INFO] [ZED_BankHeist] [Big One] eyes: ALARM, forced door, noticed by ?, alarm cut: false, highest stars allowed: 6
-[INFO] [ZED_BankHeist] Alarm: Alarm: You forced a door
-[INFO] [ZED_BankHeist] [Big One] Big One: the game's own bank alarm triggered, site 2175586847
-[INFO] [ZED_BankHeist] Big One dispatched through ZED red-zone lifecycle: id=99 centre=(-960.6, -1241.0) radius=45.0 lifetime=30.0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x48A9767753BFA9F2: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x5B4A4FB0F2B71D41: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x67EF44D47631B019: asked for, but not there yet, try 3
-[INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791#2: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xD642DE00A0013BD6: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xE40F84F197C16C80: asked for, but not there yet, try 2
-[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=1 model=0x4A107770FE63D53A spawn=(-1006.0,-1163.3,-0.2) target=(-960.6,-1241.0,-0.2)
-[INFO] [ZED_BankHeist] Buzzard async vehicle spawn requested for bank 99 at (-931.0, -1109.3, 29.8)
-[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 hidden cadence=0.20s (same blip)
-[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=99
-[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=99
-[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=99
-[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=143.3m
-[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
-[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 14/14 native tuning calls accepted; armour parts queued for check
-[INFO] [ZED_BankHeist] [ZED_BankHeist] unit ESP active: 1 labels on screen
-[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=1 radius=51.2m nearest_unit=infm
-[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=1 style=786740 node=(-912.6,-1258.6,2.4) bank_dist=51.2m parking_radius=7.0m separation=15.0m heading=2.8
-[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 99; road route started
-[INFO] [ZED_BankHeist] helicopter black paint item fitted: item=0x7D8D706C rgb=(38,38,38); bank=99 (native accepted; visual read-back unavailable)
-[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 visible cycle=1/2 cadence=0.20s (same blip)
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5875B5DC Klose K17
-[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 hidden cadence=0.20s (same blip)
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xEC5AB3AA45A75C61: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x48A9767753BFA9F2: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0x274FC1187CE420DE size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0xA33D245F64A18E91 size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad: none next to door 0x71EA9FE67FC66AB3
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x5B4A4FB0F2B71D41: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x67EF44D47631B019: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791#2: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xD642DE00A0013BD6: asked for, but not there yet, try 4
-[INFO] ui_kit: last 600 ticks: 3351 game frames without a tick, most pieces in a frame 137, dropped at most 0
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xE40F84F197C16C80: asked for, but not there yet, try 3
-[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 visible cycle=2/2 cadence=0.20s (same blip)
-[INFO] [ZED_BankHeist] red-zone arrival blink complete: bank=99 cycles=2; blip handle retained
-[WARN] perf hitch: severe 42410us top vise-luau 42050us, gta6-custom-radio 171us, vise-compat-vicehook 155us
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 4 (-940.6, -1246.0): id 0xE12AD4A2DF65331D, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 5 (-941.2, -1246.1): id 0x3CD636624D9C8DF9, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 6 (-943.0, -1252.2): id 0x9DD21EB3DF735384, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 8 (-943.1, -1251.5): id 0x998B059845224740, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: false
-[INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: false
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xEC5AB3AA45A75C61: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x48A9767753BFA9F2: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x71EA9FE67FC66AB3 was forced (locked false, ratio -1): alarm, door stays open
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0x274FC1187CE420DE size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0xA33D245F64A18E91 size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad: none next to door 0x71EA9FE67FC66AB3
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x5B4A4FB0F2B71D41 was forced (locked false, ratio -1): alarm, door stays open
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x5B4A4FB0F2B71D41: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x67EF44D47631B019: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] cards: door 0x1834F2DFE7389791 was forced (locked false, ratio -1): alarm, door stays open
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x1834F2DFE7389791#2: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xD642DE00A0013BD6: asked for, but not there yet, try 5
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0xE40F84F197C16C80: asked for, but not there yet, try 4
-[INFO] [ZED_BankHeist] [Big One] cards: door 0xC74907AC49F4933E was forced (locked false, ratio 1): alarm, door stays open
-[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser armour check: bulletproof glass=refused, tyre armour=refused, body armour=refused
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
-[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0x0CF7D6E42B585A9F size 1.33 x 0.52 x 2.01, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0xA33D245F64A18E91 size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad search: 0x274FC1187CE420DE size 1.01 x 0.20 x 2.21, interaction 0
-[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to door 0x297343510066462D (ray), origin -966.96, -1235.91, -1.12 heading 5.93, middle -966.98, -1235.93, 0.15
-[INFO] [ZED_BankHeist] [Big One] keypad at door 0x297343510066462D: asked for, but not there yet, try 1
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 134, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -949.90, -1237.95, 9.44: did not spawn, size 0.054 x 0.086 x 0.004
