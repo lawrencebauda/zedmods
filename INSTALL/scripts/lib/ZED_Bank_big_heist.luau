@@ -2131,7 +2131,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 			local p = C.pos[m.door_id]
 			D.list[#D.list + 1] = { x = p and p.x or m.x, y = p and p.y or m.y, z = (p and p.z or m.z) + 1.2, open = open,
 				text = string.format("D%d %s %s", n, open and "OPEN" or "LOCKED", open and "" or table.concat(how, "+")),
-				d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
+				snap = r.snap_gun ~= false, d = math.floor(dist(x, y, z, m.x, m.y, m.z)) }
 		end
 	end
 	if #D.list ~= old and (D.said or -1) ~= #D.list then D.said = #D.list log_("doors: ESP lists " .. #D.list .. " door(s) in range") end
@@ -2218,6 +2218,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
+		-- Door markers drawn by the game itself every frame (same native the NPC editor uses, no UI sprites, so nothing
+		-- can hide them): green = open, orange = locked and the snap gun works, red = locked and no snap gun.
+		if CFG.door_esp == true then
+			for _, d in SLOW.DESP.list do
+				local r, g, b = 255, 60, 50
+				if d.open then r, g, b = 60, 255, 90 elseif d.snap then r, g, b = 255, 170, 40 end
+				SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", d.x, d.y, d.z, r, g, b, 0.7, 1.6)
+			end
+		end
 	end
 	if C.t <= 0 then
 		C.t = 60
