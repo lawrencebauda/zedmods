@@ -125,7 +125,7 @@ function SLOW.zone_esp_sync()
 	end
 end
 -- Play a short arrival animation when a red zone is first created.
--- One blink is a hide/show pair; count and cadence are editable in bhm_alarms.luau.
+-- One blink is a hide/show pair; count and cadence are editable in ZED_Bank_alarms.luau.
 function SLOW.zone_appear_blink(Z, dt: number)
 	if not Z or Z.appear_blink_done or not Z.appear_blink_active then return end
 	Z.appear_blink_elapsed = (Z.appear_blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
@@ -242,7 +242,7 @@ function SLOW.zone_make(i: number)
 		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
 	end
 	Z.show()
-	-- Two initial hide/show cycles; cadence and count are configured in bhm_alarms.luau.
+	-- Two initial hide/show cycles; cadence and count are configured in ZED_Bank_alarms.luau.
 	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
 	Z.appear_blink_done = not Z.appear_blink_active
 	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
