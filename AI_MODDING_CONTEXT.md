@@ -74,9 +74,9 @@ Every `.luau` file in this repository carries a header comment pointing here.
 Rules: treat entries as reference, not proof (some model names are rejected by the game; the armour parts are
 refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook exports into Luau.
 
-## REFERENCE-ONLY WARNING: "BANK HEIST MOD (ORIGINAL)"
+## REFERENCE-ONLY WARNING: "reference/BANK HEIST MOD (ORIGINAL)"
 
-`BANK HEIST MOD (ORIGINAL)/` holds an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
+`reference/BANK HEIST MOD (ORIGINAL)/` holds an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
 (https://github.com/SIEMIPIER/Bank-Heist-Mod, commit `c650a7b`). It is a **reference only**. This repository builds a
 **custom version of one very specific build (ZED_BankHeist for GTA VI on VISE)**; the Big One is adapted from it.
 
@@ -91,7 +91,7 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 ## Naming policy: everything is `ZED_Bank*`
 
 Scripts, libs, assets, storage keys and **plugins** use the `ZED_Bank` prefix (`ZED_Bank.luau`, `lib/ZED_Bank_*.luau`,
-`ZED_Bank_images/`, `ZED_Bank_sounds/`, `plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
+`INSTALL/scripts/ZED_Bank_images/`, `INSTALL/scripts/ZED_Bank_sounds/`, `INSTALL/plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); built `plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
+`plugin-src/` (see its README); built `INSTALL/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.
