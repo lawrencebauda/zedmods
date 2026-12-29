@@ -1799,6 +1799,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
 	if G.state == "loading" then
+		if vise.input.just_pressed("X") == true or pad_just("B") then SLOW.mir_stop(ped) return end
 		local ready = false
 		-- A tiny fixed budget per frame keeps generation from blocking input,
 		-- rendering, or the rest of the VISE script tick.
