@@ -393,7 +393,7 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
-		door_esp = true, -- labels on EVERY Big One door: D1-D14 = the list below, D15+ = free doors, V1 = vault, X1-X77 = the rest of the building. true/false
+		door_esp = true, -- labels on EVERY Big One door: D1-D25 = heist doors, X1-X77 = the rest of the building (both in the list below), V1 = vault. true/false
 		door_esp_same_floor = false, -- true = only the doors on the floor you are standing on
 		door_scan_key = "", -- DOOR SCAN, off ("" = no key; "F8" turns it on again): writes every door in a sphere around you to vise.log, new ones as a line ready to paste below
 		door_scan_radius = 25.0, -- metres: size of that sphere
@@ -402,7 +402,9 @@ return {
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
-		-- DOORS of the Big One. One line per door; the name (D1, D2 ...) is what the ESP and the log show.
+		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
+		-- ORDER: floor by floor from the basement up; on each floor from the east (street) side from door to door, so neighbours and
+		-- double doors stand together. The note at the end of a line: part of the building, its neighbour, "was" = its number before 2026-12-30.
 		--   locked    true  = the door is kept locked and opens only the ways switched on below
 		--             false = the door is always open, the three switches below do nothing
 		--   keycard   true  = the keycard opens it         false = the card does not work here
@@ -413,7 +415,7 @@ return {
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
 		--            card, snap gun, kick  -> all three true
 		-- id = the game's own number for that one door: do not change it. x, y, z, h = the spot and direction in front of the door,
-		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D21 is listed at the same spot as D20.
+		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
 		--   use       false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line (no "use" on a line = true)
 		-- D doors belong to the heist, X doors are the rest of the building (found by the door scan on 2026-12-30).
@@ -422,112 +424,125 @@ return {
 		-- The vault door (V1, id 0x2CBB0CADF6E3B17B) is not in this list: only the breaching charge opens it.
 		-- ----------------------------------------------------------------------------------------------------------
 		doors = {
-			{ id = "0xB878EF67EC6782A1", name = "D1",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -978.556, y = -1242.84, z = 45.538, h = 2.89 }, -- roof
-			{ id = "0x297343510066462D", name = "D2",  locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -965.636, y = -1237.003, z = -0.176, h = 5.9328 }, -- basement
-			{ id = "0xDCF99067DB82602A", name = "D3",  locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -965.861, y = -1236.486, z = -0.176, h = 0.2536 }, -- basement
-			{ id = "0x3795C6E77E92B97F", name = "D4",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -967.719, y = -1262.072, z = 5.623, h = 5.933 }, -- ground floor
-			{ id = "0xEC5AB3AA45A75C61", name = "D5",  locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -984.383, y = -1239.571, z = 5.623, h = 5.9328 }, -- ground floor
-			{ id = "0x48A9767753BFA9F2", name = "D6",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -983.446, y = -1238.361, z = -0.175, h = 3.1198 }, -- basement
-			{ id = "0x71EA9FE67FC66AB3", name = "D7",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -975.928, y = -1242.369, z = -0.176, h = 5.5626 }, -- basement
-			{ id = "0x5B4A4FB0F2B71D41", name = "D8",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -976.646, y = -1242.485, z = -0.176, h = 5.9329 }, -- basement
-			{ id = "0x67EF44D47631B019", name = "D9",  locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -972.672, y = -1233.879, z = -0.176, h = 0.1465 }, -- basement
-			{ id = "0x1834F2DFE7389791", name = "D10", locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -969.018, y = -1243.612, z = -0.176, h = 6.1453 }, -- basement
-			{ id = "0xD642DE00A0013BD6", name = "D11", locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -968.258, y = -1229.881, z = -0.158, h = 3.2663 }, -- basement
-			{ id = "0x0F8A961FBD25E117", name = "D12", locked = true, keycard = true, card = 2, snap_gun = true, kick = false, x = -974.132, y = -1252.38, z = -0.176, h = 1.3445 }, -- basement
-			{ id = "0xE40F84F197C16C80", name = "D13", locked = true, keycard = true, card = 2, snap_gun = true, kick = false, x = -973.687, y = -1251.886, z = -0.176, h = 1.2205 }, -- basement
-			{ id = "0xC74907AC49F4933E", name = "D14", locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -967.604, y = -1242.784, z = -0.176, h = 2.7913 }, -- basement
-			{ id = "0xAFCA04AAA63095FE", name = "D15", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -942.061, y = -1250.122, z = 4.919, h = 1.3729 }, -- entrance, east side
-			{ id = "0x4F87F04A02F6797F", name = "D16", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -942.388, y = -1249.427, z = 4.919, h = 1.2577 }, -- entrance, east side
-			{ id = "0xE51D3E2AC63E1A06", name = "D17", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -941.765, y = -1248.122, z = 4.919, h = 0.9761 }, -- entrance, east side
-			{ id = "0xE12AD4A2DF65331D", name = "D18", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -940.628, y = -1245.991, z = 4.919, h = 1.2218 }, -- entrance, east side
-			{ id = "0x3CD636624D9C8DF9", name = "D19", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -941.178, y = -1246.11, z = 4.919, h = 1.4938 }, -- entrance, east side
-			{ id = "0x9DD21EB3DF735384", name = "D20", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.048, y = -1252.179, z = 4.919, h = 1.8227 }, -- entrance, east side
-			{ id = "0xF3F618B969EFC704", name = "D21", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.048, y = -1252.179, z = 4.919, h = 1.533 }, -- entrance, east side
-			{ id = "0x998B059845224740", name = "D22", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -943.141, y = -1251.517, z = 4.919, h = 0.8163 }, -- entrance, east side
-			{ id = "0xFF6A138D1BA5A908", name = "D23", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.879, y = -1217.215, z = 4.89, h = 2.7925 }, -- entrance, north side
-			{ id = "0x97D4948F31F54438", name = "D24", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.516, y = -1217.939, z = 4.894, h = 2.1193 }, -- entrance, north side
-			{ id = "0x78BC048F40BFE264", name = "D25", locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -950.152, y = -1255.865, z = 4.904, h = 2.7913 }, -- ground floor, south-east
-			-- X doors, basement (17)
-			{ id = "0x1E595BE4F4838117", name = "X1", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -959.341, y = -1215.424, z = 0.166, h = 5.9341 }, -- sealed by the game
-			{ id = "0x2FD07CC475C1D79D", name = "X22", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -954.734, y = -1235.0, z = -0.019, h = 5.9329 },
-			{ id = "0xF1013F3B170F10B8", name = "X54", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -957.914, y = -1253.747, z = -0.023, h = 2.7913 },
-			{ id = "0x7C662022A6CF1167", name = "X55", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.436, y = -1248.219, z = -0.023, h = 5.9329 },
-			{ id = "0x72E38CFA5A971317", name = "X57", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -979.689, y = -1242.815, z = -0.023, h = 1.2205 },
-			{ id = "0xBB72AC4717A353F4", name = "X58", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -970.919, y = -1250.268, z = -0.022, h = 5.9329 },
-			{ id = "0xCE0BA2CCDEFFD4A2", name = "X59", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -970.021, y = -1252.194, z = -0.023, h = 4.3621 },
-			{ id = "0xCE79C902588A98FE", name = "X60", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -959.325, y = -1250.894, z = -0.023, h = 1.2205 },
-			{ id = "0x39A26AEEBE2099E3", name = "X61", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -965.396, y = -1255.271, z = -0.023, h = 4.3621 },
-			{ id = "0xF1160DF5DD2A1BB3", name = "X62", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -979.343, y = -1241.869, z = -0.023, h = 1.2205 },
-			{ id = "0x7A81B139A37EA222", name = "X63", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -965.741, y = -1256.217, z = -0.022, h = 1.2205 },
-			{ id = "0xE5C97112ADB02A14", name = "X65", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -963.383, y = -1235.775, z = -0.023, h = 4.3621 }, -- sealed by the game
-			{ id = "0xB684B4FAD7D36C92", name = "X66", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -958.861, y = -1253.401, z = -0.023, h = 5.9329 },
-			{ id = "0xA8922091492D71AA", name = "X69", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -961.6, y = -1230.677, z = -0.023, h = 4.3621 }, -- sealed by the game
-			{ id = "0xC54ADDCB47FDB3CC", name = "X71", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -958.979, y = -1249.947, z = -0.023, h = 4.3621 },
-			{ id = "0x7F46F70C393E0286", name = "X75", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -961.151, y = -1235.585, z = 0.002, h = 4.3621 },
-			{ id = "0x6DD10A277D171D44", name = "X76", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -961.626, y = -1236.886, z = 0.002, h = 4.3621 },
-			-- X doors, ground floor (24)
-			{ id = "0x39A98313C755013D", name = "X4", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -980.691, y = -1244.685, z = 5.776, h = 1.2205 },
-			{ id = "0xC0D8FC4835068463", name = "X7", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -963.611, y = -1262.846, z = 5.776, h = 5.9329 },
-			{ id = "0xDA6F0ED885F4893F", name = "X10", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -958.899, y = -1254.537, z = 5.777, h = 1.2205 },
-			{ id = "0xEC9AA724F2DDD0F0", name = "X12", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -951.377, y = -1233.947, z = 5.777, h = 4.3621 },
-			{ id = "0xAFDA6BC3E7B852C3", name = "X15", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -958.553, y = -1253.588, z = 5.777, h = 4.3621 },
-			{ id = "0xF6BBE2FF6710D33D", name = "X16", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -983.274, y = -1257.873, z = 5.776, h = 1.2205 },
-			{ id = "0x66026E4343D755F8", name = "X19", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -951.723, y = -1234.896, z = 5.777, h = 1.2205 },
-			{ id = "0xD842E29DEACC56A8", name = "X20", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -974.209, y = -1251.97, z = 5.777, h = 1.2205 },
-			{ id = "0xC374D041E301573B", name = "X21", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -979.108, y = -1257.184, z = 5.776, h = 5.9329 },
-			{ id = "0x057C20D0B907DE92", name = "X27", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -943.689, y = -1237.822, z = 5.055, h = 2.7925 }, -- sealed by the game
-			{ id = "0xAD5FF74D7CB3E37E", name = "X32", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -963.192, y = -1258.845, z = 5.776, h = 5.9329 },
-			{ id = "0x22C1D312BFD66B2C", name = "X36", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -941.881, y = -1247.36, z = 5.057, h = 1.221 }, -- sealed by the game
-			{ id = "0xDADDEC27CF656E62", name = "X37", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -980.346, y = -1243.737, z = 5.776, h = 4.3621 },
-			{ id = "0x8527C8C78278B35A", name = "X39", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -949.542, y = -1253.989, z = 5.057, h = 2.7913 },
-			{ id = "0x3D655B1CF557BABE", name = "X43", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -978.69, y = -1253.183, z = 5.776, h = 5.9329 },
-			{ id = "0xE76A412253DF3E19", name = "X45", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -944.577, y = -1240.398, z = 5.057, h = 2.7913 },
-			{ id = "0x46D359934F023F6D", name = "X47", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -968.721, y = -1256.505, z = 5.777, h = 5.9329 },
-			{ id = "0x697322BD6341CAAA", name = "X50", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -985.832, y = -1263.667, z = 4.995, h = 5.9256 },
-			{ id = "0xCAA558A5C1114A97", name = "X51", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -986.99, y = -1251.432, z = 5.776, h = 1.2205 },
-			{ id = "0xBE2E9257124EB29A", name = "X70", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -975.621, y = -1262.288, z = 5.777, h = 2.7913 }, -- sealed by the game
-			{ id = "0xA79C5AEEB358755F", name = "X72", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -970.433, y = -1258.151, z = 5.787, h = 1.2205 }, -- sealed by the game
-			{ id = "0x4241932175483D5A", name = "X73", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -985.441, y = -1247.199, z = 5.776, h = 4.3621 },
-			{ id = "0x05BEACCD3C4500EF", name = "X74", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -987.206, y = -1246.104, z = 5.687, h = 1.2205 },
-			{ id = "0x7EE6BC1FD72E7368", name = "X77", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -987.682, y = -1247.408, z = 5.687, h = 1.2205 },
-			-- X doors, 2nd floor (26)
-			{ id = "0xE7ECC65807A143AA", name = "X2", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -962.421, y = -1215.826, z = 9.666, h = 4.3633 },
-			{ id = "0xB56F27E2160CC2B8", name = "X5", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -952.012, y = -1250.87, z = 9.777, h = 4.3621 },
-			{ id = "0xF332104E1846838D", name = "X6", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -954.577, y = -1227.777, z = 9.777, h = 5.9329 },
-			{ id = "0x480517B61A6F84CA", name = "X8", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -976.269, y = -1253.19, z = 9.777, h = 2.7913 },
-			{ id = "0x913714905C4E4739", name = "X9", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -963.244, y = -1221.985, z = 9.778, h = 1.2205 },
-			{ id = "0x18D0CE86B681D0F0", name = "X11", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -980.436, y = -1241.362, z = 9.776, h = 4.3621 },
-			{ id = "0x08C0F15F0164D0B4", name = "X13", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -951.397, y = -1234.004, z = 9.777, h = 4.3621 },
-			{ id = "0x050370E2CA679132", name = "X14", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -944.334, y = -1240.396, z = 9.668, h = 5.9329 }, -- sealed by the game
-			{ id = "0x0480B62C72E813C0", name = "X17", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -975.688, y = -1256.037, z = 9.777, h = 1.2205 },
-			{ id = "0x4E62D33101D65589", name = "X18", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -964.8, y = -1257.38, z = 9.777, h = 2.7913 },
-			{ id = "0x0C93BD5581AA5979", name = "X23", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -979.006, y = -1261.378, z = 9.666, h = 4.3633 },
-			{ id = "0x5038C573AF6D59AA", name = "X24", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -967.6, y = -1258.993, z = 9.777, h = 1.2205 },
-			{ id = "0x47531AEDB62A9D28", name = "X25", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -972.152, y = -1226.41, z = 9.777, h = 4.3621 },
-			{ id = "0x06CF03D981B15E18", name = "X26", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -968.671, y = -1215.384, z = 9.778, h = 2.7925 }, -- sealed by the game
-			{ id = "0xB24007B2EFD72085", name = "X30", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -949.339, y = -1254.147, z = 9.665, h = 5.9329 }, -- sealed by the game
-			{ id = "0x4F42949C2BB560F2", name = "X31", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -968.385, y = -1265.244, z = 9.666, h = 4.3633 },
-			{ id = "0xF0D3DB827CE266A7", name = "X33", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -951.805, y = -1219.689, z = 9.666, h = 4.3633 },
-			{ id = "0x09A762CEF4C56858", name = "X34", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -967.727, y = -1215.724, z = 9.778, h = 2.7925 }, -- sealed by the game
-			{ id = "0x0B839891E25FA8C9", name = "X35", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -948.476, y = -1241.186, z = 9.777, h = 1.2205 },
-			{ id = "0x9686992F943EF287", name = "X38", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -956.874, y = -1248.995, z = 9.777, h = 4.3621 },
-			{ id = "0xC14EF3FB4D603643", name = "X40", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -966.047, y = -1223.586, z = 9.777, h = 5.9329 },
-			{ id = "0xE6C4EA129C9676CC", name = "X41", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -955.156, y = -1224.931, z = 9.777, h = 4.3621 },
-			{ id = "0x608221259106F83C", name = "X42", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -953.405, y = -1239.499, z = 9.777, h = 1.2205 },
-			{ id = "0x700B30B9582A4BF3", name = "X52", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -983.108, y = -1257.982, z = 9.779, h = 5.9341 }, -- sealed by the game
-			{ id = "0x18530084942D6684", name = "X64", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -983.693, y = -1238.899, z = 9.776, h = 5.9329 },
-			{ id = "0x794423FFC3B83156", name = "X68", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -984.048, y = -1257.632, z = 9.778, h = 5.9341 }, -- sealed by the game
-			-- X doors, 3rd floor (10)
-			{ id = "0x74DE7C94A38105D0", name = "X3", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -980.436, y = -1241.362, z = 13.776, h = 4.3621 },
-			{ id = "0xEA7E3A1688A71F09", name = "X28", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -966.513, y = -1252.703, z = 13.777, h = 2.7913 },
-			{ id = "0x6610FF22A7F49F63", name = "X29", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -958.882, y = -1254.489, z = 13.777, h = 1.2205 },
-			{ id = "0x75D4305C42F3FB00", name = "X44", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -951.394, y = -1233.995, z = 13.777, h = 4.3621 },
-			{ id = "0xCAD354A2D15FFECB", name = "X46", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -972.152, y = -1226.41, z = 13.777, h = 4.3621 },
-			{ id = "0xC75CF62ACA997F45", name = "X48", use = false, locked = false, keycard = true, card = 1, snap_gun = true, kick = true, x = -964.324, y = -1228.267, z = 13.777, h = 5.9329 },
-			{ id = "0xA0B66FB6F33D02AF", name = "X49", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -964.8, y = -1257.381, z = 13.777, h = 2.7913 }, -- sealed by the game
-			{ id = "0xAD30948EBE650E71", name = "X53", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -986.074, y = -1239.31, z = 13.777, h = 1.2205 }, -- sealed by the game
-			{ id = "0x54747377715751ED", name = "X56", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = true, x = -983.691, y = -1238.9, z = 13.776, h = 5.9329 },
-			{ id = "0x29829B76B95C2F6F", name = "X67", use = false, locked = true, keycard = true, card = 1, snap_gun = true, kick = false, x = -966.047, y = -1223.586, z = 13.777, h = 5.9329 }, -- sealed by the game
+			-- ######## HEIST DOORS: the mod controls these ########
+
+			-- D, BASEMENT (D1 to D11)
+			{ id = "0x297343510066462D", name = "D1",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -965.636, y = -1237.003, z = -0.176, h = 5.9328 }, -- middle, next to D2, was D2
+			{ id = "0xDCF99067DB82602A", name = "D2",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -965.861, y = -1236.486, z = -0.176, h = 0.2536 }, -- middle, next to D1, was D3
+			{ id = "0xD642DE00A0013BD6", name = "D3",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -968.258, y = -1229.881, z = -0.158, h = 3.2663 }, -- north, was D11
+			{ id = "0x67EF44D47631B019", name = "D4",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -972.672, y = -1233.879, z = -0.176, h = 0.1465 }, -- west, was D9
+			{ id = "0x5B4A4FB0F2B71D41", name = "D5",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -976.646, y = -1242.485, z = -0.176, h = 5.9329 }, -- west, next to D6, was D8
+			{ id = "0x71EA9FE67FC66AB3", name = "D6",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -975.928, y = -1242.369, z = -0.176, h = 5.5626 }, -- west, next to D5, was D7
+			{ id = "0x1834F2DFE7389791", name = "D7",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -969.018, y = -1243.612, z = -0.176, h = 6.1453 }, -- middle, next to D8, was D10
+			{ id = "0xC74907AC49F4933E", name = "D8",  locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -967.604, y = -1242.784, z = -0.176, h = 2.7913 }, -- middle, next to D7, was D14
+			{ id = "0xE40F84F197C16C80", name = "D9",  locked = true,  keycard = true,  card = 2, snap_gun = true,  kick = false, x = -973.687, y = -1251.886, z = -0.176, h = 1.2205 }, -- south, next to D10, was D13
+			{ id = "0x0F8A961FBD25E117", name = "D10", locked = true,  keycard = true,  card = 2, snap_gun = true,  kick = false, x = -974.132, y = -1252.38,  z = -0.176, h = 1.3445 }, -- south, next to D9, was D12
+			{ id = "0x48A9767753BFA9F2", name = "D11", locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -983.446, y = -1238.361, z = -0.175, h = 3.1198 }, -- west, was D6
+
+			-- D, GROUND FLOOR (D12 to D24)
+			{ id = "0xE12AD4A2DF65331D", name = "D12", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -940.628, y = -1245.991, z = 4.919,  h = 1.2218 }, -- east, next to D13, was D18
+			{ id = "0x3CD636624D9C8DF9", name = "D13", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -941.178, y = -1246.11,  z = 4.919,  h = 1.4938 }, -- east, next to D12, was D19
+			{ id = "0xE51D3E2AC63E1A06", name = "D14", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -941.765, y = -1248.122, z = 4.919,  h = 0.9761 }, -- east, was D17
+			{ id = "0x4F87F04A02F6797F", name = "D15", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -942.388, y = -1249.427, z = 4.919,  h = 1.2577 }, -- east, next to D16, was D16
+			{ id = "0xAFCA04AAA63095FE", name = "D16", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -942.061, y = -1250.122, z = 4.919,  h = 1.3729 }, -- east, next to D15, was D15
+			{ id = "0x998B059845224740", name = "D17", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -943.141, y = -1251.517, z = 4.919,  h = 0.8163 }, -- east, next to D18, was D22
+			{ id = "0xF3F618B969EFC704", name = "D18", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -943.048, y = -1252.179, z = 4.919,  h = 1.533  }, -- east, next to D19, was D21
+			{ id = "0x9DD21EB3DF735384", name = "D19", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -943.048, y = -1252.179, z = 4.919,  h = 1.8227 }, -- east, next to D18, was D20
+			{ id = "0x78BC048F40BFE264", name = "D20", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -950.152, y = -1255.865, z = 4.904,  h = 2.7913 }, -- south-east, was D25
+			{ id = "0x3795C6E77E92B97F", name = "D21", locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -967.719, y = -1262.072, z = 5.623,  h = 5.933  }, -- south, was D4
+			{ id = "0xEC5AB3AA45A75C61", name = "D22", locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328 }, -- west, was D5
+			{ id = "0x97D4948F31F54438", name = "D23", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -956.516, y = -1217.939, z = 4.894,  h = 2.1193 }, -- north, next to D24, was D24
+			{ id = "0xFF6A138D1BA5A908", name = "D24", locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925 }, -- north, next to D23, was D23
+
+			-- D, ROOF (D25)
+			{ id = "0xB878EF67EC6782A1", name = "D25", locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -978.556, y = -1242.84,  z = 45.538, h = 2.89   }, -- west, was D1
+
+			-- ######## OTHER DOORS: left as the game has them until you set use = true ########
+
+			-- X, BASEMENT (X1 to X17)
+			{ id = "0x2FD07CC475C1D79D", name = "X1",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329 }, -- north-east, was X22
+			{ id = "0x1E595BE4F4838117", name = "X2",  use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341 }, -- north, sealed by the game, was X1
+			{ id = "0xA8922091492D71AA", name = "X3",  use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621 }, -- north, sealed by the game, was X69
+			{ id = "0xE5C97112ADB02A14", name = "X4",  use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -963.383, y = -1235.775, z = -0.023, h = 4.3621 }, -- middle, sealed by the game, was X65
+			{ id = "0x7F46F70C393E0286", name = "X5",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -961.151, y = -1235.585, z = 0.002,  h = 4.3621 }, -- middle, was X75
+			{ id = "0x6DD10A277D171D44", name = "X6",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -961.626, y = -1236.886, z = 0.002,  h = 4.3621 }, -- middle, was X76
+			{ id = "0x7C662022A6CF1167", name = "X7",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -956.436, y = -1248.219, z = -0.023, h = 5.9329 }, -- east, was X55
+			{ id = "0xC54ADDCB47FDB3CC", name = "X8",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -958.979, y = -1249.947, z = -0.023, h = 4.3621 }, -- east, next to X9, was X71
+			{ id = "0xCE79C902588A98FE", name = "X9",  use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -959.325, y = -1250.894, z = -0.023, h = 1.2205 }, -- east, next to X8, was X60
+			{ id = "0xF1013F3B170F10B8", name = "X10", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -957.914, y = -1253.747, z = -0.023, h = 2.7913 }, -- south-east, next to X11, was X54
+			{ id = "0xB684B4FAD7D36C92", name = "X11", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -958.861, y = -1253.401, z = -0.023, h = 5.9329 }, -- south-east, next to X10, was X66
+			{ id = "0x39A26AEEBE2099E3", name = "X12", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -965.396, y = -1255.271, z = -0.023, h = 4.3621 }, -- south, next to X13, was X61
+			{ id = "0x7A81B139A37EA222", name = "X13", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -965.741, y = -1256.217, z = -0.022, h = 1.2205 }, -- south, next to X12, was X63
+			{ id = "0xCE0BA2CCDEFFD4A2", name = "X14", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -970.021, y = -1252.194, z = -0.023, h = 4.3621 }, -- south, was X59
+			{ id = "0xBB72AC4717A353F4", name = "X15", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -970.919, y = -1250.268, z = -0.022, h = 5.9329 }, -- south, was X58
+			{ id = "0x72E38CFA5A971317", name = "X16", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -979.689, y = -1242.815, z = -0.023, h = 1.2205 }, -- west, next to X17, was X57
+			{ id = "0xF1160DF5DD2A1BB3", name = "X17", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -979.343, y = -1241.869, z = -0.023, h = 1.2205 }, -- west, next to X16, was X62
+
+			-- X, GROUND FLOOR (X18 to X41)
+			{ id = "0x22C1D312BFD66B2C", name = "X18", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -941.881, y = -1247.36,  z = 5.057,  h = 1.221  }, -- east, sealed by the game, was X36
+			{ id = "0xE76A412253DF3E19", name = "X19", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -944.577, y = -1240.398, z = 5.057,  h = 2.7913 }, -- north-east, was X45
+			{ id = "0x057C20D0B907DE92", name = "X20", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -943.689, y = -1237.822, z = 5.055,  h = 2.7925 }, -- north-east, sealed by the game, was X27
+			{ id = "0xEC9AA724F2DDD0F0", name = "X21", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -951.377, y = -1233.947, z = 5.777,  h = 4.3621 }, -- north-east, next to X22, was X12
+			{ id = "0x66026E4343D755F8", name = "X22", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -951.723, y = -1234.896, z = 5.777,  h = 1.2205 }, -- north-east, next to X21, was X19
+			{ id = "0x8527C8C78278B35A", name = "X23", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -949.542, y = -1253.989, z = 5.057,  h = 2.7913 }, -- east, was X39
+			{ id = "0xAFDA6BC3E7B852C3", name = "X24", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -958.553, y = -1253.588, z = 5.777,  h = 4.3621 }, -- south-east, next to X25, was X15
+			{ id = "0xDA6F0ED885F4893F", name = "X25", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -958.899, y = -1254.537, z = 5.777,  h = 1.2205 }, -- south-east, next to X24, was X10
+			{ id = "0xAD5FF74D7CB3E37E", name = "X26", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -963.192, y = -1258.845, z = 5.776,  h = 5.9329 }, -- south-east, was X32
+			{ id = "0xC0D8FC4835068463", name = "X27", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -963.611, y = -1262.846, z = 5.776,  h = 5.9329 }, -- south-east, was X7
+			{ id = "0x46D359934F023F6D", name = "X28", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -968.721, y = -1256.505, z = 5.777,  h = 5.9329 }, -- south, was X47
+			{ id = "0xA79C5AEEB358755F", name = "X29", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -970.433, y = -1258.151, z = 5.787,  h = 1.2205 }, -- south, sealed by the game, was X72
+			{ id = "0xBE2E9257124EB29A", name = "X30", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -975.621, y = -1262.288, z = 5.777,  h = 2.7913 }, -- south, sealed by the game, was X70
+			{ id = "0xC374D041E301573B", name = "X31", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -979.108, y = -1257.184, z = 5.776,  h = 5.9329 }, -- south, was X21
+			{ id = "0x3D655B1CF557BABE", name = "X32", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -978.69,  y = -1253.183, z = 5.776,  h = 5.9329 }, -- south-west, was X43
+			{ id = "0xD842E29DEACC56A8", name = "X33", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -974.209, y = -1251.97,  z = 5.777,  h = 1.2205 }, -- south, was X20
+			{ id = "0xDADDEC27CF656E62", name = "X34", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -980.346, y = -1243.737, z = 5.776,  h = 4.3621 }, -- west, next to X35, was X37
+			{ id = "0x39A98313C755013D", name = "X35", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -980.691, y = -1244.685, z = 5.776,  h = 1.2205 }, -- west, next to X34, was X4
+			{ id = "0x4241932175483D5A", name = "X36", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -985.441, y = -1247.199, z = 5.776,  h = 4.3621 }, -- south-west, was X73
+			{ id = "0x05BEACCD3C4500EF", name = "X37", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -987.206, y = -1246.104, z = 5.687,  h = 1.2205 }, -- south-west, was X74
+			{ id = "0x7EE6BC1FD72E7368", name = "X38", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -987.682, y = -1247.408, z = 5.687,  h = 1.2205 }, -- south-west, was X77
+			{ id = "0xCAA558A5C1114A97", name = "X39", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -986.99,  y = -1251.432, z = 5.776,  h = 1.2205 }, -- south-west, was X51
+			{ id = "0xF6BBE2FF6710D33D", name = "X40", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -983.274, y = -1257.873, z = 5.776,  h = 1.2205 }, -- south-west, was X16
+			{ id = "0x697322BD6341CAAA", name = "X41", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -985.832, y = -1263.667, z = 4.995,  h = 5.9256 }, -- south-west, was X50
+
+			-- X, 2ND FLOOR (X42 to X67)
+			{ id = "0x050370E2CA679132", name = "X42", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -944.334, y = -1240.396, z = 9.668,  h = 5.9329 }, -- north-east, sealed by the game, was X14
+			{ id = "0x0B839891E25FA8C9", name = "X43", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -948.476, y = -1241.186, z = 9.777,  h = 1.2205 }, -- east, was X35
+			{ id = "0x608221259106F83C", name = "X44", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -953.405, y = -1239.499, z = 9.777,  h = 1.2205 }, -- east, was X42
+			{ id = "0x08C0F15F0164D0B4", name = "X45", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -951.397, y = -1234.004, z = 9.777,  h = 4.3621 }, -- north-east, was X13
+			{ id = "0xF332104E1846838D", name = "X46", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -954.577, y = -1227.777, z = 9.777,  h = 5.9329 }, -- north, was X6
+			{ id = "0xE6C4EA129C9676CC", name = "X47", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -955.156, y = -1224.931, z = 9.777,  h = 4.3621 }, -- north, was X41
+			{ id = "0xF0D3DB827CE266A7", name = "X48", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -951.805, y = -1219.689, z = 9.666,  h = 4.3633 }, -- north, was X33
+			{ id = "0xE7ECC65807A143AA", name = "X49", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -962.421, y = -1215.826, z = 9.666,  h = 4.3633 }, -- north, was X2
+			{ id = "0x09A762CEF4C56858", name = "X50", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -967.727, y = -1215.724, z = 9.778,  h = 2.7925 }, -- north-west, next to X51, sealed by the game, was X34
+			{ id = "0x06CF03D981B15E18", name = "X51", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -968.671, y = -1215.384, z = 9.778,  h = 2.7925 }, -- north-west, next to X50, sealed by the game, was X26
+			{ id = "0x913714905C4E4739", name = "X52", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -963.244, y = -1221.985, z = 9.778,  h = 1.2205 }, -- north, was X9
+			{ id = "0xC14EF3FB4D603643", name = "X53", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -966.047, y = -1223.586, z = 9.777,  h = 5.9329 }, -- north, was X40
+			{ id = "0x47531AEDB62A9D28", name = "X54", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -972.152, y = -1226.41,  z = 9.777,  h = 4.3621 }, -- north-west, was X25
+			{ id = "0x18530084942D6684", name = "X55", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -983.693, y = -1238.899, z = 9.776,  h = 5.9329 }, -- west, was X64
+			{ id = "0x18D0CE86B681D0F0", name = "X56", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -980.436, y = -1241.362, z = 9.776,  h = 4.3621 }, -- west, was X11
+			{ id = "0x480517B61A6F84CA", name = "X57", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -976.269, y = -1253.19,  z = 9.777,  h = 2.7913 }, -- south, was X8
+			{ id = "0x0480B62C72E813C0", name = "X58", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -975.688, y = -1256.037, z = 9.777,  h = 1.2205 }, -- south, was X17
+			{ id = "0x794423FFC3B83156", name = "X59", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -984.048, y = -1257.632, z = 9.778,  h = 5.9341 }, -- south-west, next to X60, sealed by the game, was X68
+			{ id = "0x700B30B9582A4BF3", name = "X60", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -983.108, y = -1257.982, z = 9.779,  h = 5.9341 }, -- south-west, next to X59, sealed by the game, was X52
+			{ id = "0x0C93BD5581AA5979", name = "X61", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -979.006, y = -1261.378, z = 9.666,  h = 4.3633 }, -- south, was X23
+			{ id = "0x4F42949C2BB560F2", name = "X62", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -968.385, y = -1265.244, z = 9.666,  h = 4.3633 }, -- south, was X31
+			{ id = "0x5038C573AF6D59AA", name = "X63", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -967.6,   y = -1258.993, z = 9.777,  h = 1.2205 }, -- south, was X24
+			{ id = "0x4E62D33101D65589", name = "X64", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -964.8,   y = -1257.38,  z = 9.777,  h = 2.7913 }, -- south, was X18
+			{ id = "0x9686992F943EF287", name = "X65", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -956.874, y = -1248.995, z = 9.777,  h = 4.3621 }, -- east, was X38
+			{ id = "0xB56F27E2160CC2B8", name = "X66", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -952.012, y = -1250.87,  z = 9.777,  h = 4.3621 }, -- east, was X5
+			{ id = "0xB24007B2EFD72085", name = "X67", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -949.339, y = -1254.147, z = 9.665,  h = 5.9329 }, -- east, sealed by the game, was X30
+
+			-- X, 3RD FLOOR (X68 to X77)
+			{ id = "0x75D4305C42F3FB00", name = "X68", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -951.394, y = -1233.995, z = 13.777, h = 4.3621 }, -- north-east, was X44
+			{ id = "0xC75CF62ACA997F45", name = "X69", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -964.324, y = -1228.267, z = 13.777, h = 5.9329 }, -- north, was X48
+			{ id = "0x29829B76B95C2F6F", name = "X70", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -966.047, y = -1223.586, z = 13.777, h = 5.9329 }, -- north, sealed by the game, was X67
+			{ id = "0xCAD354A2D15FFECB", name = "X71", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -972.152, y = -1226.41,  z = 13.777, h = 4.3621 }, -- north-west, was X46
+			{ id = "0x54747377715751ED", name = "X72", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -983.691, y = -1238.9,   z = 13.776, h = 5.9329 }, -- west, was X56
+			{ id = "0xAD30948EBE650E71", name = "X73", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -986.074, y = -1239.31,  z = 13.777, h = 1.2205 }, -- west, sealed by the game, was X53
+			{ id = "0x74DE7C94A38105D0", name = "X74", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -980.436, y = -1241.362, z = 13.776, h = 4.3621 }, -- west, was X3
+			{ id = "0xEA7E3A1688A71F09", name = "X75", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -966.513, y = -1252.703, z = 13.777, h = 2.7913 }, -- south, was X28
+			{ id = "0xA0B66FB6F33D02AF", name = "X76", use = false, locked = true,  keycard = true,  card = 1, snap_gun = true,  kick = false, x = -964.8,   y = -1257.381, z = 13.777, h = 2.7913 }, -- south, sealed by the game, was X49
+			{ id = "0x6610FF22A7F49F63", name = "X77", use = false, locked = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  x = -958.882, y = -1254.489, z = 13.777, h = 1.2205 }, -- south-east, was X29
 		},
 		wander_customers = true, -- customers walk between lobby spots instead of standing still (tellers always keep their posts)
 		kit_required = true,

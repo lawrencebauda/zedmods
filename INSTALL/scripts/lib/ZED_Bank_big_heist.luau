@@ -2253,7 +2253,7 @@ function SLOW.hot_report(): ()
 	log_("settings reloaded, doors changed: " .. (#H.changed > 0 and table.concat(H.changed, ", ") or "none"))
 	if #H.changed > 0 then ACQ.tell("Doors updated", #H.changed <= 6 and table.concat(H.changed, ", ") or #H.changed .. " doors", false, "Doors updated: " .. table.concat(H.changed, ", ")) end
 end
--- "D8 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D8 is its line in the settings list.
+-- "D5 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D5 is its name in the settings list.
 function SLOW.door_name(key: string): string
 	local id, rest = string.sub(key, 1, 18), string.sub(key, 19)
 	if not SLOW.DESP.all then SLOW.door_esp_build() end
@@ -2285,8 +2285,8 @@ function SLOW.door_forced(ped, m: any): boolean
 	return true
 end
 -- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
---   D1..D14 = the card doors, same numbers as big_one.doors in the settings file; D15.. = the free doors (entrances etc.);
---   V1 = the basement vault; X1.. = every other door the scan finds in the game's own door registry (see door_reg_*).
+--   D1..D25 = the heist doors, X1..X77 = the other doors of the building: the names in big_one.doors (settings file);
+--   V1 = the basement vault; X78.. = any further door the scan finds in the game's own door registry (see door_reg_*).
 -- LOCKED / UNLOCKED / OPEN is read live from the game. "offset" = middle of the real door object minus its mark in heist_marks.
 SLOW.DESP = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any
 function SLOW.door_near(x: number, y: number): boolean
