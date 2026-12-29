@@ -1143,7 +1143,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.vehicle, H.vehicle_req = entity, nil
-		zone_helicopter_apply_black(H, Z.i)
+		-- Paint is fitted after the pilot is seated, when the spawned aircraft's
+		-- complete vehicle component and police setup are in place.
 		-- Do not create a public helicopter marker at spawn; it is LOS-gated below.
 		-- The asynchronous Buzzard creation completes at H.sx/H.sy/H.sz (well above ground).
 		-- Start the engine immediately and spin the rotors before the pilot is created/seated.
