@@ -2834,13 +2834,13 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	end
 end
 
-local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, z: number): ()
+local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, z: number, radius: number?): ()
 	local closest = buffer.create(16)
 	local ok_closest, found = pcall(
 		vise.native.call,
 		"PED::GET_CLOSEST_PED",
 		"v3,f32,b,b,buf,b,b,b,b->b",
-		x, y, z, CFG.civilian_evacuation_scan_radius or 55.0,
+		x, y, z, radius or CFG.civilian_evacuation_scan_radius or 55.0,
 		false, false, closest, false, false, false, false
 	)
 	if not ok_closest or found ~= true then return end
@@ -2914,15 +2914,39 @@ local function evac_scan_bank(bank_index: number): ()
 			end
 		end
 		table.insert(points, { x = v.door.x, y = v.door.y, z = v.door.z })
+		-- GET_CLOSEST_PED (and the nearby-ped array, which scripts cannot read) only
+		-- ever yields ONE ped per call, so a single wide seed finds just the nearest
+		-- civilian. Add a fine grid of small-radius probes over the bank footprint so
+		-- seated customers and counter staff are each the "closest ped" to some probe.
+		local minx, maxx, miny, maxy = cx - 10.0, cx + 10.0, cy - 10.0, cy + 10.0
+		for _, pt in ipairs(points) do
+			minx, maxx = math.min(minx, pt.x), math.max(maxx, pt.x)
+			miny, maxy = math.min(miny, pt.y), math.max(maxy, pt.y)
+		end
+		local step_m, grid = 3.5, {}
+		local gx = minx
+		while gx <= maxx and #grid < 80 do
+			local gy = miny
+			while gy <= maxy and #grid < 80 do
+				if SLOW.in_bank(v, gx, gy, cz) then table.insert(grid, { x = gx, y = gy, z = cz, r = 6.0 }) end
+				gy += step_m
+			end
+			gx += step_m
+		end
+		for _, pt in ipairs(grid) do table.insert(points, pt) end
 		E.scan_points = points
 		E.scan_index = 1
 	end
 	local points = E.scan_points
 	if #points == 0 then return end
-	local index = math.max(1, math.min(#points, E.scan_index or 1))
-	local point = points[index]
-	E.scan_index = (index % #points) + 1
-	evac_scan_seed(bank_index, v, point.x, point.y, point.z)
+	-- Three probes per pass keeps native bursts small while covering the footprint
+	-- within the initial window and the red-zone scan cadence.
+	for _ = 1, 3 do
+		local index = math.max(1, math.min(#points, E.scan_index or 1))
+		local point = points[index]
+		E.scan_index = (index % #points) + 1
+		evac_scan_seed(bank_index, v, point.x, point.y, point.z, point.r)
+	end
 end
 
 function SLOW.evac_start(bank_index: number): ()
@@ -3013,6 +3037,7 @@ function SLOW.evac_tick(dt: number): ()
 			local redzone_active = Z ~= nil and CFG.civilian_redzone_reentry_block == true
 			E.scan_accum += step
 			local scan_interval = CFG.civilian_evacuation_scan_interval or 0.75
+			if redzone_active then scan_interval = math.min(scan_interval, 0.4) end
 			if E.scan_accum >= scan_interval and (E.scan_left > 0 or redzone_active) then
 				E.scan_accum -= scan_interval
 				if E.scan_left > 0 then E.scan_left = math.max(0.0, E.scan_left - scan_interval) end
@@ -3026,8 +3051,11 @@ function SLOW.evac_tick(dt: number): ()
 				if redzone_active then
 					-- Alternate bank and zone seeds: never sweep every bank vertex and
 					-- a red-zone tile in the same frame.
+					-- While the red zone is active the bank footprint is scanned every
+					-- other pass for good (not only during the discovery window), so
+					-- ambient peds that walk in are caught and ordered out again.
 					E.scan_turn = not E.scan_turn
-					if E.scan_turn and E.scan_left > 0 then
+					if E.scan_turn then
 						evac_scan_bank(bank_index)
 					else
 						evac_scan_active_zone(bank_index, E.zone_scan_index or 1)
