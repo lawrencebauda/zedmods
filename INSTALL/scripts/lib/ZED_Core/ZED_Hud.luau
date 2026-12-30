@@ -57,6 +57,7 @@ local LOOK = {
 	count_color = { 255, 255, 255, 1 },
 	-- map icon of the officers she has to kill
 	officer_image = "ZED_Bank_images/bounty.png", -- "" = the game's own red person instead (the two lines below)
+	officer_parent = 0xE793A75A,  -- where the picture shows: blip_style_cop_persistent, like the helicopter's icon (0xFA79D23F = safehouse: also in the world)
 	officer_style = 0xF31D9A7F,   -- blip_style_heat_vehicle: dark red
 	officer_icon = 0xD13F4C9C,    -- blip_npc: a person
 	officer_size = 1.0,           -- 1 = the game's size

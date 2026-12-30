@@ -384,15 +384,17 @@ function SLOW.first_alarm(vi: number, x: number, y: number): ()
 		log_("first bank: the time is up, the police are coming")
 	end
 	if not F then SLOW.killed.off = false end
-	if not SLOW.first_told(vi, x, y) then return end
+	SLOW.killed.inside = SLOW.first_told(vi, x, y) -- the map icons of the officers only show when she was in the bank's zone at that moment
+	if not SLOW.killed.inside then return end
 	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
 	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
 	log_("first bank: told her to kill the assigned officers")
 end
 
 -- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon), only while they have to be killed.
--- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add on its default style, a blip at his
---    place that is moved along with him.
+-- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add, a blip at his place that is moved
+--    along with him. Its parent style decides WHERE the game draws it: VISE's default one (safehouse) also put it into the picture of the world near her
+--    (build .66), so it is the police style of the helicopter's icon, which is only on the map.
 -- 2. when VISE or the game does not take that, the game's own red person. The way Kerosene
 -- (ACDevkit, visuals.cpp) makes them, seen on the screen there: blip_style_heat_vehicle (dark red, stays) + the person icon, made at his place, then tied
 -- to him. An own red map style of VISE on top of the police style was accepted by the game and never drew (build .64, vise.log 2026-12-30).
@@ -422,7 +424,7 @@ local function picture_style(): number?
 		log_("assigned officers: " .. Hud.LOOK.officer_image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")")
 		return nil
 	end
-	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_officer", { sprite = sprite, size = Hud.LOOK.officer_size }) end)
+	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_officer", { parent = Hud.LOOK.officer_parent, sprite = sprite, sprite_color = 0xFFFFFF, size = Hud.LOOK.officer_size }) end)
 	if not ok2 or type(style) ~= "number" or style <= 0 then
 		log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")")
 		return nil
@@ -498,7 +500,7 @@ local function assigned_follow(dt: number): ()
 	end
 end
 local function assigned_tick(): ()
-	if not SLOW.first_hunt() then
+	if not SLOW.first_hunt() or not SLOW.killed.inside then
 		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
 		return
 	end
