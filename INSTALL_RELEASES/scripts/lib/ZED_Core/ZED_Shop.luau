@@ -493,7 +493,8 @@ end
 require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach, key = DRILL_PROP_KEY })
 -- true = she has it, false = it did not play through, "retry" = she could not get to the counter, "cancelled" = the player moved her away
 -- before she had it; after both the drill still lies there
-COUNTER.pickup = function(ped): any
+-- hands = what she holds already (ZED_Animation.luau), nil = not looked at
+local function pickup_scene(ped, hands: any): any
 	if not COUNTER.ent then return false end
 	if CFG.kit_pickup_simple ~= false then
 		-- simple pickup: Lucia walks up, takes the drill off the counter and puts it away; no inspecting or flipping.
@@ -521,12 +522,14 @@ COUNTER.pickup = function(ped): any
 		local cancel = natural and Input.move_watch(function(): number return ANIM_STATE.clock or 0 end) or nil
 		local there, why = COUNTER.walk_up(ped, cancel)
 		if not there then return why or "retry" end
+		if hands then hands:empty() end
+		local carry = hands ~= nil and hands:carrying() > 0
 		if COUNTER.twin and HAND.bone >= 1 then -- in her hand already, still invisible: at the swap nothing has to move
 			nat(N.FREEZE, COUNTER.twin, false)
 			attach_hold(COUNTER.twin, ped, COUNTER.hold_take)
 		end
 		if natural then
-			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel)
+			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel, carry)
 			if played then
 				hand_remove()
 				log_("pickup: the drill went into the bag (natural pickup)")
@@ -606,6 +609,14 @@ COUNTER.pickup = function(ped): any
 	anim_once(ped, D_HD2, "putaway", 0.5, function() hand_remove() end)
 	hand_remove()
 	return true
+end
+COUNTER.pickup = function(ped): any
+	local hands = CFG.kit_pickup_full_hands ~= false and CFG.kit_pickup_reverse == false and Animation.hands(ped) or nil
+	if hands then hands:holster() end
+	local ok, done = pcall(pickup_scene, ped, hands)
+	if hands then hands:draw() end
+	if not ok then error(done, 0) end
+	return done
 end
 
 local STORY = { done = false, t = 10.0, after = nil :: any, before = nil :: any, clear = 0, said = false }

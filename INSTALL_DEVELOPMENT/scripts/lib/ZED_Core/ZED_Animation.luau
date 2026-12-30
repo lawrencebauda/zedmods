@@ -20,7 +20,17 @@
 --       local place = Animation.stand_back({ x = 10.0, y = 20.0, z = 1.0, h = math.rad(90) }, 0.25)
 --       if Animation.walk_to(ped, place, { clock = function() return seconds end }) then --[[ play the animation ]] end
 --
--- 2. PROPS IN A HAND
+-- 2. WHAT THE PERSON HOLDS ALREADY (a weapon, bags)
+--   local hands = Animation.hands(ped)
+--   hands:holster()                  a weapon in the hand is put away by the game itself, call it before Animation.walk_to: there is time while walking
+--   hands:empty()                    call it after the walk: makes sure the weapon is gone
+--   hands:carrying()                 how many things the game says are carried (bags ...), 0 = free hands. Ask after hands:empty(), a weapon may count too
+--   hands:draw()                     ALWAYS at the end, also after an error: the weapon comes back, unless another one was chosen meanwhile
+--   Animation.OVER_CARRY             add it to the flags of a clip (+0x38) when something is carried: upper body only, in the second slot. The game's own
+--                                    carrying goes on below it. To stop such a clip: Animation.stop_clip(ped, dict, clip, seconds), not CLEAR_PED_TASKS.
+--   The two carrying natives are known from the game's code only (VISE docs, re-shards), what they say with bags in the hand is not proven yet.
+--
+-- 3. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
 --                                    a few frames). bone = index of the hand point (PH_R_Hand), model = key of any LOADED model, x, y, z = a place nobody
 --                                    sees (under the floor). nil = did not work: attach the prop yourself then.
@@ -249,6 +259,51 @@ function Animation.hand(ped: any, bone: number, model: string, hidden: any): any
 	end
 	log_("animation: no helper at the hand, props change their hold at once")
 	return nil
+end
+
+-- ===== what is held already =====
+
+local CARRY = {
+	any = { "0xC422CF44DBFC497F", "h->b" }, -- ENTITY::_GET_IS_CARRYING_SOMETHING
+	count = { "0x0A39FD3BB0CC7794", "h->u32" }, -- ENTITY::_GET_NUMBER_OF_FILLED_CARRY_SLOTS
+	stop = { "0x2BF15FF56800C95E", "h,u32,u32,f32->" }, -- TASK::STOP_ANIM_TASK
+}
+Animation.OVER_CARRY = 16 + 32 -- AF_UPPERBODY + AF_SECONDARY
+function Animation.stop_clip(ped: any, dict: number, clip: number, seconds: number): () nat(CARRY.stop, ped, dict, clip, seconds) end
+
+local Hands = {}
+local function selected(self: any): number?
+	local w = nat(N.GET_SELECTED_WEAPON, self.ped)
+	return type(w) == "number" and w ~= 0 and w ~= self.none and w or nil
+end
+function Hands.holster(self: any): ()
+	self.weapon = selected(self)
+	-- third value false = not forced: the game plays its own putting away
+	if self.weapon then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, false, 0, false, false, 0) end
+end
+function Hands.empty(self: any): ()
+	local w = selected(self)
+	if not self.weapon and not w then return end
+	self.weapon = self.weapon or w
+	if w then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, true, 0, false, false, 0) end
+	log_(string.format("hands: weapon 0x%08X put away %s", self.weapon, w and "at once, it was still in the hand after the walk" or "by the game"))
+end
+function Hands.carrying(self: any): number
+	local any, n = nat(CARRY.any, self.ped), nat(CARRY.count, self.ped)
+	log_(string.format("hands: carrying something = %s, filled carry slots = %s", tostring(any), tostring(n)))
+	-- both have to agree: with free hands the usual clips must play
+	return any == true and type(n) == "number" and n > 0 and n < 10 and n or 0
+end
+function Hands.draw(self: any): ()
+	local w = self.weapon
+	self.weapon = nil
+	if w and not selected(self) then nat(N.SET_CURRENT_WEAPON, self.ped, w, false, 0, false, false, 0) end
+end
+function Animation.hands(ped: any): any
+	local none = nat(N.UNARMED_HASH, ped)
+	local self = { ped = ped, none = type(none) == "number" and none ~= 0 and none or 0xA2719263 } :: any
+	for name, f in pairs(Hands) do self[name] = f end
+	return self
 end
 
 -- ===== walking to where an animation starts =====

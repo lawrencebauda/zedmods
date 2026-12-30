@@ -43,21 +43,28 @@ return function(COUNTER, c)
 	end
 	-- The drill turns smoothly from the desk into hold_take and from there into hold_put (below, set by eye and unchanged), see ZED_Animation.luau.
 	local hand = nil :: any
+	local function blend_out(): number return math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0) end
 	COUNTER.hold_end = function(): ()
 		if hand then hand:stop() end
 		hand = nil
 	end
 	-- cancel(): the player moves her. Until the drill is in her hand that ends the scene, returns "cancelled" as second value; after that it plays to its end.
-	COUNTER.native_take = function(ped, take: () -> (), put: () -> (), cancel: any): (boolean, any)
+	COUNTER.native_take = function(ped, take: () -> (), put: () -> (), cancel: any, carry: boolean?): (boolean, any)
+		-- carry: she holds bags: the clips play on her upper body only, over the game's own carrying
+		local over, now_dict, now_clip = carry and Animation.OVER_CARRY or 0, 0, 0
 		local taken = false
 		local function off(): boolean
 			if taken or not (cancel and cancel()) then return false end
-			nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- the game blends the clip out and she walks on
+			if carry then
+				if now_clip ~= 0 then Animation.stop_clip(ped, now_dict, now_clip, blend_out()) end -- clearing her tasks could end the carrying too
+			else
+				nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- the game blends the clip out and she walks on
+			end
 			COUNTER.hold_end()
 			return true
 		end
 		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
-		local blend = math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0)
+		local blend = blend_out()
 		local steps = {
 			{ dict = root .. "stand_enter", clip = "enter_back_rf" },
 			-- at = the latest moment for taking it; leave = the drill is up: from here the clip lowers the arm to walk off, the put-away would raise it again
@@ -88,7 +95,8 @@ return function(COUNTER, c)
 			local last = i == #steps
 			local dh, ch = j32(st.dict), j32(st.clip)
 			-- flag 2 = stays in its last pose until the next one takes over; the last clip ends by itself and she stands as always
-			local p = anim_params(dh, ch, { name = "natural", dur = -1, flags = last and 0 or 2 })
+			local p = anim_params(dh, ch, { name = "natural", dur = -1, flags = (last and 0 or 2) + over })
+			now_dict, now_clip = dh, ch
 			buffer.writef32(p, 0x20, blend) -- seconds to blend in, out
 			buffer.writef32(p, 0x24, blend)
 			buffer.writef32(p, 0x50, blend)
