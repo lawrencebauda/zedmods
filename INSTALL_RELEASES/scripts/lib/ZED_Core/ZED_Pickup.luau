@@ -23,12 +23,27 @@ return function(COUNTER, c)
 	-- forward by the game itself at its own speed. The next clip starts while the last one still has kit_pickup_blend seconds to go, and the game blends
 	-- the two: she never stops in between and never falls back into the standing pose. take() when her hand is at the drill, put() when it is in the bag.
 	-- (The scenario itself would do the same, but it puts a hammer into her hand.) false = the clips did not load or play.
+	-- for the log only: says so when her body jumps from one frame to the next while the scene plays
+	local jump = {} :: any
+	local function watch(ped, what: string): ()
+		if CFG.logging == false then return end
+		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+		local h, now = nat(N.GET_ENTITY_HEADING, ped), ANIM_STATE.clock or 0
+		if type(x) ~= "number" or type(h) ~= "number" then return end
+		if jump.x and now - jump.t < 0.2 then
+			local d = math.sqrt((x - jump.x) ^ 2 + (y - jump.y) ^ 2)
+			local a = math.abs(math.deg(math.atan2(math.sin(h - jump.h), math.cos(h - jump.h))))
+			if d > 0.08 or a > 12 then log_(string.format("pickup: JUMP of %.2f m and %.0f degrees in one frame, %s", d, a, what)) end
+		end
+		jump.x, jump.y, jump.h, jump.t = x, y, h, now
+	end
 	COUNTER.native_take = function(ped, take: () -> (), put: () -> ()): boolean
 		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
 		local blend = math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0)
 		local steps = {
 			{ dict = root .. "stand_enter", clip = "enter_back_rf" },
-			{ dict = root .. "stand_exit_withprop", clip = "exit_front", at = 0.40, reach = true, fn = take }, -- 0.40 = the latest moment
+			-- at = the latest moment for taking it; leave = the drill is up: from here the clip lowers the arm to walk off, the put-away would raise it again
+			{ dict = root .. "stand_exit_withprop", clip = "exit_front", at = 0.20, reach = true, fn = take, leave = 0.26 },
 			{ dict = D_HD2, clip = "putaway", at = 0.5, fn = put },
 		}
 		for _, st in ipairs(steps) do nat(N.REQ_ANIM_DICT, j32(st.dict)) end
@@ -62,6 +77,7 @@ return function(COUNTER, c)
 			for f = 1, 900 do
 				vise.wait(0)
 				if ANIM_STATE.each then ANIM_STATE.each() end
+				watch(ped, string.format("%s at %.2f", st.clip, phase))
 				local now = ANIM_STATE.clock or 0
 				if now - t0 > 8.0 then break end
 				if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
@@ -83,7 +99,7 @@ return function(COUNTER, c)
 					-- seconds this clip still has, from how fast it runs
 					local run = now - c0
 					local rate = run > 0.15 and (phase - p0) / run or 0
-					if not last and done and (phase >= 0.985 or rate > 0 and (1.0 - phase) / rate <= blend) then break end
+					if not last and done and (phase >= (st.leave or 0.985) or rate > 0 and (1.0 - phase) / rate <= blend) then break end
 				elseif seen or f > 20 then
 					break
 				end
@@ -212,7 +228,7 @@ return function(COUNTER, c)
 		end
 		-- TASK::TASK_GO_STRAIGHT_TO_COORD: any distance, and she ends facing h. It takes one packed 80-byte struct
 		-- (VISE docs, ped-flags-anims-tasks 5.3), handed over as ten 8-byte cells.
-		local function walk_straight(x: number, y: number, h: number, pace: number?): ()
+		local function walk_straight(x: number, y: number, h: number, pace: number?, slide: number?): ()
 			local s = buffer.create(80)
 			buffer.writef32(s, 0x00, x)
 			buffer.writef32(s, 0x04, y)
@@ -220,6 +236,7 @@ return function(COUNTER, c)
 			buffer.writef32(s, 0x10, pace or 1.0) -- 1 = normal walk
 			buffer.writei32(s, 0x14, 8000) -- ms; 0 would cancel it silently
 			buffer.writeu8(s, 0x18, 1) -- stop at the end
+			buffer.writef32(s, 0x1C, slide or 0) -- metres before the end from which the game eases her onto the exact spot
 			buffer.writef32(s, 0x20, h)
 			local cells = {}
 			for i = 0, 9 do
@@ -304,11 +321,66 @@ return function(COUNTER, c)
 			COUNTER.pace(ped, nil)
 		end
 		-- load the clips while she walks, so she does not stand waiting for them at the desk
-		local natural = CFG.kit_pickup_reverse == false
+		local natural, walked_n = CFG.kit_pickup_reverse == false, 0.0
 		for _, d in ipairs(natural and { "stand_enter", "stand_exit_withprop" } or { "stand_exit", "stand_enter_withprop" }) do
 			nat(N.REQ_ANIM_DICT, j32("ambient@scenarios@carry@" .. (natural and "pickup" or "putdown") .. "@hammer@counter@male_a@average@" .. d))
 		end
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
+		if natural then
+			-- THE GAME WALKS HER. One order: walk there, stop, face the desk (TASK::TASK_GO_STRAIGHT_TO_COORD does all three). Nothing here touches her speed,
+			-- position or direction, and an order is never cut off or given again while she moves: the slowed walk looked like gliding, and putting her
+			-- onto the spot afterwards made her body jump in one frame (the user's recording, 2026-12-30, build .92).
+			local function settle(limit: number): () -- until she stands still, turning included
+				local t0, still, going = clock(), 0.0, false
+				local lx, ly = nat(N.GET_ENTITY_COORDS, ped, true)
+				local lh, lc = turn_left(), clock()
+				while clock() - t0 < limit do
+					vise.wait(0)
+					watch(ped, "on the way to the desk")
+					local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+					local h, c = turn_left(), clock()
+					local dt = c - lc
+					if dt > 0 and type(x) == "number" and type(lx) == "number" then
+						local step = math.sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+						if step / dt > 0.04 or math.abs(math.atan2(math.sin(h - lh), math.cos(h - lh))) / dt > 0.08 then
+							still, going = 0.0, true
+							walked_n += step
+						else
+							still += dt
+						end
+						if still >= (going and 0.25 or 1.0) then return end
+						lx, ly, lh, lc = x, y, h, c
+					end
+				end
+			end
+			local start = away()
+			if start > 2.5 then -- the long way round the furniture first; the last stretch takes over while she walks
+				walk_nav()
+				local t0 = clock()
+				while clock() - t0 < 10.0 and away() > 1.6 do vise.wait(0) end
+			end
+			local tries = 0
+			repeat
+				tries += 1
+				if tries == 2 then walk_nav() settle(8.0) end -- something is in the way
+				walk_straight(spot.x, spot.y, spot.h, 1.0, 0.25)
+				settle(8.0)
+			until away() <= 0.35 or tries >= 2
+			local gap, off = away(), math.deg(turn_left())
+			if gap <= 0.6 and math.abs(off) > 12.0 then
+				-- did not turn all the way: her own turn, to its end
+				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
+					spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
+				settle(3.0)
+			end
+			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees",
+				start, walked_n, tries, gap, off, away(), math.deg(turn_left())))
+			if away() > 0.6 then
+				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+				return false
+			end
+			return true
+		end
 		-- 1. always walk, however close she is; the last metre is a straight walk that ends facing the desk
 		local start, near, how = away(), 0.25, "straight"
 		if start > slow_from + 0.5 then
@@ -352,22 +424,6 @@ return function(COUNTER, c)
 				if k >= 1 then break end
 				vise.wait(0)
 			end
-		end
-		if natural then
-			-- she turns to the desk on her own feet (TASK::TASK_TURN_PED_TO_FACE_COORD, a point straight ahead of the spot), then the clip blends in.
-			-- A hand's width or a few degrees off do not matter for it, only more than that is still corrected.
-			if math.abs(turn_left()) > 0.12 then
-				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
-					spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
-				local t0 = clock()
-				while clock() - t0 < 2.5 and math.abs(turn_left()) > 0.06 do vise.wait(0) end
-				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
-			end
-			local left_gap, left_turn = away(), math.deg(turn_left())
-			if left_gap > 0.12 or math.abs(left_turn) > 8.0 then line_up() end
-			log_(string.format("pickup: at the desk (%s), started %.2f m away, walked %.2f m, stopped %.2f m and %.0f degrees off, after her own turn %.2f m and %.0f degrees%s",
-				how, start, walked, gap, off, left_gap, left_turn, (left_gap > 0.12 or math.abs(left_turn) > 8.0) and ", lined up" or ""))
-			return true
 		end
 		-- 3. she must then stand there, exactly, for a short pause; if she still drifts off, line up again
 		local pause = math.clamp(CFG.kit_pickup_pause or 0.35, 0.0, 3.0)
