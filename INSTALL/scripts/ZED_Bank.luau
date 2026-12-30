@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.53: a tap on the right mouse button plays the whole fade") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.54: Yasmani's list fades out one step away") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -469,6 +469,7 @@ vise.on_tick(function(dt: number)
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
 				or (YAS.at_counter and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
 			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here)
 			if YAS.pick then
 				YAS.pick = false

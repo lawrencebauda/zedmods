@@ -232,7 +232,7 @@ local function yas_open_list(): ()
 		ACQ.tell("Yasmani's list did not open", nil, true, "Yasmani's charges did not open (" .. tostring(err) .. ").")
 		return
 	end
-	YAS.list, YAS.have, YAS.away = "packs", KIT.charges, false
+	YAS.list, YAS.have, YAS.away, YAS.closest = "packs", KIT.charges, false, nil
 end
 
 local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
@@ -245,7 +245,11 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 		local want_buy = near and buy_hold and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0
 		if want_take then YAS.take:show() else YAS.take:hide() end
 		if want_buy then YAS.buy:show() else YAS.buy:hide() end
-		if not near and YAS.list == "packs" then yas_shop_close() end
+		if YAS.list == "packs" then
+			-- she walks away: a step further off than the closest she stood since it opened, not only at the edge of his shop
+			YAS.closest = math.min(YAS.closest or 99.0, YAS.metres or 0.0)
+			if not near or (YAS.metres or 0.0) - YAS.closest > math.max(0.3, tonumber(CFG.shop_walk_away) or 1.0) then yas_shop_close() end
+		end
 		-- the list is faded out while she looks at him (right mouse button / LT): then nothing in it can be bought or closed
 		if YAS.list == "packs" and YAS.packs and YAS.away ~= (YAS.looks == true) then
 			YAS.away = not YAS.away

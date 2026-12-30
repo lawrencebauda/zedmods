@@ -134,6 +134,7 @@ local CFG = {
 	phone_text = false,            -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 	yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
 	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
+	shop_walk_away = 1.0, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 	kit_pickup_simple = true,      -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations
 	kit_pickup_reverse = true, -- true: that grab is the put-down hammer animation run backwards; false: the hammer pickup clips
 	kit_pickup_reverse_time = 1.5, -- seconds for each of its two halves (reach, lift)
