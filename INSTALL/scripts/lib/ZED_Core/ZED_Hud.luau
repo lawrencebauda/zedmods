@@ -41,12 +41,14 @@ local LOOK = {
 	timer_digit_width = 25,       -- raise these two if you raise timer_size
 	timer_dot_width = 12,
 	timer_fade_speed = 5,         -- while right mouse / LT is held
-	-- "Not enough funds": one red line, no title and no line under it
-	funds_y = 822,
+	-- "Not enough funds": stands where the game writes "+4 Drill Charges", in the same font and size (measured on a screenshot, 2026-12-30)
+	funds_from_right = 33,
+	funds_y = 459,
+	funds_row = 42,               -- one line further down while a "+N" message is still there
 	funds_size = 17,              -- height of its capital letters
-	funds_font = "heavy",
-	funds_color = { 255, 48, 48, 1 },
-	funds_seconds = 2.5,
+	funds_font = "plain",
+	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
+	funds_seconds = 4.0,
 	-- Yasmani's list
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
@@ -306,6 +308,7 @@ local function notice(title: string, text: string): ()
 	log_(title .. ": " .. text)
 end
 
+local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
 -- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
 -- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
 function Hud.item(text: string, paid: boolean?): ()
@@ -313,21 +316,23 @@ function Hud.item(text: string, paid: boolean?): ()
 	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
 	local shown = ok and type(id) == "number"
 	log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")"))
-	if not shown then ACQ.say(text) end
+	if shown then FUNDS.t, FUNDS.item = 0.0, 6.0 else ACQ.say(text) end
 	if paid then
 		local ok2, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
 		if not ok2 or played == false or played == 0 then log_("payment sound: not played (" .. tostring(played) .. ")") end
 	end
 end
 
--- The red line when she cannot pay, with ZED_Bank_sounds/ERROR.wav. Drawn here with the game's font: its own message line has no proven way to turn red.
-local FUNDS = { t = 0.0, shown = 0.0 }
+-- The red line when she cannot pay, with ZED_Bank_sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.
 function Hud.no_funds(price: string): ()
 	log_("not enough funds: " .. price .. " needed")
 	Sound.error()
 	if not UI then toast(TEXT.no_funds) return end
 	ACQ.m.t = 0
-	if FUNDS.t <= 0 then FUNDS.shown = 0.0 end -- pressed again while it stands there: it stays, without blinking
+	if FUNDS.t <= 0 then -- pressed again while it stands there: it stays, without blinking
+		FUNDS.shown = 0.0
+		FUNDS.y = LOOK.funds_y + (if FUNDS.item > 0 then LOOK.funds_row else 0)
+	end
 	FUNDS.t = LOOK.funds_seconds
 end
 
@@ -549,6 +554,7 @@ if UI then
 		end)
 		UI.hud(function(dt: number)
 			local M = ACQ.m
+			FUNDS.item = math.max(0, FUNDS.item - (dt or 0))
 			if (M.t <= 0 and FUNDS.t <= 0) or ACQ.t > 0 then return end
 			if UI.busy and UI.busy() then return end
 			if FUNDS.t > 0 then
@@ -557,10 +563,11 @@ if UI then
 					local a = math.min(math.clamp(FUNDS.shown / 0.12, 0, 1), math.clamp(FUNDS.t / 0.3, 0, 1))
 					local c = LOOK.funds_color
 					local o = { size = Draw.cap_size and Draw.cap_size(LOOK.funds_size, LOOK.funds_font) or LOOK.funds_size / 0.7,
-						face = LOOK.funds_font, align = "center", capline = true, tracking = 0.4, color = { 0, 0, 0, 0.6 * a } }
-					Draw.text(TEXT.no_funds, Draw.width() / 2 + 1.5, LOOK.funds_y + 1.5, o)
+						face = LOOK.funds_font, align = "right", capline = true, color = { 0, 0, 0, 0.6 * a } }
+					local x = Draw.width() - LOOK.funds_from_right
+					Draw.text(TEXT.no_funds, x + 1.2, FUNDS.y + 1.2, o)
 					o.color = { c[1], c[2], c[3], (c[4] or 1) * a }
-					Draw.text(TEXT.no_funds, Draw.width() / 2, LOOK.funds_y, o)
+					Draw.text(TEXT.no_funds, x, FUNDS.y, o)
 					return
 				end
 			end
