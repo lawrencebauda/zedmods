@@ -60,30 +60,19 @@ local function evac_valid_ped(ped: string): boolean
 	return ok_dead and dead ~= true
 end
 
--- ON THE FLOOR: shot down, knocked out, fallen, or lying there in fear. He keeps lying: the alarm used to clear his tasks at once and he snapped back
--- onto his feet. SLOW.evac_fallen = hurt, never touched again (the game's "incapacitated" goes on and off while he lies there).
+-- ON THE FLOOR: shot down or fallen. He keeps lying: the alarm used to clear his tasks at once and he snapped back onto his feet.
+-- SLOW.evac_fallen = shot down, never touched again (the game's "incapacitated" goes on and off while he lies there).
+-- ONLY calls that are proven in the game: TASK::IS_PED_IN_WRITHE and PED::GET_PED_BONE_COORDS crashed inside the game on people of the bank, and it
+-- froze right after (vise.log 2026-12-30, build .84). Never ask them about other people.
 SLOW.evac_fallen = {} :: { [string]: boolean }
--- incapacitated, downed, knocked out, dying, writhing
-local HURT = { "0x2BFDD4D201674F42", "0xD9AFB32292EBFD3B", "0x153112DE9E89808C", "0x8056C6514B649B62", "0xD91829BF21492ADE" }
-local LYING_HEAD = 0.30 -- metres: the head is this little above the middle of the body (standing or sitting: about 0.6)
 local function evac_on_floor(ped: string): boolean
 	if SLOW.evac_fallen[ped] then return true end
-	for _, hash in ipairs(HURT) do
-		local ok, is = pcall(vise.native.call, hash, "h->b", ped)
-		if ok and is == true then
-			SLOW.evac_fallen[ped] = true
-			return true
-		end
+	if nat(SLOW.N_INCAPACITATED, ped) == true then
+		SLOW.evac_fallen[ped] = true
+		return true
 	end
-	local okr, falls = pcall(vise.native.call, "0xA7E3A4AAB81B1688", "h->b", ped) -- PED::IS_PED_RAGDOLL
-	if okr and falls == true then return true end
-	-- PED::GET_PED_BONE_COORDS of the head (31086), as VISE's own menu uses it
-	local _, _, z = nat(N.GET_ENTITY_COORDS, ped, true)
-	local okh, hx, hy, hz = pcall(vise.native.call, "0xBF1794B1E83F8039", "h,i32,v3->v3", ped, 31086, 0.0, 0.0, 0.0)
-	if okh and type(hz) == "number" and type(z) == "number" and (hx ~= 0 or hy ~= 0) and math.abs(hz - z) < 5.0 then
-		return hz - z < LYING_HEAD
-	end
-	return false
+	local ok, falls = pcall(vise.native.call, "0xA7E3A4AAB81B1688", "h->b", ped) -- PED::IS_PED_RAGDOLL
+	return ok and falls == true
 end
 
 local function evac_is_exempt(ped: string): boolean
@@ -130,7 +119,7 @@ local function evac_order_flee(ped: string, v: any?): boolean
 	-- clear scenario + tasks (h,b,b verified; true,true also drops the scenario).
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	-- The hard clear makes a person jump into the standing pose: only for those who sit or stand in a scenario, and for the counter staff.
-	local oks, scenario = pcall(vise.native.call, "0x7F07AEBCA854B5CF", "h->b", ped) -- PED::IS_PED_USING_ANY_SCENARIO
+	local oks, scenario = pcall(vise.native.call, "0x7F07AEBCA854B5CF", "h,b->b", ped, false) -- PED::IS_PED_USING_ANY_SCENARIO
 	if (oks and scenario == true) or evac_is_teller(ped) then
 		local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
 		if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end

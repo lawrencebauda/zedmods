@@ -590,8 +590,8 @@ function SLOW.eye_more(n: any, L: any): ()
 		end
 	end
 end
--- on the floor through her but not dead: he does not call anybody. Incapacitated, downed, knocked out, dying, writhing, ragdoll.
-SLOW.DOWN = { "0x2BFDD4D201674F42", "0xD9AFB32292EBFD3B", "0x153112DE9E89808C", "0x8056C6514B649B62", "0xD91829BF21492ADE", "0xA7E3A4AAB81B1688" }
+-- on the floor through her but not dead: he does not call anybody. Incapacitated or ragdoll. (IS_PED_IN_WRITHE, 0xD91829BF21492ADE, crashes inside the game, see ZED_Evacuation.luau.)
+SLOW.DOWN = { "0x2BFDD4D201674F42", "0xA7E3A4AAB81B1688" }
 function SLOW.eye_down(ped, L: any): boolean
 	if not L.hit then
 		L.hit = SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true or nil
