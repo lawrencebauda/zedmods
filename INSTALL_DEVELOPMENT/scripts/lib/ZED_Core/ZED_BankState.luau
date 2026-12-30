@@ -318,7 +318,7 @@ end
 
 -- The very first bank. It unlocks the breaching charge for the big bank, and is saved, only when all of this is done, with any of the eight banks:
 --   1. the vault is drilled open        2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
---   3. CFG.first_bank_kills of OUR officers are down BY HER (dead or shot down), the helicopter counts as one
+--   3. CFG.first_bank_kills of OUR officers are down BY HER (dead or shot down); the helicopter and its pilot do not count
 --   4. the getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars (as wished, 2026-12-30)
 -- Dying, being arrested, an older save, or the police going home before enough of them are dead: it does not count, the next robbery can.
 -- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
@@ -365,7 +365,7 @@ local function by_her(ent: any): boolean
 	if ent == nil or SLOW.ped == nil or nat(N.ENTITY_EXISTS, ent) ~= true then return false end
 	return nat({ "0xEEBC537984918413", "h,h,b,b->b" }, ent, SLOW.ped, true, false) == true
 end
-function SLOW.first_dead(ped: any, car: any?): () -- car = his cruiser or helicopter
+function SLOW.first_dead(ped: any, car: any?): () -- car = his cruiser
 	local K = SLOW.killed
 	if ped == nil or K.who[ped] or not (SLOW.charge_shop and SLOW.charge_shop.wanted()) then return end
 	if not by_her(ped) and not (car ~= nil and dead(car) and by_her(car)) then
@@ -448,9 +448,8 @@ function SLOW.first_look(dt: number): ()
 		for _, Z in pairs(list) do
 			if not Z.big_one then
 				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and DeathSquad.down(O.ped) then SLOW.first_dead(O.ped, O.vehicle) end end
-				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and DeathSquad.down(ped) then SLOW.first_dead(ped) end end
-				local H = Z.helicopter
-				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (DeathSquad.down(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot, H.vehicle) end
+				-- not the helicopter and not its pilot, also when he got out and stands there with the others
+				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and not DeathSquad.is_pilot(ped) and DeathSquad.down(ped) then SLOW.first_dead(ped) end end
 			end
 		end
 	end

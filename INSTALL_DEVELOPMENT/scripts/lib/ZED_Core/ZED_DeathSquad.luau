@@ -12,7 +12,7 @@
 --   DeathSquad.big_alarm("why")             the big bank's alarm: our units report to the scene
 --   DeathSquad.frame(dt)                    every frame of the main tick: half spawned units      DeathSquad.watch(dt)  every frame: icons, FF-50
 --   DeathSquad.icons() / icons_clear()      the map icons of the officers, twice a second / none
---   DeathSquad.down(ped)                    dead or shot down        DeathSquad.is_ours(model)   one of our models        DeathSquad.waiting()  spawns to clean up
+--   DeathSquad.down(ped)                    dead or shot down        DeathSquad.is_ours(model) / is_pilot(ped)   one of our models        DeathSquad.waiting()  spawns to clean up
 --
 -- What a zone holds (Core.SLOW.heist.zones[bank], 99 = the big bank): .officers .cruisers .cops .helicopter .spawn_state .marks
 -- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_DLC.luau.
@@ -95,6 +95,10 @@ function Squad.heli_altitude(): number
 	return most
 end
 local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
+function Squad.is_pilot(ped: any): boolean -- the helicopter's
+	local model = ped ~= nil and nat(N.GET_ENTITY_MODEL, ped) or nil
+	return model ~= nil and Core.model_key(model) == Core.model_key(PILOT_MODEL)
+end
 function Squad.is_ours(model: any): boolean -- any spelling of a model key
 	if model == nil then return false end
 	if not Squad.unit_models then
@@ -1799,7 +1803,6 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		elseif H.sits_t >= 10.0 then why = "it has been sitting on the ground for 10 s" end
 		if not why then return false end
 		H.down, H.down_t = true, 0.0
-		if (not alive or wrecked(H.vehicle)) and not Z.big_one then SLOW.first_dead(H.pilot, H.vehicle) end -- the wreck may be taken away at once when she is far off
 		zone_helicopter_blip_remove(H)
 		H.mark, H.mark_alpha, H.blip_alpha = nil, 0.0, 0.0
 		if alive and H.was_seated and H.out_n >= 3 then
