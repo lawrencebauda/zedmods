@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.75: the getaway of the first bank counts by distance") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.76: drilling without the security PC gives the red zone and the stars too") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -786,8 +786,8 @@ vise.on_tick(function(dt: number)
 				Sound.loop(Sound.DRILL.cur)
 			end
 			Drilling.shake_drill(MG.jam <= 0)
-			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] then
-				SLOW.trip_vault_alarm(S.vault, ped, x, y, z, false, false)
+			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
+				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
 				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
@@ -809,8 +809,8 @@ vise.on_tick(function(dt: number)
 					end
 				end
 			end
-			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] then
-				SLOW.trip_vault_alarm(S.vault, ped, x, y, z, false, false)
+			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
+				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
 				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
