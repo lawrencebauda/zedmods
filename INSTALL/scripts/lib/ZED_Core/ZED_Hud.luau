@@ -56,8 +56,9 @@ local LOOK = {
 	count_size = 20,              -- height of its capital letters
 	count_color = { 255, 255, 255, 1 },
 	-- map icon of the officers she has to kill
-	officer_color = 0xFF2020,     -- red, 0xRRGGBB
-	officer_size = 1.0,           -- 0.5 to 2.0
+	officer_style = 0xF31D9A7F,   -- blip_style_heat_vehicle: dark red
+	officer_icon = 0xD13F4C9C,    -- blip_npc: a person
+	officer_size = 1.0,           -- 1 = the game's size
 	-- Yasmani's list
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it

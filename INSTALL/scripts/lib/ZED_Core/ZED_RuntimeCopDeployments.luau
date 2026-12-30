@@ -155,7 +155,7 @@ local function debug_cop_esp_add(ent: any, colour: number): ()
 	-- BLIP_ADD_FOR_ENTITY returns 0 from plugin calls, so use the same verified
 	-- sequence as the helicopter blip: coord blip (persistent cop style) + attach.
 	if CFG.responding_unit_esp ~= true or ent == nil then return end
-	if SLOW.responding_unit_blips[ent] or (SLOW.assigned and (SLOW.assigned[ent] or 0) > 0) then return end -- a red one is there already
+	if SLOW.responding_unit_blips[ent] or (SLOW.assigned and SLOW.assigned[ent]) then return end -- a red one is there already
 	if SLOW.responding_unit_blip_failed and SLOW.responding_unit_blip_failed[ent] then return end
 	SLOW.responding_unit_blip_failed = SLOW.responding_unit_blip_failed or {}
 	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
