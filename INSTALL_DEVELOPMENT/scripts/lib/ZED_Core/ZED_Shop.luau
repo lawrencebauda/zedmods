@@ -19,6 +19,7 @@ local Core = require("ZED_Core/ZED_Core")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
+local Animation = require("ZED_Core/ZED_Animation")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
 local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
 local SLOW = Core.SLOW
@@ -371,12 +372,14 @@ local function hand_bone(ped): number
 	end
 	return pick
 end
+local function attach_hold(ent: any, ped, m: any): () -- m = COUNTER.hold_take / hold_put, in degrees; the native takes radians
+	nat(N.ATTACH, ent, ped, HAND.bone, m.x, m.y, m.z, math.rad(m.rx), math.rad(m.ry), math.rad(m.rz), false, false, false, true, 2)
+end
 local function hand_attach(ped): ()
 	if not HAND.ent or HAND.bone < 1 then return end
 	local f = HAND.fit
-	if HAND.custom then -- COUNTER.hold_take / hold_put, in degrees; the native takes radians
-		local m = HAND.custom
-		nat(N.ATTACH, HAND.ent, ped, HAND.bone, m.x, m.y, m.z, math.rad(m.rx), math.rad(m.ry), math.rad(m.rz), false, false, false, true, 2)
+	if HAND.custom then
+		attach_hold(HAND.ent, ped, HAND.custom)
 		return
 	end
 	nat(N.ATTACH, HAND.ent, ped, HAND.bone, f.x, f.y, f.z, f.rx, f.ry, f.rz, false, false, false, true, 2)
@@ -391,7 +394,8 @@ local function hand_remove(): ()
 	HAND.ent = nil
 	SLOW.kill(h)
 end
-local COUNTER = { ent = nil :: any, kit = false, retry = 0.0, base = nil :: any,
+-- TWO DRILLS: ent lies on the counter, twin waits invisible. When her hand is at the drill, ent vanishes and twin shows in her hand in the same frame.
+local COUNTER = { ent = nil :: any, twin = nil :: any, kit = false, retry = 0.0, base = nil :: any,
 	fit = { fwd = 0.57, side = -0.04, up = -0.13, yaw = 75, pitch = -270, roll = 0 } }
 local PICK_SPOT: any = { x = -1220.5557, y = 84.1378, z = 1.0563, h = 3.3055 }
 local function pickup_snap(ped): ()
@@ -399,7 +403,20 @@ local function pickup_snap(ped): ()
 	nat(N.SET_COORDS, ped, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, ped, PICK_SPOT.h)
 end
+local function twin_remove(): ()
+	local h = COUNTER.twin
+	COUNTER.twin = nil
+	SLOW.kill(h)
+end
+local function twin_make(frames: number): () -- without it she takes the one from the counter, as before
+	local h = COUNTER.twin
+	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
+	COUNTER.twin = nil
+	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
+	if not COUNTER.twin then log_("pickup: no second drill for her hand, she takes the one from the counter") end
+end
 local function counter_remove(): ()
+	twin_remove()
 	local h = COUNTER.ent
 	COUNTER.ent = nil
 	COUNTER.kit = false
@@ -438,6 +455,7 @@ local TOOL = { side = "enter_back_rf", grab_at = 0.40, lift_fit = "look", cut = 
 COUNTER.spawn = function(ped): boolean
 	local p = PICK_SPOT
 	if not p then return false end
+	twin_remove()
 	drills_sweep(p.x, p.y, p.z + 0.5, 4.0)
 	nat(N.REQ_MODEL, DRILL_PROP_KEY, false)
 	for _ = 1, 120 do
@@ -463,6 +481,7 @@ COUNTER.spawn = function(ped): boolean
 			nat(N.SET_COLLISION, h, false, false, false)
 			nat(N.FREEZE, h, true)
 			counter_pose(ped)
+			twin_make(45)
 			log_("pickup: the drill is on Yasmani's counter")
 			return true
 		end
@@ -482,19 +501,30 @@ COUNTER.pickup = function(ped): any
 		HAND.custom = COUNTER.hold_take -- set by eye in the game, for both ways: do not change
 		HAND.bone = hand_bone(ped)
 		local function take()
-			local h = COUNTER.ent
-			COUNTER.ent = nil
+			local h, twin = COUNTER.ent, COUNTER.twin
+			COUNTER.ent, COUNTER.twin = nil, nil
 			COUNTER.kit = false
-			if h then
+			if twin and vise.native.handle_valid(twin) and nat(N.ENTITY_EXISTS, twin) == true then
+				HAND.ent = twin
+				hand_use("look", ped) -- hold_take, exactly
+				nat(N.SET_VISIBLE, twin, true)
+				if h then nat(N.SET_VISIBLE, h, false) end
+				SLOW.kill(h)
+			elseif h then
 				nat(N.FREEZE, h, false)
 				HAND.ent = h
 				hand_use("look", ped)
 			end
 		end
+		if natural then twin_make(12) else twin_remove() end -- normally there since the drill was put on the counter
 		-- the clips are made for this spot, else her hand misses the drill
 		local cancel = natural and Input.move_watch(function(): number return ANIM_STATE.clock or 0 end) or nil
 		local there, why = COUNTER.walk_up(ped, cancel)
 		if not there then return why or "retry" end
+		if COUNTER.twin and HAND.bone >= 1 then -- in her hand already, still invisible: at the swap nothing has to move
+			nat(N.FREEZE, COUNTER.twin, false)
+			attach_hold(COUNTER.twin, ped, COUNTER.hold_take)
+		end
 		if natural then
 			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel)
 			if played then
@@ -502,7 +532,10 @@ COUNTER.pickup = function(ped): any
 				log_("pickup: the drill went into the bag (natural pickup)")
 				return true
 			end
-			if stopped then return stopped end
+			if stopped then
+				twin_remove() -- not an invisible drill in her hand while she walks about; the next pickup makes a new one
+				return stopped
+			end
 		end
 		if not (CFG.kit_pickup_reverse ~= false and COUNTER.reverse_take(ped, take)) then
 			for _, d in ipairs({ T_ENTER, T_BASE, T_EXIT }) do nat(N.REQ_ANIM_DICT, j32(d)) end

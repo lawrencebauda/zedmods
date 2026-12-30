@@ -125,10 +125,12 @@ return function(COUNTER, c)
 					end
 					if not done and (leaving or phase >= st.at) then
 						done, taken = true, true
-						local turns = st.fn == take and hand and COUNTER.ent and hand:take(COUNTER.ent, COUNTER.hold_take, 0.35, now)
+						local two = st.fn == take and COUNTER.twin ~= nil
+						local turns = st.fn == take and not two and hand and COUNTER.ent and hand:take(COUNTER.ent, COUNTER.hold_take, 0.35, now)
 						st.fn()
+						if two and hand and HAND.ent then hand:has(HAND.ent, COUNTER.hold_take) end -- so that it can turn into hold_put later
 						if turns then hand:tick(now) end -- st.fn has put it into hold_take at once: back to where it still is, before anybody sees it
-						log_(string.format("pickup: %s at %.2f of %s%s", st.reach and "drill taken" or "drill put away", phase, st.clip,
+						log_(string.format("pickup: %s at %.2f of %s%s", st.reach and (two and "drill swapped (table -> hand)" or "drill taken") or "drill put away", phase, st.clip,
 							d and string.format(", hand %.2f m away, closest %.2f m", d, best) or ""))
 					end
 					-- seconds this clip still has, from how fast it runs

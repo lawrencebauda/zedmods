@@ -27,9 +27,13 @@
 --   hand:tick(now)                   every frame while the scene plays; now = seconds of any clock that only goes up
 --   hand:ready()                     true once the hand can be read, about 10 frames after it was made; false = use your own attach
 --   hand:take(prop, hold, seconds, now)   the prop goes from where it lies now into the hand and turns into this hold on the way
+--   hand:has(prop, hold)            the prop is in the hand already, in this hold (you attached it yourself); needed before hand:to
 --   hand:to(hold, seconds, now)      the prop in the hand changes into another hold
 --   hand:busy()                      true while it is still turning
 --   hand:stop()                      ALWAYS call it at the end, also after an error. The prop stays in the hand, in its last hold.
+--   Animation.hidden_prop(model, { x, y, z }, frames)   makes an invisible, frozen prop of a LOADED model at a place nobody sees; nil = did not work.
+--                                    For taking things up in one frame without any travel: attach it to the hand while it is invisible, and when the hand
+--                                    is there make it visible and the one on the table invisible (SLOW.kill it after). See take() in ZED_Shop.luau.
 --   hold = { x, y, z, rx, ry, rz }   offset from the hand point in metres, turn in DEGREES. At the end the prop sits exactly on these numbers.
 --
 --   Turns, for own use (quaternions { w, x, y, z }):  Animation.mul, .inv, .turn(q, { x, y, z }), .between(a, b) in degrees, .slerp(a, b, 0..1),
@@ -172,6 +176,7 @@ function Hand.take(self: any, prop: any, m: any, seconds: number, now: number): 
 	step(self, now) -- in the same frame: it is never seen in the new hold before it has turned there
 	return true
 end
+function Hand.has(self: any, prop: any, m: any): () self.prop, self.hold, self.now, self.blend = prop, m, nil, nil end
 function Hand.to(self: any, m: any, seconds: number, now: number): boolean
 	if not self:ready() or not there(self) then return false end
 	local place, way = read(self, self.ent)
@@ -206,6 +211,23 @@ function Hand.tick(self: any, now: number): ()
 		return
 	end
 	step(self, now)
+end
+
+function Animation.hidden_prop(model: string, place: any, frames: number?): any
+	local x, y, z = place[1], place[2], place[3]
+	local old = SLOW.closest_old(x, y, z, 0.9, model)
+	if nat(N.CREATE_OBJECT, model, x, y, z, false) ~= 1 then return nil end
+	for _ = 1, frames or 45 do
+		vise.wait(0)
+		local e = SLOW.fresh_closest(x, y, z, 0.9, model, old)
+		if e then
+			nat(N.SET_VISIBLE, e, false)
+			nat(N.SET_COLLISION, e, false, false, false)
+			nat(N.FREEZE, e, true)
+			return e
+		end
+	end
+	return nil
 end
 
 function Animation.hand(ped: any, bone: number, model: string, hidden: any): any

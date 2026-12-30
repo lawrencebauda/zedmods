@@ -232,16 +232,15 @@ return {
 		kit_pickup_reverse = false, -- false: the game's own pick-up clips, blended into each other; true: the put-down clip run backwards, pose by pose
 		kit_pickup_reverse_time = 1.5, -- seconds for each of its two halves (reach, lift)
 		kit_pickup_slow_from = 0.4, -- metres before the drill spot where she starts to slow down
-		kit_pickup_slowest = 0.0, -- her walking speed when she arrives (1 = normal walk)
+		kit_pickup_slowest = 0, -- her walking speed when she arrives (1 = normal walk)
 		kit_pickup_reach_start = 0.7, -- where in the reach she starts: 0.99 = the whole motion, lower = her hand is already on its way
 		kit_pickup_pause = 0.35, -- seconds she stands still on the exact spot before the animation starts
 		kit_pickup_ease = 0.7, -- seconds from standing still into the reach (higher = softer)
 		kit_pickup_grab_at = 0.9, -- the drill moves when her hand reaches it; this is the latest moment of the lift for it (1 = at once, 0.3 = late)
 		kit_pickup_lift_end = 0.35, -- where the lift stops and the put-away starts (higher = sooner)
-		kit_pickup_stand_back = 0.05, -- metres she stands back from the desk when she takes the drill: higher = further away, 0 = right against it
+		kit_pickup_stand_back = 0.11, -- metres she stands back from the desk when she takes the drill: higher = further away, 0 = right against it
 		kit_pickup_blend = 0.5, -- seconds each clip melts into the next one
 	},
-
 	-- ========================================================================
 	-- 7. AUDIO
 	-- Sound switches and volumes (files live in scripts\ZED_Bank_sounds\).

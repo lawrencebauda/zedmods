@@ -120,6 +120,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - Never call `TASK::IS_PED_IN_WRITHE` (0xD91829BF21492ADE) or `PED::GET_PED_BONE_COORDS` (0xBF1794B1E83F8039) on other people: both faulted inside the game
   (`live native trampoline faulted`) and it froze (build .84). A native that is only in the table is not proven: look for a use in the game first.
 - An animation at a desk, wall or shelf: `Animation.stand_back(spot, 0.25)`, then `Animation.walk_to(ped, spot, { clock = ..., cancel = Input.move_watch(clock) })`, then play it (`ZED_Animation.luau`, example `ZED_Pickup.luau`). When the player moves the character (`cancel`), give no further order and call the soft clear once. Never teleport, slow down or line up the person; a spot too close to furniture makes them push against it and pause.
+- Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.
 - Edit only `INSTALL_DEVELOPMENT/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 60.
