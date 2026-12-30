@@ -7,7 +7,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "INSTALL_DEVELOPMENT" / "scripts"
 WHAT = {
  "The start": {
-  "ZED_Bank": "The script VISE starts. Loads everything else and runs the main tick: countdown, red zones, alarm, stars, drilling, far-away sleep",
+  "ZED_DLC": "The script VISE starts. Loads everything else and runs the main tick: countdown, red zones, alarm, stars, drilling, far-away sleep",
  },
  "Shared by all": {
   "ZED_Core": "Settings, natives, log and small helpers for every file; the shared table `Core.SLOW`",
@@ -73,13 +73,13 @@ out = ["# Every Luau file of the mod", "", "Made by `dev/make_file_table.py` fro
        "- **Calls** = loads with `require` and calls directly. Names without `ZED_`; `ui_kit`, `prompt_helpers`, `menu_bridge` and `npc_director` belong to VISE.",
        "- **Through Core.SLOW** = uses functions that those files put on the shared table.", "- **Called by** = the files that `require` it. "
        "`Core` is left out under Calls and `all` stands for it: almost every file uses it.", "",
-       "All of them are in `scripts/lib/ZED_Core/`, only `ZED_Bank.luau` is in `scripts/`.", ""]
+       "All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`.", ""]
 for group, files in WHAT.items():
     out += [f"## {group}", "", "| File | What it does | Calls | Through Core.SLOW | Called by |", "|---|---|---|---|---|"]
     for n, what in files.items():
         slow = {home[f] for f in re.findall(r"SLOW\.(\w+)\s*\(", code[n]) if f in home} - {n} - set(calls[n])
         by = [m for m in code if n in calls[m]]
-        out.append(f"| `{n}` | {what} | {short(set(calls[n]) - {'ZED_Core'})} | {short(slow)} | {'all' if n == 'ZED_Core' else 'VISE' if n == 'ZED_Bank' else short(by)} |")
+        out.append(f"| `{n}` | {what} | {short(set(calls[n]) - {'ZED_Core'})} | {short(slow)} | {'all' if n == 'ZED_Core' else 'VISE' if n == 'ZED_DLC' else short(by)} |")
     out.append("")
 (root / "docs" / "LUAU_FILES.md").write_text("\n".join(out), encoding="utf-8")
 print(f"docs/LUAU_FILES.md: {len(code)} files")

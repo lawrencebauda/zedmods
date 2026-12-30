@@ -244,10 +244,10 @@ return {
 	},
 	-- ========================================================================
 	-- 7. AUDIO
-	-- Sound switches and volumes (files live in scripts\ZED_Bank_sounds\).
+	-- Sound switches and volumes (files live in scripts\ZED_Sounds\).
 	-- ========================================================================
 	audio = {
-		drill_sound = true, -- drill sounds (scripts\ZED_Bank_sounds\)
+		drill_sound = true, -- drill sounds (scripts\ZED_Sounds\)
 		drill_sound_volume = 0.5, -- drill sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 		hack_sound_volume = 0.20, -- security PC hack sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 		alarm_sound_volume = 0.70, -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
@@ -602,7 +602,7 @@ return {
 		wanted_on_alarm = 4,
 		vault_music = false,          -- vault background music on/off
 		vault_music_volume = 0.6,
-		vault_music_path = "ZED_Bank_sounds/vault_song.wav", -- replace with your own supported audio file
+		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
 		yasmani_words = "Got something for you to pick up at the store.",
 		locker_fill = 0.5,            -- chance a locker holds loot
 		locker_max = 10,              -- max loot items per vault

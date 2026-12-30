@@ -1,12 +1,12 @@
 -- ============================================================================
--- ZED_Bank SOUND - every sound of the bank robberies, for every file of the mod (files: scripts/ZED_Bank_sounds/):
+-- ZED_Bank SOUND - every sound of the bank robberies, for every file of the mod (files: scripts/ZED_Sounds/):
 --
 --   local Sound = require("ZED_Core/ZED_Sound")
 --   Sound.alarm(x, y, z)      / Sound.alarm_stop()    bank alarm            Sound.hack(x, y, z) / Sound.hack_stop()   security PC
 --   Sound.timer(vault, x,y,z) / Sound.timer_stop()    last seconds          Sound.success(x, y, z)                    done, played at the next tick
---   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_Bank.luau)
+--   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)
---   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_Bank.luau
+--   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
 -- Volumes and switches: drill_sound, *_volume in ZED_Settings.luau. The vault music of the Big One is in ZED_BigHeist.luau.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
@@ -68,7 +68,7 @@ function Sound.stop(): ()
 end
 function Sound.once(name: string): ()
 	if not Sound.ok() then return end
-	local path = "ZED_Bank_sounds/" .. name .. ".wav"
+	local path = "ZED_Sounds/" .. name .. ".wav"
 	local x, y, z = Sound.at()
 	local spatial_ok, spatial_result = false, nil
 	-- A missing drill-prop position must not suppress a one-shot sound. Try
@@ -112,7 +112,7 @@ function Sound.loop(name: string): ()
 	if Sound.DRILL.cur ~= name then Sound.stop() end
 	local x, y, z = Sound.at()
 	if not x or type(vise.audio.play_at) ~= "function" then return end
-	local path = "ZED_Bank_sounds/" .. name .. ".wav"
+	local path = "ZED_Sounds/" .. name .. ".wav"
 	local okp, result = pcall(vise.audio.play_at, path, x, y, z,
 		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
 	if audio_accepted(okp, result) then
@@ -139,10 +139,10 @@ local function play_here(path: string, vol: number): ()
 	if not audio_accepted(ok, id) then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
 end
 function Sound.error(): ()
-	play_here("ZED_Bank_sounds/ERROR.wav", math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0))
+	play_here("ZED_Sounds/ERROR.wav", math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0))
 end
 function Sound.message(): () -- Yasmani's message
-	play_here("ZED_Bank_sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
+	play_here("ZED_Sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
 end
 function Sound.listener(): ()
 	if not Sound.ok() then return end
@@ -164,7 +164,7 @@ function Sound.alarm(x: number, y: number, z: number): ()
 	Sound.alarm_stop()
 	local vol = math.clamp(CFG.alarm_sound_volume or 0.7, 0.0, 1.0)
 	if vol <= 0 then return end
-	for _, path in ipairs({ "ZED_Bank_sounds/bank_zone.wav", "ZED_Bank_sounds/bank-zone.wav" }) do
+	for _, path in ipairs({ "ZED_Sounds/bank_zone.wav", "ZED_Sounds/bank-zone.wav" }) do
 		if type(vise.audio.play_at) == "function" then
 			local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 8, far = 90, volume = vol })
 			if audio_has_handle(result) then
@@ -197,7 +197,7 @@ end
 function Sound.hack(x: number, y: number, z: number): ()
 	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
 	Sound.hack_stop()
-	local path = "ZED_Bank_sounds/security_alarm.wav"
+	local path = "ZED_Sounds/security_alarm.wav"
 	local vol = math.clamp(CFG.hack_sound_volume or 0.6, 0.0, 1.0)
 	if vol <= 0 then return end
 	if type(vise.audio.play_at) == "function" then
@@ -235,7 +235,7 @@ function Sound.timer(vi: number?, x: number?, y: number?, z: number?): ()
 	if Sound.TIMER.played then Sound.timer_stop() end
 	local vol = math.clamp(CFG.timer_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then Sound.TIMER.played = true; Sound.TIMER.vi = vi; return end
-	local path = "ZED_Bank_sounds/timer.wav"
+	local path = "ZED_Sounds/timer.wav"
 	-- Prefer a stoppable spatial playback id so the timer does not occupy
 	-- VISE's single replaceable 2D stream and cannot cut off another cue.
 	if type(vise.audio.play_at) == "function" and type(x) == "number"
@@ -275,7 +275,7 @@ function Sound.success_play(x: number?, y: number?, z: number?): ()
 	if not CFG.drill_sound or type(vise.audio) ~= "table" then return end
 	local vol = math.clamp(CFG.success_sound_volume or 0.25, 0.0, 1.0)
 	if vol <= 0 then return end
-	local path = "ZED_Bank_sounds/success.wav"
+	local path = "ZED_Sounds/success.wav"
 	-- Use an independent spatial voice first; vise.audio.play is a single
 	-- replaceable 2D stream, so it can silence another cue when called nearby.
 	if type(vise.audio.play_at) == "function" and type(x) == "number"

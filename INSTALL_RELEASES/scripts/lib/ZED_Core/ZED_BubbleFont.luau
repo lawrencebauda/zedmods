@@ -6,9 +6,9 @@
 --   Font.measure(text, cap)                     width; cap = height of a capital letter, both in screen units (1080 high)
 --   Font.draw(Draw, pic, text, x, y, cap, c)    x = left, y = top of the capitals; pic = Font.picture loaded with Draw.picture
 -- Inter Display Regular, Copyright (c) 2016-2018 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1, the licence is
--- in ZED_Bank_images/bubble_font_LICENSE.txt. GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
+-- in ZED_Images/bubble_font_LICENSE.txt. GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
 -- ============================================================================
-local Font = { picture = "ZED_Bank_images/bubble_font.png" }
+local Font = { picture = "ZED_Images/bubble_font.png" }
 local WIDE, HIGH, CAP_EM = 1024, 1216, 0.72754
 local TRACK = -0.024 -- space between the letters in ems, measured on the message the user sent (2026-12-30)
 local CODES = { 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 161, 191, 196, 214, 220, 228, 246, 252, 223, 192, 193, 194, 195, 199, 200, 201, 202, 203, 204, 205, 206, 207, 209, 210, 211, 212, 213, 217, 218, 219, 224, 225, 226, 227, 231, 232, 233, 234, 235, 236, 237, 238, 239, 241, 242, 243, 244, 245, 249, 250, 251, 8216, 8217, 8220, 8221, 8211, 8212, 8230, 8364 }

@@ -11,7 +11,7 @@
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
 --   Hud.UI                        VISE's ui_kit, nil when it is missing
--- ZED_Bank.luau calls Hud.gauges / timer / helicopter once at the start. Their ORDER is kept on purpose: the game shows 400 sprites a
+-- ZED_DLC.luau calls Hud.gauges / timer / helicopter once at the start. Their ORDER is kept on purpose: the game shows 400 sprites a
 -- frame, what is registered last is dropped first.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
 -- of parts of this code, changed for ZED_BankHeist.
@@ -55,7 +55,7 @@ local LOOK = {
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
 	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
-	card_man = "ZED_Bank_images/yasmani.png",
+	card_man = "ZED_Images/yasmani.png",
 	card_man_right = 6,           -- from the right edge
 	card_man_top = 745,           -- his picture goes on below the screen: cut off at the waist
 	card_man_height = 379,
@@ -87,7 +87,7 @@ local LOOK = {
 	count_size = 20,              -- height of its capital letters
 	count_color = { 255, 255, 255, 1 },
 	-- map icon of the officers she has to kill
-	officer_image = "ZED_Bank_images/bounty.png", -- "" = the game's own red person instead (the two lines below)
+	officer_image = "ZED_Images/bounty.png", -- "" = the game's own red person instead (the two lines below)
 	officer_parent = 0xE793A75A,  -- where the picture shows: blip_style_cop_persistent, like the helicopter's icon (0xFA79D23F = safehouse: also in the world)
 	officer_style = 0xF31D9A7F,   -- blip_style_heat_vehicle: dark red
 	officer_icon = 0xD13F4C9C,    -- blip_npc: a person
@@ -223,7 +223,7 @@ if UI then
 			B.wait -= dt
 			if B.wait > 0 then return nil end
 			B.wait, B.tries = 1.0, B.tries + 1
-			local ok, key, why = pcall(g.picture_load, "ZED_Bank_images/badges.png", "ZED_Bank_badges_2x2")
+			local ok, key, why = pcall(g.picture_load, "ZED_Images/badges.png", "ZED_Bank_badges_2x2")
 			if ok and type(key) == "string" then B.pic = { key = key, name = "ZED_Bank_badges_2x2" }
 			elseif B.tries == 1 then log_("badges picture not loaded: " .. tostring(ok and why or key)) end
 			return B.pic
@@ -348,7 +348,7 @@ local function notice(title: string, text: string): ()
 	log_(title .. ": " .. text)
 end
 
--- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Bank_sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
+-- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
 local CARD = { t = 0.0, len = 8.0, words = "", lines = nil :: any, wide = 0.0, man = nil :: any, step = 0 }
 -- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
 function Hud.visible(): boolean
@@ -381,7 +381,7 @@ function Hud.item(text: string, paid: boolean?): ()
 	end
 end
 
--- The red line when she cannot pay, with ZED_Bank_sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.
+-- The red line when she cannot pay, with ZED_Sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.
 function Hud.no_funds(price: string): ()
 	log_("not enough funds: " .. price .. " needed")
 	Sound.error()
@@ -397,7 +397,7 @@ end
 Hud.CARD = CARD
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
 
--- MG = the drill mini-game's values (ZED_Bank.luau)
+-- MG = the drill mini-game's values (ZED_DLC.luau)
 function Hud.gauges(MG: any): ()
 local GAME_HUD_SET = "0xF8BC25F8571FC0C1"
 local GAUGE = { set = false, held = false, retry = 0.0, t = 0.0, bound = false }
@@ -434,7 +434,7 @@ if UI then
 			-- Decode only one texture per HUD frame. The two 2048x2048 ring
 			-- atlases previously decoded together and produced a 53 ms hitch.
 			local n = GRING_ASSETS[GRING.load_index]
-			local file = n == "drill" and "ZED_Bank_images/drill.png" or ("ZED_Bank_images/ring_" .. n .. ".png")
+			local file = n == "drill" and "ZED_Images/drill.png" or ("ZED_Images/ring_" .. n .. ".png")
 			local ok, key = pcall(g.picture_load, file, "ZED_Bank_ring_" .. n)
 			if ok and type(key) == "string" then
 				GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n }
@@ -1013,7 +1013,7 @@ if UI then
 end
 end
 
--- YAS = Yasmani's state, money(n) = "$1,000" (both ZED_Bank.luau)
+-- YAS = Yasmani's state, money(n) = "$1,000" (both ZED_DLC.luau)
 function Hud.timer(YAS: any, money: any): ()
 if UI then
 	-- FADING OUT WHILE SHE LOOKS AT SOMEBODY (right mouse button / LT). Every press plays the whole fade, a short tap as well: out, a moment gone, back in.
@@ -1190,16 +1190,16 @@ if UI then
 			-- registration path caused avoidable 50-100 ms Luau startup hitches.
 			if not rotor_attempted then
 				rotor_attempted = true
-				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Bank_images/heli_spin.png")
+				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Images/heli_spin.png")
 				if ok_rotor then rotor = rotor_result end
-				if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/heli_spin.png") end
+				if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/heli_spin.png") end
 				return
 			end
 			if not arrow_attempted then
 				arrow_attempted = true
-				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Bank_images/arrow_spin.png")
+				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Images/arrow_spin.png")
 				if ok_arrow then arrow = arrow_result end
-				if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Bank_images/arrow_spin.png") end
+				if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/arrow_spin.png") end
 				return
 			end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0

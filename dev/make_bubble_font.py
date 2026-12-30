@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the letters of Yasmani's speech bubble: ZED_Bank_images/bubble_font.png and lib/ZED_Core/ZED_BubbleFont.luau, from Inter Display Regular
+"""Makes the letters of Yasmani's speech bubble: ZED_Images/bubble_font.png and lib/ZED_Core/ZED_BubbleFont.luau, from Inter Display Regular
 (https://github.com/rsms/inter, SIL Open Font License 1.1). The same letters in several sizes, so they are sharp on every screen.
 python3 dev/make_bubble_font.py InterDisplay-Regular.ttf     (needs Pillow and fonttools)"""
 import pathlib, sys
@@ -32,7 +32,7 @@ HIGH = (y + row + 1 + 63) // 64 * 64
 sheet = sheet.crop((0, 0, WIDE, HIGH))
 white = Image.new("RGBA", (WIDE, HIGH), (255, 255, 255, 0))
 white.putalpha(sheet)
-white.save(root / "ZED_Bank_images/bubble_font.png", optimize=True)
+white.save(root / "ZED_Images/bubble_font.png", optimize=True)
 
 cmap, hmtx = f.getBestCmap(), f["hmtx"]
 adv = " ".join(f"{hmtx[cmap[ord(c)]][0] / upm:.4f}".rstrip("0") for c in chars)
@@ -44,9 +44,9 @@ text = '''-- ===================================================================
 --   Font.measure(text, cap)                     width; cap = height of a capital letter, both in screen units (1080 high)
 --   Font.draw(Draw, pic, text, x, y, cap, c)    x = left, y = top of the capitals; pic = Font.picture loaded with Draw.picture
 -- Inter Display Regular, Copyright (c) 2016-2018 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1, the licence is
--- in ZED_Bank_images/bubble_font_LICENSE.txt. GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
+-- in ZED_Images/bubble_font_LICENSE.txt. GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
 -- ============================================================================
-local Font = { picture = "ZED_Bank_images/bubble_font.png" }
+local Font = { picture = "ZED_Images/bubble_font.png" }
 local WIDE, HIGH, CAP_EM = %d, %d, %.5f
 local TRACK = -0.024 -- space between the letters in ems, measured on the message the user sent (2026-12-30)
 local CODES = { %s }

@@ -170,7 +170,7 @@ function SLOW.song_play(x: number, y: number, z: number): boolean
 	if not CFG.vault_music or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
 	SLOW.SONG.voice = nil
 	SLOW.ear()
-	local path = type(CFG.vault_music_path) == "string" and CFG.vault_music_path or "ZED_Bank_sounds/vault_song.wav"
+	local path = type(CFG.vault_music_path) == "string" and CFG.vault_music_path or "ZED_Sounds/vault_song.wav"
 	local paths = { path }
 	if string.sub(path, -4) == ".wav" then table.insert(paths, string.sub(path, 1, -5) .. ".opus") end
 	for _, candidate in paths do

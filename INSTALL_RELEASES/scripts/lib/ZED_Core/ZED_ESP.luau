@@ -3,7 +3,7 @@
 -- card finder, borders of the eight small banks, the helicopter's flight path, test circles on the map. The other files call it directly.
 --
 --   local ESP = require("ZED_Core/ZED_ESP")
---   ESP.start()                  once, in ZED_Bank.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
+--   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
 --   ESP.mark(ped or car) / unmark(...)   its police icon on the map
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)

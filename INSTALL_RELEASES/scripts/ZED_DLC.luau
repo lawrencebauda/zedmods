@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.125: ZED_NPC.luau holds how everybody in the banks behaves") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.126: ZED_DLC.luau is the main script, ZED_Images, ZED_Sounds") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

@@ -174,7 +174,7 @@ end
  return { DRILL_DICT=DRILL_DICT, DRILL_CLIPS=DRILL_CLIPS, DRILL_ENTER=DRILL_ENTER, DRILL_EXIT=DRILL_EXIT, j32=j32, ANIM_VARIANTS=ANIM_VARIANTS, ANIM_BLEND=ANIM_BLEND, anim_params=anim_params, ANIM_STATE=ANIM_STATE, wait_clip=wait_clip, play_drill_anim=play_drill_anim }
 end
 
--- Always the same one: ZED_Bank.luau, ZED_Shop.luau and the Big One share its state and its one tick.
+-- Always the same one: ZED_DLC.luau, ZED_Shop.luau and the Big One share its state and its one tick.
 local built: any = nil
 return function(): any
 	if built == nil then built = build() end

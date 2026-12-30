@@ -5,7 +5,7 @@
 --   local State = require("ZED_Core/ZED_BankState")
 --   State.save_state() / State.load_state()   alarms and cameras that are off
 --   State.GUARD                               the wanted cap (.on, .hold, .max)
---   State.watch()                             once at the end of ZED_Bank.luau: saves the heat, notices a loaded save
+--   State.watch()                             once at the end of ZED_DLC.luau: saves the heat, notices a loaded save
 --   SLOW.cooling(bank)                        seconds until this bank can be robbed again
 --   SLOW.mission_pause(dt)                    true while a story mission keeps the mod quiet
 --   SLOW.close_bank(bank), SLOW.close_tick(dt)      the game counts the bank as robbed too
@@ -495,7 +495,7 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 end
 
 -- THE STARS ARE THE GAME'S (as wished, 2026-12-30): the mod gives her CFG.wanted_on_alarm stars when the time runs out with her inside and every time she
--- walks into the active red zone (ZED_Bank.luau). It never takes them away, how long they stay is up to GTA VI. This only writes down what the game's police know while she is still wanted and none of our units is left
+-- walks into the active red zone (ZED_DLC.luau). It never takes them away, how long they stay is up to GTA VI. This only writes down what the game's police know while she is still wanted and none of our units is left
 -- (vise.log 2026-12-30, build .71: wanted for over two minutes with nobody around).
 N.LAW_PURSUERS = { "0x6CD3654A4EA32D06", "h->u32" }
 N.LAW_AWARE = { "0xCCDE4ED762A365A5", "h->b" }
@@ -624,7 +624,7 @@ Shop.save_kit = function()
 	SLOW.record()
 end
 SLOW.watch_t, SLOW.heat_t, SLOW.switch_t = 0.0, 0.0, 0.0
-function State.watch(): () -- once, at the end of ZED_Bank.luau: this tick has to run after the main one
+function State.watch(): () -- once, at the end of ZED_DLC.luau: this tick has to run after the main one
 vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then

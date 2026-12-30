@@ -1,4 +1,4 @@
-// ZED_Bank_big_heist.asi - part of Bank Heist Mod: helpers for the Sinfrontera National Bank that a script cannot do.
+// ZED_BigBank.asi - part of Bank Heist Mod: helpers for the Sinfrontera National Bank that a script cannot do.
 //
 // 1. Map card. The pause map asks "which place is this marker on?" (_FIND_BLIP_LOCATION..), lights that place up
 //    (_SET_HIGHLIGHTED_LOCATION) and reads the card from it (_TRY_GET_LOCATION_DISPLAY_INFO). Our bank has no such place, so for
@@ -42,7 +42,7 @@
 
 namespace {
 
-constexpr const char* kName = "ZED_Bank_big_heist";
+constexpr const char* kName = "ZED_BigBank";
 constexpr const char* kVersion = "0.6.2";
 constexpr uint32_t kGameBuildTimestamp = 1794606036u; // GTA VI 1.0.2.1
 constexpr uint32_t kClosedLabel = 0x5D143BBFu;        // "~1~ is currently closed due to a robbery or nearby disturbance."

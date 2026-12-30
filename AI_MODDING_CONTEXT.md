@@ -92,11 +92,11 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 All our Luau files except the main script are in our own folder `INSTALL_DEVELOPMENT/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
 (`ZED_Core.luau`, `ZED_BigDoors.luau`); load them with the folder: `require("ZED_Core/ZED_Hud")`. VISE allows only letters, digits, `_`, `-`
-and `.` in these names, no brackets. The main script stays `ZED_Bank.luau`: VISE names its save file after it (`.data/ZED_Bank.json`) and
-`ZED_Bank_alarm_guard.asi` reads that file. Assets, menu ids, storage keys and **plugins** keep the `ZED_Bank` prefix (
-`INSTALL_DEVELOPMENT/scripts/ZED_Bank_images/`, `INSTALL_DEVELOPMENT/scripts/ZED_Bank_sounds/`, `INSTALL_DEVELOPMENT/plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
+and `.` in these names, no brackets. The main script stays `ZED_DLC.luau`: VISE names its save file after it (`.data/ZED_DLC.json`) and
+`ZED_Bank.asi` reads that file. Renaming it means: rebuild `ZED_Bank.asi`, and take the old save file along (see its `main.cpp`). Menu ids and storage keys keep the `ZED_Bank` prefix; everything else is `ZED_*` (
+`INSTALL_DEVELOPMENT/scripts/ZED_Images/`, `INSTALL_DEVELOPMENT/scripts/ZED_Sounds/`, `INSTALL_DEVELOPMENT/plugins/ZED_Bank.asi`, `ZED_BigBank.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); built `INSTALL_DEVELOPMENT/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
+`plugin-src/` (see its README); built `INSTALL_DEVELOPMENT/plugins/*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.
 
 ## Shared files: require them, do not copy
@@ -106,13 +106,13 @@ A new file/plugin/event/storage key without the prefix is a bug.
 `Core.S`, `Core.VAULTS`. On top of it stand `ZED_Input` (keyboard, controller), `ZED_Sound`, `ZED_CustomPrompt` (every
 prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC` (people in the banks), `ZED_Shop` (Yasmani),
 `ZED_Vaults` (the eight banks), `ZED_BankState` (what stays after a robbery or a loaded save), `ZED_Drilling` and
-`ZED_Menu`. How each is used is at its top. `ZED_Bank.luau` itself is the main loop: what runs, and in which order.
+`ZED_Menu`. How each is used is at its top. `ZED_DLC.luau` itself is the main loop: what runs, and in which order.
 
 - Which vaults are paid is not kept over a restart or reload. That is on purpose, do not "fix" it (`Shop.save_kit`).
 
 - VISE caches a module per script, so all files share one state. No circular requires: core requires no file of ours except settings
-  and the fallback configs; the shared files never require `ZED_Bank.luau`, a `ZED_Runtime*` file or the Big One.
-- `ZED_Bank.luau` must stay under 256 KiB and 200 top-level locals: put new shared code into a module.
+  and the fallback configs; the shared files never require `ZED_DLC.luau`, a `ZED_Runtime*` file or the Big One.
+- `ZED_DLC.luau` must stay under 256 KiB and 200 top-level locals: put new shared code into a module.
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
 - The Big One is cut by topic into `ZED_Big<Data|Loot|Cards|Puzzles|Doors|DoorEsp|Rooms|People|Breach>.luau`. `ZED_BigHeist.luau`
   loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_BigDoors.luau`.

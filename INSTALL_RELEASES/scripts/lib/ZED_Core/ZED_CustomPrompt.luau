@@ -7,7 +7,7 @@
 --   CustomPrompt.show("card", 1, { x = x, y = y, z = z, grey = true }, 0, 0, "BANK CARD NEEDED", dt)       -- faded, cannot be used
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
--- Who uses it: ZED_Bank.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
+-- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
 -- (doors, through the adapter), ZED_ESP.luau (calls draw once per HUD frame).
 -- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
 -- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Settings.luau, the words of a door: locked_prompt there.

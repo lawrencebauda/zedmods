@@ -13,11 +13,11 @@ VODKA\                                   (VISE root)
 ├── plugins\                              ASI plugins
 │   ├── vise-luau.asi                     [VISE]  REQUIRED: runs every .luau script
 │   ├── vise-menu.asi, vise-textures.asi, vise-vfs.asi, vise-mnk.asi   [VISE]
-│   ├── ZED_Bank_alarm_guard.asi          [repo] [opt] keeps a cut vault alarm silent (built from plugin-src/ZED_Bank_alarm_guard)
-│   └── ZED_Bank_big_heist.asi            [repo] [opt] map card, bigger bag, closed message, whole stacks
+│   ├── ZED_Bank.asi                     [repo] [opt] keeps a cut vault alarm silent (built from plugin-src/ZED_Bank)
+│   └── ZED_BigBank.asi                  [repo] [opt] map card, bigger bag, closed message, whole stacks
 │                                                 (idle until the Luau event bridge is ported)
 └── scripts\
-    ├── ZED_Bank.luau                     [repo]  REQUIRED main script (loads everything below)
+    ├── ZED_DLC.luau                      [repo]  REQUIRED main script (loads everything below)
     ├── lib\
     │   ├── ZED_Core\                    [repo]  REQUIRED our own folder: every file of the mod except the main script
     │   │   ├── ZED_Core.luau                    [repo]  REQUIRED mother file: settings, natives, log, helpers (every file requires it)
@@ -51,17 +51,17 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigBreach.luau  [repo]  REQUIRED, the parts
     │   │   ├── ZED_BigWords.luau                [repo]  Big One texts
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
-    ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)
+    ├── ZED_Images\                       [repo]  REQUIRED (the HUD silently degrades without them)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring
     │   ├── drill.png, badges.png, bounty.png         drill + status badges
     │   ├── yasmani.png, bubble_font.png + its LICENSE.txt     Yasmani's message
     │   ├── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     │   └── heli.png, arrow.png
-    ├── ZED_Bank_sounds\                  [repo]
+    ├── ZED_Sounds\                       [repo]
     │   ├── security_alarm.wav, bank_zone.wav, timer.wav, success.wav, ERROR.wav
     │   ├── drill_start.wav, drill_run.wav, drill_strain.wav, drill_jam.wav
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
-    └── .data\ZED_Bank.json               created by the game: saved state (and what ZED_Bank_alarm_guard reads)
+    └── .data\ZED_DLC.json                created by the game: saved state (and what ZED_Bank reads)
 
 (game archive)  cards\bhm-cards.bin + vicerpf.exe   [repo] [opt] custom keycard models for the Big One;
                 without them the game's own keycards are used.

@@ -3,7 +3,7 @@
 -- replacements, map icons, the pursuit, the drive home and the clean-up.
 --
 --   local DeathSquad = require("ZED_Core/ZED_DeathSquad")       every other file calls it directly; nothing of it stands on the shared table Core.SLOW
---   DeathSquad.start()                      once, in ZED_Bank.luau: the helicopter's marker on the screen
+--   DeathSquad.start()                      once, in ZED_DLC.luau: the helicopter's marker on the screen
 --   DeathSquad.update(zone, ped, step)      sends and leads the units of an active red zone (cruisers, officers, helicopter)
 --   DeathSquad.leaving(zone, ped, step)     the time is up: they go home, or stay after her while she is wanted. true = the last one is gone
 --   DeathSquad.withdraw(zone)               the moment the time is up: what is still being spawned is kept or cleaned up
@@ -15,7 +15,7 @@
 --   DeathSquad.down(ped)                    dead or shot down        DeathSquad.is_ours(model)   one of our models        DeathSquad.waiting()  spawns to clean up
 --
 -- What a zone holds (Core.SLOW.heist.zones[bank], 99 = the big bank): .officers .cruisers .cops .helicopter .spawn_state .marks
--- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_Bank.luau.
+-- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_DLC.luau.
 -- GTA VI + VISE only (no GTA V / FiveM): read AI_MODDING_CONTEXT.md before changing a native. "reference/BANK HEIST MOD (ORIGINAL)/" is only to compare.
 -- Hashes: Kerosene's lists (https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/: peds, vehicles, weapons, vehicle_parts .txt), then checked in game.
 -- Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin of parts of this mod, changed for ZED_BankHeist.
@@ -221,7 +221,7 @@ function Squad.start(): ()
 							screen_y = (1.0 - ny) * 0.5 * Draw.height()
 						end
 					end
-					local rotor = Draw.picture("ZED_Bank_images/heli_spin.png")
+					local rotor = Draw.picture("ZED_Images/heli_spin.png")
 					if not rotor then continue end
 					local k = Draw.height() / 1080
 					local frame = math.floor(spin * 64) % 64
@@ -245,7 +245,7 @@ function Squad.start(): ()
 					Draw.image(rotor, x - size / 2, y - size / 2, size, size, { 255, 255, 255, a }, uv)
 					-- arrow_spin.png holds arrow.png pre-turned in 64 steps (8x8 cells),
 					-- clockwise from up, so the tip turns without a sprite heading.
-					local arrow = Draw.picture("ZED_Bank_images/arrow_spin.png")
+					local arrow = Draw.picture("ZED_Images/arrow_spin.png")
 					if arrow then
 						-- angle is the screen direction to the helicopter (0 = right);
 						-- adding a quarter turn measures it from up, like the artwork.

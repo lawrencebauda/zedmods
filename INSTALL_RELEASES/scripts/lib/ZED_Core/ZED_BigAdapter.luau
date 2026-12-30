@@ -82,7 +82,7 @@ return function(): any
 		wanted_on_alarm = 4,
 		vault_music = false,
 		vault_music_volume = 0.6,
-		vault_music_path = "ZED_Bank_sounds/vault_song.wav", -- replace with your own supported audio file
+		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
 		yasmani_words = "Got something for you to pick up at the store.",
 		locker_fill = 0.5,
 		locker_max = 10,
@@ -93,10 +93,10 @@ return function(): any
 		music_key = "F11",
 		music_select_key = "F12",
 		music_choices = {
-			"ZED_Bank_sounds/vault_song.wav",
-			"ZED_Bank_sounds/vault_song_2.wav",
-			"ZED_Bank_sounds/vault_song_3.wav",
-			"ZED_Bank_sounds/vault_song_4.wav",
+			"ZED_Sounds/vault_song.wav",
+			"ZED_Sounds/vault_song_2.wav",
+			"ZED_Sounds/vault_song_3.wav",
+			"ZED_Sounds/vault_song_4.wav",
 		},
 	}
 	-- Overrides from the single settings file (section big_one); built-in values stay if it is missing.
@@ -147,7 +147,7 @@ return function(): any
 	local ok_music, saved_music = pcall(vise.storage.get, "zed_big_music")
 	if ok_music and type(saved_music) == "table" then
 		if type(saved_music.enabled) == "boolean" then BIG_CFG.vault_music = saved_music.enabled end
-		if type(saved_music.path) == "string" and saved_music.path ~= "" then BIG_CFG.vault_music_path = saved_music.path end
+		if type(saved_music.path) == "string" and saved_music.path ~= "" then BIG_CFG.vault_music_path = (string.gsub(saved_music.path, "^ZED_Bank_sounds/", "ZED_Sounds/")) end -- the folder was renamed
 	end
 
 	local BIG_N = setmetatable({}, { __index = ROOT_N }) :: any

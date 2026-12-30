@@ -8,10 +8,10 @@
 --   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
 --   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
---   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_Bank.luau
---   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_Bank.luau
+--   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_DLC.luau
+--   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_DLC.luau
 --
--- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_Bank.luau or a runtime file here.
+-- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_DLC.luau or a runtime file here.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
@@ -114,7 +114,7 @@ local CFG = {
 	pad_stop = "B",
 	pad_drill = "Y",
 	pad_interact = "Y",
-	drill_sound = true,            -- drill sounds (scripts\ZED_Bank_sounds\)
+	drill_sound = true,            -- drill sounds (scripts\ZED_Sounds\)
 	drill_sound_volume = 0.5,      -- drill sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 	hack_sound_volume = 0.20,       -- security PC hack sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 	alarm_sound_volume = 0.70,      -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)

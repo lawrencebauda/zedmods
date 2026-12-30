@@ -218,7 +218,7 @@ function SLOW.xyz_menu(bridge: any): ()
 			end
 		end
 		page:add_action("save", "Save", "Keeps all positions and sizes after a restart.", SLOW.xyz_save)
-		page:add_action("reset", "Reset this page", "Back to the values in ZED_Bank.luau. Press Save to keep that.", function() SLOW.xyz_reset(pg) end)
+		page:add_action("reset", "Reset this page", "Back to the values in ZED_DLC.luau. Press Save to keep that.", function() SLOW.xyz_reset(pg) end)
 	end
 end
 do

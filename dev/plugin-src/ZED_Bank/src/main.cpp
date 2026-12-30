@@ -1,15 +1,15 @@
-// ZED_Bank_alarm_guard.asi - part of Bank Heist Mod. Free to use with public credit, see LICENSE.txt.
+// ZED_Bank.asi - part of Bank Heist Mod. Free to use with public credit, see LICENSE.txt.
 //
 // When you cut a vault bank's alarm with the mod, the game still raises the vault alarm on its own: its robbery
 // script calls SCRIPT::_TRIGGER_ROBBERY_SITE_ALARM (0x458EBEB961382E0A, handler RVA 0x0446A810 in build 1.0.2.1,
 // found with a native call trace). This plugin hooks that one handler through VISE's own hook API
 // (register_hook, ABI 1.6) and drops the call while the mod says "guard on".
 //
-// The mod (ZED_Bank.luau) writes  "alarm_guard": <counter>  into its storage file scripts\.data\ZED_Bank.json every
+// The mod (ZED_DLC.luau) writes  "alarm_guard": <counter>  into its storage file scripts\.data\ZED_DLC.json every
 // ~2 s while you are inside a bank whose alarm is cut. The guard counts only while that file was written in the
 // last 6 s, so if the mod stops, crashes or you leave, every alarm works normally again within seconds.
 // Nothing else is changed: any other call of this native, and every call outside a cut bank, runs as before.
-// Log: ZED_Bank_alarm_guard.log next to vise.log.
+// Log: ZED_Bank.log next to vise.log.
 //
 // 0.2.0 (logging only): the game still sounds the alarm in a cut bank through another route. This build also
 // watches the robbery-site natives _SET_ROBBERY_SITE_STATE (0x4BE4B4294A8DD724, handler RVA 0x0446A470) and
@@ -35,7 +35,7 @@ constexpr uint64_t kTriggerAlarmRva = 0x0446A810; // SCRIPT::_TRIGGER_ROBBERY_SI
 constexpr uint64_t kSetSiteStateRva = 0x0446A470; // SCRIPT::_SET_ROBBERY_SITE_STATE handler (log only)
 constexpr uint64_t kPedReactionRva = 0x0446A870;  // SCRIPT::_TRIGGER_ROBBERY_SITE_PED_REACTION handler (log only)
 constexpr uint32_t kMaxWatchLines = 600;          // log cap for the two watched natives per game session
-constexpr ULONGLONG kFreshMs = 6000;              // guard counts while ZED_Bank.json was written in the last 6 s
+constexpr ULONGLONG kFreshMs = 6000;              // guard counts while ZED_DLC.json was written in the last 6 s
 
 // A GTA VI native handler: void(ctx*), ctx -> 32-byte-aligned arg/result qword arrays (VISE core/object_spawn.hpp)
 struct NativeCall {
@@ -114,10 +114,10 @@ void detour_react(NativeCall* call)
     g_orig_react(call);
 }
 
-// Reads ZED_Bank.json every 250 ms: guard on while it holds "alarm_guard" with a number > 0 and is fresh.
+// Reads ZED_DLC.json every 250 ms: guard on while it holds "alarm_guard" with a number > 0 and is fresh.
 DWORD WINAPI watcher(LPVOID)
 {
-    const std::string path = g_dir + "scripts\\.data\\ZED_Bank.json";
+    const std::string path = g_dir + "scripts\\.data\\ZED_DLC.json";
     bool last = false;
     for (;;) {
         bool on = false;
@@ -166,8 +166,8 @@ extern "C" __declspec(dllexport) vise_status_t VISE_CALL vise_plugin_init(const 
     info->size = sizeof(*info);
     info->abi_major = VISE_ABI_MAJOR;
     info->abi_minor = 6;
-    info->name = sv("ZED_Bank_alarm_guard");
-    info->version = sv("0.2.0");
+    info->name = sv("ZED_Bank");
+    info->version = sv("0.3.0");
     info->author = sv("bank-heist-mod");
 
     InitializeCriticalSection(&g_log_lock);
@@ -178,12 +178,22 @@ extern "C" __declspec(dllexport) vise_status_t VISE_CALL vise_plugin_init(const 
             g_dir = g_dir.substr(0, g_dir.find_last_of("\\/") + 1);
         }
     }
-    if (!g_dir.empty()) fopen_s(&g_log, (g_dir + "ZED_Bank_alarm_guard.log").c_str(), "ab");
+    // 0.3.0: the script was called ZED_Bank.luau until build .125, and VISE names a script's save file after it. Take the
+    // progress along once, before the scripts are loaded; the old file stays where it is. Never over an existing new one.
+    bool moved = false;
+    if (!g_dir.empty())
+        moved = CopyFileA((g_dir + "scripts\\.data\\ZED_Bank.json").c_str(), (g_dir + "scripts\\.data\\ZED_DLC.json").c_str(), TRUE) != 0;
+    if (!g_dir.empty()) fopen_s(&g_log, (g_dir + "ZED_Bank.log").c_str(), "ab");
+
+    if (moved) {
+        host->log(host->ctx, VISE_LOG_INFO, sv("ZED_Bank: saved progress copied from ZED_Bank.json to ZED_DLC.json"));
+        note("saved progress copied to ZED_DLC.json");
+    }
 
     int32_t has_hooks = 0;
     host->query_capability(host->ctx, sv("hooks"), &has_hooks);
     if (!has_hooks) {
-        host->log(host->ctx, VISE_LOG_WARN, sv("ZED_Bank_alarm_guard: this VISE has no hooks capability - not active"));
+        host->log(host->ctx, VISE_LOG_WARN, sv("ZED_Bank: this VISE has no hooks capability - not active"));
         note("no hooks capability - not active");
         return VISE_OK;
     }
@@ -196,7 +206,7 @@ extern "C" __declspec(dllexport) vise_status_t VISE_CALL vise_plugin_init(const 
     const vise_status_t st = host->register_hook(host->ctx, &d, &h);
     if (st != VISE_OK || !g_original) {
         char msg[160];
-        snprintf(msg, sizeof msg, "ZED_Bank_alarm_guard: could not hook the vault alarm (status %d) - not active", st);
+        snprintf(msg, sizeof msg, "ZED_Bank: could not hook the vault alarm (status %d) - not active", st);
         host->log(host->ctx, VISE_LOG_WARN, sv(msg));
         note("%s", msg);
         return VISE_OK; // stay loaded but harmless
@@ -219,7 +229,7 @@ extern "C" __declspec(dllexport) vise_status_t VISE_CALL vise_plugin_init(const 
         else note("could not watch %s (status %d)", e.name, xs);
     }
     if (HANDLE t = CreateThread(nullptr, 0, watcher, nullptr, 0, nullptr)) CloseHandle(t);
-    host->log(host->ctx, VISE_LOG_INFO, sv("ZED_Bank_alarm_guard: vault alarm hook active"));
+    host->log(host->ctx, VISE_LOG_INFO, sv("ZED_Bank: vault alarm hook active"));
     note("hook active on RVA 0x%llX", static_cast<unsigned long long>(kTriggerAlarmRva));
     return VISE_OK;
 }

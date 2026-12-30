@@ -774,8 +774,8 @@ end
 -- per HUD draw to avoid introducing a startup hitch.
 local MIR_LOAD_RING = { fill = nil :: any, zone = nil :: any, next = 1, wait = 0.0, phase = 0.0 }
 local MIR_RING_FILES = {
-	{ key = "fill", file = "ZED_Bank_images/ring_fill.png", name = "ZED_Bank_ring_fill" },
-	{ key = "zone", file = "ZED_Bank_images/ring_zone.png", name = "ZED_Bank_ring_zone" },
+	{ key = "fill", file = "ZED_Images/ring_fill.png", name = "ZED_Bank_ring_fill" },
+	{ key = "zone", file = "ZED_Images/ring_zone.png", name = "ZED_Bank_ring_zone" },
 }
 local MIR_RING_COLOR = { 0, 0, 0, 1 }
 local MIR_RING_UV = { 0, 0, 0, 0 }

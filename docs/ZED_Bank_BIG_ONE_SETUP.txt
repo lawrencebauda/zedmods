@@ -25,7 +25,7 @@ ZED_BankHeist — Sinfrontera Big One integration
 
 Required alongside the existing ZED_BankHeist files:
 
-  ZED_Bank.luau
+  ZED_DLC.luau
   lib/ZED_Core/ZED_BigAdapter.luau
   lib/ZED_Core/ZED_BigHeist.luau
   lib/ZED_Core/ZED_BigWords.luau
@@ -41,7 +41,7 @@ Controls:
   F12  Cycle the selected vault music track
 
 Music:
-  Add your own supported files in ZED_Bank_sounds:
+  Add your own supported files in ZED_Sounds:
     vault_song.wav
     vault_song_2.wav
     vault_song_3.wav
@@ -51,13 +51,13 @@ Music:
   lib/ZED_Core/ZED_BigAdapter.luau.
 
 Optional companion plugins (INSTALL_DEVELOPMENT/plugins/ZED_Bank_*.asi, built from dev/plugin-src/ with dev/plugin-src/build.sh; copy them into the VISE plugins folder):
-  plugins/ZED_Bank_big_heist.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
+  plugins/ZED_BigBank.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
                                bhm_heist / bhm_heist_here / bhm_heist_bag / bhm_heist_stacks. The upstream script
                                sends those once a second; this mod's Luau does not send them yet, so the plugin
                                stays idle here (it does nothing without the script).
-  plugins/ZED_Bank_alarm_guard.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
+  plugins/ZED_Bank.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
                                key "alarm_guard" from scripts\.data\bhm.json; this mod stores it in
-                               scripts\.data\ZED_Bank.json, so the guard never turns on for this mod.
+                               scripts\.data\ZED_DLC.json, so the guard never turns on for this mod.
   extras/cards/bhm-cards.bin + vicerpf.exe: custom keycard models for the game archive (otherwise the game's keycards are used).
 The core Luau mission works without any of them.
 

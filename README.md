@@ -15,10 +15,19 @@ Rob eight small banks and one big one in story mode: buy the drill from Yasmani,
    **`INSTALL_DEVELOPMENT`** = for testing: debug ESPs on, everything the mod does goes to `vise.log`.
    Open it and drag **its contents** (`scripts` and `plugins`) onto your **VISE folder**
    (the one holding `vise.ini` and `plugins\`, e.g. `C:\GAMES\Grand Theft Auto VI\VODKA\`) and choose **Merge / Replace**.
-   Updating from before 2026-12-30: our files moved to `scripts/lib/ZED_Core/`. Delete the old `scripts/lib/ZED_Bank_*.luau` files (they are not used
-   any more); your own settings go into `scripts/lib/ZED_Core/ZED_Settings.luau`. Do not delete `scripts/ZED_Bank.luau`.
+   **Updating from an older build: first delete these, or the mod runs twice:**
+
+   | Delete | It is now |
+   |---|---|
+   | `scripts/ZED_Bank.luau` | `scripts/ZED_DLC.luau` |
+   | `plugins/ZED_Bank_alarm_guard.asi` | `plugins/ZED_Bank.asi` |
+   | `plugins/ZED_Bank_big_heist.asi` | `plugins/ZED_BigBank.asi` |
+   | `scripts/ZED_Bank_images/`, `scripts/ZED_Bank_sounds/` (move your own `vault_song*.wav` first) | `scripts/ZED_Images/`, `scripts/ZED_Sounds/` |
+   | the whole folder `scripts/lib/ZED_Core/` (keep your `ZED_Settings.luau`) and `scripts/lib/ZED_Bank_*.luau` | `scripts/lib/ZED_Core/` |
+
+   Keep `scripts/.data/ZED_Bank.json`: that is your progress. `ZED_Bank.asi` copies it to `ZED_DLC.json` at the first start.
 3. Start the game. In `vise.log` look for `ZED_BankHeist v... loaded` and
-   `ZED_Bank_alarm_guard: vault alarm hook active`.
+   `ZED_Bank: vault alarm hook active`.
 
 Needs GTA VI 1.0.2.1 and VISE 0.9+ (https://github.com/letilav0/VISE). Nothing outside these two folders goes in the game folder.
 
@@ -423,7 +432,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | Stop drilling | X, Backspace, or move | B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
 
-Vault music is off, and no song is included: put your own `vault_song.wav` into `scripts/ZED_Bank_sounds/`.
+Vault music is off, and no song is included: put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 
 ## Settings
 - **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**, with pages for mission, inventory, audio, debug and controls.
@@ -455,7 +464,7 @@ Use `INSTALL_DEVELOPMENT`, do it again, and send `vise.log` from the VISE folder
 ## What is where
 | Folder | What |
 | :--- | :--- |
-| `INSTALL_DEVELOPMENT/` | **the mod, ready to drop in**: `scripts/` (ZED_Bank.luau, lib/, images, sounds) and `plugins/` (2 `.asi`) |
+| `INSTALL_DEVELOPMENT/` | **the mod, ready to drop in**: `scripts/` (ZED_DLC.luau, lib/, images, sounds) and `plugins/` (2 `.asi`) |
 | `INSTALL_RELEASES/` | the same files with every debug ESP and the log off; made from `INSTALL_DEVELOPMENT/` by `dev/make_release.py`, never edited by hand |
 | `INSTALL_DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau` | every switch and adjustment, grouped by scene |
 | `extras/cards/` | optional custom keycard models for the Big One (`vicerpf.exe` + `bhm-cards.bin`) |
