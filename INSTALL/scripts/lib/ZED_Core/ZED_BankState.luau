@@ -335,7 +335,7 @@ end
 function SLOW.first_fail(why: string): ()
 	if not SLOW.first then return end
 	SLOW.first = nil
-	SLOW.killed.n, SLOW.killed.off = 0, true
+	SLOW.killed.n, SLOW.killed.off, SLOW.killed.inside = 0, true, false
 	log_("first bank: failed (" .. why .. "), it does not count")
 end
 -- our dead officers: n = since the alarm rang, who = every one is counted once
@@ -373,7 +373,9 @@ end
 -- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
 function SLOW.first_told(vi: number, x: number, y: number): boolean
 	local C = SLOW.charge_shop
-	if not C or not C.wanted() or SLOW.first_need() <= 0 then return false end
+	return C ~= nil and C.wanted() and SLOW.first_need() > 0 and SLOW.in_zone(vi, x, y)
+end
+function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
 end
@@ -384,14 +386,15 @@ function SLOW.first_alarm(vi: number, x: number, y: number): ()
 		log_("first bank: the time is up, the police are coming")
 	end
 	if not F then SLOW.killed.off = false end
-	SLOW.killed.inside = SLOW.first_told(vi, x, y) -- the map icons of the officers only show when she was in the bank's zone at that moment
-	if not SLOW.killed.inside then return end
+	SLOW.killed.inside = SLOW.in_zone(vi, x, y) -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
+	if not SLOW.first_told(vi, x, y) then return end -- the notice: first bank only
 	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
 	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
 	log_("first bank: told her to kill the assigned officers")
 end
 
--- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon), only while they have to be killed.
+-- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon): on every one of them until he is dead or gone,
+-- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside).
 -- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add, a blip at his place that is moved
 --    along with him. Its parent style decides WHERE the game draws it: VISE's default one (safehouse) also put it into the picture of the world near her
 --    (build .66), so it is the police style of the helicopter's icon, which is only on the map.
@@ -500,14 +503,16 @@ local function assigned_follow(dt: number): ()
 	end
 end
 local function assigned_tick(): ()
-	if not SLOW.first_hunt() or not SLOW.killed.inside then
+	if not SLOW.killed.inside or SLOW.paused then
 		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
 		return
 	end
+	local units = false
 	local here = {} :: { [any]: boolean }
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
 			if not Z.big_one then
+				units = true
 				local pilot = Z.helicopter and Z.helicopter.pilot
 				for _, O in ipairs(Z.officers or {}) do if O.ped then here[O.ped] = true end end
 				for _, ped in ipairs(Z.cops or {}) do here[ped] = true end
@@ -516,8 +521,9 @@ local function assigned_tick(): ()
 		end
 	end
 	for ped in pairs(here) do
-		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true then here[ped] = nil end
+		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true or dead(ped) then here[ped] = nil end
 	end
+	if not units then SLOW.killed.inside = false end -- all of them have gone home
 	for ped, B in pairs(SLOW.assigned) do
 		if not here[ped] then
 			if B.id then blip_away(B.id) end
@@ -534,8 +540,12 @@ end
 function SLOW.first_look(dt: number): ()
 	local C, K, T = SLOW.charge_shop, SLOW.killed, SLOW.heist
 	K.full = math.max(0, (K.full or 0) - dt)
-	if not C or not C.wanted() then
-		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
+	if not C or not C.wanted() then -- the first bank is done: only the icons are left to look after
+		K.t += dt
+		if K.t >= 0.5 then
+			K.t = 0.0
+			if K.inside then assigned_tick() end
+		end
 		return
 	end
 	if not SLOW.first and next(T.rung) == nil then K.n = 0 end
