@@ -1975,6 +1975,38 @@ function SLOW.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 	end
 end
 
+-- While she is wanted: a helicopter that hangs still although she is far away has lost its flight order, it gets the same one again.
+-- Writes the speed to vise.log for the first seconds of a pursuit and after the chase order.
+local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: number, dt: number): ()
+	if wanted <= 0 or not zone_entity_exists(player_ped) then
+		H.watch, H.still = nil, 0.0
+		return
+	end
+	if not H.watch or H.watch_mode ~= H.flight_mode then
+		H.watch, H.watch_mode, H.watch_log, H.still = 0.0, H.flight_mode, 0.0, 0.0
+	end
+	H.watch += dt
+	H.again = math.max(0.0, (H.again or 0.0) - dt)
+	local ok, v = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
+	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
+	if not ok or type(v) ~= "number" or type(hx) ~= "number" or type(px) ~= "number" then return end
+	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
+	if H.watch <= 5.0 and H.watch >= H.watch_log then
+		H.watch_log += 1.0
+		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
+	end
+	H.still = v < 2.0 and away > 60.0 and (H.still or 0.0) + dt or 0.0
+	-- a fresh chase order needs a moment to get him moving, the circle over the bank was running already
+	if H.still >= 0.6 and (H.flight_mode == "orbit" or H.watch >= 1.5) and H.again <= 0.0 and (H.again_n or 0) < 8 then
+		H.again, H.again_n, H.still = 4.0, (H.again_n or 0) + 1, 0.0
+		local mode = H.flight_mode
+		H.flight_mode = nil
+		zone_helicopter_task(Z, H, player_ped, wanted)
+		log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i)))
+	end
+end
+
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
@@ -2052,6 +2084,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
 		-- Reassert the all-black response livery after the pilot enters.
 		zone_helicopter_apply_black(H, Z.i)
+		-- Shots, alarms and the like must not break his flight order: without one the helicopter hangs still in the air until the next order
+		-- (vise.log 2026-12-30, build .41: still at 114.4 m from her shots until the chase order).
+		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
 		-- Reassert startup after the pilot takes the seat; the flight task then takes over.
 		pcall(vise.native.call, SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2], H.vehicle, true, true, false)
 		pcall(vise.native.call, SLOW.N_SET_HELI_BLADES_FULL_SPEED[1], SLOW.N_SET_HELI_BLADES_FULL_SPEED[2], H.vehicle)
@@ -2167,8 +2203,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		if not zone_helicopter_task(Z, H, player_ped, wanted) then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			return
 		end
 	end
+	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
 end
 
  SLOW.heli_tick = zone_spawn_helicopter -- zone_retreat_tick keeps the chase going with it
