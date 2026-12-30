@@ -64,7 +64,6 @@ Squad.N_BLIP_SET_ATTACHED_ENTITY = { "0x62918CED7CBC0752", "i32,h,i32,i32,b->i32
 Squad.N_SET_BLIP_COORDS = { "MAP::SET_BLIP_COORDS", "i32,v3->b" }
 Squad.N_SET_BLIP_SPRITE = { "MAP::SET_BLIP_SPRITE", "i32,u32,b->" }
 Squad.N_SET_BLIP_SCALE = { "HUD::SET_BLIP_SCALE", "i32,f32->b" }
-Squad.N_SET_BLIP_FADE = { "HUD::SET_BLIP_FADE", "i32,i32,i32->" }
 Squad.N_DOES_BLIP_EXIST = { "MAP::DOES_BLIP_EXIST", "i32->b" }
 Squad.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
 
@@ -2774,8 +2773,11 @@ function Squad.waiting(): boolean return #Squad.unit_orphans > 0 end
 function Squad.watch(dt: number): ()
 	table.clear(alive)
 	if not vise.native.available() then return end
-	if SLOW.heist.zones[99] or SLOW.heist.zones[1099] then
-		local ok, err = pcall(Squad.marksman_fire, dt)
+	Squad.ff50_t = (Squad.ff50_t or 0.0) + dt
+	if Squad.ff50_t >= 0.1 and (SLOW.heist.zones[99] or SLOW.heist.zones[1099]) then -- ten times a second is enough: he never owns more than one round
+		local step = Squad.ff50_t
+		Squad.ff50_t = 0.0
+		local ok, err = pcall(Squad.marksman_fire, step)
 		if not ok then log_("FF-50: " .. tostring(err)) end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end

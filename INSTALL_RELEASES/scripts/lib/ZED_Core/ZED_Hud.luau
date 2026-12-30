@@ -435,7 +435,7 @@ if UI then
 			end
 			GRING.wait = GRING.wait - dt
 			if GRING.wait > 0 then return false end
-			-- Decode only one texture per HUD frame. The two 2048x2048 ring
+			-- Decode only one texture per HUD frame. The two ring
 			-- atlases previously decoded together and produced a 53 ms hitch.
 			local n = GRING_ASSETS[GRING.load_index]
 			local file = n == "drill" and "ZED_Images/drill.png" or ("ZED_Images/ring_" .. n .. ".png")
@@ -444,7 +444,7 @@ if UI then
 				GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n }
 				GRING.load_index += 1
 				GRING.attempts = 0
-				-- One 2048x2048 atlas per step; short gap keeps the stable look appearing fast
+				-- One atlas per step (1024x1024 since build .148: a quarter of the memory); short gap keeps the stable look appearing fast
 				-- without decoding two atlases in the same frame.
 				GRING.wait = 0.15
 			else

@@ -151,7 +151,6 @@ return {
 	vault_setup = {
 		door_radius = 1.5, -- how close to the vault's door spot Lucia must stand to start drilling
 		cancel_radius = 2.0, -- walking further than this from the door stops the drill
-		vault_scan_radius = 15.0, -- cash piles within this distance mark a vault
 		door_ray_length = 4.0, -- how far ahead of the door spot to look for the vault door
 		open_step_back = 0.6, -- before the door swings, Lucia must be this far behind the door spot
 		door_swing_deg = 95.0, -- how far the door is swung open when set directly (degrees)
@@ -168,7 +167,6 @@ return {
 		drill_side = 0.0, -- metres to her right
 		kneel_dist = 0.50, -- Lucia kneels this far from the door
 		walk_in = 0.98, -- how far the kneel-down animation moves her forward
-		min_start = 0.75, -- Lucia starts at least this far from the door surface
 		anim_back = 0.35, -- step Lucia back this far before the drill animation
 		drill_gap = -0.01, -- the drill sits this far in front of the door surface
 		lock_heading = true, -- keep Lucia facing the door while drilling
@@ -272,7 +270,6 @@ return {
 		native_gauges = true, -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
 		timer_show_radius = 120.0, -- metres from the bank door where the timer is visible
 		cctv_notice = true, -- false = no notice when the police are called; its words: police_called in ZED_Notice.luau
-		zone_helicopter_marker_radius = 1200.0,
 		zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 		zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
 	},
@@ -282,14 +279,12 @@ return {
 	-- Cutting the alarm, the security-PC hack and the heist countdown that ends in a wanted level.
 	-- ========================================================================
 	security = {
-		alarm_radius = 1.6, -- how close to the alarm box you must be to cut the alarm
 		alarm_link_radius = 60.0, -- an alarm box belongs to a vault door within this distance
 		pc_wipes_cameras = true, -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
 		pc_radius = 1.2, -- how close to the security PC you must be to cut the alarm there
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
 		heist_seconds = 80, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
-		reported_stars = 4, -- not used: the game decides the stars for a witness call
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
 		bank_radius = 45.0, -- only for vaults with no area points: "in the bank" within this distance of the door
 	},
@@ -403,15 +398,12 @@ return {
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 		zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier
 		zone_helicopter_spawn_altitude = 30.0, -- initial airborne spawn height above the bank centre
-		zone_helicopter_min_clearance = 55, -- legacy setting; use zone_helicopter_max_height/min_height below
-		zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
 		zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 		zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
 		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres); ESP uses the same
 		zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
 		zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
-		zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
 		zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player

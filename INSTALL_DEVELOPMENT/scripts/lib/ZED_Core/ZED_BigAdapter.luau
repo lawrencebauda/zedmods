@@ -255,9 +255,9 @@ return function(): any
 						local model = tostring(Core.nat(BIG_N.GET_ENTITY_MODEL, entity))
 						local ex, ey, ez = Core.nat(BIG_N.GET_ENTITY_COORDS, entity, true)
 						ex, ey, ez = tonumber(ex) or 0, tonumber(ey) or 0, tonumber(ez) or 0
-						local key = string.format("%s %.3f %.3f %.3f", model, ex, ey, ez)
+						local key = not all and string.format("%s %.3f %.3f %.3f", model, ex, ey, ez) or nil
 						if entity ~= ped and (all or not seen[key]) then
-							seen[key] = true
+							if key then seen[key] = true end
 							found[#found + 1] = { e = entity, m = model, x = ex, y = ey, z = ez,
 								d = Core.dist(x, y, z, ex, ey, ez) }
 						end

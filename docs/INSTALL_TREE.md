@@ -55,11 +55,10 @@ VODKA\                                   (VISE root)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring
     │   ├── drill.png, badges.png, bounty.png         drill + status badges
     │   ├── yasmani_drill.png, bubble_font.png + its LICENSE.txt     Yasmani's message
-    │   ├── heli_spin.png, arrow_spin.png helicopter / arrow indicators
-    │   └── heli.png, arrow.png
+    │   └── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     ├── ZED_Sounds\                       [repo]
     │   ├── security_alarm.wav, bank_zone.wav, timer.wav, success.wav, ERROR.wav
-    │   ├── drill_start.wav, drill_run.wav, drill_strain.wav, drill_jam.wav
+    │   ├── drill_run.wav, drill_strain.wav, drill_jam.wav
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
     └── .data\ZED_DLC.json                created by the game: saved state (and what ZED_Bank reads)
 

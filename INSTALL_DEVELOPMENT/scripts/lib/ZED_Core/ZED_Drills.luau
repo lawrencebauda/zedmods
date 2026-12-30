@@ -62,7 +62,6 @@ return {
 	drill_seconds = 15.0,          -- time to hold F until the vault opens (only without the minigame)
 	door_radius = 1.5,             -- how close to the vault's door spot Lucia must stand to start drilling
 	cancel_radius = 2.0,           -- walking further than this from the door stops the drill
-	vault_scan_radius = 15.0,      -- cash piles within this distance mark a vault
 	drill_anim = true,             -- play the heist drilling animation on Lucia; falls back to the weld pose
 	drill_minigame = false,         -- the drill minigame; false = just hold the drill key (key_drill)
 	mg_seconds = 40.0 / 3,             -- drilling time with both needles in their zones the whole time

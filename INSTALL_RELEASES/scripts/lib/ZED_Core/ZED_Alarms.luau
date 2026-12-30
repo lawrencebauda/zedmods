@@ -53,7 +53,6 @@
 -- ============================================================================
 -- ZED_BankHeist configuration module: ZED_Alarms
 return {
-	alarm_radius = 1.6,            -- how close to the alarm box you must be to cut the alarm
 	alarm_link_radius = 60.0,      -- an alarm box belongs to a vault door within this distance
 	remember_security = false,     -- true keeps cut alarms and wiped cameras after a restart
 	pc_wipes_cameras = true,       -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
