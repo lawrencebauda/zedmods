@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.149: FF-50: at most 3, rifle and icon stay; units appear out of view; armoured cars again") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.150: no stutter with new cars; FF-50: 3 at a time, Kalinga .50 when the rifle is lost") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -280,6 +280,7 @@ require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_loa
 -- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
 local BIG = require("ZED_Core/ZED_BigAdapter")()
 
+local perf_frame = 0 -- SLOW.frames when the main tick began
 local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
 	if CFG.logging == false then return nil end -- only for the log
 	local t = Core.ms()
@@ -290,6 +291,7 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	local ended = ZED_Bank_perf_clock()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
+	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
 	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
 		SLOW.hitches = (SLOW.hitches or 0) + 1
 		log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms))
@@ -298,6 +300,7 @@ end
 
 vise.on_tick(function(dt: number)
 	local main_perf_started = ZED_Bank_perf_clock()
+	perf_frame = SLOW.frames or 0
 	Input.poll(dt or 0)
 	Sound.probe_tick(dt or 0)
 	Sound.success_flush()

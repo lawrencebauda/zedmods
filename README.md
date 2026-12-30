@@ -244,7 +244,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Officer down** | Gets no more orders, his partner takes the wheel |
 | **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
-| **More at the Big One** | Four extra officers. Everyone sent there has a 35 % chance of a **Fairview FF-50**, a heavy sniper rifle, three of them per scene at most |
+| **More at the Big One** | Four extra officers. Everyone sent there has a 35 % chance of a **Fairview FF-50**, a heavy sniper rifle, three at the same time at most. Who loses it goes on with the Kalinga .50 |
 | **Every alarm counts** | At the Big One our units come at every alarm, also when you cut the alarm or used the PC first, already have stars, or set it off a second time |
 | **Never out of thin air** | Cars and the helicopter only appear where your camera does not look |
 | **Reinforcements at the Big One** | Every officer sent by the mod who falls is replaced after 60 seconds (never the bank's guards or the game's own police), as long as you are wanted near the bank |
@@ -452,7 +452,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_hold` | true | Big One: the red zone stays while you are wanted near the bank |
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.35 | Big One: chance of an FF-50 per officer |
-| `zone_big_ff50_max` | 3 | Big One: at most this many officers with the FF-50 per scene, replacements included |
+| `zone_big_ff50_max` | 3 | Big One: at most this many officers with the FF-50 at the same time |
 | `zone_big_ff50_accuracy` | 80 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
 | `zone_big_ff50_range_feet` | 350 | Big One: feet from which an officer with the FF-50 shoots at most (0 = the game decides) |
 | `zone_big_ff50_shot_seconds` | 2 | Big One: officers with the FF-50 load one round at a time, at least this many seconds between two shots (0 = full magazines) |

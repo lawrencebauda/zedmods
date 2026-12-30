@@ -120,13 +120,14 @@ end
 local function cruisers_max(Z: any): number
 	return (CFG.zone_cruisers_max or 3) + math.ceil(big_extra(Z) / 2)
 end
--- At most zone_big_ff50_max of them per scene, one after the other counted too: Z.ff50_sent. Those of the alarm before who are still there count as well.
+-- At most zone_big_ff50_max of them at the same time: when one is down, one who comes later can carry the rifle again. (Build .149 counted all of a scene
+-- together: three came in the first two cars, fell, and nobody had one after that; vise.log, 2026-12-30.) Those of the alarm before count as well.
 local function marksman_roll(Z: any): boolean
 	if Z.i ~= 99 then return false end
-	local n = Z.ff50_sent or 0
-	local before = SLOW.heist.zones[1099]
-	if before ~= Z then
-		for _, O in ipairs(before and before.officers or {}) do if O.marksman and not O.down then n += 1 end end
+	local n = 0
+	for _, k in { 99, 1099 } do
+		local at = SLOW.heist.zones[k]
+		for _, O in ipairs(at and at.officers or {}) do if O.marksman and not O.down and nat(N.ENTITY_EXISTS, O.ped) == true then n += 1 end end
 	end
 	if n >= math.floor(tonumber(CFG.zone_big_ff50_max) or 3) then return false end
 	return math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.35)
@@ -413,8 +414,7 @@ local function cruiser_upgrade(vehicle: any): ()
 	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
 	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
 	-- The game applies a fit a moment later (Kerosene checks 0.4 s after) and a part the fit native
-	-- accepts can still read 00000000 in its slot, so verification is delayed and uses
-	-- VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE (documented, h,u32->b) instead of a slot read-back.
+	-- accepts can still read 00000000 in its slot, so it is fitted again a few times instead of being asked for (armor_checks_tick).
 	local queued = {}
 	-- Every car gets them, whatever the check says: build .147 stopped trying after the first "refused", and the cars were weaker (reported by the user).
 	local parts = CFG.zone_cruiser_armour_parts ~= false and {
@@ -429,14 +429,15 @@ local function cruiser_upgrade(vehicle: any): ()
 			pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", vehicle, cur)
 		end
 		pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", vehicle, item, false)
-		table.insert(queued, { name = part[1], item = item, tries = 0 })
+		table.insert(queued, { name = part[1], item = item })
 	end
 	ARMOR_CHECKS[#ARMOR_CHECKS + 1] = { vehicle = vehicle, t = 0.0, parts = queued }
 	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; armour parts queued for check",
 		ok_n, total))
 end
 
--- Delayed armour verification: re-adds a part up to 3 times, then reports the final state.
+-- The upgrades and the armour parts three times more, 0.6 s apart: the game may not take them while the car is still loading. Whether a part is fitted is NOT
+-- asked: VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE takes 14 ms, three parts four times a car, that was the ~43 ms stutter with every car (vise.log, build .149).
 function armor_checks_tick(dt: number): ()
 	for i = #ARMOR_CHECKS, 1, -1 do
 		local C = ARMOR_CHECKS[i]
@@ -446,27 +447,12 @@ function armor_checks_tick(dt: number): ()
 		elseif C.t >= 0.6 then
 			C.t = 0.0
 			C.looks = (C.looks or 0) + 1
-			local pending, report = C.looks < 4 and 1 or 0, {}
 			local ok_n, total = cruiser_tune(C.vehicle)
-			for _, part in ipairs(C.parts) do
-				if part.state == nil then
-					local ok, inst = pcall(ncall, "VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE", "h,u32->b", C.vehicle, part.item)
-					if ok and inst == true then
-						part.state = "on"
-					elseif part.tries >= 3 then
-						part.state = "refused"
-					else
-						part.tries += 1
-						pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false)
-						pending += 1
-					end
-				end
-				table.insert(report, part.name .. "=" .. tostring(part.state or "pending"))
-			end
-			if pending == 0 then
+			for _, part in ipairs(C.parts) do pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false) end
+			if C.looks >= 3 then
 				local ok1, burst = pcall(ncall, "VEHICLE::GET_VEHICLE_TYRES_CAN_BURST", "h->b", C.vehicle)
-				log_(string.format("[ZED_BankHeist] cruiser check: %d/%d upgrades on again, tyres bulletproof: %s; parts: %s", ok_n, total,
-					ok1 and tostring(burst == false) or "not told", table.concat(report, ", ")))
+				log_(string.format("[ZED_BankHeist] cruiser check: %d/%d upgrades on again, %d armour parts fitted again, tyres bulletproof: %s", ok_n, total, #C.parts,
+					ok1 and tostring(burst == false) or "not told"))
 				table.remove(ARMOR_CHECKS, i)
 			end
 		end
@@ -639,14 +625,13 @@ local function cop_strip_step(O: any, pass: number): boolean
 	local ok
 	-- (PED::_REMOVE_PED_ALL_WEAPONS used to be step 1: VISE does not know that name, so it never did anything and the failed
 	-- lookup showed as a ~43 ms hitch per officer.)
-	-- (Step 13 was WEAPON::_REMOVE_ALL_PED_AMMO up to build .148. Every ~43 ms stutter in the logs came right after it, and rounds without a weapon do nothing.)
+	-- (Step 13 was WEAPON::_REMOVE_ALL_PED_AMMO up to build .148: not needed, rounds without a weapon do nothing.)
 	ok = pcall(ncall, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 1) % 4) + 1, 0)
 	if ok then O[acc] = (O[acc] or 0) + 1 end
 	return i >= 12
 end
 local function big_unit_new(Z: any, ped: any, marksman: any, extra: any): ()
 	Z.marks[ped] = true
-	if marksman then Z.ff50_sent = (Z.ff50_sent or 0) + 1 end
 	if extra then Z.marks_free -= 1 end
 	log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or ""))
 end
@@ -743,7 +728,7 @@ end
 -- zone_big_ff50_shot_seconds: at least that long between two shots; who reloads faster gets his round when the time is up. 0 = full magazines, endless ammo.
 -- The magazine never holds more than he owns (vise.log, build .145), and the game books ammunition a few frames later: ask once, then wait
 -- (VISE, scripts/examples/test_custom_weapon_mod.luau).
--- Lost the rifle all the same: he gets a new one, three times at most. In a fight with something else in his hands: the rifle again.
+-- Lost the rifle all the same: he goes on with his secondary weapon, the Kalinga .50 all the others carry (as wished by the user), and loses his map icon.
 local function clip_guid(ped: any): any
 	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
 	local ok, got = pcall(ncall, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
@@ -795,18 +780,21 @@ function Squad.marksman_fire(dt: number): ()
 			local guid = holds and clip_guid(O.ped) or nil
 			local loaded = guid and clip_read(O.ped, guid) or nil
 			-- does he still have it?
-			if A.look >= 1.0 then
+			if A.look >= 0.5 then
 				A.look = 0.0
 				local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, ff50, 0, false)
 				A.gone = ok and has ~= true and (A.gone or 0) + 1 or 0
 				if A.gone >= 2 then
-					O.ff50_lost = (O.ff50_lost or 0) + 1
-					O.ammo, O.arm_done, O.arm_given, O.arm_tries, O.arm_t = nil, false, false, 0, 0.0
-					if O.ff50_lost > 3 then O.marksman, Squad.ff50[O.ped] = nil, nil end
-					wlog(Z, O, string.format("his FF-50 is gone (time %d, he owned %s rounds), he gets %s", O.ff50_lost, tostring(total), O.marksman and "a new one" or "the usual weapon"))
+					local second = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+					O.marksman, O.ammo, Squad.ff50[O.ped] = nil, nil, nil
+					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) -- no rifle any more: the pistol must not be empty
+					local ok2, took = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, second, 1)
+					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, second, true, 0, false, false, 0)
+					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, true, 1, 1.0 -- cop_arm_tick looks half a second later whether he has it
+					wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he switches to %s (given: %s)", tostring(total), weapon_name(second), tostring(ok2 and took)))
 					continue
 				end
-				A.away = not holds and O.phase == "combat" and A.away + 1.0 or 0.0
+				A.away = not holds and O.phase == "combat" and A.away + 0.5 or 0.0
 				if A.away >= 3.0 then
 					A.away = 0.0
 					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
@@ -822,7 +810,6 @@ function Squad.marksman_fire(dt: number): ()
 				elseif not A.kind or A.tries >= 4 and A.asked >= 2.0 then
 					-- never an FF-50 that fires as fast as it likes, never an officer without a shot: the weapon all the others carry
 					O.marksman, O.ammo, Squad.ff50[O.ped] = nil, nil, nil
-					Z.ff50_sent = math.max(0, (Z.ff50_sent or 1) - 1)
 					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, false, 0, 0.0
 					O.arm_stripped, O.arm_stripped2, O.strip_i1, O.strip_i2 = nil, nil, nil, nil -- the FF-50 goes first
 					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
@@ -2894,6 +2881,7 @@ end
 function Squad.waiting(): boolean return #Squad.unit_orphans > 0 end
 -- every frame, also while the main tick waits for a model
 function Squad.watch(dt: number): ()
+	SLOW.frames = (SLOW.frames or 0) + 1
 	table.clear(alive)
 	if not vise.native.available() then return end
 	Squad.ff50_t = (Squad.ff50_t or 0.0) + dt
