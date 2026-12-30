@@ -27,7 +27,6 @@ local player = E.player
 local save_kit = E.save_kit
 local world_prompt = E.world_prompt
 local wp_drop = E.wp_drop
-local yas_say = E.yas_say
 
 SLOW.BANG = { id = "0x2CBB0CADF6E3B17B", key = "0xB2B62A11DCDF59C3", own = "0xB104056CCBBF555F", game = "0xB2B62A11DCDF59C3", secs = 10.0, chk = 0 } :: any
 function SLOW.breach_ready(): ()
@@ -72,7 +71,6 @@ function SLOW.breach_take(): ()
 	if YAS.at_counter then YAS.pick = true else SLOW.breach_taken() end
 end
 function SLOW.breach_taken(): ()
-	yas_say("Stick it on, then run. I mean it.")
 	ACQ.tell("BREACHING CHARGE ACQUIRED", TR.f("YOU HAVE %d", (KIT :: any).breach or 0), false, "You have the breaching charge.")
 end
 SLOW.PH = { msg = { 0x7F8BA80D, 0x86F5101F } } :: any

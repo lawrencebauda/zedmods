@@ -42,6 +42,7 @@ local LOOK = {
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
 	shop_width = 440,
+	shop_fade_speed = 5,          -- right mouse / LT held: 5 = gone in 0.2 s, 10 = in 0.1 s; coming back as well
 	shop_row_height = 52,
 	shop_back = { 10, 10, 14, 0.86 },
 	shop_row_back = { 255, 255, 255, 0.07 },
@@ -54,15 +55,6 @@ local LOOK = {
 
 local TEXT = {
 	-- Yasmani
-	yas_kit = "Here. Drill's yours to keep. The charges run out - you come back to me for more.",
-	yas_kit_short = "Drill's yours to keep. The charges run out - you come back to me for more.",
-	yas_careful = "There it is. Careful, it's heavier than it looks.",
-	yas_again = "You again. Need more charges?",
-	yas_first = "There you are. Got something special for you in the back.",
-	yas_broke_a = "That's ",
-	yas_broke_b = ". Come back when you got it.",
-	yas_thanks = "Pleasure doing business.",
-	yas_menu_say = "What you need? You got %d charge%s left.",
 	btn_take_kit = "Take the Vault Kit",
 	btn_buy = "Buy Drill Charges",
 	shop_title = "YASMANI",
@@ -71,7 +63,6 @@ local TEXT = {
 	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
-	yas_breach = "All yours. It's right there on the counter.",
 	breach_title = "BREACHING CHARGE BOUGHT",
 	breach_sub = "IT'S ON HIS COUNTER",
 	breach_long = "The breaching charge is on Yasmani's counter. Paid: ",
@@ -824,10 +815,15 @@ if UI then
 		end
 	end)
 	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
+	local shop_shade = 1.0
 	UI.hud(function(dt: number)
-		local open = YAS.list == "packs" and YAS.packs ~= nil and not Input.focus() -- fades out while she looks at him, and comes back
+		local open = YAS.list == "packs" and YAS.packs ~= nil
 		if YAS.packs then SLOW.shop_last = YAS.packs end
-		local f = SLOW.ease("shop", open, dt)
+		-- fades out at once while she looks at him (right mouse / LT) and comes back
+		local away = open and Input.focus()
+		shop_shade = math.clamp(shop_shade + (if away then -1 else 1) * (dt or 0) * LOOK.shop_fade_speed, 0, 1)
+		local card = SLOW.ease("shop", open, dt)
+		local f = card * shop_shade
 		local packs = SLOW.shop_last
 		if f <= 0 or not packs or (UI.busy and UI.busy()) then return end
 		local Draw = UI.draw
@@ -840,7 +836,7 @@ if UI then
 		local w, rh, gap, edge = LOOK.shop_width, LOOK.shop_row_height, 6, 16
 		local head, foot = 66, 58
 		local h = head + rows * rh + (rows - 1) * gap + foot
-		local x = Draw.width() - LOOK.shop_from_right - w + (1 - f) * 24 -- slides in from the right
+		local x = Draw.width() - LOOK.shop_from_right - w + (1 - card) * 24 -- slides in from the right
 		local y = 1080 - LOOK.shop_from_bottom - h
 		-- cap = height of the capitals; cy = the middle of the line
 		local function word(text: string, tx: number, cy: number, cap: number, face: string, color: any, align: string?, tracking: number?)

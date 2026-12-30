@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.51: Yasmani's list clear of the game's prompt, fades out with the right mouse button") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.52: no subtitles, faster fade with the right mouse button") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -130,7 +130,7 @@ end
 -- Yasmani: lib/ZED_Core/ZED_Shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
 local Shop = require("ZED_Core/ZED_Shop")
 local KIT, YAS, COUNTER, HAND, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.PICK_SPOT
-local yas_say, yas_give, yas_tick, yas_open_list = Shop.yas_say, Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
+local yas_give, yas_tick, yas_open_list = Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
 -- The banks and their vault doors: lib/ZED_Core/ZED_Vaults.luau
 local Vaults = require("ZED_Core/ZED_Vaults")
 local OPENED, find_door, open_door, nearest_vault = Vaults.OPENED, Vaults.find_door, Vaults.open_door, Vaults.nearest_vault
@@ -486,8 +486,6 @@ vise.on_tick(function(dt: number)
 				if ok and done == "retry" then
 					YAS.take_back() -- the desk was out of reach: the drill stays there and can be taken again
 					toast("Get closer to the desk")
-				else
-					yas_say(TEXT.yas_kit_short) -- no ring on the screen (as wished, 2026-12-30)
 				end
 			end
 		elseif near_shop then

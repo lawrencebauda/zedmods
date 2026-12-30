@@ -7,7 +7,7 @@
 --                             ZED_BankState.luau hangs the history behind it)
 --   Shop.SHOP                 where Yasmani is { x, y, z }, set by load_kit; read it as Shop.SHOP every time
 --   Shop.YAS                  her state: .list, .pick, .at_counter         Shop.yas_tick(near, at_spot, buy)   every tick
---   Shop.yas_say("text")      subtitle        Shop.money(2500) = "$2,500"        Shop.YAS.pay(price) = "ok" / "poor" / ...
+--   Shop.money(2500) = "$2,500"        Shop.YAS.pay(price) = "ok" / "poor" / ...
 --   Shop.COUNTER, Shop.HAND   the drill on the counter / in her hand       Shop.anim_once(ped, dict, clip, at, fn, cut)   plays a clip once
 --   Shop.YAS.take_back()      the kit goes back on the counter (drill and gift charges)      ZED_Pickup.luau: how she takes it from there
 --   Shop.STORY.past(dt)       true once the story is far enough            Shop.kit_text_tick(dt)
@@ -50,7 +50,7 @@ local function load_kit(): ()
 	if Shop.SHOP == nil or Shop.SHOP.sign then Shop.SHOP = { x = -1220.53, y = 84.14, z = 1.06 } end
 end
 
-local YAS = { take = nil :: any, buy = nil :: any, talk = nil :: any, greeted = false, list = nil :: any, pick = false, at_counter = false,
+local YAS = { take = nil :: any, buy = nil :: any, talk = nil :: any, list = nil :: any, pick = false, at_counter = false,
 	packs = nil :: any }
 
 local function money(n: number): string
@@ -58,18 +58,6 @@ local function money(n: number): string
 	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	if out:sub(1, 1) == "," then out = out:sub(2) end
 	return "$" .. out
-end
-
-local function yas_say(line: string): ()
-	local sub = (vise :: any).subtitle
-	if type(sub) == "table" and type(sub.show) == "function" then
-		local ms = math.clamp(#line * 70, 3000, 9000)
-		local ok, handle = pcall(sub.show, "Yasmani: " .. line, ms)
-		if ok and type(handle) == "number" and handle ~= 0 then return end
-		log_("native subtitle refused: " .. tostring(handle))
-	else
-		log_("Yasmani (no native subtitles in this VISE): " .. line)
-	end
 end
 
 -- Undo the take: the desk was out of reach, so the drill stays on Yasmani's counter and can be taken again.
@@ -92,7 +80,6 @@ local function yas_give(): ()
 		YAS.pick = true
 		return
 	end
-	yas_say(TEXT.yas_kit)
 	-- no sound and no ring on the screen when she gets the kit (as wished, 2026-12-30)
 	if not UI then toast(string.format(TEXT.got_kit, CFG.kit_gift_charges)) end
 end
@@ -173,17 +160,14 @@ local function yas_buy(i: number): ()
 	elseif result == "unread" then
 		ACQ.tell(TEXT.purchase_failed, TEXT.no_cash_read, true, TEXT.no_cash_read_long)
 	elseif result == "poor" then
-		yas_say(TEXT.yas_broke_a .. money(price) .. TEXT.yas_broke_b)
 		ACQ.tell(TEXT.not_enough, money(price) .. TEXT.needed, true, TEXT.not_enough_long .. money(price) .. TEXT.needed_long)
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 		log_("Yasmani: a breaching charge bought for " .. money(price))
-		yas_say(TEXT.yas_breach)
 		ACQ.tell(TEXT.breach_title, TEXT.breach_sub, false, TEXT.breach_long .. money(price) .. ".")
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()
-		yas_say(TEXT.yas_thanks)
 		ACQ.tell(string.format(TEXT.bought_title, n), string.format(TEXT.bought_sub, KIT.charges), false,
 			string.format(TEXT.bought_long, n, KIT.charges))
 	else
@@ -249,7 +233,6 @@ local function yas_open_list(): ()
 		return
 	end
 	YAS.list, YAS.have, YAS.away = "packs", KIT.charges, false
-	yas_say(string.format(TEXT.yas_menu_say, KIT.charges, KIT.charges == 1 and "" or "s"))
 end
 
 local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
@@ -262,12 +245,6 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 		local want_buy = near and buy_hold and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0
 		if want_take then YAS.take:show() else YAS.take:hide() end
 		if want_buy then YAS.buy:show() else YAS.buy:hide() end
-		if near and not YAS.greeted and KIT.texted then
-			YAS.greeted = true
-			yas_say(KIT.drill and TEXT.yas_again or TEXT.yas_first)
-		elseif not near then
-			YAS.greeted = false
-		end
 		if not near and YAS.list == "packs" then yas_shop_close() end
 		-- the list is faded out while she looks at him (right mouse button / LT): then nothing in it can be bought or closed
 		if YAS.list == "packs" and YAS.packs and YAS.away ~= Input.focus() then
@@ -526,7 +503,6 @@ COUNTER.pickup = function(ped): any
 			end
 		end
 		if not HAND.ent then take() end
-		yas_say(TEXT.yas_careful)
 		-- Lucia and the drill together: the put-away clip, the drill leaves her hand halfway through (into the bag)
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
 		for _ = 1, 240 do
@@ -565,7 +541,6 @@ COUNTER.pickup = function(ped): any
 			vise.wait(0)
 		end
 	end
-	yas_say(TEXT.yas_careful)
 	local steps = TOOL.grab_at < 0
 		and { { T_ENTER, TOOL.side }, { T_BASE, "base", 0.95, grab }, { T_EXIT, "exit_front" } }
 		or { { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, grab, TOOL.cut } }
@@ -688,7 +663,6 @@ Shop.money = money
 Shop.phone_relabel = phone_relabel
 Shop.yas_give = yas_give
 Shop.yas_open_list = yas_open_list
-Shop.yas_say = yas_say
 Shop.yas_shop_close = yas_shop_close
 Shop.yas_tick = yas_tick
 return Shop

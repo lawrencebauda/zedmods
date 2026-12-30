@@ -537,7 +537,7 @@ end
 		notice = function(title, message) Hud.notice(title, message) end,
 		pad_axis = Input.pad_axis, pad_down = Input.pad_down, pad_just = Input.pad_just, pad_on = Input.pad_on,
 		player = Core.player, save_kit = persist_kit, save_state = big_save_state,
-		toast = Hud.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop, yas_say = Shop.yas_say,
+		toast = Hud.toast, world_prompt = big_world_prompt, wp_drop = big_wp_drop,
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Core/ZED_BigHeist")
 	if not ok_module or type(module_or_error) ~= "function" then
