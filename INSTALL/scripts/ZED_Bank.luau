@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.46: once he has recognized you the helicopter pilot belongs to the game's police AI") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.47: the helicopter pilot runs on the game's TASK_POLICE once he has recognized you") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

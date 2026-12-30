@@ -1787,10 +1787,19 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	return true
 end
 
--- ONCE HE HAS RECOGNIZED HER the pilot belongs to the game's own police AI, like the officers on the ground: he may react to what happens again,
--- gets TASK_COMBAT_PED once, and then this mod keeps its hands off - no follow order, no circles, no search flight, no reports in his name.
--- How he flies, whether he sees her and where he searches is the game's business. (As wished, 2026-12-30.) Eight seconds after the stars are gone
--- he gets his patrol over the bank back.
+-- ONCE HE HAS RECOGNIZED HER the pilot belongs to the game's own police AI: he may react to what happens again, gets TASK::TASK_POLICE once (the
+-- game's behaviour for police peds: pursuit, sight, search), and then this mod keeps its hands off - no circles, no search flight, no reports in
+-- his name. (As wished, 2026-12-30.) Eight seconds after the stars are gone he gets his patrol over the bank back.
+-- Backup, once per pursuit: TASK::TASK_HELI_CHASE, the game's helicopter chase order, when TASK_POLICE is refused or leaves him hanging still far
+-- from her (zone_helicopter_watch). It keeps him right above her, so it is not the first choice.
+SLOW.N_TASK_POLICE = { "0xA3F46D34A1C2DB17", "h,b->b" }
+SLOW.N_TASK_HELI_CHASE = { "0xC72F525F537C4E24", "h,h,v3->" }
+local function zone_helicopter_chase_backup(Z: any, H: any, player_ped: any, why: string): boolean
+	H.backup = true
+	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_CHASE[1], SLOW.N_TASK_HELI_CHASE[2], H.pilot, player_ped, 0.0, 0.0, 35.0)
+	log_(string.format("helicopter: %s, he gets the game's helicopter chase order instead (accepted=%s); bank=%s", why, ok and "true" or tostring(err), tostring(Z.i)))
+	return ok
+end
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
 	local pursuing = H.spotted == true and player_valid
@@ -1800,13 +1809,10 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, false)
 		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", H.pilot, 3)
 		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
-		local ok, err = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], H.pilot, player_ped, 0, 0, 0, 0)
-		if not ok then
-			log_("helicopter: the hand-over to the game's police AI failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
-			return false
-		end
-		H.flight_mode, H.target_ped, H.patrol_timer = "police_ai", player_ped, 0.0
-		log_("helicopter: the pilot is handed to the game's police AI, no more orders from the mod; bank=" .. tostring(Z.i))
+		H.flight_mode, H.target_ped, H.patrol_timer, H.backup = "police_ai", player_ped, 0.0, false
+		local ok, taken = pcall(vise.native.call, SLOW.N_TASK_POLICE[1], SLOW.N_TASK_POLICE[2], H.pilot, false)
+		log_(string.format("helicopter: the pilot is handed to the game's police AI (TASK_POLICE: %s); bank=%s", tostring(taken), tostring(Z.i)))
+		if not ok or taken == false then return zone_helicopter_chase_backup(Z, H, player_ped, "TASK_POLICE was refused") end
 		return true
 	end
 	if H.flight_mode == "orbit" then return true end
@@ -2035,7 +2041,12 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
 	end
 	if H.flight_mode ~= "orbit" then
-		-- the game flies him now; only a note when he gets out
+		-- the game flies him now; the backup when he hangs still far away, and a note when he gets out
+		H.still = v < 2.0 and away > 80.0 and (H.still or 0.0) + dt or 0.0
+		if H.still >= 4.0 and not H.backup then
+			H.still = 0.0
+			zone_helicopter_chase_backup(Z, H, player_ped, string.format("he hung still for 4 s, %.0f m from her", away))
+		end
 		if not H.left_note then
 			local okv, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", H.pilot, H.vehicle, false, false, false)
 			if okv and inside == false then
