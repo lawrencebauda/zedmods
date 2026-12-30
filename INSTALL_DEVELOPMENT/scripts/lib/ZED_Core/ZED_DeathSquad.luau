@@ -2352,7 +2352,7 @@ Squad.heli_black, Squad.heli_delete = zone_helicopter_keep_black, zone_helicopte
 Squad.heli_tick = zone_spawn_helicopter -- the pursuit after the red zone goes on with it
 
 -- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon): on every one of them until he is dead or gone,
--- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside[bank]), or when they have recognized her (Squad.seen[bank]).
+-- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside[bank]), or on the one who has recognized her (Squad.seen[officer]).
 -- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add, a blip at his place that is moved
 --    along with him. Its parent style decides WHERE the game draws it: VISE's default one (safehouse) also put it into the picture of the world near her
 --    (build .66), so it is the police style of the helicopter's icon, which is only on the map.
@@ -2466,10 +2466,10 @@ function Squad.icons_follow(dt: number): ()
 		end
 	end
 end
--- THE SMALL BANKS: they have recognized her. She has stars, and one of our officers sees her (clear view, within zone_recognize_range, in front of him; right
--- next to him in any direction), or our helicopter has reported her. From then on the units of this bank have their icons, also when she never was in the
--- red zone. Squad.seen[bank] = true until all of them are gone.
-Squad.seen = {} :: { [number]: boolean }
+-- THE SMALL BANKS: an officer has recognized her. She has stars and HE sees her (clear view, within zone_recognize_range, in front of him; right next to him
+-- in any direction). From then on he has his icon, also when she never was in the red zone; the others only when they see her themselves.
+-- The helicopter has its own icon all the time, what it sees shows nobody else. Squad.seen[officer] = true until he is gone.
+Squad.seen = {} :: { [any]: boolean }
 local function recognize(): ()
 	local range = tonumber(CFG.zone_recognize_range) or 60.0
 	local her = player()
@@ -2488,14 +2488,12 @@ local function recognize(): ()
 	end
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
-			if not Z.big_one and not Squad.seen[Z.i] and not SLOW.killed.inside[Z.i] then
-				local who = Z.helicopter and Z.helicopter.spotted == true and "the helicopter" or nil
-				if not who then
-					for _, O in ipairs(Z.officers or {}) do if sees(O.ped) then who = "an officer" break end end
-				end
-				if who then
-					Squad.seen[Z.i] = true
-					log_(string.format("assigned officers: %s has recognized her, map icons on; bank=%s", who, tostring(Z.i)))
+			if not Z.big_one and not SLOW.killed.inside[Z.i] then -- inside the red zone: all of them have icons already
+				for _, O in ipairs(Z.officers or {}) do
+					if O.ped and not Squad.seen[O.ped] and sees(O.ped) then
+						Squad.seen[O.ped] = true
+						log_(string.format("assigned officers: %s has recognized her, his map icon is on; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i)))
+					end
 				end
 			end
 		end
@@ -2518,7 +2516,9 @@ function Squad.icons(): ()
 	local here = {} :: { [any]: boolean }
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
-			if not Z.big_one and (inside[Z.i] or seen[Z.i]) then
+			if not Z.big_one and not inside[Z.i] then
+				for _, O in ipairs(Z.officers or {}) do if O.ped and seen[O.ped] then here[O.ped] = true end end
+			elseif not Z.big_one then
 				units[Z.i] = true
 				local pilot = Z.helicopter and Z.helicopter.pilot
 				for _, O in ipairs(Z.officers or {}) do if O.ped then here[O.ped] = true end end
@@ -2537,7 +2537,7 @@ function Squad.icons(): ()
 	end
 	for ped in pairs(Squad.fallen) do if nat(N.ENTITY_EXISTS, ped) ~= true then Squad.fallen[ped] = nil end end
 	for vi in pairs(inside) do if not units[vi] then inside[vi] = nil end end -- all of them have gone home
-	for vi in pairs(seen) do if not units[vi] then seen[vi] = nil end end
+	for ped in pairs(seen) do if nat(N.ENTITY_EXISTS, ped) ~= true then seen[ped] = nil end end
 	for ped, B in pairs(Squad.assigned) do
 		if not here[ped] then
 			if B.id then blip_away(B.id) end
