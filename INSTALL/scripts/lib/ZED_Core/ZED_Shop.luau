@@ -160,7 +160,7 @@ local function yas_buy(i: number): ()
 	elseif result == "unread" then
 		ACQ.tell(TEXT.purchase_failed, TEXT.no_cash_read, true, TEXT.no_cash_read_long)
 	elseif result == "poor" then
-		ACQ.tell(TEXT.not_enough, money(price) .. TEXT.needed, true, TEXT.not_enough_long .. money(price) .. TEXT.needed_long)
+		Hud.no_funds(money(price))
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 		log_("Yasmani: a breaching charge bought for " .. money(price))

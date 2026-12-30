@@ -5,6 +5,7 @@
 --   Sound.alarm(x, y, z)      / Sound.alarm_stop()    bank alarm            Sound.hack(x, y, z) / Sound.hack_stop()   security PC
 --   Sound.timer(vault, x,y,z) / Sound.timer_stop()    last seconds          Sound.success(x, y, z)                    done, played at the next tick
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_Bank.luau)
+--   Sound.error()             she cannot pay (ERROR.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_Bank.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
 -- Volumes and switches: drill_sound, *_volume in ZED_Settings.luau. The vault music of the Big One is in ZED_BigHeist.luau.
@@ -123,6 +124,20 @@ function Sound.loop(name: string): ()
 		log_("[ZED_BankHeist] drill sound failed: " .. path .. " pcall=" .. tostring(okp)
 			.. " result_type=" .. type(result) .. " result=" .. tostring(result))
 	end
+end
+-- she cannot pay: ERROR.wav, heard in the middle (played where the camera is)
+function Sound.error(): ()
+	local vol = math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0)
+	if vol <= 0 or type(vise.audio) ~= "table" then return end
+	local path = "ZED_Bank_sounds/ERROR.wav"
+	local ok, id = false, nil
+	local x, y, z = nat(N.CAM_COORD)
+	if type(x) == "number" and type(y) == "number" and type(z) == "number" and type(vise.audio.play_at) == "function" then
+		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 10, far = 40, volume = vol })
+	end
+	if audio_has_handle(id) then audio_probe_add(path, id) return end
+	if type(vise.audio.play) == "function" then ok, id = pcall(vise.audio.play, path) end
+	if not audio_accepted(ok, id) then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
 end
 function Sound.listener(): ()
 	if not Sound.ok() then return end

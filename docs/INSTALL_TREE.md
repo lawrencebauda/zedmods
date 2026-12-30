@@ -53,7 +53,7 @@ VODKA\                                   (VISE root)
     │   ├── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     │   └── heli.png, arrow.png
     ├── ZED_Bank_sounds\                  [repo]
-    │   ├── security_alarm.wav, bank_zone.wav, timer.wav, success.wav
+    │   ├── security_alarm.wav, bank_zone.wav, timer.wav, success.wav, ERROR.wav
     │   ├── drill_start.wav, drill_run.wav, drill_strain.wav, drill_jam.wav
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
     └── .data\ZED_Bank.json               created by the game: saved state (and what ZED_Bank_alarm_guard reads)

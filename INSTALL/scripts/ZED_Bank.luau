@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.55: bought charges show as the game's own +N message with a sound") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.56: Not enough funds in red with its own sound") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -509,7 +509,7 @@ vise.on_tick(function(dt: number)
 						elseif result == "unread" then
 							toast(TEXT.no_cash_read_long)
 						elseif result == "poor" then
-							toast(string.format("Not enough money: $%d needed.", CFG.charge_price))
+							Hud.no_funds("$" .. tostring(CFG.charge_price))
 						elseif result == "ok" then
 							KIT.charges = KIT.charges + CFG.charges_per_pack
 							Shop.save_kit()

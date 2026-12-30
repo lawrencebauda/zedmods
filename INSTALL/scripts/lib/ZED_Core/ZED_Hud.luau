@@ -5,6 +5,7 @@
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
+--   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
 --   Hud.UI                        VISE's ui_kit, nil when it is missing
@@ -15,6 +16,7 @@
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
+local Sound = require("ZED_Core/ZED_Sound")
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
 local Hud = {} :: any
@@ -39,6 +41,12 @@ local LOOK = {
 	timer_digit_width = 25,       -- raise these two if you raise timer_size
 	timer_dot_width = 12,
 	timer_fade_speed = 5,         -- while right mouse / LT is held
+	-- "Not enough funds": one red line, no title and no line under it
+	funds_y = 822,
+	funds_size = 17,              -- height of its capital letters
+	funds_font = "heavy",
+	funds_color = { 255, 48, 48, 1 },
+	funds_seconds = 2.5,
 	-- Yasmani's list
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
@@ -71,10 +79,7 @@ local TEXT = {
 	purchase_failed = "Purchase failed",
 	no_cash_read = "Could not read your cash",
 	no_cash_read_long = "Could not read your cash.",
-	not_enough = "Not enough money",
-	needed = " needed",
-	not_enough_long = "Not enough money: ",
-	needed_long = " needed.",
+	no_funds = "Not enough funds",
 	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
 	item_charges = "Drill Charges",
 	item_breach = "Breaching Charge",
@@ -315,6 +320,17 @@ function Hud.item(text: string, paid: boolean?): ()
 	end
 end
 
+-- The red line when she cannot pay, with ZED_Bank_sounds/ERROR.wav. Drawn here with the game's font: its own message line has no proven way to turn red.
+local FUNDS = { t = 0.0, shown = 0.0 }
+function Hud.no_funds(price: string): ()
+	log_("not enough funds: " .. price .. " needed")
+	Sound.error()
+	if not UI then toast(TEXT.no_funds) return end
+	ACQ.m.t = 0
+	if FUNDS.t <= 0 then FUNDS.shown = 0.0 end -- pressed again while it stands there: it stays, without blinking
+	FUNDS.t = LOOK.funds_seconds
+end
+
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
 
 -- MG = the drill mini-game's values (ZED_Bank.luau)
@@ -533,8 +549,21 @@ if UI then
 		end)
 		UI.hud(function(dt: number)
 			local M = ACQ.m
-			if M.t <= 0 or ACQ.t > 0 then return end
+			if (M.t <= 0 and FUNDS.t <= 0) or ACQ.t > 0 then return end
 			if UI.busy and UI.busy() then return end
+			if FUNDS.t > 0 then
+				FUNDS.t, FUNDS.shown = math.max(0, FUNDS.t - (dt or 0)), FUNDS.shown + (dt or 0)
+				if M.t <= 0 then
+					local a = math.min(math.clamp(FUNDS.shown / 0.12, 0, 1), math.clamp(FUNDS.t / 0.3, 0, 1))
+					local c = LOOK.funds_color
+					local o = { size = Draw.cap_size and Draw.cap_size(LOOK.funds_size, LOOK.funds_font) or LOOK.funds_size / 0.7,
+						face = LOOK.funds_font, align = "center", capline = true, tracking = 0.4, color = { 0, 0, 0, 0.6 * a } }
+					Draw.text(TEXT.no_funds, Draw.width() / 2 + 1.5, LOOK.funds_y + 1.5, o)
+					o.color = { c[1], c[2], c[3], (c[4] or 1) * a }
+					Draw.text(TEXT.no_funds, Draw.width() / 2, LOOK.funds_y, o)
+					return
+				end
+			end
 			M.t = math.max(0, M.t - (dt or 0))
 			local age = M.len - M.t
 			local fade = math.min(math.clamp(age / math.max(0.01, CFG.fade_in_seconds), 0, 1), math.clamp(M.t / math.max(0.01, CFG.fade_out_seconds), 0, 1))
