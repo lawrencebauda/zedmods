@@ -211,6 +211,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | What | How it works now |
 | :--- | :--- |
 | **Red zone** | 60 seconds. Blinks twice when it appears and again in the last 4 seconds |
+| **Red zone at the Big One** | From the alarm on, for as long as you are wanted near the bank (`zone_big_hold`) |
 | **Inside at zero** | Four stars |
 | **Already outside at zero** | None, and no more than you had before |
 | **Losing that protection** | By shooting or going back in |
@@ -433,6 +434,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `red_zone_seconds` | 60 | How long the red zone lasts |
 | `robbery_cooldown_seconds` | 300 | Until the same vault can be drilled again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
+| `zone_big_hold` | true | Big One: the red zone stays while you are wanted near the bank |
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
 | `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |

@@ -936,6 +936,15 @@ local function big_units_tick(Z: any, step: number): number
 				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
 			end
 		end
+		-- the zone can last long now: who has been lying there for half a minute is taken away when she does not look
+		for idx = #(Z.officers or {}), 1, -1 do
+			local O = Z.officers[idx]
+			if O.down and (O.down_t or 0.0) >= 30.0 and (not zone_entity_exists(O.ped) or unseen(O.ped, 40.0)) then
+				if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
+				if zone_entity_exists(O.ped) then pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(O.ped)) end
+				table.remove(Z.officers, idx)
+			end
+		end
 	end
 	return Z.marks_free
 end

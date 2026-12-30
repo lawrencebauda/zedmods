@@ -389,6 +389,7 @@ return {
 		zone_big_ff50_chance = 0.5, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
 		zone_big_ff50_weapon = 0xF6F083A9, -- Fairview FF-50
 		zone_big_again = 15.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
+		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},
 
 	-- ========================================================================

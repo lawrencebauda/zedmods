@@ -372,6 +372,55 @@ function SLOW.zone_make(i: number)
 	if SLOW.save_heat then SLOW.save_heat() end
 end
 
+-- The red circle of the big bank on the map, the same look as at the small ones.
+local function big_circle(Z: any): ()
+	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.r, false)
+	if ok and type(id) == "number" and id ~= 0 then
+		table.insert(Z.blips, id)
+		log_(string.format("red zone: big bank, circle %d, radius %.0f m", id, Z.r))
+		if not SLOW.zone_key then
+			local ok_key, key = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
+			if ok_key and type(key) == "number" then SLOW.zone_key = key end
+		end
+		if SLOW.zone_key then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key) end
+	else
+		log_("Big One red zone: native radius blip was not created: " .. tostring(id))
+	end
+end
+-- Every tick of the active zone of the big bank. It stays as long as she is wanted near the bank (zone_big_hold), as the replacements for fallen officers do,
+-- and then runs out with its last seconds of blinking. Once a second: is the circle still on the map? Taken away by the game = made again, three times.
+function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
+	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
+	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then
+		if not Z.held then
+			Z.held = true
+			log_("red zone: big bank, it stays while she is wanted near the bank")
+		end
+		Z.left = last
+	end
+	Z.circle_t = (Z.circle_t or 0.0) + dt
+	if Z.circle_t < 1.0 or not Z.appear_blink_done or Z.blink_started then return end
+	Z.circle_t = 0.0
+	local id = Z.blips[1]
+	local ok, bx, by = false, nil :: any, nil :: any
+	if id then ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", id) end
+	local there = ok and type(bx) == "number" and (bx ~= 0 or by ~= 0)
+	if there ~= Z.circle_there then
+		Z.circle_there = there
+		log_("red zone: big bank, circle " .. tostring(id) .. (there and " is on the map" or " is NOT on the map"))
+	end
+	if not there and (Z.circle_new or 0) < 3 then
+		Z.circle_new = (Z.circle_new or 0) + 1
+		if id then
+			local b = buffer.create(4)
+			buffer.writei32(b, 0, id)
+			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		end
+		table.clear(Z.blips)
+		big_circle(Z)
+	end
+end
+
 -- Dedicated Big One red zone. It shares ZED's existing zone lifecycle and
 -- cruiser/helicopter dispatcher, but never aliases a normal bank index or
 -- calls zone_clear(), so the eight-bank scenarios remain untouched.
@@ -400,17 +449,7 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	}
 	local within = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) <= radius
 	Z.triggered, Z.armed = within, not within
-	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, radius, false)
-	if ok and type(id) == "number" and id > 0 then
-		table.insert(Z.blips, id)
-		if not SLOW.zone_key then
-			local ok_key, key = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
-			if ok_key and type(key) == "number" then SLOW.zone_key = key end
-		end
-		if SLOW.zone_key then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key) end
-	else
-		log_("Big One red zone: native radius blip was not created: " .. tostring(id))
-	end
+	big_circle(Z)
 	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
 	Z.appear_blink_done = not Z.appear_blink_active
 	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0

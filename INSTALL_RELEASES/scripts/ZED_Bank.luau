@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.112: big bank: the game's own notices when she enters a restricted area") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.113: big bank: its red zone stays while she is wanted there") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1150,6 +1150,7 @@ vise.on_tick(function(dt: number)
 				end
 			else
 				Z.left -= step
+				if Z.big_one then SLOW.zone_big_tick(Z, x, y, w, step) end
 				SLOW.zone_appear_blink(Z, step)
 				SLOW.zone_blink(Z, step)
 				if Z.left <= 0 then
