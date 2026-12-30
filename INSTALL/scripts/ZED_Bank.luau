@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.60: the first bank counts only after a successful getaway") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.61: switching character no longer ends the first getaway") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -388,7 +388,6 @@ vise.on_tick(function(dt: number)
 		HACK.on, HACK.t, HACK.done = false, 0.0, 0.0
 		if GUARD.hold then nat(N.SET_MAX_WANTED, GUARD.max) end
 		SLOW.getaway_end("new player ped")
-		SLOW.first_fail("new player ped")
 		SLOW.witness = nil
 		GUARD.on, GUARD.hold = false, false
 		pcall(vise.storage.set, "alarm_guard", 0)

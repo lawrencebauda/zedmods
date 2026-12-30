@@ -305,14 +305,16 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 end
 
 -- The very first bank: it unlocks the breaching charge for the big bank, and is saved, only after a successful getaway: out of the bank's red zone, and no
--- stars for FIRST_CALM seconds (lost, or never had any). Dying, being arrested, another character or an older save: it does not count, the next bank can.
+-- stars for FIRST_CALM seconds (lost, or never had any). Dying, being arrested or an older save: it does not count, the next bank can.
+-- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
 local FIRST_CALM = 5.0
+N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
 N.BEING_ARRESTED = { "0x9C3A7C8B37E7C516", "h,b->b" }
 SLOW.first = nil :: any
 function SLOW.first_start(vi: number): ()
 	local C = SLOW.charge_shop
 	if not C or not C.wanted() then return end
-	SLOW.first = { vi = vi, calm = 0.0, stars = 0 }
+	SLOW.first = { vi = vi, calm = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false }
 	log_("first bank: vault " .. vi .. " is open, now she has to get away")
 end
 function SLOW.first_fail(why: string): ()
@@ -323,6 +325,27 @@ end
 function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local F = SLOW.first
 	if not F then return end
+	local who = nat(N.WHO)
+	local robber = if who and F.who then who == F.who else ped == F.ped
+	if not robber then
+		if not F.away then log_("first bank: switched to the other character, the getaway waits") end
+		F.away, F.new = true, 0.0
+		return
+	end
+	if F.away then
+		-- back again: the game gives him or her a new body, wait until it is the same one for 2 seconds
+		F.new = if ped == F.ped then F.new + dt else 0.0
+		F.ped = ped
+		if F.new < 2.0 then return end
+		F.away, F.new, F.calm, F.x, F.stars = false, 0.0, 0.0, nil, 0
+		log_("first bank: back with the one who robbed it, the getaway goes on")
+	elseif ped ~= F.ped then
+		-- the same character in a new body, without a switch: a save was loaded, or a hospital. A switch on its way looks like that too, for a moment.
+		F.new += dt
+		if F.new >= 3.0 then SLOW.first_fail("a save was loaded") end
+		return
+	end
+	F.new = 0.0
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
 	if ok and dead == true then SLOW.first_fail("she died") return end
 	if nat(N.BEING_ARRESTED, ped, true) == true then SLOW.first_fail("arrested") return end
