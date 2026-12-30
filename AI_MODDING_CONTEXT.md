@@ -90,13 +90,13 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 ## Naming policy: `ZED_*`
 
-All our Luau files except the main script are in our own folder `INSTALL/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
+All our Luau files except the main script are in our own folder `INSTALL_DEVELOPMENT/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
 (`ZED_Core.luau`, `ZED_BigDoors.luau`); load them with the folder: `require("ZED_Core/ZED_Hud")`. VISE allows only letters, digits, `_`, `-`
 and `.` in these names, no brackets. The main script stays `ZED_Bank.luau`: VISE names its save file after it (`.data/ZED_Bank.json`) and
 `ZED_Bank_alarm_guard.asi` reads that file. Assets, menu ids, storage keys and **plugins** keep the `ZED_Bank` prefix (
-`INSTALL/scripts/ZED_Bank_images/`, `INSTALL/scripts/ZED_Bank_sounds/`, `INSTALL/plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
+`INSTALL_DEVELOPMENT/scripts/ZED_Bank_images/`, `INSTALL_DEVELOPMENT/scripts/ZED_Bank_sounds/`, `INSTALL_DEVELOPMENT/plugins/ZED_Bank_*.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); built `INSTALL/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
+`plugin-src/` (see its README); built `INSTALL_DEVELOPMENT/plugins/ZED_Bank_*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.
 
 ## Shared files: require them, do not copy
@@ -116,5 +116,5 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
 - The Big One is cut by topic into `ZED_Big<Data|Loot|Cards|Puzzles|Doors|DoorEsp|Rooms|People|Breach>.luau`. `ZED_BigHeist.luau`
   loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_BigDoors.luau`.
-- Edit only `INSTALL/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
+- Edit only `INSTALL_DEVELOPMENT/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 58.

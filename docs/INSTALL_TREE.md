@@ -1,6 +1,6 @@
 # ZED_BankHeist: what must be installed (GTA VI single-player, VISE)
 
-In this repo everything below that is marked `[repo]` sits in `INSTALL/` (`INSTALL/scripts` -> `VODKA\scripts`, `INSTALL/plugins` -> `VODKA\plugins`): drag its contents onto the VISE folder.
+In this repo everything below that is marked `[repo]` sits in `INSTALL_DEVELOPMENT/` (`INSTALL_DEVELOPMENT/scripts` -> `VODKA\scripts`, `INSTALL_DEVELOPMENT/plugins` -> `VODKA\plugins`): drag its contents onto the VISE folder.
 
 Game root as in `vise.log`: `C:\GAMES\Grand Theft Auto VI\VODKA\`. Legend: `[repo]` ships in this repository,
 `[VISE]` comes with VISE (https://github.com/letilav0/VISE, 0.9+ needed for `ui_kit` / `prompt_helpers`),

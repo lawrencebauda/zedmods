@@ -9,9 +9,9 @@ Everything we ship is named `ZED_Bank*`: scripts (`ZED_Bank.luau`, `lib/ZED_Bank
 | `bhm-heist.asi` | `ZED_Bank_big_heist.asi` (source `ZED_Bank_big_heist/`) | events `bhm_heist*` -> `ZED_Bank_big`, `ZED_Bank_big_here`, `ZED_Bank_big_mod`, `ZED_Bank_big_stack`, `ZED_Bank_big_stacks`, `ZED_Bank_big_bag`; log lines `ZED_Bank_big_heist:` |
 
 ## Status
-- Both plugins are **built and committed**: `INSTALL/plugins/ZED_Bank_alarm_guard.asi` and `INSTALL/plugins/ZED_Bank_big_heist.asi`
+- Both plugins are **built and committed**: `INSTALL_DEVELOPMENT/plugins/ZED_Bank_alarm_guard.asi` and `INSTALL_DEVELOPMENT/plugins/ZED_Bank_big_heist.asi`
   (MinGW-w64, `dev/plugin-src/build.sh`, same flags as upstream; same file sizes as the upstream builds; both export
-  `vise_plugin_init`). The unrenamed upstream `bhm-*.asi` were removed from `INSTALL/plugins/`.
+  `vise_plugin_init`). The unrenamed upstream `bhm-*.asi` were removed from `INSTALL_DEVELOPMENT/plugins/`.
 - Not tested in the game from here. Logic test for the heist plugin: `cd ZED_Bank_big_heist && g++ -std=c++20
   -Iinclude test.cpp -o t && ./t` (ALL OK).
 - Install: copy both `.asi` files into the VISE `plugins\` folder. Expect `ZED_Bank_alarm_guard: vault alarm hook active`

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Makes INSTALL_RELEASES/ from INSTALL/: the same files, with every debug ESP and the log switched off.
-Run it after every change to INSTALL/ (python3 dev/make_release.py). Never edit INSTALL_RELEASES/ by hand: it is made anew each time."""
+"""Makes INSTALL_RELEASES/ from INSTALL_DEVELOPMENT/: the same files, with every debug ESP and the log switched off.
+Run it after every change to INSTALL_DEVELOPMENT/ (python3 dev/make_release.py). Never edit INSTALL_RELEASES/ by hand: it is made anew each time."""
 import filecmp, pathlib, re, shutil, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src, out = root / "INSTALL", root / "INSTALL_RELEASES"
+src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"
 # switch -> value in the release
 OFF = {key: "false" for key in ("debug_esp", "logging", "dev_keys", "mapping_menu", "native_call_audit", "responding_unit_esp", "show_officer_count",
