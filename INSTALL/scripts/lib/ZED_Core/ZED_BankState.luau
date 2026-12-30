@@ -10,6 +10,7 @@
 --   SLOW.mission_pause(dt)                    true while a story mission keeps the mod quiet
 --   SLOW.close_bank(bank), SLOW.close_tick(dt)      the game counts the bank as robbed too
 --   SLOW.getaway_start(bank) / getaway_tick / getaway_end   out in time: no stars for the alarm at zero
+--   SLOW.first_start(bank) / first_tick / first_fail        the very first bank counts only after a successful getaway
 --   SLOW.absolve_tick / clean_again / clean_crimes  no crime left after a clean getaway
 --   SLOW.save_heat / load_heat / clear_heat, SLOW.game_time(), SLOW.record(), SLOW.restore(now)
 -- Switches: fix = { ... }, robbery_cooldown_seconds, close_robbed_bank, pause_in_missions, remember_security in ZED_Settings.luau.
@@ -303,6 +304,46 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 	return true
 end
 
+-- The very first bank: it unlocks the breaching charge for the big bank, and is saved, only after a successful getaway: out of the bank's red zone, and no
+-- stars for FIRST_CALM seconds (lost, or never had any). Dying, being arrested, another character or an older save: it does not count, the next bank can.
+local FIRST_CALM = 5.0
+N.BEING_ARRESTED = { "0x9C3A7C8B37E7C516", "h,b->b" }
+SLOW.first = nil :: any
+function SLOW.first_start(vi: number): ()
+	local C = SLOW.charge_shop
+	if not C or not C.wanted() then return end
+	SLOW.first = { vi = vi, calm = 0.0, stars = 0 }
+	log_("first bank: vault " .. vi .. " is open, now she has to get away")
+end
+function SLOW.first_fail(why: string): ()
+	if not SLOW.first then return end
+	SLOW.first = nil
+	log_("first bank: no getaway (" .. why .. "), it does not count")
+end
+function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local F = SLOW.first
+	if not F then return end
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
+	if ok and dead == true then SLOW.first_fail("she died") return end
+	if nat(N.BEING_ARRESTED, ped, true) == true then SLOW.first_fail("arrested") return end
+	local stars = tonumber(nat(N.GET_WANTED, ped))
+	if not stars then return end
+	-- stars gone and somewhere else from one look to the next: she woke up at the police or in a hospital
+	if F.x and F.stars > 0 and stars == 0 and (x - F.x) ^ 2 + (y - F.y) ^ 2 > 150 * 150 then SLOW.first_fail("caught") return end
+	F.x, F.y, F.stars = x, y, stars
+	if stars > 0 and not F.chased then
+		F.chased = true
+		log_("first bank: wanted, she has to lose the stars")
+	end
+	local cx, cy, _, r = SLOW.redzone_coords(F.vi)
+	local out = SLOW.to(VAULTS[F.vi], "leave", x, y, z) > CFG.leave_radius and (x - cx) ^ 2 + (y - cy) ^ 2 > r * r
+	F.calm = if out and stars == 0 then F.calm + dt else 0.0
+	if F.calm < FIRST_CALM then return end
+	SLOW.first = nil
+	log_("first bank: successful getaway (" .. (if F.chased then "lost the stars" else "never wanted") .. ")")
+	pcall(SLOW.charge_shop.earned)
+end
+
 -- fixes: on/off key, and rolling the kit back when an older save is loaded
 function SLOW.save_heat()
 	if not SLOW.heat_loaded or not SLOW.fixed("save_heat") then return end
@@ -368,6 +409,7 @@ function SLOW.clear_heat()
 	local T = SLOW.heist
 	for _, t in { T.timers, T.fires, T.seen, T.rung, S.robbed, S.alarm_off, S.footage_off, S.vault_progress } do table.clear(t) end
 	T.vi, T.focus, T.guard_bank = nil, nil, nil
+	SLOW.first_fail("an older save was loaded")
 	table.clear(SLOW.evac)
 	table.clear(SLOW.cooldown)
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
@@ -438,6 +480,10 @@ vise.on_tick(function(dt: number)
 	SLOW.switch_t = math.max(0, SLOW.switch_t - step)
 	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
 	SLOW.watch_ped = ped or SLOW.watch_ped
+	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end
+	end
 	if not SLOW.fixed("save_load") then SLOW.clock = nil return end
 	local now = SLOW.game_time()
 	if not now then

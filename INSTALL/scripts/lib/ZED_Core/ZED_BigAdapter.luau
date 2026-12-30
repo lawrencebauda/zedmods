@@ -873,6 +873,7 @@ end
 	-- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
 	Core.SLOW.charge_shop = {
 		sells = function(): boolean return BIG_KIT.big == true end,
+		wanted = function(): boolean return BIG_KIT.big ~= true and BIG_KIT.soon ~= true end, -- not earned yet
 		earned = function(): () if BIG_KIT.big ~= true and BIG_KIT.soon ~= true then BIG_SLOW.breach_soon() end end,
 		waiting = function(): boolean return (tonumber(BIG_KIT.order) or 0) > 0 end,
 		order = function(): ()

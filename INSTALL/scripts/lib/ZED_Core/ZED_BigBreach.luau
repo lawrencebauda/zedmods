@@ -48,7 +48,7 @@ function SLOW.breach_soon(): ()
 	end
 	K.soon = true
 	save_kit()
-	log_("breach: first vault done, Yasmani writes soon")
+	log_("breach: first bank done and saved, Yasmani writes soon")
 end
 SLOW.soon_t, SLOW.soon_n = 40.0, 0.0
 function SLOW.breach_wait(dt: number): ()
