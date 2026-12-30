@@ -140,198 +140,268 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 - **An added Easter egg awaits.** Finding out is the mission.
 
 ### Yasmani's message
-- A phone-style pop-up at the bottom right with **his picture and a speech bubble**, instead of a plain notice.
-- The bubble is drawn, not a picture: it is as wide and high as its words need, pops out of the tip of its tail with a small swing and goes back into it after about 8 seconds.
-- Its lettering is made for screens from 720p to 2160p. Words with letters it does not have use the game's font.
-- The sound plays the moment the bubble pops up, not before.
-- He waits while the screen is black, fading, loading, or changing to the other character.
-- If the pictures cannot be loaded, the plain notice comes instead, so the message is never lost.
-- He writes about 20 seconds into the game (`yasmani_text_after`), his words can be changed (`yasmani_words`).
+
+| What | How it works now |
+| :--- | :--- |
+| **Pop-up with his picture** | His picture and a speech bubble at the bottom right, like a phone message, instead of a plain notice |
+| **Bubble fits its words** | Drawn, not a picture: as wide and high as the words need. It pops out of its tail with a small swing and goes back after about 8 seconds |
+| **Sharp on every screen** | Lettering made for 720p to 2160p. Words with letters it does not have use the game's font |
+| **Sound at the right moment** | It plays when the bubble pops up, not before |
+| **Good timing** | He waits while the screen is black, fading, loading, or changing to the other character |
+| **Never lost** | If the pictures cannot be loaded, the plain notice comes instead |
+| **Your own words** | He writes after about 20 seconds (`yasmani_text_after`), the text is `yasmani_words` |
 
 ### The shop
-- **His list was redrawn:** one card with title, the charges you have, and a row per offer with key, name and price. The row fills while you hold the key.
-- Hold **1, 2, 3** (or A, X, Y) to buy drill charges, the next key (RB) for a breaching charge, **Backspace** (B) to leave.
-- The list **stays open** after buying, and also when the money is short.
-- It fades out once you are half a metre further away than you stood (`shop_walk_away`).
-- Right mouse button or LT fades it out so the game can show its own choices. A short tap plays the whole fade, soft at both ends. Nothing can be bought meanwhile.
-- Keyboard players see keyboard keys. VISE's keyboard plugin acts like a controller, which made Shift, Space, F and Q buy things by accident: fixed.
-- **"+N Drill Charges"** in the game's own message line with a sound, instead of a big card.
-- **"Not enough funds"** in the same place, font and size, in the game's red with a black outline and an error sound. It moves one row down when a "+N" line is still there.
-- **He sells breaching charges** for $20,000 once he has offered the first one, which is free. The free one can now really be picked up: its prompt used to run only near the Big One, more than a kilometre away.
-- While a breaching charge lies on his counter, buying drill charges waits, because both used the same key.
-- His prompts appear within 1.5 m and stay for another 0.3 m, so they do not flicker at the edge.
-- All his subtitles are gone.
+
+| What | How it works now |
+| :--- | :--- |
+| **New list** | One card with title, your charges, and a row per offer with key, name and price. The row fills while you hold the key |
+| **Keys** | Hold **1, 2, 3** (A, X, Y) for drill charges, the next key (RB) for a breaching charge, **Backspace** (B) to leave |
+| **Stays open** | After buying, and also when the money is short |
+| **Closes when you leave** | Half a metre further away than you stood (`shop_walk_away`) |
+| **Looking at him** | Right mouse button or LT fades the list out for the game's own choices. A short tap plays the whole fade. Nothing can be bought meanwhile |
+| **Keyboard or controller** | Everyone sees their own keys. Shift, Space, F and Q no longer buy things by accident |
+| **"+N Drill Charges"** | In the game's own message line, with a sound, instead of a big card |
+| **"Not enough funds"** | Same place, font and size as the game's messages, in its red with a black outline and an error sound. Moves down a row when "+N" is still there |
+| **Breaching charges** | $20,000 each, the first one is free. The free one can now really be picked up, its prompt used to be more than a kilometre away |
+| **One thing at a time** | While a breaching charge lies on the counter, buying drill charges waits, both used the same key |
+| **Prompt distance** | Shows within 1.5 m and stays for another 0.3 m, so it does not flicker at the edge |
+| **No subtitles** | All his subtitle lines are gone |
 
 ### Taking the drill from the desk
-- The drill really **lies on his desk** and she walks up and takes it. First version by sanjooo-wav.
-- **The game walks and turns her** with its own walking. Gone: teleporting, sliding onto the spot, capped walking speed, orders given again and again.
-- She walks around furniture when she comes from far away, and tries once more when something is in the way.
-- She stops a little away from the desk (`kit_pickup_stand_back`), so she no longer pushes against it and pauses.
-- The game's own pick-up animation plays forward and blends into the put-away. Before, a put-down animation ran backwards, pose by pose.
-- The animations are loaded while she walks, so she does not wait for them at the desk.
-- **Two drills:** the second one hangs invisible in her hand beforehand. When her hand is at the desk the first vanishes and the second shows in the same frame.
-- How the drill sits in her hand was set by eye, by hand, once for lifting and once for putting away. In between it turns the short way instead of flipping.
-- **Moving her cancels it** (W A S D or the left stick) until she has the drill. Keys still held from walking up do not count for the first 0.6 seconds. No message, no lost charges, no double charges.
-- A **weapon** is put away by the game and drawn again afterwards, also after a cancel, and not if you chose another one meanwhile.
-- **One bag** stays in her hand. **Two bags** grey the prompt out, it comes back within a quarter of a second when you put one down.
-- "Bank drill added." in the game's own message line. No ring on the screen, no fanfare.
-- The menu can put the kit back on the counter, to do it again.
+
+| What | How it works now |
+| :--- | :--- |
+| **A real drill on the desk** | She walks up and takes it. First version by sanjooo-wav |
+| **The game walks her** | Its own walk and turn. No teleporting, no sliding, no slowed walking |
+| **Finds her way** | Around furniture from far away, and a second try when something is in the way |
+| **Room to the desk** | She stops a little away from it (`kit_pickup_stand_back`) and no longer pushes against it |
+| **The game's animation** | The pick-up plays forward and blends into the put-away. Before, a put-down ran backwards, pose by pose |
+| **No waiting** | The animations load while she walks |
+| **Two drills** | One on the desk, one invisible in her hand. They swap in the same frame when her hand is there |
+| **Hand-set grip** | How the drill sits in her hand was set by eye, for lifting and for putting away. In between it turns instead of flipping |
+| **Move to cancel** | W A S D or the left stick, until she has the drill. Keys still held from walking up do not count for 0.6 seconds |
+| **Nothing lost** | After a cancel the drill lies on the desk again, no charges lost and none doubled |
+| **Weapon in hand** | The game puts it away and draws it again, also after a cancel, unless you chose another one meanwhile |
+| **One bag** | Stays in her hand |
+| **Two bags** | The prompt is greyed out, and back within a quarter of a second when you put one down |
+| **Quiet finish** | "Bank drill added." in the game's own message line. No ring on the screen, no fanfare |
+| **Do it again** | The menu can put the kit back on the counter |
 
 ### The small banks
-- **The security PC is your choice.** Skipping it means a loud robbery: the alarm goes off at 5 % of the drilling.
-- The PC takes 4 seconds and cuts the alarm **and** the cameras.
-- The countdown is 13 seconds. It fades out away from the bank and while you aim or look at somebody, but goes on counting. Its warning sound plays when 10 seconds are left.
-- **The bank's alarm stays silent during the countdown**, inside and outside the bank, unless a witness is about to report you. Stop that person in time and it is silent again.
-- Outrunning the countdown by driving away no longer cancels it.
-- The charge is taken when the drilling starts, not at the end.
-- Drilling can be paused by letting go of the key and stopped by moving. The progress on that door stays.
-- She puts her weapon away before she kneels down. The drill shakes slightly while it runs.
-- An optional two-needle minigame instead of holding the key (`drill_minigame`), with overheating and jamming.
-- Vault doors swing open through the game's door system and **close again** once you are gone.
-- A robbed vault can be drilled again after 5 minutes. That wait never ended before.
-- After a clean getaway the game itself counts the bank as robbed and closes it.
+
+| What | How it works now |
+| :--- | :--- |
+| **Security PC is optional** | Skipping it means a loud robbery: the alarm goes off at 5 % of the drilling |
+| **PC does both** | 4 seconds cut the alarm **and** the cameras |
+| **Countdown** | 13 seconds. It fades away from the bank and while you aim or look at somebody, but goes on counting. Warning sound when 10 seconds are left |
+| **Silent alarm** | Quiet during the countdown, inside and outside the bank, unless a witness is about to report you. Stop that person and it is silent again |
+| **No outrunning it** | Driving away no longer cancels the countdown |
+| **Charge** | Taken when the drilling starts, not at the end |
+| **Pause and stop** | Let go to pause, move to stop. The progress on that door stays |
+| **Drilling scene** | She puts her weapon away before kneeling down, and the drill shakes slightly while it runs |
+| **Minigame** | Optional, two needles instead of holding the key (`drill_minigame`), with overheating and jamming |
+| **Vault doors** | Swing open through the game's door system and close again once you are gone |
+| **Rob it again** | After 5 minutes. That wait never ended before |
+| **Bank closed** | After a clean getaway the game itself counts the bank as robbed |
 
 ### Stars, red zone and getaway
-- The red zone lasts 60 seconds, blinks twice when it appears and again in its last 4 seconds.
-- **Inside when the countdown ends:** four stars. **Already outside:** none, and no more than you had before.
-- Shooting or going back in ends that protection.
-- **Every walk into the active red zone** with fewer than four stars gives four and rings the alarm again.
-- The game alone decides when stars go away.
-- Every bank has its own red zone and countdown, several can run at once. An old zone does not take police away from the robbery you are doing now.
-- Civilians are kept out of the zone while it is active.
-- The end of the red zone does not end a pursuit.
+
+| What | How it works now |
+| :--- | :--- |
+| **Red zone** | 60 seconds. Blinks twice when it appears and again in the last 4 seconds |
+| **Inside at zero** | Four stars |
+| **Already outside at zero** | None, and no more than you had before |
+| **Losing that protection** | By shooting or going back in |
+| **Walking into the zone** | Four stars and the alarm again, every time you have fewer than four |
+| **Losing the stars** | Only the game decides when they go |
+| **Several banks** | Each has its own zone and countdown. An old zone does not take police away from the robbery you are doing now |
+| **Civilians** | Kept out of the zone while it is active |
+| **Pursuits** | Go on when the red zone ends |
 
 ### Police officers
-- Tactical officers, light and heavy, a different mix at every robbery.
-- They carry only the **Fairview Kalinga .50**. Their usual weapons are taken away first.
-- They search the bank on foot and patrol at a jogging pace.
-- **They do not know where you are.** Only an officer who sees you goes after you, and then the game's own police AI takes over, once, without orders from the mod.
-- Officers still on their way follow you when you leave, instead of parking at the bank.
-- Officers who see a wanted player are never sent home.
-- 8 seconds after your stars are gone they walk back to their cars and drive off.
-- Officers who are down get no more orders. Their partner takes the wheel.
-- Further than 600 m from you, those who were after you are taken away. Units that cannot get away are taken away after 2 minutes, when you are not looking.
-- Officers sent to a small bank get **their own map icon** when the alarm caught you there or you walked into the zone. It stays until the officer is down or gone, and is made again when the game drops it. Never at the Big One.
+
+| What | How it works now |
+| :--- | :--- |
+| **Tactical units** | Light and heavy, a different mix at every robbery |
+| **Weapon** | Only the **Fairview Kalinga .50**, their usual weapons are taken away first |
+| **On the scene** | They search the bank on foot at a jogging pace |
+| **They do not cheat** | **Nobody knows where you are.** Only an officer who sees you goes after you, then the game's own police AI takes over |
+| **Units on the way** | Follow you when you leave, instead of parking at the bank |
+| **In sight means on duty** | Officers who see a wanted player are never sent home |
+| **Going home** | 8 seconds after your stars are gone they walk back to their cars and drive off |
+| **Officer down** | Gets no more orders, his partner takes the wheel |
+| **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
+| **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. Never at the Big One |
 
 ### Police cruisers
-- Up to **4 per bank** (was 3), each with a 50 % chance of a second officer.
-- Fast emergency driving that ignores traffic lights and swerves around cars.
-- Stronger body and axles, 60 % more power, run-flat and bulletproof tyres, a protected fuel tank, and the game's own bulletproof glass, tyre and body armour parts.
-- They stop close to the bank but not on top of each other (15 m apart).
-- Officers now really get back in. Before, some restarted the animation every frame and never boarded.
-- The driver waits up to 12 seconds for his partner.
-- A stuck cruiser reverses and finds another way out.
+
+| What | How it works now |
+| :--- | :--- |
+| **How many** | Up to **4 per bank** (was 3), each with a 50 % chance of a second officer |
+| **Driving** | Fast, ignores traffic lights, swerves around cars |
+| **Power** | 60 % more |
+| **Protection** | Stronger body and axles, bulletproof run-flat tyres, protected fuel tank, and the game's own bulletproof glass, tyre and body armour |
+| **Parking** | Close to the bank, 15 m apart |
+| **Getting back in** | Works now. Some officers restarted the animation every frame and never boarded |
+| **Partner** | The driver waits up to 12 seconds for him |
+| **Stuck** | Reverses and finds another way out |
 
 ### Police helicopter
-- **It only knows what the police have seen.** The pilot has to see you clearly for 1.5 seconds before he reports you.
-- After that he flies with the game's own police behaviour.
-- It patrols about 18 m above the bank instead of 60 to 90 m.
-- It keeps flying when a pursuit starts. Shots made it hang still in the air before.
-- **Always black**, whatever colours the game puts on it.
-- Shot down: icon and marker go at once, the wreck later when you are not looking. The next one comes after 12 seconds, and one more after the red zone while you still have stars and are near the bank.
-- Its marker on the screen shrinks with distance. Marker and map icon no longer vanish while it is still there.
-- The evacuation of the bank no longer orders the pilot to get out and run.
+
+| What | How it works now |
+| :--- | :--- |
+| **It does not cheat** | **Only knows what the police have seen.** The pilot has to see you clearly for 1.5 seconds |
+| **Chasing** | With the game's own police behaviour |
+| **Patrol** | About 18 m above the bank instead of 60 to 90 m |
+| **Keeps flying** | Shots made it hang still in the air before |
+| **Always black** | Whatever colours the game puts on it |
+| **Shot down** | Icon and marker go at once, the wreck later when you are not looking |
+| **Next one** | After 12 seconds, and one more after the red zone while you have stars and are near the bank |
+| **Marker** | Shrinks with distance. Marker and map icon no longer vanish while it is there |
+| **Pilot stays** | The evacuation of the bank no longer orders him to get out and run |
 
 ### People in the bank
-- **Customers flee**, from chairs and counters too, by the game's own way of getting up and running.
-- **Tellers come to you**, stop a few metres away and look. A shot scares them off.
-- **Guards** fight you or check the vault.
-- Whoever is knocked down, hurt, fallen or crouching in fear is **left alone**. They used to snap back onto their feet.
-- Nobody who is already running gets the same order again. Who finds no way out in 12 seconds is shown the door once.
-- Everybody in the bank is found, not only the person nearest to you.
-- A second robbery of the same bank evacuates it again.
+
+| What | How it works now |
+| :--- | :--- |
+| **Customers** | Flee, from chairs and counters too, with the game's own way of getting up and running |
+| **Tellers** | Come to you, stop a few metres away and look. A shot scares them off |
+| **Guards** | Fight you or check the vault |
+| **On the floor** | Knocked down, hurt, fallen or crouching in fear: **left alone**. They used to snap back onto their feet |
+| **No repeated orders** | Who is running keeps running. Who finds no way out in 12 seconds is shown the door once |
+| **Everybody counts** | All people in the bank are found, not only the nearest |
+| **Second robbery** | Evacuates the bank again |
 
 ### The Big One: doors
-- **All 102 doors can be set up** one by one in the settings file: 25 heist doors (D) and 77 others (X), sorted floor by floor.
-- For every door: `locked`, `is_open`, `keycard`, `card` (security, server, or any), `snap_gun`, `kick`, `rammable`, `prompt`, `button`, `locked_prompt`, where its prompt sits, and `use` = hands off.
-- **Card:** tap it at the reader. **Snap Gun:** the game's own mini-game, the door stays open without an alarm.
-- **Kicked in:** it stays open and the bank's own alarm goes off.
-- **Rammed:** the door closes and locks itself again after a second, every time.
-- Sealed doors cannot be broken open at all.
-- **The garage door** works with the game's own wall button, and needs one of the two cards. A sticky bomb or breaching charge opens it as well.
-- Doors that move out of sight no longer raise a false alarm.
-- **Saving the settings changes the doors at once.** Doors you already opened, your cards and the alarm stay as they are.
+
+| What | How it works now |
+| :--- | :--- |
+| **102 doors** | All of them can be set up one by one: 25 heist doors (D) and 77 others (X), floor by floor |
+| **Switches per door** | `use`, `locked`, `is_open`, `keycard`, `card`, `snap_gun`, `kick`, `rammable`, `prompt`, `button`, `locked_prompt`, and where the prompt sits |
+| **Card** | Tap it at the reader: security card, server card, or either one |
+| **Snap Gun** | The game's own mini-game. The door stays open without an alarm |
+| **Kicked in** | Stays open, and the bank's own alarm goes off |
+| **Rammed** | Closes and locks itself again after a second, every time |
+| **Sealed** | Cannot be broken open at all |
+| **Garage door** | The game's own wall button, with one of the two cards. A sticky bomb or breaching charge opens it as well |
+| **No false alarm** | Doors that move out of sight no longer raise one |
+| **Change while playing** | Saving the settings changes the doors at once. Opened doors, your cards and the alarm stay as they are |
 
 ### The Big One: cards, puzzles and vault
-- Security card and blank card can be found in the building, the blank one becomes the server card at a computer.
-- "BLANK CARD NEEDED" also tells you where the blank card is.
-- Three puzzles: find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each.
-- Working at a puzzle where you are not allowed gives you less time when somebody notices you.
-- Breaching charge on the vault door with a 10 second countdown on the screen.
-- Marked bills and gems in the vault. No loot is built during a puzzle or when the game has no room for more objects.
-- Optional vault music: your own files, F11 and F12.
-- Closed for 3 days of game time after a robbery, with a message at the door.
-- The bank has its own mark on the map.
+
+| What | How it works now |
+| :--- | :--- |
+| **Cards** | Security card and blank card lie in the building. The blank one becomes the server card at a computer |
+| **Help** | "BLANK CARD NEEDED" also tells you where it is |
+| **Three puzzles** | Find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each |
+| **Caught at a puzzle** | You get less time to leave when somebody notices you there |
+| **Breaching charge** | On the vault door, with a 10 second countdown on the screen |
+| **Loot** | Marked bills and gems. None is built during a puzzle or when the game has no room for more objects |
+| **Vault music** | Optional, your own files (F11, F12) |
+| **Closed afterwards** | 3 days of game time, with a message at the door |
+| **Map** | The bank has its own mark |
 
 ### The Big One: guards, staff and customers
-- Customers **walk around the lobby**, tellers stay at their posts.
-- Guards **warn you first** in restricted rooms, and give you less time with every warning.
-- After the alarm they fight only **while they see you**. They no longer shoot at walls and floors.
-- Out of sight for 12 seconds: they check the last place they saw you. Stars gone for 8 seconds: they walk back to their posts.
-- The guard at the desk can stand up now. He used to sit frozen.
-- Punched guards fight back instead of crossing their arms again.
-- A guard on the floor cannot call the alarm any more. You get a message when a second one has noticed you.
-- They speak with **their own game voices**. Made-up lines and subtitles are gone, greeting and provoking people is left to the game.
-- After you die or load an older save, everybody starts over.
-- The people appear faster when you walk in.
+
+| What | How it works now |
+| :--- | :--- |
+| **Customers** | Walk around the lobby |
+| **Tellers** | Stay at their posts |
+| **Guards warn first** | In restricted rooms, with less time at every warning |
+| **Fair fights** | After the alarm they fight only **while they see you**, no more shooting at walls and floors |
+| **Lost you** | After 12 seconds they check the last place they saw you |
+| **Calming down** | 8 seconds after your stars are gone they walk back to their posts |
+| **Guard at the desk** | Can stand up now, he used to sit frozen |
+| **Punched guards** | Fight back instead of crossing their arms again |
+| **Guard on the floor** | Cannot call the alarm any more |
+| **Second witness** | You get a message when another one has noticed you |
+| **Voices** | **Their own game voices.** Made-up lines and subtitles are gone, greeting and provoking is left to the game |
+| **Fresh start** | After you die or load an older save, everybody starts over |
+| **Faster** | People appear sooner when you walk in |
 
 ### Prompts and screen
-- One look for all prompts of the mod. What you cannot use yet is **faded like the game's own** ("BANK CARD NEEDED") and gets darker while you hold the key.
-- Faded prompts show within 1.5 m, do not blink, and are gone when you leave.
-- Where the game has its own prompt (BREAK OPEN, USE SNAP GUN, OPEN) the mod adds none.
-- Keyboard or controller is recognized by what you really use, not by what is plugged in.
-- The rings of the drill minigame are drawn in the game's own style.
-- No subtitles, no big title cards, no status badges unless you switch them on.
-- The Big One speaks English, German, French and Spanish (F10).
+
+| What | How it works now |
+| :--- | :--- |
+| **One look** | For all prompts of the mod |
+| **Faded prompts** | What you cannot use yet looks faded like the game's own and gets darker while you hold the key |
+| **Steady** | Faded prompts show within 1.5 m, do not blink, and are gone when you leave |
+| **No doubles** | Where the game has its own prompt (BREAK OPEN, USE SNAP GUN, OPEN) the mod adds none |
+| **Right buttons** | Keyboard or controller is recognized by what you really use, not by what is plugged in |
+| **Minigame rings** | Drawn in the game's own style |
+| **Clean screen** | No subtitles, no big title cards, no status badges unless you switch them on |
+| **Languages** | The Big One speaks English, German, French and Spanish (F10) |
 
 ### Sound
-- Own sounds for drill start, drilling, strain and jam, the PC, success, the countdown, the bank alarm and "Not enough funds".
-- Every volume can be set in the settings file, the drill and the PC also in the menu.
-- Sounds stop when the mod is reloaded or a story mission starts.
+
+| What | How it works now |
+| :--- | :--- |
+| **Own sounds** | Drill start, drilling, strain and jam, the PC, success, countdown, bank alarm, "Not enough funds" |
+| **Volumes** | All in the settings file, the drill and the PC also in the menu |
+| **Stopping** | Sounds end when the mod is reloaded or a story mission starts |
 
 ### Saves, reloads and missions
-- An **older save** brings back the drill and charges of that save, a **newer one** its own.
-- Alarms and red zones survive switching between Jason and Lucia.
-- **Story missions** pause the mod: no prompts, no police of ours. A robbery already running goes on.
-- When the mod is reloaded it recognizes its own objects and people, and cleans up when it stops.
-- Your drill, charges, and cooldowns are saved.
+
+| What | How it works now |
+| :--- | :--- |
+| **Loading a save** | An older one brings back its drill and charges, a newer one its own |
+| **Switching characters** | Countdowns and red zones go on between Jason and Lucia |
+| **Story missions** | Pause the mod: no prompts, no police of ours. A robbery already running goes on |
+| **Reloading the mod** | It recognizes its own objects and people, and cleans up when it stops |
+| **Saved** | Your drill, charges and cooldowns |
 
 ### Speed
-- Police line-of-sight checks are shared for about 0.2 seconds instead of asked anew every frame.
-- Officers' weapons are changed over several frames. That was a 43 ms stutter for every cruiser.
-- Calls the game does not know, tried every frame before, are gone.
-- Door checks ask only for the doors that matter, not all 1,250 in the city.
-- Far from every bank and the shop the mod nearly sleeps.
-- Labels and dots stay within the game's limit of 400 pictures on the screen.
-- `INSTALL_RELEASES` has every debug help and the log off.
+
+| What | How it works now |
+| :--- | :--- |
+| **Police sight** | Checks are shared for about 0.2 seconds instead of asked every frame |
+| **Officers' weapons** | Changed over several frames. That was a 43 ms stutter for every cruiser |
+| **Useless calls** | Some the game does not know were tried all the time, now gone |
+| **Doors** | Only the ones that matter are checked, not all 1,250 in the city |
+| **Far away** | The mod nearly sleeps when no bank and no shop is near |
+| **Pictures on the screen** | Labels and dots stay within the game's limit of 400 |
+| **Release version** | `INSTALL_RELEASES` has every debug help and the log off |
 
 ### Crash and bug fixes
-- The mod **deletes only what it made itself**. Before, people, cards, money or tools of the game could be deleted by mistake, and the game could crash later.
-- Two game calls that froze the game at the alarm are gone.
-- The Big One starts reliably. A missing value had stopped its cards, money, vault and people.
-- Keycards, card readers and vault money are found again.
-- Vault doors, wrecks, officers and prompts are no longer left behind.
-- Officer icons of different banks no longer get mixed up when a second bank rings.
-- Starting the camera puzzle no longer causes an error.
-- If one part of the Big One fails, the rest goes on.
+
+| What | How it works now |
+| :--- | :--- |
+| **Deleting** | The mod **deletes only what it made itself**. People, cards, money or tools of the game could be deleted before, and it could crash later |
+| **Freeze at the alarm** | Two game calls that caused it are gone |
+| **Big One** | Starts reliably. A missing value had stopped its cards, money, vault and people |
+| **Missing things** | Keycards, card readers and vault money are found again |
+| **Left behind** | Doors, wrecks, officers and prompts are cleaned up |
+| **Officer icons** | No longer mixed up when a second bank rings |
+| **Camera puzzle** | Starting it no longer causes an error |
+| **One part fails** | The rest of the Big One goes on |
 
 ### Settings and testing tools
-- **One settings file** in groups, with an explanation on every line.
-- Changes work **as soon as you save**. A mistake is refused, the old settings stay, and `vise.log` names the line.
-- One switch for all debug help (`debug_esp`) and one for the log (`logging`).
-- Debug help: labels and icons on police units, borders of the banks (F10), helicopter route, the doors of the Big One with their state, its rooms in colours, and markers for the cards.
-- Tools for mapping vaults (F9) and for finding doors, both off.
-- Menu: give yourself the kit, put it back on the counter, skip the story check, change keys and buttons, set the drill and PC volume, show the borders.
-- The log names the build at the start, so a log or video can be matched to a version.
+
+| What | How it works now |
+| :--- | :--- |
+| **One file** | Sorted in groups, with explanations |
+| **Works at once** | Save the file, no restart. A mistake is refused, the old settings stay, and `vise.log` names the line |
+| **Two main switches** | `debug_esp` for all debug help, `logging` for the log |
+| **Debug help** | Labels and icons on police units, bank borders (F10), helicopter route, the Big One's doors, rooms in colours, and markers for the cards |
+| **Mapping tools** | For vaults (F9) and for finding doors, both off |
+| **Menu** | Get the kit, put it back, skip the story check, change keys, drill and PC volume, show borders |
+| **Build number** | In the log at the start, to match a log or video to a version |
 
 ### Files and folders
-- One big script became small files in `scripts/lib/ZED_Core/`, each with a short guide at the top.
-- Everything of ours is called `ZED_*`.
-- Two folders to install from, `INSTALL_RELEASES` for playing and `INSTALL_DEVELOPMENT` for testing, always the same mod.
-- The original mod is in `reference/`, only to compare.
-- **For modders:** `ZED_Animation.luau` (walk somebody to where an animation starts, stand back from furniture, stop when the player moves, swap props in the hand, deal with full
-  hands), `ZED_CustomPrompt.luau` (prompts, normal and faded), `ZED_Input.luau` (keyboard and controller), `ZED_Own.luau` (what belongs to the mod), `ZED_Witness.luau` (who reports you).
-- `AI_MODDING_CONTEXT.md` has the rules and what is proven to work in GTA VI.
+
+| What | How it works now |
+| :--- | :--- |
+| **Small files** | One big script became small ones in `scripts/lib/ZED_Core/`, each with a short guide at the top |
+| **Names** | Everything of ours is called `ZED_*` |
+| **Two folders** | `INSTALL_RELEASES` for playing, `INSTALL_DEVELOPMENT` for testing, the same mod |
+| **Original mod** | In `reference/`, only to compare |
+| `ZED_Animation.luau` | For modders: walk somebody to where an animation starts, stand back from furniture, stop when the player moves, swap props in the hand, full hands |
+| `ZED_CustomPrompt.luau` | For modders: prompts, normal and faded |
+| `ZED_Input.luau` | For modders: keyboard and controller |
+| `ZED_Own.luau` | For modders: what belongs to the mod |
+| `ZED_Witness.luau` | For modders: who is about to report you |
+| `AI_MODDING_CONTEXT.md` | The rules, and what is proven to work in GTA VI |
 
 ## Controls
 | Action | Keyboard | Controller |
