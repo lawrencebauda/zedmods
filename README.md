@@ -136,10 +136,10 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 [Big One: people](#the-big-one-guards-staff-and-customers) · [Prompts and screen](#prompts-and-screen) · [Sound](#sound) · [Saves](#saves-reloads-and-missions) ·
 [Speed](#speed) · [Crash fixes](#crash-and-bug-fixes) · [Settings and testing](#settings-and-testing-tools) · [Files](#files-and-folders)
 
-### The first robbery
+### THE FIRST ROBBERY
 - **An added Easter egg awaits.** Finding out is the mission.
 
-### Yasmani's message
+### YASMANI'S MESSAGE
 
 | What | How it works now |
 | :--- | :--- |
@@ -151,7 +151,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Never lost** | If the pictures cannot be loaded, the plain notice comes instead |
 | **Your own words** | He writes after about 20 seconds (`yasmani_text_after`), the text is `yasmani_words` |
 
-### The shop
+### THE SHOP
 
 | What | How it works now |
 | :--- | :--- |
@@ -168,7 +168,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Prompt distance** | Shows within 1.5 m and stays for another 0.3 m, so it does not flicker at the edge |
 | **No subtitles** | All his subtitle lines are gone |
 
-### Taking the drill from the desk
+### TAKING THE DRILL FROM THE DESK
 
 | What | How it works now |
 | :--- | :--- |
@@ -188,7 +188,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Quiet finish** | "Bank drill added." in the game's own message line. No ring on the screen, no fanfare |
 | **Do it again** | The menu can put the kit back on the counter |
 
-### The small banks
+### THE SMALL BANKS
 
 | What | How it works now |
 | :--- | :--- |
@@ -205,7 +205,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Rob it again** | After 5 minutes. That wait never ended before |
 | **Bank closed** | After a clean getaway the game itself counts the bank as robbed |
 
-### Stars, red zone and getaway
+### STARS, RED ZONE AND GETAWAY
 
 | What | How it works now |
 | :--- | :--- |
@@ -219,7 +219,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Civilians** | Kept out of the zone while it is active |
 | **Pursuits** | Go on when the red zone ends |
 
-### Police officers
+### POLICE OFFICERS
 
 | What | How it works now |
 | :--- | :--- |
@@ -234,7 +234,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. Never at the Big One |
 
-### Police cruisers
+### POLICE CRUISERS
 
 | What | How it works now |
 | :--- | :--- |
@@ -247,7 +247,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Partner** | The driver waits up to 12 seconds for him |
 | **Stuck** | Reverses and finds another way out |
 
-### Police helicopter
+### POLICE HELICOPTER
 
 | What | How it works now |
 | :--- | :--- |
@@ -261,7 +261,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Marker** | Shrinks with distance. Marker and map icon no longer vanish while it is there |
 | **Pilot stays** | The evacuation of the bank no longer orders him to get out and run |
 
-### People in the bank
+### PEOPLE IN THE BANK
 
 | What | How it works now |
 | :--- | :--- |
@@ -273,7 +273,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Everybody counts** | All people in the bank are found, not only the nearest |
 | **Second robbery** | Evacuates the bank again |
 
-### The Big One: doors
+### THE BIG ONE: DOORS
 
 | What | How it works now |
 | :--- | :--- |
@@ -288,7 +288,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **No false alarm** | Doors that move out of sight no longer raise one |
 | **Change while playing** | Saving the settings changes the doors at once. Opened doors, your cards and the alarm stay as they are |
 
-### The Big One: cards, puzzles and vault
+### THE BIG ONE: CARDS, PUZZLES AND VAULT
 
 | What | How it works now |
 | :--- | :--- |
@@ -302,7 +302,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Closed afterwards** | 3 days of game time, with a message at the door |
 | **Map** | The bank has its own mark |
 
-### The Big One: guards, staff and customers
+### THE BIG ONE: GUARDS, STAFF AND CUSTOMERS
 
 | What | How it works now |
 | :--- | :--- |
@@ -320,7 +320,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Fresh start** | After you die or load an older save, everybody starts over |
 | **Faster** | People appear sooner when you walk in |
 
-### Prompts and screen
+### PROMPTS AND SCREEN
 
 | What | How it works now |
 | :--- | :--- |
@@ -333,7 +333,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Clean screen** | No subtitles, no big title cards, no status badges unless you switch them on |
 | **Languages** | The Big One speaks English, German, French and Spanish (F10) |
 
-### Sound
+### SOUND
 
 | What | How it works now |
 | :--- | :--- |
@@ -341,7 +341,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Volumes** | All in the settings file, the drill and the PC also in the menu |
 | **Stopping** | Sounds end when the mod is reloaded or a story mission starts |
 
-### Saves, reloads and missions
+### SAVES, RELOADS AND MISSIONS
 
 | What | How it works now |
 | :--- | :--- |
@@ -351,7 +351,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Reloading the mod** | It recognizes its own objects and people, and cleans up when it stops |
 | **Saved** | Your drill, charges and cooldowns |
 
-### Speed
+### SPEED
 
 | What | How it works now |
 | :--- | :--- |
@@ -363,7 +363,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Pictures on the screen** | Labels and dots stay within the game's limit of 400 |
 | **Release version** | `INSTALL_RELEASES` has every debug help and the log off |
 
-### Crash and bug fixes
+### CRASH AND BUG FIXES
 
 | What | How it works now |
 | :--- | :--- |
@@ -376,7 +376,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Camera puzzle** | Starting it no longer causes an error |
 | **One part fails** | The rest of the Big One goes on |
 
-### Settings and testing tools
+### SETTINGS AND TESTING TOOLS
 
 | What | How it works now |
 | :--- | :--- |
@@ -388,7 +388,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Menu** | Get the kit, put it back, skip the story check, change keys, drill and PC volume, show borders |
 | **Build number** | In the log at the start, to match a log or video to a version |
 
-### Files and folders
+### FILES AND FOLDERS
 
 | What | How it works now |
 | :--- | :--- |
