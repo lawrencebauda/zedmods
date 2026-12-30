@@ -55,7 +55,7 @@ local LOOK = {
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
 	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
-	card_man = "ZED_Images/yasmani.png",
+	card_man = "ZED_Images/yasmani_drill.png",
 	card_man_right = 6,           -- from the right edge
 	card_man_top = 689,           -- his picture goes on below the screen: cut off at the belt
 	card_man_height = 472,

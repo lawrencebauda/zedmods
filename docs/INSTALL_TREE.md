@@ -54,7 +54,7 @@ VODKA\                                   (VISE root)
     ├── ZED_Images\                       [repo]  REQUIRED (the HUD silently degrades without them)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring
     │   ├── drill.png, badges.png, bounty.png         drill + status badges
-    │   ├── yasmani.png, bubble_font.png + its LICENSE.txt     Yasmani's message
+    │   ├── yasmani_drill.png, bubble_font.png + its LICENSE.txt     Yasmani's message
     │   ├── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     │   └── heli.png, arrow.png
     ├── ZED_Sounds\                       [repo]
