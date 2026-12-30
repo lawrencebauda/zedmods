@@ -30,6 +30,19 @@ do
 		advance[CODES[i]] = tonumber(a)
 	end
 end
+-- the characters of a text as numbers. By hand: VISE's scripts have no utf8 library (nor os, io, debug, coroutine).
+local function codes(text: string): { number }
+	local out, i = {}, 1
+	while i <= #text do
+		local a = string.byte(text, i) or 0
+		local more, code = 0, a
+		if a >= 0xF0 then more, code = 3, a - 0xF0 elseif a >= 0xE0 then more, code = 2, a - 0xE0 elseif a >= 0xC0 then more, code = 1, a - 0xC0 end
+		for k = 1, more do code = code * 64 + (string.byte(text, i + k) or 0x80) - 0x80 end
+		out[#out + 1] = code
+		i += 1 + more
+	end
+	return out
+end
 local function letters(set: any): any
 	if set.boxes then return set.boxes end
 	local boxes = {}
@@ -42,14 +55,14 @@ local function letters(set: any): any
 	return boxes
 end
 function Font.can(text: string): boolean
-	for _, code in utf8.codes(text) do
+	for _, code in ipairs(codes(text)) do
 		if not advance[code] then return false end
 	end
 	return true
 end
 function Font.measure(text: string, cap: number): number
 	local w, n = 0, 0
-	for _, code in utf8.codes(text) do
+	for _, code in ipairs(codes(text)) do
 		w += advance[code] or 0
 		n += 1
 	end
@@ -63,7 +76,7 @@ function Font.draw(Draw: any, pic: any, text: string, x: number, y: number, cap:
 	end
 	local boxes, k, em = letters(set), cap / set.cap, cap / CAP_EM
 	local base = math.floor((y + cap) * px + 0.5) / px -- the base line on a whole pixel, else the letters are blurred
-	for _, code in utf8.codes(text) do
+	for _, code in ipairs(codes(text)) do
 		local i = index[code]
 		if i then
 			local b = boxes[i]

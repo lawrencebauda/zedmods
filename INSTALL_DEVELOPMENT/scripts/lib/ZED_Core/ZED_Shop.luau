@@ -645,7 +645,7 @@ end
 local function kit_text_tick(dt: number): ()
 	if not CFG.kit_required then return end
 	if not KIT.texted and not KIT.drill and (not CFG.kit_after_story or STORY.past(dt)) then
-		KIT_T = KIT_T + dt
+		if Hud.visible() then KIT_T = KIT_T + dt end -- the time she can see the game, not the loading before it
 		if KIT_T >= CFG.yasmani_text_after then
 			KIT.texted = true
 			Shop.save_kit()

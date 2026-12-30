@@ -116,6 +116,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
 - The Big One is cut by topic into `ZED_Big<Data|Loot|Cards|Puzzles|Doors|DoorEsp|Rooms|People|Breach>.luau`. `ZED_BigHeist.luau`
   loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_BigDoors.luau`.
+- VISE's Luau has no `os`, `io`, `debug`, `coroutine`, `utf8`, `loadfile`, `dofile` (modding-guide.md): a test outside the game must take them away too.
 - Never call `TASK::IS_PED_IN_WRITHE` (0xD91829BF21492ADE) or `PED::GET_PED_BONE_COORDS` (0xBF1794B1E83F8039) on other people: both faulted inside the game
   (`live native trampoline faulted`) and it froze (build .84). A native that is only in the table is not proven: look for a use in the game first.
 - Edit only `INSTALL_DEVELOPMENT/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.

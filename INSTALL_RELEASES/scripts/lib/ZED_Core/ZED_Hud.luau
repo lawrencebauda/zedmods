@@ -355,6 +355,14 @@ end
 
 -- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Bank_sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
 local CARD = { t = 0.0, len = 8.0, words = "", lines = nil :: any, wide = 0.0, man = nil :: any, step = 0 }
+-- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
+function Hud.visible(): boolean
+	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
+		local ok, yes = pcall(vise.native.call, name, "->b")
+		if ok and yes == true then return false end
+	end
+	return true
+end
 function Hud.yasmani(words: string): ()
 	log_("Yasmani: " .. words)
 	if not UI or CARD.step < 0 then notice("Yasmani", words) return end -- the pictures did not load: the plain notice
@@ -682,9 +690,9 @@ if UI then
 				Draw.rect(from, y + h - th + (i - 1) * step, to - from, step, c)
 			end
 		end
-		UI.hud(function(dt: number)
+		local function card(dt: number): ()
 			if CARD.t <= 0 then return end
-			if UI.busy and UI.busy() then return end -- a menu or the pause page: he waits
+			if (UI.busy and UI.busy()) or not Hud.visible() then return end -- a menu, the pause page, a black or loading screen: he waits
 			if not CARD.man then -- read at the first message, in a frame of its own
 				local ok, pic = pcall(Draw.picture, LOOK.card_man)
 				if ok and pic then
@@ -695,10 +703,6 @@ if UI then
 					notice("Yasmani", CARD.words)
 				end
 				return
-			end
-			if not CARD.heard then
-				CARD.heard = true
-				Sound.message()
 			end
 			local age = CARD.len - CARD.t
 			CARD.t = math.max(0, CARD.t - (dt or 0))
@@ -752,6 +756,10 @@ if UI then
 			-- the bubble: pops out of the tip of its tail with a small swing, goes back into it at the end
 			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
 			if p <= 0 then return end
+			if not CARD.heard then -- the chime belongs to the bubble, not to his fade
+				CARD.heard = true
+				Sound.message()
+			end
 			local s, b = p - 1, LOOK.card_pop_bounce
 			local grow = 1 + (b + 1) * s * s * s + b * s * s
 			local leave = math.clamp((CARD.t - LOOK.card_fade_out * 0.5) / 0.2, 0, 1)
@@ -778,6 +786,14 @@ if UI then
 					end
 				end
 			end
+		end
+		UI.hud(function(dt: number)
+			local ok, why = pcall(card, dt)
+			if ok then return end
+			-- never lose his words, whatever goes wrong
+			log_("Yasmani's card failed: " .. tostring(why))
+			CARD.step, CARD.t = -1, 0.0
+			notice("Yasmani", CARD.words)
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
 		local HEX = "0123456789ABCDEF"
