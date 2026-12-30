@@ -282,7 +282,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | What | How it works now |
 | :--- | :--- |
 | **102 doors** | All of them can be set up one by one: 25 heist doors (D) and 77 others (X), floor by floor |
-| **Switches per door** | `use`, `locked`, `is_open`, `keycard`, `card`, `snap_gun`, `kick`, `rammable`, `alarm`, `prompt`, `button`, `locked_prompt`, and where the prompt sits |
+| **Switches per door** | `modded` (false = the mod leaves this door alone), `locked`, `is_open`, `keycard`, `card`, `snap_gun`, `kick`, `rammable`, `alarm`, `prompt`, `button`, `locked_prompt`, and where the prompt sits |
 | **Card** | Tap it at the reader: security card, server card, or either one |
 | **Snap Gun** | The game's own mini-game. The door stays open without an alarm |
 | **Alarm per door** | `alarm = true`: forcing that door sets off the bank's alarm. `false`: it stays silent. The right card and the Snap Gun are always silent |

@@ -60,20 +60,25 @@ function SLOW.door_listed(id: string): any
 	end
 	return nil
 end
+-- modded = true / false on a door line: does the mod control this door? "use" is its name in settings files up to build .110.
+function SLOW.door_modded(d: any): boolean
+	if d.modded ~= nil then return d.modded ~= false end
+	return d.use ~= false
+end
 function SLOW.door_rule(id: string): any
 	return SLOW.door_listed(id) or SLOW.DOOR_DEFAULT
 end
 -- true = the settings list wants this door locked, so the free-door loop in the adapter must not unlock it
 function SLOW.door_held(id: any): boolean
 	local r = type(id) == "string" and SLOW.door_listed(id) or nil
-	return r ~= nil and (r.locked == true or r.use == false)
+	return r ~= nil and (r.locked == true or not SLOW.door_modded(r))
 end
 -- Gives a door mark the card level the settings list asks for. A door that is free by default (entrances) joins the card
 -- doors only while its line says locked = true.
 function SLOW.door_mark(m: any): ()
 	m.role0 = m.role0 or m.role or "free"
 	local r = SLOW.door_listed(m.door_id)
-	if r and r.use == false then
+	if r and not SLOW.door_modded(r) then
 		m.role = nil -- left to the game
 	elseif r and r.locked == true then
 		m.role = r.card == "any" and "any" or r.card == 2 and "card2" or r.card == 1 and "card1" or SLOW.CARD_NAME[m.role0] and m.role0 or "card1"
@@ -87,7 +92,7 @@ function SLOW.door_own(marks: any): any
 	local known, out = {}, {}
 	for _, m in marks do if type(m) == "table" and type(m.door_id) == "string" then known[m.door_id] = true end end
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and d.use ~= false and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
+		if type(d) == "table" and SLOW.door_modded(d) and type(d.id) == "string" and not known[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
 			local m = SLOW.DOOR_OWN[d.id] or { kind = "door_obj", door_id = d.id, x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, role = d.card == "any" and "any" or d.card == 2 and "card2" or "card1", center = true }
 			SLOW.DOOR_OWN[d.id] = m
 			out[#out + 1] = m
@@ -179,7 +184,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 	for _, m in C.doors do
 		local id = m.door_id
 		held[id] = true
-		-- remember how the game had a door before the mod took it over, to give it back when "use" goes to false again
+		-- remember how the game had a door before the mod took it over, to give it back when "modded" goes to false again
 		if SLOW.HOT.nat[id] == nil then SLOW.HOT.nat[id] = nat(N.DOOR_IS_LOCKED, id) == true end
 		if dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 			if SLOW.door_rule(id).locked == false then C.forced[id] = true end
@@ -198,7 +203,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 	end
 	-- entrances and other free doors that were locked by the old settings
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and type(d.id) == "string" and d.use ~= false and d.locked == false and not held[d.id] then SLOW.door_free(d.id) end
+		if type(d) == "table" and type(d.id) == "string" and SLOW.door_modded(d) and d.locked == false and not held[d.id] then SLOW.door_free(d.id) end
 	end
 end
 -- HOT RELOAD. Saving ZED_Settings.luau restarts the script; these hand the running heist over, so only edited doors change.
@@ -207,7 +212,7 @@ function SLOW.door_sigs(): any
 	local out = {}
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and type(d.id) == "string" then
-			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(d.use ~= false), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt) .. tostring(d.button ~= nil) .. tostring(d.is_open == true) .. tostring(SLOW.locked_custom(d)))
+			out[d.id] = string.format("%s,%s,%s,%s,%s,%s,%s", tostring(SLOW.door_modded(d)), tostring(d.locked), tostring(d.keycard), tostring(d.card), tostring(d.snap_gun), tostring(d.kick), tostring(SLOW.door_rams(d)) .. tostring(d.prompt) .. tostring(d.button ~= nil) .. tostring(d.is_open == true) .. tostring(SLOW.locked_custom(d)))
 		end
 	end
 	return out
@@ -293,7 +298,7 @@ function SLOW.door_start_tick(x: number, y: number, z: number): ()
 	if SLOW.FR.n % 30 ~= 11 or SLOW.REST.closed or type(CFG.doors) ~= "table" then return end
 	C.started = C.started or {}
 	for _, d in CFG.doors do
-		if type(d) == "table" and d.is_open == true and d.use ~= false and type(d.id) == "string" and C.started[d.id] ~= true
+		if type(d) == "table" and d.is_open == true and SLOW.door_modded(d) and type(d.id) == "string" and C.started[d.id] ~= true
 			and dist(x, y, z, tonumber(d.x) or 0, tonumber(d.y) or 0, tonumber(d.z) or 0) < 35.0 then
 			local n = (C.started[d.id] or 0) + 1
 			local r = tonumber(nat(N.DOOR_GET_RATIO, d.id)) or 0.0

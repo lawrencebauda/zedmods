@@ -46,7 +46,7 @@ function SLOW.door_esp_build(): ()
 			if not n then free += 1 n = free end
 			local r = SLOW.door_listed(m.door_id)
 			SLOW.door_mark(m)
-			add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. n, m, r and r.use == false and "game" or SLOW.CARD_NAME[m.role or ""] and "card" or "free")
+			add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. n, m, r and not SLOW.door_modded(r) and "game" or SLOW.CARD_NAME[m.role or ""] and "card" or "free")
 		end
 	end
 	for _, m in SLOW.door_own(marks) do
@@ -60,9 +60,9 @@ function SLOW.door_esp_build(): ()
 			break
 		end
 	end
-	-- use = false: the door stays the way the game has it, the ESP only shows it
+	-- modded = false: the door stays the way the game has it, the ESP only shows it
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and d.use == false and type(d.id) == "string" and not D.by[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
+		if type(d) == "table" and not SLOW.door_modded(d) and type(d.id) == "string" and not D.by[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
 			add(d.id, type(d.name) == "string" and d.name or "X", { x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, center = true }, "game")
 		end
 	end
@@ -299,7 +299,7 @@ function SLOW.door_reg_bind(rec: any): ()
 	if listed then
 		log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz))
 	else
-		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", use = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, rammable = false, alarm = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
+		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", modded = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, rammable = false, alarm = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
 			rec.id, rec.name, tostring(locked), tostring(not locked or SLOW.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h))
 		log_(string.format("doors: scan: %s flags 0x%08X, model %s", rec.name, rec.flags or 0, tostring(rec.model)))
 	end
