@@ -276,7 +276,7 @@ local function stop_drilling(ped, reason: string, graceful: boolean?): ()
 	S.vault = nil
 	if reason ~= "" then
 		local why = string.match(reason, " %- (.+)%.?$")
-		Notice.show("drill_stopped", why and (string.gsub(why, "%.$", "")) or "")
+		if why then Notice.show("drill_stopped_why", (string.gsub(why, "%.$", ""))) else Notice.show("drill_stopped") end
 	end
 end
 

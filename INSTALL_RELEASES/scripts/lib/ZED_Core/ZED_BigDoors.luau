@@ -640,7 +640,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				SLOW.card_drop(m.kind)
 				LOGN.n = 0
 				log_("cards: " .. role .. " taken")
-				Notice.show("card_taken", SLOW.CARD_NAME[role])
+				local card = SLOW.CARD_NAME[role]
+				Notice.show("card_taken", string.sub(card, 1, 1) .. string.lower(string.sub(card, 2))) -- "Security card"
 			end
 			return
 		end

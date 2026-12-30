@@ -632,10 +632,9 @@ end
 		if (tonumber(Core.nat(BIG_N.PRO_BROKEN, who)) or 0) >= 3 then return false end
 		Core.nat(BIG_N.PRO_SET, who, math.min(10, old + points))
 		local new = Core.nat(BIG_N.PRO_GET, who)
-		big_log(string.format("criminal profile: %.1f -> %s", old, tostring(new)))
+		big_log(string.format("criminal profile (%s): %.1f -> %s", title, old, tostring(new)))
 		if type(new) == "number" and new > old then
 			local gained = math.max(1, math.floor(new - old + 0.5))
-			Notice.LIST.profile.bold = title
 			Notice.show("profile", gained)
 			return true
 		end
