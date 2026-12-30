@@ -50,9 +50,9 @@ function SLOW.breach_soon(way: string?): () -- way = how she did it: "loud" or "
 	end
 	K.soon, K.way = true, way
 	save_kit()
-	log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes soon")
+	log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes when she has no stars any more")
 end
-local WAIT = 3.0 -- seconds after the getaway until he writes
+local WAIT = 3.0 -- so many seconds without a star, then he writes
 SLOW.soon_t, SLOW.soon_n = WAIT, 0.0
 function SLOW.breach_wait(dt: number): ()
 	local K = KIT :: any
@@ -60,8 +60,12 @@ function SLOW.breach_wait(dt: number): ()
 	SLOW.soon_n += dt
 	if SLOW.soon_n < 1.0 then return end
 	local ped = player()
-	-- his message waits until she has left the bank; stars do not matter (they can stay for long)
-	if ped and Core.S.mode == "idle" and next(Core.S.robbed) == nil then SLOW.soon_t -= SLOW.soon_n end
+	-- his message waits until she has left the bank and has lost ALL her stars (as wished, 2026-12-31); a new star starts the wait over
+	if not ped or tonumber(nat(N.GET_WANTED, ped)) ~= 0 then
+		SLOW.soon_t = WAIT
+	elseif Core.S.mode == "idle" and next(Core.S.robbed) == nil then
+		SLOW.soon_t -= SLOW.soon_n
+	end
 	SLOW.soon_n = 0.0
 	if SLOW.soon_t <= 0 then
 		SLOW.soon_t = WAIT

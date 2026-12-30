@@ -135,31 +135,34 @@ function Sound.listener(): ()
 	if type(cx) == "number" and type(hz) == "number" then pcall(vise.audio.listener, cx, cy, cz, hz) end
 end
 -- a sound for something on the screen: played where the camera is
-local function play_here(path: string, vol: number): ()
-	if vol <= 0 or type(vise.audio) ~= "table" then return end
+local function play_here(path: string, vol: number): boolean -- false = the game refused it, worth asking again
+	if vol <= 0 or type(vise.audio) ~= "table" then return true end
 	Sound.listener()
 	local ok, id = false, nil
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) == "number" and type(y) == "number" and type(z) == "number" and type(vise.audio.play_at) == "function" then
-		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 10, far = 40, volume = vol })
+		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 500, far = 1000, volume = vol }) -- large: she may be driving away from where it began
 	end
-	if audio_has_handle(id) then audio_probe_add(path, id) return end
+	if audio_has_handle(id) then audio_probe_add(path, id) return true end
 	if type(vise.audio.play) == "function" then ok, id = pcall(vise.audio.play, path) end
-	if not audio_accepted(ok, id) then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
+	if audio_accepted(ok, id) then return true end
+	log_("sound failed: " .. path .. " (" .. tostring(id) .. ")")
+	return false
 end
 function Sound.error(): ()
 	play_here("ZED_Sounds/ERROR.wav", math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0))
 end
-function Sound.message(): () -- Yasmani's message
-	play_here("ZED_Sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
+function Sound.message(): boolean -- Yasmani's message; false = refused
+	return play_here("ZED_Sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
 end
 -- typing.wav while the letters of his message appear (true), stopped with the last one (false). Asked every frame. Only with a handle: the file is
 -- longer than any text, a sound that cannot be stopped would go on after it. near is large, she may be driving: it must not stay behind her.
-local TYPING = { on = false, id = nil :: any }
-function Sound.typing(on: boolean): ()
+local TYPING = { on = false, id = nil :: any, again = 0.0 }
+function Sound.typing(on: boolean, dt: number?): ()
+	TYPING.again -= dt or 0.0
 	if on then Sound.listener() end
-	if on == TYPING.on then return end
-	TYPING.on = on
+	if on == TYPING.on and not (on and TYPING.id == nil and TYPING.again <= 0.0) then return end -- refused: asked again after half a second
+	TYPING.on, TYPING.again = on, 0.5
 	audio_stop_handle(TYPING.id)
 	TYPING.id = nil
 	local vol = math.clamp(tonumber(CFG.typing_sound_volume) or 0.8, 0.0, 1.0)
@@ -167,7 +170,11 @@ function Sound.typing(on: boolean): ()
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/typing.wav", x, y, z, { near = 500, far = 1000, volume = vol })
-	if ok and audio_has_handle(id) then TYPING.id = id else log_("sound failed: ZED_Sounds/typing.wav (" .. tostring(id) .. ")") end
+	if ok and audio_has_handle(id) then
+		TYPING.id = id
+		audio_probe_add("ZED_Sounds/typing.wav", id)
+	else log_("sound failed: ZED_Sounds/typing.wav (" .. tostring(id) .. ")")
+	end
 end
 
 local ALARM_SND = { id = nil :: any }

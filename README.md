@@ -5,8 +5,8 @@ Rob eight small banks and one big one in story mode: buy the drill from Yasmani,
 > **An added Easter egg awaits.** Your very first bank robbery is not like the others. We are not going to tell you why. Keep your eyes open when things
 > go wrong, and see what Yasmani has to say afterwards.
 
-**Contents:** [Install](#install-drag-and-drop) · [How it plays](#how-it-plays) · [Every scenario](#every-scenario) · [What we changed](#what-we-changed) ·
-[Controls](#controls) · [Settings](#settings) · [What is where](#what-is-where) · [Credit](#credit)
+**Contents:** [Install](#install-drag-and-drop) · [How it plays](#how-it-plays) · [Every scenario](#every-scenario) · [Compared with the original](#compared-with-the-bank-heist-mod-by-siemipier) ·
+[What we changed](#what-we-changed) · [Controls](#controls) · [Settings](#settings) · [What is where](#what-is-where) · [Credit](#credit)
 
 ## Install (drag and drop)
 1. Download the repo as a ZIP and open it.
@@ -137,6 +137,84 @@ Do it quietly with cards and the Snap Gun, or kick the doors in and live with th
 | A story mission starts | The mod steps aside and comes back afterwards |
 | Clean getaway | The game counts the bank as robbed too, and closes it |
 
+## Compared with the Bank Heist Mod by SIEMIPIER
+The [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) is where this mod comes from. The Big One is adapted from it, and so are
+Yasmani, the drill and other parts of the small banks. It is a great mod and worth playing on its own.
+
+**In short:** the original is a heist you can do cleanly, and it leaves the police to the game. ZED_BankHeist builds a police force of its own around the
+same banks, runs against a clock, and does as much as possible with the game's own animations, notices and prompts.
+
+Compared with **version 1.1.0**, the one kept in `reference/`, with the settings both mods come with. Newer versions of the original may differ. Ours is
+`INSTALL_RELEASES`. Both mods change the same banks, so **use only one of them at a time**.
+
+### Buying the gear
+| | Bank Heist Mod | ZED_BankHeist |
+| :--- | :--- | :--- |
+| **When Yasmani writes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you start playing, no mission needed |
+| **How he writes** | A phone banner or a notice | His picture with a speech bubble, a chime and typed texts |
+| **Taking the drill** | Prompt at the counter | She walks to the desk, takes a real drill and puts it in her bag. You can cancel by moving |
+| **Paying** | Bank account first, then cash | Cash first, BuckMe pays the rest |
+| **Prices** | 2, 4 or 8 charges for $2,500, $4,800, $9,000 | The same |
+| **Breaching charge** | $20,000, the first is free once you got away with a vault you drilled | $20,000, the first is free. When he offers it is for you to find out |
+
+### The eight small banks
+| | Bank Heist Mod | ZED_BankHeist |
+| :--- | :--- | :--- |
+| **Drilling** | Minigame with two needles, about 40 seconds if you do it well | Hold the key for about 15 seconds. The minigame is optional |
+| **Alarm** | Cut it at the security PC and it stays off | The PC buys you 80 seconds, then the alarm rings anyway |
+| **Skipping the PC** | 3 stars when the vault opens | Alarm at 5 % of the drilling: 4 stars, red zone and police |
+| **Cameras** | Shoot the server rack | Wiped at the PC together with the alarm |
+| **Stars with the alarm cut** | None while you are in the bank, unless a witness calls | The same rules as anywhere: only the game decides, and no stars if you are out in time |
+| **Red zone** | None | 25 metres around the bank for 5 minutes. Going back in means 4 stars |
+| **Staff and customers** | Left to the game | Customers flee, tellers come and look, guards fight |
+| **Robbing it again** | No waiting time of its own | After 5 minutes |
+| **Several banks at once** | No countdowns or red zones to keep track of | Every bank has its own countdown and red zone |
+
+### Police
+| | Bank Heist Mod | ZED_BankHeist |
+| :--- | :--- | :--- |
+| **Who comes** | The game's own police, because of your stars | That, **and** units of our own sent to the bank |
+| **Cruisers** | None of its own | Up to 4 per bank, faster, bulletproof, half of them with a second officer |
+| **Officers** | None of its own | Tactical units with a Kalinga .50 who search the bank on foot |
+| **Helicopter** | None of its own | A black one over the bank, and another when you shoot it down |
+| **Finding you** | As the game does it | Ours do not cheat: somebody has to see you first |
+| **Map icons** | None | Officers who are after you, and the helicopter while it sees you |
+| **Snipers at the Big One** | None | At most three officers with an FF-50, one shot every 2 seconds, and you can take their rifle |
+| **Reinforcements** | None | At the Big One a fallen officer is replaced after 60 seconds |
+| **Afterwards** | - | They walk back to their cars and drive home |
+
+### The Big One (Sinfrontera National Bank)
+The heist itself is the same: security card, alarm on the roof, server card, server room, breaching charge, vault, closed for 3 days.
+
+| | Bank Heist Mod | ZED_BankHeist |
+| :--- | :--- | :--- |
+| **After the alarm** | 3 stars and the guards | 4 stars, the guards, a red zone, our cruisers, officers and helicopter |
+| **Doors** | Locked doors open with the cards. No settings for single doors | 102 doors you can set one by one: card, Snap Gun, kick, ram, alarm |
+| **Guards** | Warn you, then attack | Warn you, attack only while they see you, look where they lost you, and go back to their posts |
+| **What people say** | Written lines as subtitles | The game's own voices, and the game's own notices |
+| **Moving to a PC or door** | She is put on the spot | She walks there, turns, puts her weapon away and draws it again |
+| **Code puzzle** | Only ends when you win, lose or leave | Any damage closes it and gives you control back. It opens with a glitch |
+| **Key cards** | Built from your game files by the installer | Models that are in the game already, nothing to build |
+
+### Screen, sound and settings
+| | Bank Heist Mod | ZED_BankHeist |
+| :--- | :--- | :--- |
+| **Notices** | Its own cards and texts | The game's own notices, all in one file |
+| **Status badges** | On, at the top right | Off, can be switched on |
+| **Settings** | In the script, and many in VISE's menu | One settings file that works as soon as you save it, a few in the menu |
+| **Installing** | Installer | Copy one folder |
+| **For testing** | A mapping menu | A second folder with labels, map icons and a log. Numpad + hides them |
+| **Files** | 3 scripts | About 40 small ones, sorted by topic |
+
+### What only the original has
+If one of these matters to you, the original is the better choice:
+
+- Two extra minigames for the small banks (a code at the PC, mirrors at the server rack), off by default
+- Loot in the small lockers of the eight banks. Ours has it only in the vault of the Big One
+- Points toward "Professional" for a clean getaway at a small bank. Ours gives them only at the Big One
+- Every text in English, German, French and Spanish. Ours translates mostly the Big One
+- An installer, a short guide in the game, and a menu entry to let Jason drill
+
 ## What we changed
 The complete list, down to the small things: compared with the Bank Heist Mod by SIEMIPIER, which the Big One is adapted from, and with our own first version.
 
@@ -157,8 +235,8 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Bubble fits its words** | Drawn, not a picture: as wide and high as the words need. It pops out of its tail with a small swing and goes back after about 8 seconds |
 | **Sharp on every screen** | Lettering made for 720p to 2160p. Words with letters it does not have use the game's font |
 | **Sound at the right moment** | It plays when the bubble pops up, not before |
-| **Good timing** | He waits while the screen is black, fading, loading, or changing to the other character |
-| **Longer messages** | Several texts one after the other in the same bubble, typed letter by letter |
+| **Good timing** | He waits while the screen is black, fading, loading, or changing to the other character. After a robbery he only writes once you have lost all your stars |
+| **Longer messages** | Several texts one after the other in the same bubble, typed letter by letter, with a typing sound |
 | **Never lost** | If the pictures cannot be loaded, the plain notice comes instead |
 | **Your own words** | He writes after about 20 seconds (`yasmani_text_after`), the text is `yasmani_words` |
 

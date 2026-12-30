@@ -382,7 +382,7 @@ function Hud.yasmani(words: any): ()
 		CARD.len += long
 	end
 	CARD.font = nil
-	CARD.words, CARD.ready, CARD.t, CARD.heard = all, false, CARD.len, false
+	CARD.words, CARD.ready, CARD.t, CARD.heard, CARD.chime = all, false, CARD.len, false, 0.0
 	Sound.typing(false)
 end
 -- the first n bytes of a text, never half a letter
@@ -784,7 +784,7 @@ if UI then
 				if age >= one.from then page, before = one, CARD.pages[i - 1] end
 			end
 			local since, n = age - page.from, #page.lines
-			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing)
+			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing, dt)
 			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*. The biggest
 			-- text of the message counts, so he does not change his size from one to the next.
 			local k = 1
@@ -804,9 +804,9 @@ if UI then
 			-- the bubble: pops out of the tip of its tail with a small swing; at the end it stays as big as it is and fades with him
 			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
 			if p <= 0 then return end
-			if not CARD.heard then -- the chime belongs to the bubble, not to his fade
-				CARD.heard = true
-				Sound.message()
+			if not CARD.heard and age >= (CARD.chime or 0.0) then -- the chime belongs to the bubble, not to his fade; refused: asked again for 3 seconds
+				CARD.heard = Sound.message() or age > 3.0
+				CARD.chime = age + 0.5
 			end
 			local s, b = p - 1, LOOK.card_pop_bounce
 			local grow = 1 + (b + 1) * s * s * s + b * s * s

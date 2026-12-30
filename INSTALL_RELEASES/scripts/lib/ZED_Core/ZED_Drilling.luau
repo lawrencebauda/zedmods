@@ -299,13 +299,7 @@ local function open_vault(ped, vi: number): ()
 	Shop.save_kit()
 	SLOW.cooldown[tostring(vi)] = CFG.robbery_cooldown_seconds
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
-	if not S.alarm_off[vi] and not SLOW.heist.rung[vi] then
-		-- Opening an armed vault starts the alarm/countdown only. Wanted stars
-		-- are granted exclusively by the active red-zone entry handler below.
-		Notice.show("vault_open_alarm")
-	else
-		Notice.show("vault_open_silent")
-	end
+	log_("vault " .. vi .. " is open") -- no notice, as wished (2026-12-31)
 	S.robbed[vi] = true
 	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after timer, officers and getaway, see ZED_BankState.luau
 	S.pending_open = vi

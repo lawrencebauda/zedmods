@@ -63,8 +63,6 @@ Notice.LIST = {
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
 	-- Small banks: vault, security PC, recordings
-	vault_open_alarm = { text = "The vault is open. The alarm has been activated.", seconds = 5, native = true },
-	vault_open_silent = { text = "The vault is open. Make it rain.", seconds = 5, native = true },
 	security_off = { text = "Access status: unrestricted.", seconds = 5, native = true },
 	hack_stopped = { text = "Hack interrupted. Stay at the desk.", seconds = 5, native = true },
 	recordings_gone = { text = "Recordings destroyed. Cloud CCTV wiped.", seconds = 5, native = true },
