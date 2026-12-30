@@ -332,6 +332,11 @@ function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): (
 	end
 end
 
+-- one line in the game's own notice (vise.gameui, "tip"), without a title; where VISE has none, ours
+function Hud.native_notice(text: string, seconds: number): ()
+	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", text, nil, seconds) end)
+	if ok and type(id) == "number" then log_("notice: " .. text) else Hud.notice("", text) end
+end
 local function notice(title: string, text: string): ()
 	local shown = false
 	if UI then

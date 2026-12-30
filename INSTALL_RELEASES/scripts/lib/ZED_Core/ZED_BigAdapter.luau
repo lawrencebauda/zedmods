@@ -543,6 +543,7 @@ end
 	function ACQ.say(title: string, message: string?, warning: boolean?): ()
 		Hud.notice(title, (message or ""), warning == true)
 	end
+	function ACQ.native(text: string, seconds: number): () Hud.native_notice(TR.t(text), seconds) end
 	function ACQ.tell(title: string, subtitle: string?, warning: boolean?, plain: string): ()
 		Hud.notice(title, plain or subtitle or "", warning == true)
 	end

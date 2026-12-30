@@ -621,6 +621,33 @@ function SLOW.eye_fell(ped, x: number, y: number): ()
 		F.down = nil
 	end
 end
+-- She walks into a part of the bank where she may not be: two notices of the game, the second one when the first has faded out. Again after ten seconds
+-- outside; the second one only once per visit. Nothing while she is wanted or the alarm is on: she knows by then.
+SLOW.SIGN = { inside = false, out = 99.0, wait = nil, told = false } :: any
+SLOW.SIGN_SECONDS, SLOW.SIGN_GAP = 5.0, 1.0
+function SLOW.eye_sign(free: boolean, loud: boolean, step: number): ()
+	local G = SLOW.SIGN
+	if free then
+		G.out += step
+		G.wait = nil -- she is out again before the second one came
+		if G.out > 10.0 then G.inside = false end
+		return
+	end
+	G.out = 0.0
+	if loud then
+		G.inside, G.wait = true, nil
+	elseif not G.inside then
+		G.inside = true
+		G.wait = not G.told and SLOW.SIGN_SECONDS + SLOW.SIGN_GAP or nil
+		ACQ.native("You are now in a restricted area.", SLOW.SIGN_SECONDS)
+	elseif G.wait then
+		G.wait -= step
+		if G.wait <= 0 then
+			G.wait, G.told = nil, true
+			ACQ.native("Anyone who sees you in here can report you and set off the alarm.", 7.0)
+		end
+	end
+end
 function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local E, P = SLOW.EYE, SLOW.NPC
 	if not P.react or not P.show then return end
@@ -628,6 +655,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not first then return end
 	if dist(x, y, z, first.x, first.y, first.z) > CFG.leave_radius * 2 then
 		if E.alarm or E.count > 0 or next(E.dead) ~= nil then SLOW.eye_reset("she left the bank") end
+		SLOW.SIGN.inside, SLOW.SIGN.told, SLOW.SIGN.wait = false, false, nil
 		return
 	end
 	if MAP.on or SLOW.npc_adj then return end
@@ -649,6 +677,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if E.alarm then -- stars seen since the alarm, and for how long they are gone again
 		if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 then E.starred, E.clear = true, 0.0 else E.clear = (E.clear or 0) + step end
 	end
+	if not SLOW.REST.closed then SLOW.eye_sign(free, hot or E.alarm ~= nil, step) end
 	local caller = E.call and P.live[E.call]
 	if E.call and (not caller or E.dead[E.call] or not SLOW.npc_ok(caller.e)) then E.call = nil end
 	for n, L in P.live do
@@ -778,7 +807,8 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 		end
 		SLOW.eye_say(seen, E.count > 1)
-		ACQ.tell("Restricted area", "Get out of here", true, "Restricted area.")
+		SLOW.SIGN.wait = nil -- she finds out right now what the second notice says
+		ACQ.tell("You were seen", "Get out of here", true, "Leave before they call it in.")
 		LOGN.n = 0
 		log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", SLOW.npc_name(seen), kind, E.count, E.grace))
 	elseif E.who then

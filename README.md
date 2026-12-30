@@ -236,7 +236,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
 | **More at the Big One** | Four extra officers. Everyone sent there has a 50 % chance of a **Fairview FF-50**, a heavy sniper rifle |
 | **Every alarm counts** | At the Big One our units come at every alarm, also when you cut the alarm or used the PC first, already have stars, or set it off a second time |
-| **Reinforcements at the Big One** | Every officer who falls is replaced after 15 seconds, as long as you are wanted near the bank |
+| **Reinforcements at the Big One** | Every officer sent by the mod who falls is replaced after 15 seconds (never the bank's guards or the game's own police), as long as you are wanted near the bank |
 
 ### POLICE CRUISERS
 
@@ -314,6 +314,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | :--- | :--- |
 | **Customers** | Walk around the lobby |
 | **Tellers** | Stay at their posts |
+| **Restricted areas** | The game's own notice when you walk in ("You are now in a restricted area."), then a second one that anyone who sees you can report you |
 | **Guards warn first** | In restricted rooms, with less time at every warning |
 | **Fair fights** | After the alarm they fight only **while they see you**, no more shooting at walls and floors |
 | **Lost you** | After 12 seconds they check the last place they saw you |
