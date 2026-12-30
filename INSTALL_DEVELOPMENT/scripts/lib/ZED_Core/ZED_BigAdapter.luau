@@ -566,6 +566,21 @@ end
 		big_log("module initialization failed: " .. tostring(init_error))
 		return { tick = function() end, unload = function() end, ready = false }
 	end
+	-- The puzzles and the countdown of the breaching charge on the screen. One by one and caught: the kit switches a drawing that fails off for good.
+	if Hud.UI then
+		local said = {}
+		pcall(Hud.UI.hud, function(_dt: number)
+			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on, bang_draw = BIG_SLOW.BANG.t ~= nil } do
+				if on then
+					local ok, err = pcall(BIG_SLOW[name], Hud.UI.draw)
+					if not ok and not said[name] then
+						said[name] = true
+						big_log("screen: " .. name .. ": " .. tostring(err))
+					end
+				end
+			end
+		end)
+	end
 	-- Hot reload: progress of the running heist and the door settings go over to the next version.
 	pcall(BIG_SLOW.hot_take, type(Core.CFG) == "table" and Core.CFG.hot_state or nil)
 	pcall(function() (vise :: any).hot.keep(BIG_SLOW.hot_keep) end)
@@ -807,6 +822,12 @@ end
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
 		if BIG_SLOW.HOT.fresh then pcall(BIG_SLOW.hot_report) end
 		local H = BIG_SLOW.HEIST
+		-- far away: a puzzle that was locked after three failed tries can be tried again
+		H.try_t = (H.try_t or 0.0) + dt
+		if H.try_t >= 1.0 then
+			H.try_t = 0.0
+			if next(BIG_SLOW.TRY) ~= nil then pcall(BIG_SLOW.try_far, x, y, z) end
+		end
 		if BIG_SLOW.heist_near(x, y) then H.calm = 8.0 else H.calm = math.max(0.0, H.calm - dt) end
 		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500 -- within 150 m: keep our HUD drawing
 		pcall(BIG_SLOW.mark_tick, dt)
@@ -838,6 +859,11 @@ end
 		-- she walked away and kept hiding the game's kick prompt.
 		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
 		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then BIG_SLOW.WIRE.on = false end
+		-- Up to build .107 only the wires ran: the code (server card) and the mirrors (recordings) were started, never ran and never ended, and as
+		-- long as one is on card_tick shows no prompt at all. So no server card, and X2 kept its BANK CARD NEEDED.
+		if BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on then pcall(BIG_SLOW.dev_tick) end
+		if not run("code puzzle", BIG_SLOW.code_tick, ped, x, y, z, dt) then BIG_SLOW.CODE.on = false end
+		if not run("mirror puzzle", BIG_SLOW.mir_tick, ped, x, y, z, dt) then BIG_SLOW.MIR.on = false end
 		pcall(BIG_SLOW.reader_lights, x, y, z)
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)
 		if not run("basement breach", BIG_SLOW.bang_tick, ped, x, y, z, dt) then BIG_SLOW.BANG.busy = nil end

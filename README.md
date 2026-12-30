@@ -110,6 +110,7 @@ Do it quietly with cards and the Snap Gun, or kick the doors in and live with th
 | You leave in time, or they lose sight of you | They go back to work |
 | You do not leave | They call it in |
 | A gun, a shot, a body, a blast | Whoever notices it calls it in |
+| The police come | More of them than at a small bank, half of them with a heavy sniper rifle, and every one who falls is replaced after 15 seconds |
 | You lose the guards after the alarm | They check where they last saw you and later walk back to their posts |
 | Card door, right card | Opens quietly |
 | Card door, Snap Gun | The game's own Snap Gun mini-game, where the door allows it |
@@ -232,7 +233,9 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Going home** | 8 seconds after your stars are gone they walk back to their cars and drive off |
 | **Officer down** | Gets no more orders, his partner takes the wheel |
 | **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
-| **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. Never at the Big One |
+| **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
+| **More at the Big One** | Four extra officers. Everyone sent there has a 50 % chance of a **Fairview FF-50**, a heavy sniper rifle |
+| **Reinforcements at the Big One** | Every officer who falls is replaced after 15 seconds, as long as you are wanted near the bank |
 
 ### POLICE CRUISERS
 
@@ -294,7 +297,8 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | :--- | :--- |
 | **Cards** | Security card and blank card lie in the building. The blank one becomes the server card at a computer |
 | **Help** | "BLANK CARD NEEDED" also tells you where it is |
-| **Three puzzles** | Find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each |
+| **Three puzzles** | Find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each, again after you left the area |
+| **Puzzle controls** | W A S D and Enter, X to stop (controller: D-pad, A, B) |
 | **Caught at a puzzle** | You get less time to leave when somebody notices you there |
 | **Breaching charge** | On the vault door, with a 10 second countdown on the screen |
 | **Loot** | Marked bills and gems. None is built during a puzzle or when the game has no room for more objects |
@@ -373,7 +377,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Missing things** | Keycards, card readers and vault money are found again |
 | **Left behind** | Doors, wrecks, officers and prompts are cleaned up |
 | **Officer icons** | No longer mixed up when a second bank rings |
-| **Camera puzzle** | Starting it no longer causes an error |
+| **Puzzles at the Big One** | They were never shown and never ended, so there was no server card, the garage stayed locked and other prompts in the bank disappeared |
 | **One part fails** | The rest of the Big One goes on |
 
 ### SETTINGS AND TESTING TOOLS
@@ -426,6 +430,9 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `red_zone_seconds` | 60 | How long the red zone lasts |
 | `robbery_cooldown_seconds` | 300 | Until the same vault can be drilled again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
+| `zone_big_extra` | 4 | Extra officers at the Big One |
+| `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
+| `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `shop_radius` | 1.5 | How close to Yasmani for his prompts |
 | `jason_can_drill` | false | true = Jason drills too (untested, the animations are Lucia's) |

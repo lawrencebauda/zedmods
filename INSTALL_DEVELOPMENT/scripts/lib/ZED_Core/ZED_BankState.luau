@@ -535,7 +535,10 @@ local function assigned_follow(dt: number): ()
 end
 local function assigned_tick(): ()
 	local inside = SLOW.killed.inside
-	if next(inside) == nil or SLOW.paused then
+	-- the big bank: only officers with the FF-50 have an icon there (zone_big_ff50_chance)
+	local big = SLOW.heist.zones[99]
+	local marks = big and big.marks or {}
+	if next(inside) == nil and next(marks) == nil or SLOW.paused then
 		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
 		return
 	end
@@ -552,6 +555,7 @@ local function assigned_tick(): ()
 			end
 		end
 	end
+	for _, O in ipairs(big and big.officers or {}) do if O.marksman and marks[O.ped] then here[O.ped] = true end end
 	for ped in pairs(here) do
 		if nat(N.ENTITY_EXISTS, ped) ~= true then
 			here[ped] = nil

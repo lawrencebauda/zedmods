@@ -101,6 +101,21 @@ SLOW.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
 for _, model in ipairs(COP_PED_MODELS) do SLOW.unit_models[SLOW.evac_norm(model)] = true end
 -- Shuffled bag per red zone: every officer of one bank response gets a different model; a model
 -- only repeats once all seven were used, and never twice in a row.
+-- THE BIG BANK (zone 99) gets more: zone_big_extra officers on top of the usual cruisers, two in a car, right after the first one. Every officer sent there
+-- has a chance of zone_big_ff50_chance to carry the Fairview FF-50 (a marksman, in heavy armour); only those have a map icon (ZED_BankState.luau).
+-- EVERY officer who falls is replaced zone_big_again seconds later, also after the red zone while she is wanted near the bank; the new one rolls again.
+-- Z.marks[ped] = sent there and alive; Z.marks_free = places to fill now; Z.marks_wait = seconds until the next places are free.
+local MARKSMAN_MODELS = { "0x45BB0D6D02747CD5", "0xD40A8807ACD40BB6", "0x3E66882A045E8FC4", "0xE3DC50294544F3DB" }
+local function big_extra(Z: any): number
+	return Z.i == 99 and math.clamp(math.floor(tonumber(CFG.zone_big_extra) or 4), 0, 12) or 0
+end
+local function cruisers_max(Z: any): number
+	return (CFG.zone_cruisers_max or 3) + math.ceil(big_extra(Z) / 2)
+end
+local function marksman_roll(Z: any): boolean
+	return Z.i == 99 and math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.5)
+end
+local function marksman_model(): string return MARKSMAN_MODELS[math.random(#MARKSMAN_MODELS)] end
 local function next_cop_model(Z: any): string
 	local bag = Z.cop_model_bag
 	if not bag or #bag == 0 then
@@ -256,17 +271,18 @@ local function responding_unit_esp_sync(dt: number?): ()
 	end
 	local function add_group(bank: number, R: any, is_zone: boolean)
 			local cruisers, officers = R.cruisers or {}, R.cops or {}
+			local off_map = bank == 99 -- the big bank: only the marksmen have a map icon (ZED_BankState.luau), the labels stay
 		local P = R.spawn_state
 		if CFG.responding_unit_esp == true then
 			for n, vehicle in ipairs(cruisers) do
-				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle")
+				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle", off_map)
 			end
 			for n, officer in ipairs(officers) do
-				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped")
+				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped", off_map)
 			end
 			if P then
-				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle") end
-				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped") end
+				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle", off_map) end
+				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped", off_map) end
 			end
 		end
 		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
@@ -756,7 +772,7 @@ local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?
 	-- Assign each unit its own approach sector and reject reused road nodes.
 	-- GET_CLOSEST_VEHICLE_NODE can return the same junction for many sample points;
 	-- a hard separation check plus wider fallback rings prevents shared endpoints.
-	local slots = math.max(1, CFG.zone_cruisers_max or 3)
+	local slots = math.max(1, cruisers_max(Z))
 	local desired = ((slot - 1) * (2.0 * math.pi / slots)) + (Z.destination_rotation or 0.0)
 	local target_radius = math.max(6.0, CFG.zone_parking_radius or 25.0)
 	local separation_min = math.max(5.0, CFG.zone_parking_separation or 22.0)
@@ -854,6 +870,7 @@ end
 local WEAPON_NAMES: { [number]: string } = {
 	[0x29EB8AE0] = "Kalinga .50",
 	[0x5875B5DC] = "Klose K17",
+	[0xF6F083A9] = "FF-50",
 }
 local OFFICER_UID = 0
 local function weapon_name(hash: any): string
@@ -892,9 +909,45 @@ local function cop_strip_step(O: any, pass: number): boolean
 	if ok then O[acc] = (O[acc] or 0) + 1 end
 	return i >= 13
 end
+local function big_unit_new(Z: any, ped: any, marksman: any, extra: any): ()
+	Z.marks[ped] = true
+	if extra then Z.marks_free -= 1 end
+	log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or ""))
+end
+-- who fell, whose time is up; returns the places to fill now
+local function big_units_tick(Z: any, step: number): number
+	if not Z.marks then Z.marks, Z.marks_wait, Z.marks_free = {}, {}, big_extra(Z) end
+	for i = #Z.marks_wait, 1, -1 do
+		Z.marks_wait[i] -= step
+		if Z.marks_wait[i] <= 0 then
+			table.remove(Z.marks_wait, i)
+			Z.marks_free += 1
+		end
+	end
+	Z.marks_look = (Z.marks_look or 0.0) - step
+	if Z.marks_look <= 0.0 then
+		Z.marks_look = 0.5
+		for ped in pairs(Z.marks) do
+			if not zone_entity_exists(ped) or ped_down(ped) then
+				Z.marks[ped] = nil
+				local again = math.max(1.0, tonumber(CFG.zone_big_again) or 15.0)
+				table.insert(Z.marks_wait, again)
+				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
+			end
+		end
+	end
+	return Z.marks_free
+end
+local function marksman_ammo(O: any, weapon: number): string
+	local ok, kind = pcall(vise.native.call, "0xCD94608B80152C74", "h,u32->u32", O.ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
+	local ok2, n = pcall(vise.native.call, "0xAA86B93EC62DDFCE", "h,u32->i32", O.ped, ok and type(kind) == "number" and kind or 0) -- WEAPON::GET_PED_AMMO_BY_TYPE
+	if ok and ok2 and type(n) == "number" and n > 0 then return ", " .. n .. " rounds" end
+	local ok3 = pcall(vise.native.call, "0xB97496400434A90C", "h,b->", O.ped, true) -- WEAPON::SET_PED_INFINITE_AMMO_ALL: the loadout strip took his ammo
+	return string.format(", rounds read as %s, endless ammo asked for (accepted=%s)", tostring(n), tostring(ok3))
+end
 local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if CFG.zone_cop_weapon == false then return end
-	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+	local weapon = O.marksman and (tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9) or tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
 	-- Transition monitor: poll every 1.5 s and log each change of the held weapon.
 	O.w_poll = (O.w_poll or 0.0) + dt
 	if O.w_poll >= 1.5 then
@@ -935,7 +988,11 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
 		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
 		wlog(Z, O, string.format("give %s requested (attempt %d, call ok=%s, game accepted=%s)", weapon_name(weapon), O.arm_tries, tostring(ok), tostring(accepted)))
-		if not ok or accepted == 0 then O.arm_given = false; O.arm_done = (O.arm_tries >= 3) end
+		if not ok or accepted == 0 then
+			O.arm_given = false
+			if O.arm_tries >= 3 and O.marksman then O.marksman, O.arm_tries = nil, 0 -- the usual weapon then
+			else O.arm_done = O.arm_tries >= 3 end
+		end
 		return
 	end
 	if O.arm_t < 1.5 then return end
@@ -945,7 +1002,10 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if okh and has == true then
 		local oke = pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
-		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)", weapon_name(weapon), tostring(oke)))
+		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), O.marksman and marksman_ammo(O, weapon) or ""))
+	elseif O.marksman and (O.arm_tries or 0) >= 3 then
+		O.marksman, O.arm_given, O.arm_tries = nil, false, 0 -- never without a weapon: then the one all the others carry
+		wlog(Z, O, "the game did not give him the FF-50, he gets the usual weapon")
 	elseif (O.arm_tries or 0) >= 3 then
 		O.arm_done = true
 		wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them")
@@ -1619,15 +1679,27 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			end
 		end
 	end
+	if Z.i == 99 and px ~= nil and (Z.spawn_state or CFG.zone_player_engage and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
+		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0) then
+		pending = true
+		SLOW.marksmen_late(Z, player_ped, math.max(0.0, tonumber(step) or 0.0), true)
+	end
 	Z.home_t = busy and 0.0 or (Z.home_t or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 	return not pending
 end
 
-local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
+-- late = the red zone is over, she is still wanted near the big bank: only those who fell are replaced then
+local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, late: any): ()
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
 	Z.cops = Z.cops or {}
-	zone_update_officers(Z, player_ped, step)
+	if late ~= true then
+		zone_update_officers(Z, player_ped, step)
+	else -- zone_retreat_tick gives the orders; it does not hand out weapons
+		for _, O in ipairs(Z.officers or {}) do
+			if not O.arm_done and not O.down and zone_entity_exists(O.ped) then cop_arm_tick(Z, O, math.max(0.0, step or 0.0)) end
+		end
+	end
 	Z.spawn_cooldown = math.max(0, (Z.spawn_cooldown or 0) - math.max(0, step or 0))
 	for idx = #Z.cruisers, 1, -1 do
 		if not zone_entity_exists(Z.cruisers[idx]) then table.remove(Z.cruisers, idx) end
@@ -1635,7 +1707,33 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 	for idx = #Z.cops, 1, -1 do
 		if not zone_entity_exists(Z.cops[idx]) then table.remove(Z.cops, idx) end
 	end
-	if #Z.cruisers >= (CFG.zone_cruisers_max or 3) then return end
+	local places = 0 -- the big bank: extra officers and replacements to send now
+	if Z.i ~= 99 then
+		if #Z.cruisers >= (CFG.zone_cruisers_max or 3) then return end
+	else
+		Z.mark_cars = Z.mark_cars or {} -- cars on top of the usual ones
+		places = big_units_tick(Z, math.max(0.0, step or 0.0))
+		if (Z.usual_sent or 0) == 0 and late ~= true then places = 0 end -- the first car is a usual one
+		if not Z.spawn_state then
+			-- the cars of the fallen pile up: one that nobody uses goes when she does not look. Only with ten empty ones in her sight the next has to wait
+			if places > 0 and #Z.cruisers >= cruisers_max(Z) then
+				local empty, gone = 0, false
+				for idx = #Z.cruisers, 1, -1 do
+					local car, used = Z.cruisers[idx], false
+					for _, O in ipairs(Z.officers or {}) do used = used or O.vehicle == car and not O.down and zone_entity_exists(O.ped) end
+					if not used and not gone and unseen(car, 40.0) then
+						gone, Z.mark_cars[car] = true, nil
+						pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(car))
+						table.remove(Z.cruisers, idx)
+					elseif not used then
+						empty += 1
+					end
+				end
+				if empty >= 10 then return end
+			end
+			if places == 0 and (late == true or (Z.usual_sent or 0) >= (CFG.zone_cruisers_max or 3)) then return end
+		end
+	end
 
 	-- Continue an already-started asynchronous VISE spawn before considering a new one.
 	local P = Z.spawn_state
@@ -1688,10 +1786,14 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 				table.insert(Z.cops, P.driver)
 				Z.officers = Z.officers or {}
 				if not P.officer_recorded then
-					table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, vehicle_model = P.vehicle_model, target_x = P.target_x, target_y = P.target_y, target_z = P.target_z, park_x = P.park_x or P.target_x, park_y = P.park_y or P.target_y, park_z = P.park_z or P.target_z, park_h = P.park_h or P.target_h or 0.0, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
+					table.insert(Z.officers, { ped = P.driver, marksman = P.lead_ff50 or nil, vehicle = P.vehicle, vehicle_model = P.vehicle_model, target_x = P.target_x, target_y = P.target_y, target_z = P.target_z, park_x = P.park_x or P.target_x, park_y = P.park_y or P.target_y, park_z = P.park_z or P.target_z, park_h = P.park_h or P.target_h or 0.0, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
 					P.officer_recorded = true
+					if Z.i == 99 then
+						if P.extra then Z.mark_cars[P.vehicle] = true else Z.usual_sent = (Z.usual_sent or 0) + 1 end
+						big_unit_new(Z, P.driver, P.lead_ff50, P.extra)
+					end
 				end
-				if CFG.responding_unit_esp == true then
+				if CFG.responding_unit_esp == true and Z.i ~= 99 then
 					debug_cop_esp_add(P.vehicle, 3)
 					debug_cop_esp_add(P.driver, 1)
 				end
@@ -1707,7 +1809,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 		if P.partner_roll and not P.partner_done and P.route_started then
 			P.partner_t = (P.partner_t or 0.0) + math.max(0.0, step or 0.0)
 			if not P.partner_req then
-				local partner_model = next_cop_model(Z)
+				P.partner_ff50 = marksman_roll(Z)
+				local partner_model = P.partner_ff50 and marksman_model() or next_cop_model(Z)
 				local okp, reqp = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
 					partner_model, P.sx - 1.5, P.sy, P.sz, P.heading)
 				if okp and type(reqp) == "number" and reqp ~= 0 then P.partner_req = reqp else P.partner_done = true end
@@ -1724,10 +1827,11 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 						if Lr.ped == P.driver then leader = Lr end
 					end
 					local rec = { ped = pent, vehicle = P.vehicle, vehicle_model = P.vehicle_model, partner = true, leader = leader,
-						phase = "riding", timer = 0.0, patrol_timer = 0.0 }
+						phase = "riding", timer = 0.0, patrol_timer = 0.0, marksman = P.partner_ff50 or nil }
+					if Z.i == 99 then big_unit_new(Z, pent, P.partner_ff50, P.extra) end
 					table.insert(Z.officers, rec)
 					if leader then leader.partner_rec = rec end
-					if CFG.responding_unit_esp == true then debug_cop_esp_add(pent, 1) end
+					if CFG.responding_unit_esp == true and Z.i ~= 99 then debug_cop_esp_add(pent, 1) end
 					log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i))
 				elseif pst == "failed" then
 					P.partner_req, P.partner_done = nil, true
@@ -1762,7 +1866,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 	end
 
 	local vehicle_model = CRUISER_MODELS[1]
-	local cop_model = next_cop_model(Z)
+	local lead_ff50 = marksman_roll(Z)
+	local cop_model = lead_ff50 and marksman_model() or next_cop_model(Z)
 	-- Spawn points are bank-relative and remain outside the red-zone radius.
 	local angle = (Z.spawn_angle or 0.0) + 2.1
 	Z.spawn_angle = angle
@@ -1778,10 +1883,12 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
 	end
 	Z.spawn_state = { vehicle_req = req, vehicle_model = vehicle_model, cop_model = cop_model,
 		sx = sx, sy = sy, sz = sz, heading = heading,
-		partner_roll = math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
+		lead_ff50 = lead_ff50, extra = places > 0,
+		partner_roll = places >= 2 or places == 0 and math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
 	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f) target=(%.1f,%.1f,%.1f)",
 		Z.i, req, tostring(vehicle_model), sx, sy, sz, Z.x, Z.y, Z.z))
 end
+SLOW.marksmen_late = zone_spawn_cruiser -- zone_retreat_tick stands above it
 
 
 -- ============================================================================
