@@ -5,6 +5,7 @@
 --
 -- Only ZED_Shop.luau loads it; it adds to Shop.COUNTER:
 --   COUNTER.walk_up(ped)              she walks to the counter and lines up; false = could not get there
+--   COUNTER.native_take(ped, take, put)  the game's own pick-up clips, blended into each other (kit_pickup_reverse = false, how it is used)
 --   COUNTER.reverse_take(ped, take)   reach and lift; take() is called when her hand is at the drill
 --   COUNTER.switch_to_put(ped)        the drill turns in her hand while she puts it away       COUNTER.pace(ped, rate | nil)   her walking speed
 -- The whole scene is COUNTER.pickup in ZED_Shop.luau. Timing: kit_pickup_* in ZED_Settings.luau.
@@ -17,6 +18,80 @@ local j32, ANIM_STATE, anim_params = Drill.j32, Drill.ANIM_STATE, Drill.anim_par
 
 return function(COUNTER, c)
 	local HAND, PICK_SPOT, D_HD2 = c.HAND, c.PICK_SPOT, c.D_HD2
+
+	-- THE NATURAL WAY (kit_pickup_reverse = false): the game's own pick-up clips (scenario carry_pickup_hammer_counter) and the put-away, each played
+	-- forward by the game itself at its own speed. The next clip starts while the last one still has kit_pickup_blend seconds to go, and the game blends
+	-- the two: she never stops in between and never falls back into the standing pose. take() when her hand is at the drill, put() when it is in the bag.
+	-- (The scenario itself would do the same, but it puts a hammer into her hand.) false = the clips did not load or play.
+	COUNTER.native_take = function(ped, take: () -> (), put: () -> ()): boolean
+		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
+		local blend = math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0)
+		local steps = {
+			{ dict = root .. "stand_enter", clip = "enter_back_rf" },
+			{ dict = root .. "stand_exit_withprop", clip = "exit_front", at = 0.40, reach = true, fn = take }, -- 0.40 = the latest moment
+			{ dict = D_HD2, clip = "putaway", at = 0.5, fn = put },
+		}
+		for _, st in ipairs(steps) do nat(N.REQ_ANIM_DICT, j32(st.dict)) end
+		local ready = false
+		for _ = 1, 240 do
+			ready = true
+			for _, st in ipairs(steps) do ready = ready and nat(N.ANIM_DICT_LOADED, j32(st.dict)) == true end
+			if ready then break end
+			vise.wait(0)
+		end
+		if not ready then log_("pickup: the pick-up clips did not load") return false end
+		local function reach(): number?
+			if not COUNTER.ent or HAND.bone < 1 then return nil end
+			local ok, bx, by, bz = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
+			local dx, dy, dz = nat(N.GET_ENTITY_COORDS, COUNTER.ent, true)
+			if not ok or type(bx) ~= "number" or type(dx) ~= "number" then return nil end
+			return dist(bx, by, bz, dx, dy, dz)
+		end
+		for i, st in ipairs(steps) do
+			local last = i == #steps
+			local dh, ch = j32(st.dict), j32(st.clip)
+			-- flag 2 = stays in its last pose until the next one takes over; the last clip ends by itself and she stands as always
+			local p = anim_params(dh, ch, { name = "natural", dur = -1, flags = last and 0 or 2 })
+			buffer.writef32(p, 0x20, blend) -- seconds to blend in, out
+			buffer.writef32(p, 0x24, blend)
+			buffer.writef32(p, 0x50, blend)
+			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+			local t0, seen, done, best, d = ANIM_STATE.clock or 0, false, st.fn == nil, math.huge, nil :: any
+			local p0, c0, phase = nil :: any, 0.0, 0.0
+			for f = 1, 900 do
+				vise.wait(0)
+				local now = ANIM_STATE.clock or 0
+				if now - t0 > 8.0 then break end
+				if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
+					seen = true
+					phase = tonumber(nat(N.ANIM_TIME, ped, dh, ch)) or phase
+					if not p0 then p0, c0 = phase, now end
+					local leaving = false
+					if not done and st.reach then
+						d = reach()
+						if d and d < best then best = d end
+						leaving = d ~= nil and best < 0.30 and d > best + 0.02
+					end
+					if not done and (leaving or phase >= st.at) then
+						done = true
+						st.fn()
+						log_(string.format("pickup: %s at %.2f of %s%s", st.reach and "drill taken" or "drill put away", phase, st.clip,
+							d and string.format(", hand %.2f m away, closest %.2f m", d, best) or ""))
+					end
+					-- seconds this clip still has, from how fast it runs
+					local run = now - c0
+					local rate = run > 0.15 and (phase - p0) / run or 0
+					if not last and done and (phase >= 0.985 or rate > 0 and (1.0 - phase) / rate <= blend) then break end
+				elseif seen or f > 20 then
+					break
+				end
+			end
+			if not seen then log_("pickup: " .. st.clip .. " did not play") return false end
+			if not done then st.fn() end
+			log_(string.format("pickup: %s played naturally, %.1f s, on to the next at %.2f", st.clip, (ANIM_STATE.clock or 0) - t0, phase))
+		end
+		return true
+	end
 
 	-- The put-down (scenario carry_putdown_hammer_counter) run backwards = a pick-up. The game ignores a negative
 	-- playback rate, so every frame shows the clip a little earlier (checked in game with Animations menu, test 4).
@@ -227,8 +302,9 @@ return function(COUNTER, c)
 			COUNTER.pace(ped, nil)
 		end
 		-- load the clips while she walks, so she does not stand waiting for them at the desk
-		for _, d in ipairs({ "stand_exit", "stand_enter_withprop" }) do
-			nat(N.REQ_ANIM_DICT, j32("ambient@scenarios@carry@putdown@hammer@counter@male_a@average@" .. d))
+		local natural = CFG.kit_pickup_reverse == false
+		for _, d in ipairs(natural and { "stand_enter", "stand_exit_withprop" } or { "stand_exit", "stand_enter_withprop" }) do
+			nat(N.REQ_ANIM_DICT, j32("ambient@scenarios@carry@" .. (natural and "pickup" or "putdown") .. "@hammer@counter@male_a@average@" .. d))
 		end
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
 		-- 1. always walk, however close she is; the last metre is a straight walk that ends facing the desk
@@ -274,6 +350,22 @@ return function(COUNTER, c)
 				if k >= 1 then break end
 				vise.wait(0)
 			end
+		end
+		if natural then
+			-- she turns to the desk on her own feet (TASK::TASK_TURN_PED_TO_FACE_COORD, a point straight ahead of the spot), then the clip blends in.
+			-- A hand's width or a few degrees off do not matter for it, only more than that is still corrected.
+			if math.abs(turn_left()) > 0.12 then
+				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
+					spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
+				local t0 = clock()
+				while clock() - t0 < 2.5 and math.abs(turn_left()) > 0.06 do vise.wait(0) end
+				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+			end
+			local left_gap, left_turn = away(), math.deg(turn_left())
+			if left_gap > 0.12 or math.abs(left_turn) > 8.0 then line_up() end
+			log_(string.format("pickup: at the desk (%s), started %.2f m away, walked %.2f m, stopped %.2f m and %.0f degrees off, after her own turn %.2f m and %.0f degrees%s",
+				how, start, walked, gap, off, left_gap, left_turn, (left_gap > 0.12 or math.abs(left_turn) > 8.0) and ", lined up" or ""))
+			return true
 		end
 		-- 3. she must then stand there, exactly, for a short pause; if she still drifts off, line up again
 		local pause = math.clamp(CFG.kit_pickup_pause or 0.35, 0.0, 3.0)

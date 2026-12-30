@@ -82,7 +82,7 @@ local function yas_give(): ()
 		return
 	end
 	-- no sound and no ring on the screen when she gets the kit (as wished, 2026-12-30)
-	if not UI then toast(string.format(TEXT.got_kit, CFG.kit_gift_charges)) end
+	Hud.item(TEXT.drill_added, true)
 end
 
 -- takes the price from the wallet first and BuckMe covers the rest.
@@ -206,8 +206,9 @@ local function yas_open_list(): ()
 				YAS.packs[i] = UI.hold(act, string.format("%d Drill Charges   %s", pk[1], money(pk[2])), {
 					time = 0.5, block = true, cap_top = -2000,
 					on_done = function()
-						yas_shop_close()
+						-- the list stays open, she can go on buying: a new hold needs the key let go first (UI.hold)
 						yas_buy(i)
+						YAS.have = KIT.charges
 					end,
 				})
 			end
@@ -476,7 +477,8 @@ COUNTER.pickup = function(ped): any
 	if not COUNTER.ent then return false end
 	if CFG.kit_pickup_simple ~= false then
 		-- simple pickup: Lucia walks up, takes the drill off the counter and puts it away; no inspecting or flipping.
-		HAND.custom = COUNTER.hold_take
+		local natural = CFG.kit_pickup_reverse == false
+		HAND.custom = not natural and COUNTER.hold_take or nil -- the pick-up clips have their own hold: HAND.fits.look
 		HAND.bone = hand_bone(ped)
 		local function take()
 			local h = COUNTER.ent
@@ -490,6 +492,11 @@ COUNTER.pickup = function(ped): any
 		end
 		-- the clips are made for this spot, else her hand misses the drill
 		if not COUNTER.walk_up(ped) then return "retry" end
+		if natural and COUNTER.native_take(ped, take, hand_remove) then
+			hand_remove()
+			log_("pickup: the drill went into the bag (natural pickup)")
+			return true
+		end
 		if not (CFG.kit_pickup_reverse ~= false and COUNTER.reverse_take(ped, take)) then
 			for _, d in ipairs({ T_ENTER, T_BASE, T_EXIT }) do nat(N.REQ_ANIM_DICT, j32(d)) end
 			for _ = 1, 240 do

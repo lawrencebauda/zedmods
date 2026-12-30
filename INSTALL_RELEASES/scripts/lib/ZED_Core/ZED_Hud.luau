@@ -100,6 +100,7 @@ local TEXT = {
 	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
 	item_charges = "Drill Charges",
 	item_breach = "Breaching Charge",
+	drill_added = "Bank drill added.", -- the same message, when she has taken the drill
 	purchase_no = "The purchase did not go through.",
 	vault_open = "Vault",
 	vault_alarm = "Alarm has been activated",
