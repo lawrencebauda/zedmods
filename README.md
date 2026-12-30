@@ -119,7 +119,7 @@ Do it quietly with cards and the Snap Gun, or kick the doors in and live with th
 | You leave in time, or they lose sight of you | They go back to work |
 | You do not leave | They call it in |
 | A gun, a shot, a body, a blast | Whoever notices it calls it in |
-| The police come | More of them than at a small bank, half of them with a heavy sniper rifle, and every one who falls is replaced after 15 seconds |
+| The police come | More of them than at a small bank, about a third of them with a heavy sniper rifle, and every one who falls is replaced after 60 seconds |
 | You lose the guards after the alarm | They check where they last saw you and later walk back to their posts |
 | Card door, right card | Opens quietly |
 | Card door, Snap Gun | The game's own Snap Gun mini-game, where the door allows it |
@@ -246,7 +246,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
 | **More at the Big One** | Four extra officers. Everyone sent there has a 35 % chance of a **Fairview FF-50**, a heavy sniper rifle |
 | **Every alarm counts** | At the Big One our units come at every alarm, also when you cut the alarm or used the PC first, already have stars, or set it off a second time |
-| **Reinforcements at the Big One** | Every officer sent by the mod who falls is replaced after 15 seconds (never the bank's guards or the game's own police), as long as you are wanted near the bank |
+| **Reinforcements at the Big One** | Every officer sent by the mod who falls is replaced after 60 seconds (never the bank's guards or the game's own police), as long as you are wanted near the bank |
 
 ### POLICE CRUISERS
 
@@ -453,7 +453,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_ff50_accuracy` | 70 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
 | `zone_big_ff50_range_feet` | 350 | Big One: feet from which an officer with the FF-50 shoots at most (0 = the game decides) |
 | `zone_big_ff50_shot_seconds` | 3 | Big One: seconds between two shots of an officer with the FF-50 (0 = the game decides) |
-| `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
+| `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `shop_radius` | 1.5 | How close to Yasmani for his prompts |
 | `jason_can_drill` | false | true = Jason drills too (untested, the animations are Lucia's) |

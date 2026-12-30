@@ -620,7 +620,7 @@ local function big_units_tick(Z: any, step: number): number
 		for ped in pairs(Z.marks) do
 			if not zone_entity_exists(ped) or Squad.down(ped) then
 				Z.marks[ped] = nil
-				local again = math.max(1.0, tonumber(CFG.zone_big_again) or 15.0)
+				local again = math.max(1.0, tonumber(CFG.zone_big_again) or 60.0)
 				table.insert(Z.marks_wait, again)
 				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
 			end

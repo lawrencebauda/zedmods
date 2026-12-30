@@ -73,7 +73,7 @@ return {
 	zone_big_ff50_accuracy = 70, -- BIG BANK only: how well they aim, 1 to 100 (100 = never misses, the game's characters have 10 to 45, ours read 45); 0 = the game decides
 	zone_big_ff50_range_feet = 350.0, -- BIG BANK only: feet from which an officer with the FF-50 shoots at most (350 ft = 107 m); 0 = the game decides
 	zone_big_ff50_shot_seconds = 3.0, -- BIG BANK only: seconds between two shots of an officer with the FF-50; 0 = the game decides
-	zone_big_again = 15.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
+	zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
 	zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 	zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
