@@ -82,6 +82,10 @@ local COP_PED_MODELS = {
 	"0xE3DC50294544F3DB", -- s_m_x_mc_tacticalheavy_00
 	"0x6DBEA7E6647E3173", -- s_m_x_mc_tacticallight_00
 }
+-- our own units by model: the evacuation of the bank leaves them alone (it once told the pilot to run, in mid-air)
+local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
+SLOW.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
+for _, model in ipairs(COP_PED_MODELS) do SLOW.unit_models[SLOW.evac_norm(model)] = true end
 -- Shuffled bag per red zone: every officer of one bank response gets a different model; a model
 -- only repeats once all seven were used, and never twice in a row.
 local function next_cop_model(Z: any): string
@@ -2020,7 +2024,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			log_("Buzzard startup native failed for bank " .. tostring(Z.i)
 				.. ": engine=" .. tostring(engine_err) .. " rotors=" .. tostring(rotor_err))
 		end
-		local pilot_model = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
+		local pilot_model = PILOT_MODEL
 		local ok, req = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
 			pilot_model, H.sx, H.sy, H.sz, H.heading)
 		if not ok or type(req) ~= "number" or req == 0 then

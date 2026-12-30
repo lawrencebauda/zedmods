@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.40: alarm silent until zero unless a witness reports her; units stay in pursuit after the red zone") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.41: the evacuation leaves the police pilot and officers alone") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

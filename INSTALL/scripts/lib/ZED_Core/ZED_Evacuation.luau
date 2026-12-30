@@ -159,6 +159,11 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if type(px) ~= "number" then return end
 	-- The player and the responding police are never evacuated.
 	if ped == player() then return end
+	local model = nat(N.GET_ENTITY_MODEL, ped)
+	if model ~= nil and SLOW.unit_models and SLOW.unit_models[SLOW.evac_norm(model)] then return end
+	-- The checks below ignore the height: nobody in the air over the bank (helicopters) or high up in a building.
+	local _, _, bank_z = SLOW.center(v, "bank")
+	if type(pz) == "number" and pz > bank_z + 12.0 then return end
 	local ZP = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
 	if ZP and ZP.cops then
 		for _, cop in ipairs(ZP.cops) do if cop == ped then return end end
