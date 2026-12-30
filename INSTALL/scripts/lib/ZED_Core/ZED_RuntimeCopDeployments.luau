@@ -1485,8 +1485,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
-			-- The end of the red zone does not end a live pursuit: while she is wanted (plus 8 s) the pilot flies on as in the active zone - finds
-			-- her, reports her to the game's wanted search and stays with GTA's native chase AI.
+			-- The end of the red zone does not end a live pursuit: while she is wanted (plus 8 s) everything goes on as in the active zone.
 			local wanted_now = px ~= nil and CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
 			local keep_chasing = H.pilot ~= nil and zone_entity_exists(H.pilot)
 				and (wanted_now > 0 or (H.spotted == true and (tonumber(H.wanted_lost_timer) or 0.0) < 8.0))
@@ -1499,6 +1498,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				H.spotted = false -- chase over: the HUD cue follows the line of sight again
 			end
 			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
+				pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
 				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
 				local null_handle = string.rep(string.char(0), 16)
 				H.retreat_task = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2],
@@ -1787,114 +1787,30 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	return true
 end
 
--- WHAT THE PILOT KNOWS. TASK_HELI_CHASE follows her wherever she is, seen or not, so it may only run while the police really see her:
---   the pilot himself has a clear line of sight (the game's own test) within zone_helicopter_sight_range, or
---   another unit has: LAW::_GET_TIME_SINCE_LAST_SEEN_BY_LAW, the clock of the game's own search. It counts here only after it has been seen
---   running (over 2 s) while the pilot had no sight, so a value that always reads 0 cannot give her away.
--- Unseen for zone_helicopter_lost_seconds: H.known = false, he circles the place where she was seen last. Seen again: the chase goes on.
-SLOW.N_LAST_SEEN = { "0xE206F7AA8E825DD7", "h,i32,b->f32" }
-local function zone_helicopter_senses(Z: any, H: any, player_ped: any, dt: number): ()
-	local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
-	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	if type(px) ~= "number" or type(hx) ~= "number" then return end
-	local own = dist(hx, hy, hz, px, py, pz) <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
-		and zone_helicopter_has_visual(H, player_ped)
-	local clock = nat(SLOW.N_LAST_SEEN, player_ped, 0, false)
-	if not own and type(clock) == "number" and clock > 2.0 and clock < 100000.0 then H.clock_ok = true end
-	local others = not own and H.clock_ok == true and type(clock) == "number" and clock >= 0.0 and clock < 0.5
-	if own or others or not H.last_x then
-		H.unseen = 0.0
-		H.last_x, H.last_y, H.last_z = px, py, pz
-		if H.known == false then
-			log_(string.format("helicopter: she is seen again (%s), the chase goes on; bank=%s", own and "by the pilot" or "by another unit", tostring(Z.i)))
-		end
-		H.known = true
-		return
-	end
-	H.unseen = (H.unseen or 0.0) + dt
-	if H.known ~= false and H.unseen >= math.max(0.2, tonumber(CFG.zone_helicopter_lost_seconds) or 1.5) then
-		H.known = false
-		log_(string.format("helicopter: out of sight for %.1f s, he searches where she was seen last (%.0f, %.0f), last seen by the police %s s ago; bank=%s",
-			H.unseen, H.last_x, H.last_y, type(clock) == "number" and string.format("%.1f", clock) or "?", tostring(Z.i)))
-	end
-end
-
--- CIRCLING. The chase order means "stay at this offset from her", so over somebody who stands still it just hovers. Here he flies from point to
--- point on a circle; the next order comes before he reaches a point, so he never stops. Called every tick; the centre may move along.
-local function zone_helicopter_circle(Z: any, H: any, cx: number, cy: number, cz: number, radius: number, mode: string, dt: number): boolean
-	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	if type(hx) ~= "number" then return true end
-	if H.flight_mode ~= mode then
-		-- from circling to searching and back: the same flight goes on
-		if H.flight_mode ~= "circle" and H.flight_mode ~= "search" then H.way_x = nil end
-		H.flight_mode, H.target_ped, H.patrol_timer = mode, nil, 0.0
-	end
-	H.way_t = (H.way_t or 0.0) + dt
-	if H.way_x and H.way_t < 9.0 and math.sqrt((hx - H.way_x) ^ 2 + (hy - H.way_y) ^ 2) > radius * 0.9 then return true end
-	-- 75 degrees further round from where he is now; the points lie outside the circle, because he cuts the corners
-	local angle = math.atan2(hy - cy, hx - cx) + math.rad(75.0)
-	H.way_x, H.way_y, H.way_t = cx + math.cos(angle) * radius * 1.4, cy + math.sin(angle) * radius * 1.4, 0.0
-	local nobody = string.rep(string.char(0), 16)
-	local height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
-	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, nobody, nobody,
-		H.way_x, H.way_y, cz + height, 4, math.max(5.0, tonumber(CFG.zone_helicopter_circle_speed) or 14.0), 5.0,
-		-1.0, math.max(20, math.floor(height)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-	if not ok then
-		log_("helicopter circle flight failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
-		return false
-	end
-	return true
-end
--- Is she (nearly) standing still under him? On foot yes, also while she runs; in a moving vehicle he follows with the native chase.
--- Slower than 5 m/s for 1.5 s starts the circle, faster than 8 m/s for 1 s ends it.
-local function zone_helicopter_lingers(H: any, player_ped: any, dt: number): boolean
-	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
-	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
-	if type(px) ~= "number" or type(hx) ~= "number" then return H.linger == true end
-	H.pace_t = (H.pace_t or 0.0) + dt
-	if not H.pace_x then H.pace_x, H.pace_y, H.pace_t = px, py, 0.0 end
-	if H.pace_t >= 0.5 then
-		H.pace = math.sqrt((px - H.pace_x) ^ 2 + (py - H.pace_y) ^ 2) / H.pace_t
-		H.pace_x, H.pace_y, H.pace_t = px, py, 0.0
-	end
-	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
-	local pace, radius = H.pace or 99.0, math.max(15.0, tonumber(CFG.zone_helicopter_circle_radius) or 45.0)
-	if H.linger then
-		H.pace_n = (pace > 8.0 or away > radius * 2.5) and (H.pace_n or 0.0) + dt or 0.0
-		if H.pace_n >= 1.0 then H.linger, H.pace_n = false, 0.0 end
-	else
-		H.pace_n = pace < 5.0 and away < radius * 1.5 and (H.pace_n or 0.0) + dt or 0.0
-		if H.pace_n >= 1.5 then H.linger, H.pace_n = true, 0.0 end
-	end
-	return H.linger == true
-end
-
+-- ONCE HE HAS RECOGNIZED HER the pilot belongs to the game's own police AI, like the officers on the ground: he may react to what happens again,
+-- gets TASK_COMBAT_PED once, and then this mod keeps its hands off - no follow order, no circles, no search flight, no reports in his name.
+-- How he flies, whether he sees her and where he searches is the game's business. (As wished, 2026-12-30.) Eight seconds after the stars are gone
+-- he gets his patrol over the bank back.
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
 	local pursuing = H.spotted == true and player_valid
 		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
-	if pursuing and H.known == false and H.last_x then
-		return zone_helicopter_circle(Z, H, H.last_x, H.last_y, H.last_z, math.max(15.0, tonumber(CFG.zone_helicopter_search_radius) or 45.0), "search", 0.0)
-	end
 	if pursuing then
-		if H.flight_mode == "native_chase" and H.target_ped == player_ped then return true end
-		-- TASK_HELI_CHASE's Vector3 is an OFFSET from the followed entity, NOT
-		-- the entity's world coordinates. Passing GET_ENTITY_COORDS here made the
-		-- aircraft seek an enormous offset and fly away from the player.
-		-- Keep the native pilot AI in control and hold a stable overhead pursuit position.
-		local pursuit_height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
-		local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_CHASE[1], SLOW.N_TASK_HELI_CHASE[2],
-			H.pilot, player_ped, 0.0, 0.0, pursuit_height)
+		if H.flight_mode == "police_ai" and H.target_ped == player_ped then return true end
+		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, false)
+		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", H.pilot, 3)
+		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+		local ok, err = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], H.pilot, player_ped, 0, 0, 0, 0)
 		if not ok then
-			log_("native helicopter chase handoff failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
+			log_("helicopter: the hand-over to the game's police AI failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
 			return false
 		end
-		H.flight_mode, H.target_ped, H.patrol_timer = "native_chase", player_ped, 0.0
-		log_("pilot handed full flight control to GTA VI native helicopter chase AI; offset=(0,0,"
-			.. tostring(pursuit_height) .. ") bank=" .. tostring(Z.i))
+		H.flight_mode, H.target_ped, H.patrol_timer = "police_ai", player_ped, 0.0
+		log_("helicopter: the pilot is handed to the game's police AI, no more orders from the mod; bank=" .. tostring(Z.i))
 		return true
 	end
 	if H.flight_mode == "orbit" then return true end
+	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true) -- on patrol nothing breaks his flight order
 	local null_handle = string.rep(string.char(0), 16)
 	local tx, ty, tz = Z.x, Z.y, Z.z + SLOW.heli_altitude()
 	local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
@@ -2097,7 +2013,7 @@ function SLOW.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 	end
 end
 
--- While she is wanted: a helicopter that hangs still although she is far away has lost its flight order, it gets the same one again.
+-- While she is wanted but not recognized yet: a patrol that hangs still although she is far away has lost its flight order, it gets it again.
 -- Writes the speed to vise.log for the first seconds of a pursuit and after the chase order.
 local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: number, dt: number): ()
 	if wanted <= 0 or not zone_entity_exists(player_ped) then
@@ -2112,26 +2028,29 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 	local ok, v = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
 	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
-	if H.flight_mode == "search" then px, py = H.last_x, H.last_y end
 	if not ok or type(v) ~= "number" or type(hx) ~= "number" or type(px) ~= "number" then return end
 	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
 	if H.watch <= 5.0 and H.watch >= H.watch_log then
 		H.watch_log += 1.0
-		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from %s; bank=%s", tostring(H.flight_mode), H.watch, v, away,
-			H.flight_mode == "search" and "the last sighting" or "her", tostring(Z.i)))
+		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
 	end
-	local round = H.flight_mode == "circle" or H.flight_mode == "search" -- there he must never stand still
-	H.still = v < 2.0 and (round or away > 60.0) and (H.still or 0.0) + dt or 0.0
-	-- a fresh chase order needs a moment to get him moving, the circle over the bank was running already
-	if H.still >= 0.6 and (H.flight_mode ~= "native_chase" or H.watch >= 1.5) and H.again <= 0.0 and (H.again_n or 0) < 8 then
+	if H.flight_mode ~= "orbit" then
+		-- the game flies him now; only a note when he gets out
+		if not H.left_note then
+			local okv, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", H.pilot, H.vehicle, false, false, false)
+			if okv and inside == false then
+				H.left_note = true
+				log_("helicopter: the pilot has left his helicopter (the game's police AI); bank=" .. tostring(Z.i))
+			end
+		end
+		return
+	end
+	H.still = v < 2.0 and away > 60.0 and (H.still or 0.0) + dt or 0.0
+	if H.still >= 0.6 and H.again <= 0.0 and (H.again_n or 0) < 8 then
 		H.again, H.again_n, H.still = 4.0, (H.again_n or 0) + 1, 0.0
 		local mode = H.flight_mode
-		if round then
-			H.way_x = nil -- the next point of the circle is ordered at the next tick
-		else
-			H.flight_mode = nil
-			zone_helicopter_task(Z, H, player_ped, wanted)
-		end
+		H.flight_mode = nil
+		zone_helicopter_task(Z, H, player_ped, wanted)
 		log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i)))
 	end
 end
@@ -2199,8 +2118,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
 				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false,
-				report_cooldown = 0.0, wanted_lost_timer = 0.0,
-				native_search_report_timer = 0.0, native_search_was_visible = false, native_search_report_warned = false }
+				report_cooldown = 0.0, wanted_lost_timer = 0.0 }
 		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
 		return
 	end
@@ -2321,64 +2239,20 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			local ok_report, report_err = pcall(vise.native.call, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, incident_slot)
 			if ok_report then
 				H.spotted, H.suspicion, H.report_cooldown, H.wanted_lost_timer = true, threshold, 2.0, 0.0
-				-- Recognition's report is the first native sighting. Start the 0.25s
-				-- refresh interval from this report instead of sending a duplicate.
-				H.native_search_report_timer = 0.0
-				H.native_search_was_visible = true
-				log_(string.format("helicopter recognition complete; native wanted-search reporting started; bank=%d", Z.i))
+				log_(string.format("helicopter recognition complete; reported to the game once; bank=%d", Z.i))
 			else
 				H.report_cooldown = 1.0
 				log_("helicopter witness report failed: " .. tostring(report_err))
 			end
 		end
 	end
-	-- Let GTA own the wanted-search area. Refresh its native sighting only
-	-- while the helicopter has clear LOS; stop immediately when LOS breaks.
-	-- A fresh LOS acquisition reports immediately, then at 4 Hz while visible.
-	if H.spotted and player_valid and wanted > 0 then zone_helicopter_senses(Z, H, player_ped, dt) end
-	if not H.spotted then H.known, H.last_x, H.unseen, H.linger, H.pace_n = nil, nil, 0.0, false, 0.0 end
-	local has_visual = H.spotted and player_valid
-		and zone_helicopter_has_visual(H, player_ped)
-	if wanted > 0 and has_visual then
-		H.native_search_report_timer = (H.native_search_report_timer or 0.0) + dt
-		if not H.native_search_was_visible or H.native_search_report_timer >= 0.25 then
-			local ok_report, report_err = pcall(vise.native.call,
-				N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2],
-				player_ped, 0)
-			H.native_search_report_timer = 0.0
-			if not ok_report and not H.native_search_report_warned then
-				H.native_search_report_warned = true
-				log_("native wanted-search refresh failed: " .. tostring(report_err))
-			end
-		end
-		H.native_search_was_visible = true
-	else
-		H.native_search_report_timer = 0.0
-		if H.native_search_was_visible then
-			log_(string.format("helicopter visual lost; native wanted-search reports stopped; GTA retains last sighting; bank=%d", Z.i))
-		end
-		H.native_search_was_visible = false
-	end
-	-- No Lua search coordinates or wanted-star writes: GTA owns the last-sighting
-	-- area, dark-red search zone, search progression, and wanted level.
-	-- Out of sight the pilot searches the place where she was seen last (zone_helicopter_senses); GTA's wanted system and the other officers go
-	-- on with their own search.
 	-- Return to bank orbit only after the wanted state has genuinely cleared
 	-- for the existing 8-second grace period.
 	local chase_active = H.spotted and player_valid
 		and (wanted > 0 or H.wanted_lost_timer < 8.0)
-	local desired_mode = "orbit"
-	if chase_active then
-		local lingers = zone_helicopter_lingers(H, player_ped, dt)
-		desired_mode = H.known == false and "search" or (lingers and "circle" or "native_chase")
-	end
-	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
-	if desired_mode == "circle" or desired_mode == "search" then
-		local cx, cy, cz = H.last_x, H.last_y, H.last_z
-		if desired_mode == "circle" then cx, cy, cz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
-		local radius = tonumber(desired_mode == "circle" and CFG.zone_helicopter_circle_radius or CFG.zone_helicopter_search_radius) or 45.0
-		if type(cx) == "number" then zone_helicopter_circle(Z, H, cx, cy, cz, math.max(15.0, radius), desired_mode, dt) end
-	elseif H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
+	local desired_mode = chase_active and "police_ai" or "orbit"
+	-- The hand-over happens once; again only for another character.
+	if H.flight_mode ~= desired_mode or (desired_mode == "police_ai" and H.target_ped ~= player_ped) then
 		if not zone_helicopter_task(Z, H, player_ped, wanted) then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0

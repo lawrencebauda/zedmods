@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.45: the helicopter circles around you instead of hovering over you, low patrol") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.46: once he has recognized you the helicopter pilot belongs to the game's police AI") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -238,7 +238,6 @@ SLOW.N_CREATE_RESULT = { "VISE::_CREATE_RESULT", "u32->i32,h" }
 SLOW.N_CREATE_RELEASE = { "VISE::_CREATE_RELEASE", "u32->" }
 -- GTA VI 1.0.2.1 native: coordinate-based helicopter mission; extra vectors are native-required.
 SLOW.N_TASK_HELI_MISSION = { "0x785D414B252FD61E", "h,h,h,h,v3,i32,f32,f32,f32,i32,f32,i32,v3,v3->" }
-SLOW.N_TASK_HELI_CHASE = { "0xC72F525F537C4E24", "h,h,v3->" } -- native autonomous helicopter chase
 SLOW.N_SET_VEHICLE_ENGINE_ON = { "0x3465D18749B305EB", "h,b,b,b->" }
 SLOW.N_SET_HELI_BLADES_FULL_SPEED = { "0xEF04CB3267A60B06", "h->" }
 SLOW.N_DELETE_ENTITY = { "ENTITY::DELETE_ENTITY", "buf->" }

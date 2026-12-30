@@ -394,17 +394,8 @@ return {
 		zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
-		zone_helicopter_pursuit_speed = 42.0, -- cruise speed while following a wanted player
-		zone_helicopter_pursuit_radius = 32.0, -- preferred distance from the wanted player
-		zone_helicopter_pursuit_height = 35.0, -- TASK_HELI_CHASE vertical offset above the followed player (metres)
-		zone_helicopter_pursuit_max_height = 85, -- maximum pursuit flight height
-		zone_helicopter_pursuit_min_height = 35, -- minimum pursuit clearance
 		zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
 		zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
-		zone_helicopter_lost_seconds = 1.5, -- out of sight this long, he stops following and searches the place where the police saw her last
-		zone_helicopter_search_radius = 45.0, -- radius of that search circle (metres)
-		zone_helicopter_circle_radius = 45.0, -- while you are seen and stand still or go on foot he circles around you at this distance instead of hovering over you
-		zone_helicopter_circle_speed = 14.0, -- speed on that circle and on the search circle (m/s)
 	},
 
 	-- ========================================================================
