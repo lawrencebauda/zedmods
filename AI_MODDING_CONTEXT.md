@@ -119,4 +119,4 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - Never call `TASK::IS_PED_IN_WRITHE` (0xD91829BF21492ADE) or `PED::GET_PED_BONE_COORDS` (0xBF1794B1E83F8039) on other people: both faulted inside the game
   (`live native trampoline faulted`) and it froze (build .84). A native that is only in the table is not proven: look for a use in the game first.
 - Edit only `INSTALL_DEVELOPMENT/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
-- VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 58.
+- VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 59.

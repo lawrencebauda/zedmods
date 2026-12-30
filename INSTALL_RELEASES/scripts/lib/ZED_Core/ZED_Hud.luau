@@ -5,7 +5,7 @@
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
---   Hud.yasmani("words")          Yasmani with a speech bubble, bottom right, fades in with success.wav (look: card_* in LOOK)
+--   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK)
 --   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
@@ -18,6 +18,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
+local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Yasmani's speech bubble
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
 local Hud = {} :: any
@@ -53,18 +54,31 @@ local LOOK = {
 	funds_seconds = 4.0,
 	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
 	card_man = "ZED_Bank_images/yasmani.png",
-	card_bubble = "ZED_Bank_images/yasmani_bubble.png",
 	card_man_right = 6,           -- from the right edge
 	card_man_top = 745,           -- his picture goes on below the screen: cut off at the waist
 	card_man_height = 379,
-	card_bubble_right = 299,
-	card_bubble_y = 695,
-	card_bubble_width = 405,
-	card_text_size = 16,          -- height of its capital letters
-	card_text_color = { 24, 24, 28, 1 },
-	card_seconds = 8.0,
+	-- The bubble is drawn, not a picture: as wide and high as its words need. The tip of its tail stays here, it grows to the left and up.
+	card_tip_right = 301,         -- from the right edge
+	card_tip_y = 838,
+	-- letters, line height, space around the words, corners and colours: measured on the message bubble the user sent (2026-12-30)
+	card_text_width = 400,        -- longer lines are broken
+	card_text_size = 28.6,        -- height of its capital letters
+	card_line = 48,               -- from one line to the next
+	card_pad_x = 19,
+	card_pad_y = 30,
+	card_corner = 18,
+	card_border = 2,
+	card_tail_width = 11,
+	card_tail_height = 22,
+	card_back = { 255, 255, 255, 1 },
+	card_border_color = { 212, 212, 220, 1 },
+	card_text_color = { 26, 26, 28, 1 },
+	card_seconds = 8.0,           -- at least; longer words stay longer
 	card_fade_in = 0.6,
 	card_fade_out = 0.6,
+	card_pop_after = 0.35,        -- the bubble pops up this long after he starts to fade in
+	card_pop = 0.42,              -- how long the pop takes
+	card_pop_bounce = 1.7,        -- how far it swings over: 0 = not at all
 	-- "1/3 officers" (first bank; only with show_officer_count = true in ZED_Settings.luau), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
 	count_from_right = 40,
 	count_y = 940,
@@ -339,12 +353,15 @@ local function notice(title: string, text: string): ()
 	log_(title .. ": " .. text)
 end
 
--- Yasmani's message: his picture and the words in a speech bubble fade in, with ZED_Bank_sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
-local CARD = { t = 0.0, words = "", lines = nil :: any, man = nil :: any, bubble = nil :: any, step = 0 }
+-- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Bank_sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
+local CARD = { t = 0.0, len = 8.0, words = "", lines = nil :: any, wide = 0.0, man = nil :: any, step = 0 }
 function Hud.yasmani(words: string): ()
 	log_("Yasmani: " .. words)
 	if not UI or CARD.step < 0 then notice("Yasmani", words) return end -- the pictures did not load: the plain notice
-	CARD.words, CARD.lines, CARD.t, CARD.heard = words, nil, LOOK.card_seconds, false
+	local _, count = string.gsub(words, "%S+", "")
+	CARD.font = nil
+	CARD.len = math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
+	CARD.words, CARD.lines, CARD.t, CARD.heard = words, nil, CARD.len, false
 end
 local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
 -- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
@@ -651,58 +668,115 @@ if UI then
 				end
 			end
 		end)
+		-- one layer of the bubble: a round box and the tail at its lower right, both row by row next to each other so nothing overlaps
+		local function bubble(x: number, y: number, w: number, h: number, r: number, tw: number, th: number, c: any): ()
+			Draw.round_rect(x, y, w, h, r, c)
+			r = math.min(r, w / 2, h / 2)
+			local rows = math.max(1, math.floor(th / 1.5 + 0.5))
+			local step = th / rows
+			for i = 1, rows do
+				local down = (i - 0.5) * step -- from the top of the tail
+				local d = down - (th - r) -- how far into the round corner this row is
+				local from = x + w - r + (d > 0 and math.sqrt(math.max(0, r * r - d * d)) or r)
+				local to = x + w + tw * (down / th) ^ 2.4
+				Draw.rect(from, y + h - th + (i - 1) * step, to - from, step, c)
+			end
+		end
 		UI.hud(function(dt: number)
 			if CARD.t <= 0 then return end
 			if UI.busy and UI.busy() then return end -- a menu or the pause page: he waits
-			-- the pictures are read at the first message, one a frame
-			if CARD.step < 2 then
-				CARD.step += 1
-				local path = CARD.step == 1 and LOOK.card_man or LOOK.card_bubble
-				local ok, pic = pcall(Draw.picture, path)
-				if not ok or not pic then
-					log_("Yasmani's card: " .. path .. " did not load, plain notice instead")
+			if not CARD.man then -- read at the first message, in a frame of its own
+				local ok, pic = pcall(Draw.picture, LOOK.card_man)
+				if ok and pic then
+					CARD.man = pic
+				else
+					log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead")
 					CARD.step, CARD.t = -1, 0.0
 					notice("Yasmani", CARD.words)
-				elseif CARD.step == 1 then CARD.man = pic else CARD.bubble = pic end
+				end
 				return
 			end
 			if not CARD.heard then
 				CARD.heard = true
 				Sound.message()
 			end
-			local age = LOOK.card_seconds - CARD.t
+			local age = CARD.len - CARD.t
 			CARD.t = math.max(0, CARD.t - (dt or 0))
+			-- he: a soft fade in and out
 			local a = math.min(math.clamp(age / LOOK.card_fade_in, 0, 1), math.clamp(CARD.t / LOOK.card_fade_out, 0, 1))
-			a = a * a * (3 - 2 * a) -- soft at both ends
-			local tint = { 255, 255, 255, a }
+			a = a * a * (3 - 2 * a)
 			local mh = LOOK.card_man_height
-			local mw = mh * 648 / 693 -- the pictures' own shapes
-			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right - mw, LOOK.card_man_top, mw, mh, tint)
-			local bw = LOOK.card_bubble_width
-			local bh = bw * 400 / 1130
-			local bx, by = Draw.width() - LOOK.card_bubble_right - bw, LOOK.card_bubble_y
-			Draw.image(CARD.bubble, bx, by, bw, bh, tint)
+			local mw = mh * 648 / 693 -- the picture's own shape
+			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right - mw, LOOK.card_man_top, mw, mh, { 255, 255, 255, a })
+			-- the words, broken into lines; the longest one makes the width of the bubble
 			local cap = LOOK.card_text_size
 			local size = Draw.cap_size and Draw.cap_size(cap, "plain") or cap / 0.7
-			local body = bw * 0.97 -- without the tail
+			if CARD.font == nil then -- a frame of its own as well; false = a letter is missing there or no picture: the game's font
+				CARD.font = false
+				local ok, pic = false, nil
+				if BubbleFont.can(CARD.words) then ok, pic = pcall(Draw.picture, BubbleFont.picture) end
+				if ok and pic then CARD.font = pic end
+				return
+			end
+			local own = CARD.font
+			local function wide(s: string): number
+				if own then return BubbleFont.measure(s, cap) end
+				return Draw.measure and Draw.measure(s, size, "plain") or #s * size * 0.5
+			end
 			if not CARD.lines then
-				local lines, line = {}, ""
-				for word in string.gmatch(CARD.words, "%S+") do
-					local longer = line == "" and word or (line .. " " .. word)
-					if line ~= "" and (Draw.measure and Draw.measure(longer, size, "plain") or #longer * size * 0.5) > body - 52 then
-						table.insert(lines, line)
-						line = word
+				local function broken(limit: number): any
+					local lines, line = {}, ""
+					for word in string.gmatch(CARD.words, "%S+") do
+						local longer = line == "" and word or (line .. " " .. word)
+						if line ~= "" and wide(longer) > limit then
+							table.insert(lines, line)
+							line = word
+						else
+							line = longer
+						end
+					end
+					table.insert(lines, line)
+					return lines
+				end
+				-- as few lines as possible, then as narrow as that allows: no single word left alone in the last line
+				local lines = broken(LOOK.card_text_width)
+				local limit = LOOK.card_text_width
+				while limit > 80 do
+					local tighter = broken(limit - 10)
+					if #tighter > #lines then break end
+					lines, limit = tighter, limit - 10
+				end
+				CARD.lines, CARD.wide = lines, 0.0
+				for _, line in ipairs(lines) do CARD.wide = math.max(CARD.wide, wide(line)) end
+			end
+			-- the bubble: pops out of the tip of its tail with a small swing, goes back into it at the end
+			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
+			if p <= 0 then return end
+			local s, b = p - 1, LOOK.card_pop_bounce
+			local grow = 1 + (b + 1) * s * s * s + b * s * s
+			local leave = math.clamp((CARD.t - LOOK.card_fade_out * 0.5) / 0.2, 0, 1)
+			grow *= leave * leave * (3 - 2 * leave)
+			if grow <= 0.02 then return end
+			local gap, n = LOOK.card_line, #CARD.lines
+			local w, h = (CARD.wide + 2 * LOOK.card_pad_x) * grow, (cap + gap * (n - 1) + 2 * LOOK.card_pad_y) * grow
+			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border
+			local x, y = Draw.width() - LOOK.card_tip_right - tw - w, LOOK.card_tip_y - h
+			local seen = math.min(1, p / 0.25) -- hardly a fade, the growing is the effect
+			local function shade(c: any, k: number): any return { c[1], c[2], c[3], (c[4] or 1) * k } end
+			bubble(x - edge, y - edge, w + 2 * edge, h + 2 * edge, r + edge, tw + edge, th + edge, shade(LOOK.card_border_color, seen))
+			bubble(x, y, w, h, r, tw, th, shade(LOOK.card_back, seen))
+			-- the words come when there is room for them
+			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * leave
+			if ink > 0 then
+				for i, line in ipairs(CARD.lines) do
+					local lx = x + w / 2 - CARD.wide / 2 -- all lines start at the left, like in a message
+					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
+					if own then
+						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))
 					else
-						line = longer
+						Draw.text(line, lx, ly, { size = size, face = "plain", capline = true, color = shade(LOOK.card_text_color, ink) })
 					end
 				end
-				table.insert(lines, line)
-				CARD.lines = lines
-			end
-			local c, gap = LOOK.card_text_color, cap * 1.9
-			local top = by + (bh - (cap + gap * (#CARD.lines - 1))) / 2
-			for i, line in ipairs(CARD.lines) do
-				Draw.text(line, bx + body / 2, top + gap * (i - 1), { size = size, face = "plain", align = "center", capline = true, color = { c[1], c[2], c[3], (c[4] or 1) * a } })
 			end
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
