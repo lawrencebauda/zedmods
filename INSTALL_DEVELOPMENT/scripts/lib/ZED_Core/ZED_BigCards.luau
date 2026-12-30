@@ -124,15 +124,14 @@ end
 function SLOW.roof_cut(ped, b: any): ()
 	local C = SLOW.cards
 	wp_drop("card")
-	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	nat(N.SET_COORDS, ped, b.x, b.y, b.z, false, false, false, 0.0)
-	nat(N.SET_ENTITY_HEADING, ped, b.h or 0.0)
-	SLOW.wire_start(ped, { x = b.x, y = b.y, z = b.z, key = "big_wire" }, function()
-		C.alarm_cut = true
-		SLOW.roof_alarm(true)
-		LOGN.n = 0
-		log_("cards: the alarm is cut on the roof")
-		ACQ.tell("Alarm cut", "The vaults are silent now", false, "The alarm is cut. The vaults are silent now.")
+	SLOW.place(ped, b, SLOW.WIRE_CLIP, function()
+		SLOW.wire_start(ped, { x = b.x, y = b.y, z = b.z, key = "big_wire" }, function()
+			C.alarm_cut = true
+			SLOW.roof_alarm(true)
+			LOGN.n = 0
+			log_("cards: the alarm is cut on the roof")
+			ACQ.tell("Alarm cut", "The vaults are silent now", false, "The alarm is cut. The vaults are silent now.")
+		end)
 	end)
 end
 function SLOW.card_read(): ()

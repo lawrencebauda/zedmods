@@ -31,7 +31,16 @@
 --                                    carrying goes on below it. To stop such a clip: Animation.stop_clip(ped, dict, clip, seconds), not CLEAR_PED_TASKS.
 --   Seen in game (vise.log 2026-12-30, build .106): two bags = 2, a weapon only = 0. Two bags leave no hand free: do not start the scene then.
 --
--- 3. PROPS IN A HAND
+-- 3. A WHOLE SCENE AT A PLACE (1 and 2 together, with a clip that goes on until you end it)
+--   local scene = Animation.at_place(ped, spot, { clock = f, dict = "...", clip = "...", back = 0.11, blend = 0.5, done = function(ok, info) ... end })
+--                                    puts the weapon away, walks there, faces spot.h, blends into the clip and loops it. It comes back at once and works in a
+--                                    tick of its own, so nothing else has to wait. done(true) = the clip plays, start your part now; done(false, info) = not
+--                                    there, info.cancelled = the player walked on. dict and clip may be left out: only the walk. back = metres back from the spot
+--   scene:stop()                     ALWAYS at the end: the clip blends out, she can walk, the weapon comes back. Also while she still walks there
+--   Example: the PC, the camera rack and the roof alarm of the big bank (ZED_BigPuzzles.luau, SLOW.place).
+--   Animation.job(f)                 runs f in that tick; f may wait (vise.wait)
+--
+-- 4. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
 --                                    a few frames). bone = index of the hand point (PH_R_Hand), model = key of any LOADED model, x, y, z = a place nobody
 --                                    sees (under the floor). nil = did not work: attach the prop yourself then.
@@ -60,6 +69,7 @@ local Core = require("ZED_Core/ZED_Core")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local N, nat, log_, SLOW = Core.N, Core.nat, Core.log, Core.SLOW
 
+local Input = require("ZED_Core/ZED_Input")
 local Animation = {}
 local ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" } -- ENTITY::ATTACH_ENTITY_TO_ENTITY, angles in radians
 
@@ -312,6 +322,17 @@ function Animation.hands(ped: any): any
 	return self
 end
 
+-- ===== jobs: scenes that take a while, next to everything else =====
+
+local jobs = {} :: { any }
+function Animation.job(f: any): () table.insert(jobs, f) end
+vise.on_tick(function(_dt: number)
+	local f = table.remove(jobs, 1)
+	if not f then return end
+	local ok, err = pcall(f)
+	if not ok then log_("animation: " .. tostring(err)) end
+end)
+
 -- ===== walking to where an animation starts =====
 
 function Animation.stand_back(spot: any, metres: number): any
@@ -420,6 +441,65 @@ function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
 	local ok = left <= 0.6 and not cancelled
 	if not ok then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end -- the game blends back into normal walking by itself (not the IMMEDIATE one, it snaps)
 	return ok, { cancelled = cancelled, start = start, walked = walked, orders = tries, gap = gap, off = off, away = left, turn = math.deg(turn_left()), ahead = ahead, side = side }
+end
+
+-- ===== a whole scene at a place =====
+
+local Scene = {}
+function Scene.stop(self: any): ()
+	if self.state == "over" then return end
+	local was = self.state
+	self.state = "over" -- a walk that is still going on ends at its next look
+	if was == "there" then
+		if self.dh then nat(CARRY.stop, self.ped, self.dh, self.ch, self.blend) end
+		if not self.carry then nat(N.CLEAR_TASKS_SOFT, self.ped, false, false) end -- never the IMMEDIATE one: it snaps
+		self.hands:draw()
+	end
+end
+function Animation.at_place(ped: any, spot: any, o: any): any
+	local self = { ped = ped, state = "walks", blend = o.blend or 0.5 } :: any
+	for name, f in pairs(Scene) do self[name] = f end
+	local moved = Input.move_watch(o.clock)
+	Animation.job(function()
+		local hands = Animation.hands(ped)
+		self.hands = hands
+		hands:holster()
+		local dh, ch = o.dict and vise.joaat(o.dict) or nil, o.clip and vise.joaat(o.clip) or nil
+		if dh then nat(N.REQ_ANIM_DICT, dh) end
+		local ok, info = Animation.walk_to(ped, Animation.stand_back(spot, o.back or 0.0), {
+			clock = o.clock,
+			cancel = function(): boolean return self.state == "over" or moved() end,
+		})
+		if ok and self.state ~= "over" then
+			hands:empty()
+			self.carry = hands:carrying() > 0
+			if dh then
+				local t0 = o.clock()
+				while nat(N.ANIM_DICT_LOADED, dh) ~= true and o.clock() - t0 < 3.0 do vise.wait(0) end
+				local p = buffer.create(0x200) -- ScriptedAnimParams, see anim_params in ZED_RuntimeDrills.luau
+				buffer.writeu32(p, 0x08, dh)
+				buffer.writeu32(p, 0x0C, ch)
+				buffer.writef32(p, 0x14, 1.0)
+				buffer.writef32(p, 0x18, 1.0)
+				buffer.writef32(p, 0x20, self.blend)
+				buffer.writef32(p, 0x24, self.blend)
+				buffer.writei32(p, 0x28, -1)
+				buffer.writeu32(p, 0x38, 1 + (self.carry and Animation.OVER_CARRY or 0)) -- 1 = goes round and round
+				buffer.writef32(p, 0x50, self.blend)
+				nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+				self.dh, self.ch = dh, ch
+			end
+			self.state = "there"
+		else
+			ok = false
+			self.state = "over"
+			hands:draw()
+		end
+		log_(string.format("scene: %s, started %.2f m away, stopped %.2f m and %.0f degrees off, now %.0f degrees; the spot was %.2f m ahead, %.2f m to the right%s",
+			ok and "there" or "NOT there", info.start, info.gap, info.off, info.turn, info.ahead, info.side, info.cancelled and "; the player walked on" or ""))
+		if o.done then o.done(ok, info) end
+	end)
+	return self
 end
 
 return Animation

@@ -8,10 +8,10 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local Input = require("ZED_Core/ZED_Input")
+local Animation = require("ZED_Core/ZED_Animation")
 
 return function(E: any): ()
 local ACQ = E.ACQ
-local ANIM_BLEND = E.ANIM_BLEND
 local CFG = E.CFG
 local LOGN = E.LOGN
 local MAP = E.MAP
@@ -19,7 +19,6 @@ local N = E.N
 local SLOW = E.SLOW
 local TR = E.TR
 local UI_KEEP = E.UI_KEEP
-local anim_params = E.anim_params
 local dist = E.dist
 local j32 = E.j32
 local log_ = E.log_
@@ -115,6 +114,39 @@ function SLOW.hints(Draw: any, mid: number, y: number, items: any): ()
 		x += w[i][2] + 34
 	end
 end
+-- SHE STANDS AT IT: walks to the spot, turns, the pose blends in, then start() (Animation.at_place). While she is on her way no prompt of ours shows.
+SLOW.PLACE = { on = false, scene = nil } :: any
+function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
+	local P = SLOW.PLACE
+	if P.on then return end
+	SLOW.place_end()
+	P.on = true
+	P.scene = Animation.at_place(ped, { x = m.x, y = m.y, z = m.z, h = m.h or 0.0 }, {
+		clock = E.clock, dict = dict, clip = dict and "base" or nil, back = math.clamp(tonumber(CFG.puzzle_stand_back) or 0.11, 0.0, 0.4), blend = 0.5,
+		done = function(ok: boolean, _info: any)
+			P.on = false
+			if ok then
+				local fine, err = pcall(start)
+				if fine then return end
+				log_("scene: " .. tostring(err))
+				SLOW.place_end()
+			end
+			if fail then fail() end
+		end,
+	})
+end
+function SLOW.place_end(): ()
+	local s = SLOW.PLACE.scene
+	SLOW.PLACE.scene, SLOW.PLACE.on = nil, false
+	if s then s:stop() end
+end
+-- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. X ends the puzzle.
+function SLOW.hold_still(): ()
+	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON",
+		"INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK" } do
+		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
+	end
+end
 function SLOW.gun_away(ped): ()
 	local gun = nat(N.GET_SELECTED_WEAPON, ped)
 	SLOW.game_gun = type(gun) == "number" and gun ~= 0 and gun ~= 0xA2719263 and gun or nil
@@ -200,9 +232,8 @@ function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
 	local e = SLOW.try_at(at)
 	G.lost, G.left = e.n, e.left or G.time
 	SLOW.gun_away(ped)
-	G.on, G.at, G.done, G.posed, G.wait, G.hold = true, at, done, false, 0.25, {}
+	G.on, G.at, G.done, G.wait, G.hold = true, at, done, 0.25, {}
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	nat(N.REQ_ANIM_DICT, j32(SLOW.POSE))
 	log_("code game: started, rounds lost so far: " .. G.lost)
 end
 function SLOW.code_stop(ped): ()
@@ -210,11 +241,7 @@ function SLOW.code_stop(ped): ()
 	if not G.on then return end
 	G.on = false
 	if G.state == "play" then SLOW.try_left(G.at, G.left) end
-	if G.posed then
-		nat(N.STOP_ANIM_TASK, ped, j32(SLOW.POSE), j32("base"), ANIM_BLEND)
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
-	G.posed = false
+	SLOW.place_end()
 	SLOW.gun_back(ped)
 end
 function SLOW.code_press(): ()
@@ -279,13 +306,7 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
-	if not G.posed and nat(N.ANIM_DICT_LOADED, j32(SLOW.POSE)) == true then
-		G.posed = true
-		nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(SLOW.POSE), j32("base"), { name = "loop", dur = -1, flags = 1 }))
-	end
-	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON" } do
-		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
-	end
+	SLOW.hold_still()
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
 		G.t -= dt
@@ -378,9 +399,8 @@ end
 function SLOW.wire_start(ped, at: any, done: any): ()
 	local G = SLOW.WIRE
 	if not G.w or G.state ~= "play" then SLOW.wire_new() end
-	G.on, G.at, G.done, G.posed, G.wait = true, at, done, false, 0.25
+	G.on, G.at, G.done, G.wait = true, at, done, 0.25
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	nat(N.REQ_ANIM_DICT, j32(SLOW.WIRE_CLIP))
 	local e = SLOW.try_at(at)
 	G.hits = e.n
 	log_("wire game: started, shocks so far: " .. G.hits)
@@ -389,11 +409,7 @@ function SLOW.wire_stop(ped): ()
 	local G = SLOW.WIRE
 	if not G.on then return end
 	G.on = false
-	if G.posed then
-		nat(N.STOP_ANIM_TASK, ped, j32(SLOW.WIRE_CLIP), j32("base"), ANIM_BLEND)
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
-	G.posed = false
+	SLOW.place_end()
 end
 function SLOW.wire_cut(ped): ()
 	local G = SLOW.WIRE
@@ -429,13 +445,7 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
-	if not G.posed and nat(N.ANIM_DICT_LOADED, j32(SLOW.WIRE_CLIP)) == true then
-		G.posed = true
-		nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(SLOW.WIRE_CLIP), j32("base"), { name = "loop", dur = -1, flags = 1 }))
-	end
-	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER" } do
-		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
-	end
+	SLOW.hold_still()
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
 		G.t -= dt
@@ -677,9 +687,8 @@ function SLOW.mir_start(ped, at: any, done: any): ()
 	SLOW.gun_away(ped)
 	local e = SLOW.try_at(at)
 	G.lost, G.left = e.n, e.left or G.time
-	G.on, G.at, G.done, G.posed, G.wait = true, at, done, false, 0.25
+	G.on, G.at, G.done, G.wait = true, at, done, 0.25
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	nat(N.REQ_ANIM_DICT, j32(SLOW.POSE))
 	log_("mirror game: started") -- the mirrors are set up later, in mir_tick
 end
 function SLOW.mir_stop(ped): ()
@@ -687,11 +696,7 @@ function SLOW.mir_stop(ped): ()
 	if not G.on then return end
 	G.on = false
 	if G.state == "play" then SLOW.try_left(G.at, G.left) end
-	if G.posed then
-		nat(N.STOP_ANIM_TASK, ped, j32(SLOW.POSE), j32("base"), ANIM_BLEND)
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
-	G.posed = false
+	SLOW.place_end()
 	SLOW.gun_back(ped)
 end
 function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
@@ -722,13 +727,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		return
 	end
-	if not G.posed and nat(N.ANIM_DICT_LOADED, j32(SLOW.POSE)) == true then
-		G.posed = true
-		nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(SLOW.POSE), j32("base"), { name = "loop", dur = -1, flags = 1 }))
-	end
-	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER" } do
-		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
-	end
+	SLOW.hold_still()
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
 		G.t -= dt

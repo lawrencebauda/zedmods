@@ -301,6 +301,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Cards** | Security card and blank card lie in the building. The blank one becomes the server card at a computer |
 | **Help** | "BLANK CARD NEEDED" also tells you where it is |
 | **Three puzzles** | Find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each, again after you left the area |
+| **Using the PC, the rack, the roof alarm and the vault door** | She walks up and turns, the game puts her weapon away and draws it again, and the animation blends in and out. No more jumping onto the spot. Walk on to cancel |
 | **Puzzle controls** | W A S D and Enter, X to stop (controller: D-pad, A, B) |
 | **Caught at a puzzle** | You get less time to leave when somebody notices you there |
 | **Breaching charge** | On the vault door, with a 10 second countdown on the screen |
@@ -404,7 +405,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Names** | Everything of ours is called `ZED_*` |
 | **Two folders** | `INSTALL_RELEASES` for playing, `INSTALL_DEVELOPMENT` for testing, the same mod |
 | **Original mod** | In `reference/`, only to compare |
-| `ZED_Animation.luau` | For modders: walk somebody to where an animation starts, stand back from furniture, stop when the player moves, swap props in the hand, full hands |
+| `ZED_Animation.luau` | For modders: walk somebody to where an animation starts, stand back from furniture, a whole scene at a place, stop when the player moves, swap props in the hand, full hands |
 | `ZED_CustomPrompt.luau` | For modders: prompts, normal and faded |
 | `ZED_Input.luau` | For modders: keyboard and controller |
 | `ZED_Own.luau` | For modders: what belongs to the mod |

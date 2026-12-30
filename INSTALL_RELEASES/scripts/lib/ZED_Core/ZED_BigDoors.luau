@@ -626,7 +626,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", m.x, m.y, m.z + 0.22, 90, 190, 255, 0.7, 3.0)
 		end
 	end
-	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then return end
+	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on or SLOW.PLACE.on then return end
 	if SLOW.REST.closed then return end
 	for n, m in C.list do
 		local role = SLOW.CARD_KIND[m.kind]
@@ -655,14 +655,14 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local fx, fy = -math.sin(rack.h or 0), math.cos(rack.h or 0)
 		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0, grey = SLOW.try_locked("big_cctv") }, 0.0, 0.25, SLOW.try_locked("big_cctv") and "SYSTEM LOCKED" or "WIPE THE RECORDINGS", 1 / 60) and not SLOW.try_locked("big_cctv") then
 			wp_drop("card")
-			nat(N.SET_COORDS, ped, rack.x, rack.y, rack.z, false, false, false, 0.0)
-			nat(N.SET_ENTITY_HEADING, ped, rack.h or 0.0)
-			SLOW.mir_start(ped, { x = rack.x, y = rack.y, z = rack.z, key = "big_cctv" }, function()
-				C.wiped = true
-				SLOW.big_wiped(true)
-				LOGN.n = 0
-				log_("cards: the recordings are wiped in the server room")
-				ACQ.tell("Recordings destroyed", "Cloud CCTV wiped", false, "Recordings destroyed.")
+			SLOW.place(ped, rack, SLOW.POSE, function()
+				SLOW.mir_start(ped, { x = rack.x, y = rack.y, z = rack.z, key = "big_cctv" }, function()
+					C.wiped = true
+					SLOW.big_wiped(true)
+					LOGN.n = 0
+					log_("cards: the recordings are wiped in the server room")
+					ACQ.tell("Recordings destroyed", "Cloud CCTV wiped", false, "Recordings destroyed.")
+				end)
 			end)
 		end
 		return
@@ -688,13 +688,13 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if world_prompt("card", 90, { x = off.x + fx * 0.6, y = off.y + fy * 0.6, z = off.z, h = 0.0, grey = not C.have.blank or SLOW.try_locked("big_card") }, 0.0, 0.15,
 			SLOW.try_locked("big_card") and "SYSTEM LOCKED" or C.have.blank and "WRITE THE SERVER CARD" or "BLANK CARD NEEDED", 1 / 60) and C.have.blank and not SLOW.try_locked("big_card") then
 			wp_drop("card")
-			nat(N.SET_COORDS, ped, off.x, off.y, off.z, false, false, false, 0.0)
-			nat(N.SET_ENTITY_HEADING, ped, off.h or 0.0)
-			SLOW.code_start(ped, { x = off.x, y = off.y, z = off.z, key = "big_card" }, function()
-				C.have.blank, C.have.card2 = nil, true
-				LOGN.n = 0
-				log_("cards: blank card written, server access")
-				ACQ.tell("SERVER CARD", "Level 2 access", true, "The blank card now has server access.")
+			SLOW.place(ped, off, SLOW.POSE, function()
+				SLOW.code_start(ped, { x = off.x, y = off.y, z = off.z, key = "big_card" }, function()
+					C.have.blank, C.have.card2 = nil, true
+					LOGN.n = 0
+					log_("cards: blank card written, server access")
+					ACQ.tell("SERVER CARD", "Level 2 access", true, "The blank card now has server access.")
+				end)
 			end)
 		end
 		return

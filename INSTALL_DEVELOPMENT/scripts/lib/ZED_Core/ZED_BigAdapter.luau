@@ -565,6 +565,7 @@ end
 	local E_BIG = {
 		ACQ = ACQ, ANIM_BLEND = 0.25, CFG = BIG_CFG, KIT = BIG_KIT, LOGN = BIG_LOGN, MAP = BIG_MAP,
 		N = BIG_N, RELEASE = true, S = BIG_S, SLOW = BIG_SLOW, STATUS = BIG_STATUS, TR = TR,
+		clock = function(): number return Drill.ANIM_STATE.clock or 0 end,
 		UI = nil, UI_KEEP = BIG_UI_KEEP, VAULTS = BIG_VAULTS, WP = BIG_WP, YAS = BIG_YAS,
 		anim_once = Shop.anim_once, anim_params = Drill.anim_params, dist = dist, j32 = Drill.j32,
 		log_ = big_log, nat = big_nat, nearest_vault = function(...) return nil, nil, math.huge end,
@@ -879,12 +880,21 @@ end
 		-- The main script only clears unused prompts near its own vaults, so at the Big One an old door prompt stayed registered after
 		-- she walked away and kept hiding the game's kick prompt.
 		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
-		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then BIG_SLOW.WIRE.on = false end
+		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then
+			BIG_SLOW.WIRE.on = false
+			BIG_SLOW.place_end()
+		end
 		-- Up to build .107 only the wires ran: the code (server card) and the mirrors (recordings) were started, never ran and never ended, and as
 		-- long as one is on card_tick shows no prompt at all. So no server card, and X2 kept its BANK CARD NEEDED.
 		if BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on then pcall(BIG_SLOW.dev_tick) end
-		if not run("code puzzle", BIG_SLOW.code_tick, ped, x, y, z, dt) then BIG_SLOW.CODE.on = false end
-		if not run("mirror puzzle", BIG_SLOW.mir_tick, ped, x, y, z, dt) then BIG_SLOW.MIR.on = false end
+		if not run("code puzzle", BIG_SLOW.code_tick, ped, x, y, z, dt) then
+			BIG_SLOW.CODE.on = false
+			BIG_SLOW.place_end()
+		end
+		if not run("mirror puzzle", BIG_SLOW.mir_tick, ped, x, y, z, dt) then
+			BIG_SLOW.MIR.on = false
+			BIG_SLOW.place_end()
+		end
 		-- the debug labels wait meanwhile: with them the screen is over the game's 400 pictures and parts of the puzzle would be missing (log of build .108)
 		ROOT_SLOW.big_puzzle = BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on
 		pcall(BIG_SLOW.reader_lights, x, y, z)
@@ -914,6 +924,7 @@ end
 					if BIG_SLOW.vm_base[spot.id] then pcall(BIG_SLOW.vm_wipe, current_ped, spot) end
 				end
 			end
+			pcall(BIG_SLOW.place_end) -- not left standing at a PC
 			pcall(BIG_SLOW.bang_remove, current_ped)
 			for _, pad in BIG_SLOW.cards and BIG_SLOW.cards.pad or {} do
 				pcall(BIG_SLOW.kill, pad.copy)

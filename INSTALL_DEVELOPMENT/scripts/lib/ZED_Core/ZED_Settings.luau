@@ -438,6 +438,7 @@ return {
 		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.
 		room_esp = true, -- true/false
 		room_esp_range = 25.0, -- metres: dots closer than this are shown
+		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
 		door_relock_seconds = 1.0, -- a rammed door (rammable = true) starts to close after this long; it is locked the moment it is shut (0 = at once)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------

@@ -221,18 +221,17 @@ function SLOW.bang_place(ped, m: any): ()
 	local V, K = SLOW.BANG, KIT :: any
 	V.busy = true
 	wp_drop("card")
-	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	nat(N.SET_COORDS, ped, m.x, m.y, m.z, false, false, false, 0.0)
-	nat(N.SET_ENTITY_HEADING, ped, m.h or 0.0)
-	vise.wait(0)
-	V.at = V.at or SLOW.bang_spot(ped, m)
-	pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, true)
-	K.breach = math.max(0, (K.breach or 0) - 1)
-	save_kit()
-	V.t, V.busy = V.secs, nil
-	LOGN.n = 0
-	log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
-	ACQ.tell("Charge armed", "Get away from the door", true, "Charge armed. Get away from the door!")
+	SLOW.place(ped, m, nil, function()
+		V.at = V.at or SLOW.bang_spot(ped, m)
+		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, true)
+		K.breach = math.max(0, (K.breach or 0) - 1)
+		save_kit()
+		V.t, V.busy = V.secs, nil
+		LOGN.n = 0
+		log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
+		ACQ.tell("Charge armed", "Get away from the door", true, "Charge armed. Get away from the door!")
+		SLOW.place_end()
+	end, function() V.busy = nil end)
 end
 function SLOW.bang_blow(ped): ()
 	local V, C = SLOW.BANG, SLOW.cards
