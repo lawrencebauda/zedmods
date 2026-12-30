@@ -46,7 +46,7 @@ Notice.LIST = {
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
 	security_needed = { text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
-	card_taken = { text = "%s taken.", seconds = 8, native = true },
+	card_taken = { text = "%s acquired.", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
 	door_unlocked = { text = "Door unlocked.", seconds = 8, native = true },
 	alarm_cut = { text = "The alarm is cut. The vaults are silent now.", seconds = 8, native = true },
@@ -74,7 +74,7 @@ Notice.LIST = {
 
 	-- Yasmani's shop
 	desk_closer = { text = "Get closer to the desk.", seconds = 5, native = true },
-	kit_given = { text = "The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
+	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
 	no_balance = { text = "Purchase failed. Your BuckMe balance could not be read.", seconds = 5, native = true },
 	no_cash_read = { text = "Purchase failed. Your cash could not be read.", seconds = 5, native = true },
 	purchase_failed = { text = "The purchase did not go through.", seconds = 5, native = true },
