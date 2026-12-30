@@ -36,6 +36,17 @@ return function(COUNTER, c)
 			local a = math.abs(math.deg(math.atan2(math.sin(h - jump.h), math.cos(h - jump.h))))
 			if d > 0.08 or a > 12 then log_(string.format("pickup: JUMP of %.2f m and %.0f degrees in one frame, %s", d, a, what)) end
 		end
+		-- the same for what is seen: a turn moves her body on its own, her position and direction do not show it (build .95)
+		local bx, by, bz = nil :: any, nil :: any, nil :: any
+		if HAND.bone >= 1 then
+			local ok, a, b, d = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
+			if ok and type(a) == "number" and type(d) == "number" then bx, by, bz = a - x, b - y, d end
+		end
+		if bx and jump.bx and jump.x and now - jump.t < 0.05 then
+			local d = math.sqrt((bx - jump.bx) ^ 2 + (by - jump.by) ^ 2 + (bz - jump.bz) ^ 2)
+			if d > 0.15 then log_(string.format("pickup: her hand JUMPS %.2f m in one frame, %s", d, what)) end
+		end
+		jump.bx, jump.by, jump.bz = bx, by, bz
 		jump.x, jump.y, jump.h, jump.t = x, y, h, now
 	end
 	-- The drill turns smoothly from the desk into hold_take and from there into hold_put (below, set by eye and unchanged), see ZED_Animation.luau.
@@ -346,71 +357,99 @@ return function(COUNTER, c)
 		end
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
 		if natural then
-			-- THE GAME WALKS HER: TASK::TASK_GO_STRAIGHT_TO_COORD there, TASK::TASK_TURN_PED_TO_FACE_COORD to the desk. Nothing here touches her speed, position
-			-- or direction (that looked like gliding and jumping, the user's recording of build .92). And nothing waits for an order to be finished: the walk
-			-- order keeps her standing for another 3 seconds after she has arrived, and in that time a key press walks her off again (recording of build .94:
-			-- 6 seconds until she reached out, the first time with her back to the desk). Each step starts as soon as the one before is good enough, and the
-			-- game blends them.
-			local t_all, lx, ly = clock(), nil :: any, nil :: any
-			local lc, pace_now = clock(), 0.0
-			local function look(): number -- one frame later: how far away; pace_now = her speed in m/s
+			-- THE GAME WALKS HER (TASK::TASK_GO_STRAIGHT_TO_COORD), and she arrives already facing the desk: when she comes from the side she first heads for a
+			-- point behind the spot, then straight on. The reach (clip "enter_back_rf", made to follow a walk) starts out of the last step, the game blends it.
+			-- What was wrong before, all from the user's recordings of 2026-12-30: slowing her down looked like gliding (.92); putting her into place
+			-- made her jump (.92); waiting for an order to finish took seconds (.94); a turn on the spot takes 1.7 s even for 12 degrees, and cut off
+			-- early her body, which the turn moves on its own, jumped back in one frame (.95). So: no turn on the spot unless she stands there already, and
+			-- then it is played to its end.
+			local t_all, lx, ly, lh = clock(), nil :: any, nil :: any, 0.0
+			local lc, pace_now, spin_now = clock(), 0.0, 0.0
+			local function look(): number -- one frame later: how far away; pace_now in m/s, spin_now in radians a second
 				vise.wait(0)
 				watch(ped, "on the way to the desk")
 				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
-				local c = clock()
+				local c, h = clock(), turn_left()
 				if c > lc and type(x) == "number" then
 					if lx then
 						local step = math.sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
 						walked_n += step
 						pace_now += (step / (c - lc) - pace_now) * 0.35
+						spin_now += (math.abs(math.atan2(math.sin(h - lh), math.cos(h - lh))) / (c - lc) - spin_now) * 0.35
 					end
-					lx, ly, lc = x, y, c
+					lx, ly, lh, lc = x, y, h, c
 				end
 				return away()
 			end
-			local start = away()
-			local t_walk, t_turn, tries, there, gap, off = 0.0, 0.0, 0, false, start, 0.0
-			local left = false -- the player walks her away: let go, the drill stays where it is
+			local fx, fy = -math.sin(spot.h), math.cos(spot.h) -- towards the desk
+			local function lane(): (number, number) -- metres behind the spot, metres beside the line that leads to it
+				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+				if type(x) ~= "number" then return 0, 9 end
+				local dx, dy = x - spot.x, y - spot.y
+				return -(dx * fx + dy * fy), math.abs(dx * fy - dy * fx)
+			end
+			local function straight_on(): boolean -- she only has to walk ahead
+				local back, side = lane()
+				return back > 0.30 and side <= back * 0.33
+			end
+			local start, how = away(), {}
+			local tries, there, left = 0, false, false -- left: the player walks her away: let go, the drill stays where it is
+			if not hand then hand = Animation.hand(ped, HAND.bone, c.key, { spot.x, spot.y, spot.z - 2.0 }) end
 			repeat
 				tries += 1
 				local t0 = clock()
-				-- 1. the walk. Around the furniture when it is far or the straight way did not work
-				local far = away() > 2.5 or tries == 2
-				if far then
+				if away() > 2.5 or tries == 2 then -- around the furniture
+					table.insert(how, "around")
 					walk_nav()
 					while clock() - t0 < 10.0 and look() > (tries == 2 and 0.8 or 1.6) do
 						if clock() - t0 > 1.5 and pace_now < 0.05 then break end
 					end
 				end
-				if away() > 0.15 then walk_straight(spot.x, spot.y, spot.h, 1.0, 0.25) end
-				if not hand then hand = Animation.hand(ped, HAND.bone, c.key, { spot.x, spot.y, spot.z - 2.0 }) end -- while she walks, it takes a few frames
-				local t1, near = clock(), math.huge
-				while clock() - t1 < 6.0 do
-					local d = look()
-					near = math.min(near, d)
-					if d <= 0.15 or d <= 0.35 and (pace_now < 0.35 or d > near + 0.02) then break end -- there, or as close as she gets
-					if d > near + 0.5 then left = true break end
-					if clock() - t1 > 0.8 and pace_now < 0.05 then break end -- stands somewhere else
-				end
-				gap, off = away(), math.deg(turn_left())
-				t_walk += clock() - t0
-				-- 2. the turn, until she faces the desk well enough for the clip
-				local t2, turned = clock(), math.abs(turn_left())
-				if gap <= 0.45 and turned > 0.14 then
-					pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
-						spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2000)
-					while clock() - t2 < 1.8 do
+				if away() > 0.35 and not straight_on() then
+					table.insert(how, "from behind")
+					local back, side = lane()
+					local far = math.clamp(math.max(back * 0.6, side * 0.8), 0.45, 0.8) -- the more from the side, the further back she curves in
+					local vx, vy = spot.x - fx * far, spot.y - fy * far
+					walk_straight(vx, vy, spot.h, 1.0)
+					local t1 = clock()
+					while clock() - t1 < 4.0 do
 						local d = look()
-						local now = math.abs(turn_left())
-						if d > 0.7 then left = true end
-						if left or now <= 0.14 or now > turned + 0.45 then break end -- walked away / faces it / turns the wrong way
+						if d > start + 1.5 then left = true end
+						local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+						local to = type(x) == "number" and math.sqrt((x - vx) ^ 2 + (y - vy) ^ 2) or 9
+						if left or to <= 0.22 or straight_on() then break end
+						if clock() - t1 > 0.8 and pace_now < 0.05 then break end
 					end
 				end
-				t_turn += clock() - t2
-				there = away() <= 0.45 and math.abs(turn_left()) <= 0.35
+				if not left and away() > 0.16 then
+					table.insert(how, "straight on")
+					walk_straight(spot.x, spot.y, spot.h, 1.0)
+					local t1, near = clock(), math.huge
+					while clock() - t1 < 5.0 do
+						local d = look()
+						near = math.min(near, d)
+						if d > near + 0.5 then left = true end
+						if left or d <= 0.14 or d <= 0.35 and d > near + 0.02 then break end -- there, or as close as she gets: out of the walk into the reach
+						if clock() - t1 > 0.6 and pace_now < 0.05 then break end -- stands
+					end
+				end
+				if not left and away() <= 0.45 and math.abs(turn_left()) > 0.38 then
+					-- only when she stood there from the start: her own turn, to its end, body and all
+					table.insert(how, "turned on the spot")
+					pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped, spot.x + fx * 5.0, spot.y + fy * 5.0, spot.z, 2500)
+					local t1, calm = clock(), 0.0
+					while clock() - t1 < 3.0 do
+						local c0 = clock()
+						if look() > 0.8 then left = true break end
+						calm = (math.abs(turn_left()) <= 0.20 and spin_now < 0.25) and calm + (clock() - c0) or 0.0
+						if calm >= 0.25 then break end
+					end
+				end
+				there = away() <= 0.45 and math.abs(turn_left()) <= 0.40
 			until there or left or tries >= 3 or clock() - t_all > 9.0
-			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d go(es), arrived %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; walk %.1f s, turn %.1f s, all %.1f s%s",
-				start, walked_n, tries, gap, off, away(), math.deg(turn_left()), t_walk, t_turn, clock() - t_all, left and ", she was walked away" or ""))
+			log_(string.format("pickup: at the desk (%s), started %.2f m away, walked %.2f m, now %.2f m and %.0f degrees off, %.2f m/s, after %.1f s%s",
+				#how > 0 and table.concat(how, ", ") or "stood there", start, walked_n, away(), math.deg(turn_left()), pace_now, clock() - t_all,
+				left and ", she was walked away" or ""))
 			if not there then -- better no pickup than one with her back to the desk: the drill stays on the counter
 				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 				return false
