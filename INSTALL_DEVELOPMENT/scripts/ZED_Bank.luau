@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.117: ZED_Notice.luau holds every notice; big bank: FF-50 one shot every 3 seconds, native alarm and blank card notices") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.118: ZED_DeathSquad.luau holds everything about our units") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -227,66 +227,10 @@ end
 function SLOW.fixed(name: string): boolean
 	return CFG.fix.enabled == true and CFG.fix[name] == true
 end
--- VISE v1.2.0 tracked creation: request IDs are NOT entity handles.
--- _CREATE_RESULT returns the exact 16-byte entity handle once the async spawn is ready.
-SLOW.N_CREATE_VEHICLE_TRACKED = { "VISE::_CREATE_VEHICLE_TRACKED", "u64,v3,f32->u32" }
-SLOW.N_CREATE_PED_TRACKED = { "VISE::_CREATE_PED_TRACKED", "u64,v3,f32->u32" }
-SLOW.N_CREATE_RESULT = { "VISE::_CREATE_RESULT", "u32->i32,h" }
-SLOW.N_CREATE_RELEASE = { "VISE::_CREATE_RELEASE", "u32->" }
--- GTA VI 1.0.2.1 native: coordinate-based helicopter mission; extra vectors are native-required.
-SLOW.N_TASK_HELI_MISSION = { "0x785D414B252FD61E", "h,h,h,h,v3,i32,f32,f32,f32,i32,f32,i32,v3,v3->" }
-SLOW.N_SET_VEHICLE_ENGINE_ON = { "0x3465D18749B305EB", "h,b,b,b->" }
-SLOW.N_SET_HELI_BLADES_FULL_SPEED = { "0xEF04CB3267A60B06", "h->" }
-SLOW.N_DELETE_ENTITY = { "ENTITY::DELETE_ENTITY", "buf->" }
--- GTA VI 1.0.2.1: police look/siren are a vehicle preset plus emergency-siren state.
--- SET_VEHICLE_SIREN is not the GTA V equivalent in this build.
-SLOW.N_APPLY_VEHICLE_PRESET = { "0x6641A3E95C5A9BCF", "h,u32->" }
-SLOW.N_SET_SPECIAL_LIGHTS = { "0x1B9107B9A2DDFF65", "h,b->" }
-SLOW.N_MUTE_SIRENS = { "0xA8F21F3C1960BF50", "h,b->" }
-SLOW.N_SET_VEHICLE_LIGHTS = { "VEHICLE::SET_VEHICLE_LIGHTS", "h,i32->" }
-SLOW.N_TASK_VEH_DRIVE = { "TASK::TASK_VEHICLE_DRIVE_TO_COORD", "h,h,v3,f32,i32,u64,i32,f32,f32->" }
-SLOW.N_TASK_VEH_PARK = { "TASK::TASK_VEHICLE_PARK", "h,h,v3,f32,i32,f32,b->" }
-SLOW.N_TASK_LEAVE_ANY_VEHICLE = { "TASK::TASK_LEAVE_ANY_VEHICLE", "h,i32,i32->" }
-SLOW.N_TASK_WANDER_IN_AREA = { "TASK::TASK_WANDER_IN_AREA", "h,v3,f32,f32,f32,b->" }
-SLOW.N_TASK_COMBAT_PED = { "TASK::TASK_COMBAT_PED", "h,h,i32,i32,i32,i32->" }
-SLOW.N_SET_PED_INTO_VEH = { "PED::SET_PED_INTO_VEHICLE", "h,h,i32->" }
-SLOW.N_SET_ENTITY_VISIBLE = { "ENTITY::SET_ENTITY_VISIBLE", "h,b->" }
--- GTA VI native's final parameter is an integer (0), not a Lua boolean.
-SLOW.N_GET_CLOSEST_VEHICLE_NODE = { "PATH::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING", "v3,buf,buf,i32,f32,i32->b" }
--- GTA VI 1.0.2.1 entity blip native (8 VM arguments, not the legacy GTA V form).
-SLOW.N_BLIP_ADD_FOR_ENTITY = { "MAP::BLIP_ADD_FOR_ENTITY", "u32,h,u32,i32,v3,b->i32" } -- GTA VI currently returns 0 from plugin calls; retained only as reference.
-SLOW.N_BLIP_ADD_FOR_COORDS = { "MAP::BLIP_ADD_FOR_COORDS", "u32,v3->i32" }
-SLOW.N_BLIP_SET_ATTACHED_ENTITY = { "0x62918CED7CBC0752", "i32,h,i32,i32,b->i32" }
-SLOW.N_SET_BLIP_COORDS = { "MAP::SET_BLIP_COORDS", "i32,v3->b" }
-SLOW.N_SET_BLIP_SPRITE = { "MAP::SET_BLIP_SPRITE", "i32,u32,b->" }
-SLOW.N_SET_BLIP_SCALE = { "HUD::SET_BLIP_SCALE", "i32,f32->b" }
-SLOW.N_SET_BLIP_FADE = { "HUD::SET_BLIP_FADE", "i32,i32,i32->" }
-SLOW.N_DOES_BLIP_EXIST = { "MAP::DOES_BLIP_EXIST", "i32->b" }
-SLOW.N_ESP_WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
-
--- GTA VI model keys are 64-bit MM3-64 values. The VISE Menu Buffalo preset ID
--- (0x1FD2CC6C) is NOT a vehicle model key; Buffalo's actual model key is 0x4A107770FE63D53A.
-local CopDeployments = require("ZED_Core/ZED_RuntimeCopDeployments")
-local cop_exports = CopDeployments({ MAP=MAP })
-local zone_spawn_cruiser = cop_exports.zone_spawn_cruiser
-local zone_spawn_helicopter = cop_exports.zone_spawn_helicopter
-local zone_retreat_tick = cop_exports.zone_retreat_tick
-if type(zone_spawn_cruiser) ~= "function" or type(zone_spawn_helicopter) ~= "function" then
-	log_("ERROR: police deployment functions were not exported; patrol dispatch is unavailable")
-else
-	log_("police deployment exports ready: cruiser + helicopter")
-end
-
-local function run_zone_dispatch(kind: string, fn: any, Z: any, ped: any, step: number)
-	if type(fn) ~= "function" then
-		log_("ERROR: " .. kind .. " dispatch function is unavailable")
-		return
-	end
-	local ok, err = pcall(fn, Z, ped, step)
-	if not ok then log_(kind .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(err)) end
-end
+local DeathSquad = require("ZED_Core/ZED_DeathSquad") -- officers, cruisers, helicopter
+DeathSquad.start()
 local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
-MapPlacements({ COP=cop_exports })
+MapPlacements()
 local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
 AlarmModule({ save_state=function() save_state() end })
 
@@ -302,7 +246,7 @@ local EMPTY_LINES = {}
 local function quiet_here(x: number, y: number, z: number): boolean
 	if SLOW.debug then return false end
 	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
-	if next(SLOW.evac) ~= nil or #SLOW.unit_orphans > 0 then return false end
+	if next(SLOW.evac) ~= nil or DeathSquad.waiting() then return false end
 	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on or CFG.dev_keys then return false end
 	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
 	if next(S.robbed) ~= nil or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
@@ -425,7 +369,7 @@ vise.on_tick(function(dt: number)
 			CustomPrompt.drop_all()
 			pcall(yas_tick, false, false, false)
 			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
-			SLOW.responding_esp_items, SLOW.responding_esp_status, SLOW.helicopter_path_esp_items = {}, {}, {}
+			DeathSquad.labels_empty()
 			UI_KEEP = math.max(UI_KEEP, 1.0)
 		end
 	end
@@ -1132,8 +1076,7 @@ vise.on_tick(function(dt: number)
 				-- Inside-bank timer expiry uses a response record rather than a red-zone
 				-- record. Run the same native helicopter deployment/update against it so
 				-- the patrol Buzzard is not skipped merely because the player stayed inside.
-				run_zone_dispatch("cruiser", zone_spawn_cruiser, R, ped, step)
-				run_zone_dispatch("helicopter", zone_spawn_helicopter, R, ped, step)
+				DeathSquad.update(R, ped, step)
 			end
 		end
 		ZED_Bank_perf_report("response dispatch", perf_phase)
@@ -1141,7 +1084,7 @@ vise.on_tick(function(dt: number)
 		perf_phase = ZED_Bank_perf_clock()
 		for zi, Z in pairs(T.zones) do
 			if Z.retreating then
-				if type(zone_retreat_tick) == "function" and zone_retreat_tick(Z, ped, step) then
+				if DeathSquad.leaving(Z, ped, step) then
 					log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
 					SLOW.zone_clear(zi)
 				end
@@ -1157,8 +1100,7 @@ vise.on_tick(function(dt: number)
 				-- regardless of whether the player is inside, outside, or near it.
 				-- Spawn coordinates and driving destination are derived only from Z.
 				if CFG.zone_patrol_enabled then
-					run_zone_dispatch("cruiser", zone_spawn_cruiser, Z, ped, step)
-					run_zone_dispatch("helicopter", zone_spawn_helicopter, Z, ped, step)
+					DeathSquad.update(Z, ped, step)
 					-- Preserve the game's native bank/site alarm, but do not create a
 					-- player-owned incident that can turn these patrols into pursuits.
 					Z.patrol_t = (Z.patrol_t or 0) + step
@@ -1227,7 +1169,7 @@ vise.on_tick(function(dt: number)
 	-- Diagnostic ESP switches are disabled in the immutable source config above.
 	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
 	local perf_phase = ZED_Bank_perf_clock()
-	cop_exports.responding_unit_esp_sync(dt)
+	DeathSquad.frame(dt)
 	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
 	SLOW.native_audit_tick(dt)
 	SLOW.at = { x = x, y = y, z = z }
@@ -1257,7 +1199,7 @@ pcall(vise.storage.set, "alarm_guard", 0)
 Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
-	pcall(SLOW.assigned_clear)
+	pcall(DeathSquad.icons_clear)
 	if BIG and BIG.ready then pcall(BIG.unload) end
 	pcall(vise.storage.set, "alarm_guard", 0) -- the plugin lets the game's alarms ring again at once
 	pcall(Sound.stop)

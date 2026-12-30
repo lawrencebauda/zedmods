@@ -66,46 +66,16 @@
 -- ZED_BankHeist map placements: bank responses, boundaries, blips and active red zones.
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local Hud = require("ZED_Core/ZED_Hud")
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 
-return function(E)
+return function()
  local CFG, log_ = Core.CFG, Core.log
  local LOOK, TEXT, VAULTS, SLOW = Hud.LOOK, Hud.TEXT, Core.VAULTS, Core.SLOW
- local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
- local zone_helicopter_delete = E.COP.zone_helicopter_delete
--- Deletes everything a zone or response has out: finished units, a unit half spawned, the helicopter, the map marks.
-local function units_delete(Z: any): ()
-	local P = Z.spawn_state
-	Z.spawn_state = nil
-	if P then
-		for _, req in { P.vehicle_req or 0, P.ped_req or 0, P.partner_req or 0 } do SLOW.unit_adopt(req) end
-	end
-	zone_helicopter_delete(Z.helicopter)
-	Z.helicopter = nil
-	for _, H in ipairs(Z.wrecks or {}) do zone_helicopter_delete(H) end
-	Z.wrecks = nil
-	local deleted = {}
-	local function delete_entity(entity)
-		if entity and not deleted[entity] then
-			deleted[entity] = true
-			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(entity))
-		end
-	end
-	if P then delete_entity(P.driver); delete_entity(P.vehicle) end
-	for _, O in ipairs(Z.officers or {}) do delete_entity(O.ped); delete_entity(O.vehicle) end
-	for _, entity in ipairs(Z.cops or {}) do delete_entity(entity) end
-	for _, entity in ipairs(Z.cruisers or {}) do delete_entity(entity) end
-	for _, id in ipairs(Z.blips or {}) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
-	Z.blips = {}
-end
 function SLOW.response_clear(i: number)
 	local R = SLOW.heist.responses[i]
 	if not R then return end
 	SLOW.heist.responses[i] = nil
-	units_delete(R)
+	DeathSquad.delete(R)
 end
 -- Time is up for units that came without a red zone (an alarm without a countdown): they leave like the others, they used to be forgotten here.
 function SLOW.response_retire(i: number)
@@ -134,25 +104,7 @@ function SLOW.zone_retire(i: number)
 	if not Z or Z.retreating then return end
 	Z.retreating = true
 	Z.retreat_elapsed = 0.0
-	if Z.spawn_state then
-		local P = Z.spawn_state
-		for _, req in { P.vehicle_req or 0, P.ped_req or 0, P.partner_req or 0 } do SLOW.unit_adopt(req) end
-		-- Keep any entity that completed its async spawn in the retirement tracker.
-		if P.vehicle then
-			Z.cruisers = Z.cruisers or {}
-			table.insert(Z.cruisers, P.vehicle)
-		end
-		if P.driver then
-			Z.cops = Z.cops or {}
-			table.insert(Z.cops, P.driver)
-			if P.vehicle and not P.officer_recorded then
-				-- he sits in his cruiser already: he drives home like the others
-				Z.officers = Z.officers or {}
-				table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, vehicle_model = P.vehicle_model, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
-			end
-		end
-		Z.spawn_state = nil
-	end
+	DeathSquad.withdraw(Z)
 	for _, id in ipairs(Z.blips or {}) do
 		local b = buffer.create(4)
 		buffer.writei32(b, 0, id)
@@ -167,13 +119,13 @@ end
 function SLOW.zone_clear(only: number?)
 	for vi, Z in pairs(SLOW.heist.zones) do
 		if not only or vi == only then
-			units_delete(Z)
+			DeathSquad.delete(Z)
 			SLOW.heist.zones[vi] = nil
 		end
 	end
 	if not only then
 		for i in pairs(SLOW.heist.responses) do SLOW.response_clear(i) end
-		debug_cop_esp_clear()
+		DeathSquad.labels_clear()
 	end
 end
 function SLOW.redzone_coords(i: number)
@@ -428,9 +380,7 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	if CFG.red_zone_seconds <= 0 then return nil end
 	local existing = SLOW.heist.zones[i]
 	if existing and existing.retreating then
-		for _, O in ipairs(existing.officers or {}) do
-			if O.pursuing == true and not O.down then return existing end -- they are after her: on the scene already, and the fallen are replaced
-		end
+		if DeathSquad.after_her(existing) then return existing end -- on the scene already, and the fallen are replaced
 		-- the units of the alarm before are on their way home: they go on doing that under another number, new ones come
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil

@@ -9,6 +9,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -435,7 +436,7 @@ function SLOW.eye_order(ped, n: any, L: any): ()
 		pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", L.e, ped, 0, "0x0000000000000000")
 	end
 end
--- A guard after the alarm: the model of the responding officers at the other banks (lib/ZED_Core/ZED_RuntimeCopDeployments.luau, pursuit).
+-- A guard after the alarm: the model of the responding officers at the other banks (lib/ZED_Core/ZED_DeathSquad.luau, pursuit).
 --   sees her          -> handed to the game's own police AI ONCE (alert, keep task, combat). Never ordered again while engaged: repeating the
 --                        order restarted the task, and the game's curious / search / engage states never ran.
 --   sight lost        -> the game keeps searching on its own for guard_lost_seconds, then the pursuit is over
@@ -532,7 +533,7 @@ function SLOW.native_alarm(): ()
 end
 function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	local E, P = SLOW.EYE, SLOW.NPC
-	SLOW.alarm_units(why) -- every alarm, also the second one and also with the alarm box cut
+	DeathSquad.big_alarm(why) -- every alarm, also the second one and also with the alarm box cut
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)

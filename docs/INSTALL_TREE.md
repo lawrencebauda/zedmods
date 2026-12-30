@@ -41,7 +41,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_CopDeployments.luau          [repo]  fallback config (police)
     │   │   ├── ZED_RuntimeAlarms.luau           [repo]
     │   │   ├── ZED_RuntimeDrills.luau           [repo]
-    │   │   ├── ZED_RuntimeCopDeployments.luau   [repo]  cruisers, officers, helicopter, ESP
+    │   │   ├── ZED_DeathSquad.luau              [repo]  cruisers, officers, helicopter, ESP
     │   │   ├── ZED_RuntimeMapPlacements.luau    [repo]
     │   │   ├── ZED_MenuAudio / MenuControls / MenuDebug / MenuInventory / MenuMission.luau  [repo]  REQUIRED, the menu pages
     │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)

@@ -63,6 +63,7 @@
 -- are driven by the Luau module.
 
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
@@ -177,28 +178,18 @@ return function(): any
 		local wanted = tonumber(requested_wanted)
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
-			local ok, zone = pcall(Core.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2,
-				type(Core.CFG.bank_radius) == "number" and Core.CFG.bank_radius or 75.0, last_x, last_y)
+			local ok, zone = DeathSquad.to_big_bank()
 			if not ok then big_log("ZED deployment handoff failed: " .. tostring(zone)) end
 		end
 		return a, b, c
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
-	-- Our units report to the scene at EVERY alarm of this bank, whatever she did to its alarm box, cameras or PC and however many stars she has already.
-	-- The stars are another matter: with the alarm cut the mod gives none, the units then search and the game decides.
-	function BIG_SLOW.alarm_units(why: string): ()
-		if type(last_x) ~= "number" then return end
-		local Z = Core.SLOW.heist.zones[99]
-		if Z and not Z.retreating then return end
-		local ok, zone = pcall(Core.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2, type(Core.CFG.bank_radius) == "number" and Core.CFG.bank_radius or 75.0, last_x, last_y)
-		big_log("alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or zone == Z and "the units are still after her" or "our units are sent"))
-	end
 	-- the game's own alarm, without ours: her first stars while she is inside
 	function BIG_SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 		local H = BIG_SLOW.HEIST
 		local w = tonumber(Core.nat(ROOT_N.GET_WANTED, ped)) or 0
-		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then BIG_SLOW.alarm_units("the game gave her stars in the bank") end
+		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then DeathSquad.big_alarm("the game gave her stars in the bank") end
 		H.stars = w
 	end
 	-- Startup audit: every N.* key the Big One code uses must resolve (BIG_N falls back to the main script's N).

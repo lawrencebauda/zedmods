@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ZED_Bank BIG ONE: DOOR ESP - the list of every door with its state, and finding doors of the game that are not in the list (door_esp* in the settings).
---   SLOW.DESP  the list; ZED_RuntimeCopDeployments.luau draws it        SLOW.door_reg_*  reads the game's own door register (read only)
+--   SLOW.DESP  the list; ZED_DeathSquad.luau draws it        SLOW.door_reg_*  reads the game's own door register (read only)
 -- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
 -- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
@@ -365,7 +365,7 @@ function SLOW.door_esp_fill(x: number, y: number, z: number): ()
 	table.sort(list, function(a, b) return a.d < b.d end)
 	D.list = list
 end
--- Drawing: the label list is shared with the root script (SLOW.door_esp_data); lib/ZED_Core/ZED_RuntimeCopDeployments.luau
+-- Drawing: the label list is shared with the root script (SLOW.door_esp_data); lib/ZED_Core/ZED_DeathSquad.luau
 -- projects it and draws it in the same HUD callback as the responding-unit ESP (the method that is known to work).
 do
 	-- This lib's SLOW is the Big One table that inherits the root one; the HUD code reads the root table.

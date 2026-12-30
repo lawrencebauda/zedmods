@@ -69,7 +69,7 @@ function SLOW.room_near(x: number, y: number, z: number): any
 end
 -- BOUNDARY ESP (big_one.room_esp): the outline of every room the guards go by, as dots on the floor in the colour of its kind, plus the police
 -- red zone around the bank. The dots stand 12 cm inside their room, so two rooms sharing a wall show two lines. Drawn by the HUD callback
--- of lib/ZED_Core/ZED_RuntimeCopDeployments.luau (SLOW.room_esp_data); here only the nearest dots are picked, four times a second.
+-- of lib/ZED_Core/ZED_DeathSquad.luau (SLOW.room_esp_data); here only the nearest dots are picked, four times a second.
 SLOW.ROOM_ESP = { list = {}, labels = {}, on = false } :: any
 function SLOW.room_esp_build(): ()
 	local R = SLOW.ROOM_ESP

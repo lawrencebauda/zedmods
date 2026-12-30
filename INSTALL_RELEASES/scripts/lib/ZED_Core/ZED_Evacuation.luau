@@ -12,6 +12,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 local SLOW, VAULTS = Core.SLOW, Core.VAULTS
@@ -265,7 +266,7 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	-- The player and the responding police are never evacuated.
 	if ped == player() then return end
 	local model = nat(N.GET_ENTITY_MODEL, ped)
-	if model ~= nil and SLOW.unit_models and SLOW.unit_models[SLOW.evac_norm(model)] then return end
+	if DeathSquad.is_ours(model) then return end
 	-- The checks below ignore the height: nobody in the air over the bank (helicopters) or high up in a building.
 	local _, _, bank_z = SLOW.center(v, "bank")
 	if type(pz) == "number" and pz > bank_z + 12.0 then return end

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ZED_Bank HUD - everything the mod draws on the screen: status lines, badges, messages, drill rings, hacking, countdown, Yasmani's list, helicopter
--- marker, boundary overlay. (Prompts: ZED_CustomPrompt.luau. Unit and door labels: ZED_RuntimeCopDeployments.luau.)
+-- marker, boundary overlay. (Prompts: ZED_CustomPrompt.luau. Unit and door labels: ZED_DeathSquad.luau.)
 --
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau

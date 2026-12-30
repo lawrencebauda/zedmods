@@ -23,6 +23,7 @@ local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Shop = require("ZED_Core/ZED_Shop")
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
@@ -365,11 +366,6 @@ local function dead(ent: any): boolean
 	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ent)
 	return ok and yes == true
 end
--- out of the fight: dead, or shot down and not dead yet. GTA VI lets a shot officer lie "incapacitated" for a while first, and he may be taken away before
--- he dies: six officers and two helicopters down, one counted (vise.log 2026-12-30, build .78).
-local function down(ped: any): boolean
-	return dead(ped) or (ped ~= nil and nat(SLOW.N_INCAPACITATED, ped) == true)
-end
 -- the officers have to be killed now: the alarm has rung, and there are not enough dead ones yet
 function SLOW.first_hunt(): boolean
 	local C, K, F = SLOW.charge_shop, SLOW.killed, SLOW.first
@@ -417,170 +413,6 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	log_("first bank: told her to kill the assigned officers")
 end
 
--- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon): on every one of them until he is dead or gone,
--- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside[bank]).
--- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add, a blip at his place that is moved
---    along with him. Its parent style decides WHERE the game draws it: VISE's default one (safehouse) also put it into the picture of the world near her
---    (build .66), so it is the police style of the helicopter's icon, which is only on the map.
--- 2. when VISE or the game does not take that, the game's own red person. The way Kerosene
--- (ACDevkit, visuals.cpp) makes them, seen on the screen there: blip_style_heat_vehicle (dark red, stays) + the person icon, made at his place, then tied
--- to him. An own red map style of VISE on top of the police style was accepted by the game and never drew (build .64, vise.log 2026-12-30).
-SLOW.assigned = {} :: { [any]: any } -- officer = { id, tied, t, tries }
--- shot down once = no icon any more. The game's "incapacitated" goes on and off while he lies there, and every time he got a new icon (build .81).
-SLOW.fallen = {} :: { [any]: boolean }
-local function blip_away(id: number): ()
-	local b = buffer.create(4)
-	buffer.writei32(b, 0, id)
-	pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-end
--- MAP::DOES_BLIP_EXIST does not answer for these (see the helicopter's icon): one that is gone has no place
-local function blip_there(id: number): boolean
-	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", id)
-	return ok and type(x) == "number" and (x ~= 0 or y ~= 0)
-end
-function SLOW.assigned_clear(): ()
-	for _, B in pairs(SLOW.assigned) do if B.id then blip_away(B.id) end end
-	table.clear(SLOW.assigned)
-end
--- the style with our picture, nil = not to be had
-local function picture_style(): number?
-	local A = SLOW.assigned_look
-	if not A then A = { tries = 0 } SLOW.assigned_look = A end
-	if A.style or A.tries >= 3 or (Hud.LOOK.officer_image or "") == "" then return A.style end
-	A.tries += 1
-	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_officer", { image = Hud.LOOK.officer_image, frame = "none" }) end)
-	if not ok or type(sprite) ~= "number" or sprite <= 0 then
-		log_("assigned officers: " .. Hud.LOOK.officer_image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")")
-		return nil
-	end
-	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_officer", { parent = Hud.LOOK.officer_parent, sprite = sprite, sprite_color = 0xFFFFFF, size = Hud.LOOK.officer_size }) end)
-	if not ok2 or type(style) ~= "number" or style <= 0 then
-		log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")")
-		return nil
-	end
-	A.style = style
-	log_("assigned officers: " .. Hud.LOOK.officer_image .. " is their map icon")
-	return style
-end
--- the name on the pause map
-local function blip_name(id: number): ()
-	if not SLOW.officer_key then
-		local ok, key = pcall(function() return (vise :: any).gameui.text_key(Hud.TEXT.officer_name) end)
-		SLOW.officer_key = if ok and type(key) == "number" then key else 0
-	end
-	if SLOW.officer_key ~= 0 then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.officer_key) end
-end
-local function assigned_make(ped: any, B: any, tie: boolean): ()
-	-- first take away the debug label's police icon: two on one officer, and removing one took both
-	local other = SLOW.responding_unit_blips and SLOW.responding_unit_blips[ped]
-	if other then blip_away(other) SLOW.responding_unit_blips[ped] = nil end
-	B.id, B.tied, B.t = nil, false, 0.0
-	B.tries += 1
-	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
-	if type(x) ~= "number" then return end
-	local own = if B.tries <= 3 then picture_style() else nil -- taken away: the picture again, only the last try is the game's own red icon
-	if own then
-		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], own, x, y, z)
-		if ok and type(id) == "number" and id > 0 then
-			B.id = id
-			blip_name(id)
-			log_("assigned officers: map icon " .. id .. " with the picture, moved along with him")
-			return
-		end
-		log_("assigned officers: no map icon with the picture: " .. tostring(id))
-	end
-	local function make(): number?
-		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], Hud.LOOK.officer_style, x, y, z)
-		if not ok or type(id) ~= "number" or id <= 0 then
-			log_("assigned officers: no map icon: " .. tostring(id))
-			return nil
-		end
-		pcall(vise.native.call, SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], id, Hud.LOOK.officer_icon, true)
-		if Hud.LOOK.officer_size ~= 1.0 then pcall(vise.native.call, SLOW.N_SET_BLIP_SCALE[1], SLOW.N_SET_BLIP_SCALE[2], id, Hud.LOOK.officer_size) end
-		return id
-	end
-	B.id = make()
-	if B.id and tie then
-		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2], B.id, ped, 0x48C76438, 0, true)
-		if ok and type(id) == "number" and id > 0 then
-			B.id, B.tied = id, true
-		elseif not blip_there(B.id) then
-			B.id = make() -- the failed tie took it along
-		end
-	end
-	if B.id then blip_name(B.id) end
-	log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries))
-end
--- every frame (ten times a second they moved in steps): icons that are not tied are moved. Once a second: ones that the game took away are made again
-local function assigned_follow(dt: number): ()
-	for ped, B in pairs(SLOW.assigned) do
-		if nat(N.ENTITY_EXISTS, ped) ~= true then -- taken away: his icon goes with him, it is not made again
-			if B.id then blip_away(B.id) end
-			SLOW.assigned[ped] = nil
-			continue
-		end
-		B.t += dt
-		if B.id and not B.tied then
-			local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
-			if type(x) == "number" then pcall(vise.native.call, SLOW.N_SET_BLIP_COORDS[1], SLOW.N_SET_BLIP_COORDS[2], B.id, x, y, z) end
-		end
-		if B.t >= 1.0 then
-			B.t = 0.0
-			if (not B.id or not blip_there(B.id)) and B.tries < 4 then
-				if B.id then log_("assigned officers: the game took map icon " .. B.id .. " away") end
-				assigned_make(ped, B, false)
-			end
-		end
-	end
-end
-local function assigned_tick(): ()
-	local inside = SLOW.killed.inside
-	-- the big bank: only officers with the FF-50 have an icon there (zone_big_ff50_chance)
-	local marked = {}
-	for _, k in { 99, 1099 } do -- 1099 = the units of the alarm before, still on their way home
-		local Z = SLOW.heist.zones[k]
-		for _, O in ipairs(Z and Z.officers or {}) do if O.marksman and Z.marks and Z.marks[O.ped] then marked[O.ped] = true end end
-	end
-	if next(inside) == nil and next(marked) == nil or SLOW.paused then
-		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
-		return
-	end
-	local units = {} :: { [number]: boolean }
-	local here = {} :: { [any]: boolean }
-	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
-		for _, Z in pairs(list) do
-			if not Z.big_one and inside[Z.i] then
-				units[Z.i] = true
-				local pilot = Z.helicopter and Z.helicopter.pilot
-				for _, O in ipairs(Z.officers or {}) do if O.ped then here[O.ped] = true end end
-				for _, ped in ipairs(Z.cops or {}) do here[ped] = true end
-				if pilot then here[pilot] = nil end
-			end
-		end
-	end
-	for ped in pairs(marked) do here[ped] = true end
-	for ped in pairs(here) do
-		if nat(N.ENTITY_EXISTS, ped) ~= true then
-			here[ped] = nil
-		elseif SLOW.killed.who[ped] or SLOW.fallen[ped] or down(ped) then
-			SLOW.fallen[ped], here[ped] = true, nil
-		end
-	end
-	for ped in pairs(SLOW.fallen) do if nat(N.ENTITY_EXISTS, ped) ~= true then SLOW.fallen[ped] = nil end end
-	for vi in pairs(inside) do if not units[vi] then inside[vi] = nil end end -- all of them have gone home
-	for ped, B in pairs(SLOW.assigned) do
-		if not here[ped] then
-			if B.id then blip_away(B.id) end
-			SLOW.assigned[ped] = nil
-		end
-	end
-	for ped in pairs(here) do
-		if not SLOW.assigned[ped] then
-			SLOW.assigned[ped] = { tries = 0 }
-			assigned_make(ped, SLOW.assigned[ped], true)
-		end
-	end
-end
 function SLOW.first_look(dt: number): ()
 	local C, K, T = SLOW.charge_shop, SLOW.killed, SLOW.heist
 	K.full = math.max(0, (K.full or 0) - dt)
@@ -588,7 +420,7 @@ function SLOW.first_look(dt: number): ()
 		K.t += dt
 		if K.t >= 0.5 then
 			K.t = 0.0
-			assigned_tick()
+			DeathSquad.icons()
 		end
 		return
 	end
@@ -599,14 +431,14 @@ function SLOW.first_look(dt: number): ()
 	for _, list in { T.zones, T.responses } do
 		for _, Z in pairs(list) do
 			if not Z.big_one then
-				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and down(O.ped) then SLOW.first_dead(O.ped) end end
-				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and down(ped) then SLOW.first_dead(ped) end end
+				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and DeathSquad.down(O.ped) then SLOW.first_dead(O.ped) end end
+				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and DeathSquad.down(ped) then SLOW.first_dead(ped) end end
 				local H = Z.helicopter
-				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (down(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot) end
+				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (DeathSquad.down(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot) end
 			end
 		end
 	end
-	assigned_tick()
+	DeathSquad.icons()
 end
 function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local F = SLOW.first
@@ -798,13 +630,7 @@ vise.on_tick(function(dt: number)
 		Notice.show(CFG.fix.enabled and "fixes_on" or "fixes_off")
 	end
 	Notice.now += dt
-	if SLOW.marksman_fire and (SLOW.heist.zones[99] or SLOW.heist.zones[1099]) and vise.native.available() then
-		local ok, err = pcall(SLOW.marksman_fire, dt)
-		if not ok then log_("FF-50: " .. tostring(err)) end
-	end
-	if next(SLOW.assigned) ~= nil then
-		if vise.native.available() then assigned_follow(dt) end
-	end
+	DeathSquad.watch(dt)
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end
 	local step = SLOW.watch_t
@@ -821,7 +647,7 @@ vise.on_tick(function(dt: number)
 	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
 	SLOW.watch_ped = ped or SLOW.watch_ped
 	SLOW.cooldown_tick(step)
-	if SLOW.first and SLOW.first.away then SLOW.assigned_clear() else SLOW.first_look(step) end
+	if SLOW.first and SLOW.first.away then DeathSquad.icons_clear() else SLOW.first_look(step) end
 	if ped then SLOW.law_watch(ped, step) end
 	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
