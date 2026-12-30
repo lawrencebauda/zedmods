@@ -210,8 +210,8 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 		inside = (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
 	end
 	-- Diagnostic (rate-limited by log_): what the discovery probes actually find.
-	log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
-		bank_index, SLOW.evac_norm(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside)))
+	if CFG.logging ~= false then log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
+		bank_index, SLOW.evac_norm(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside))) end
 	if not inside then return end
 	if evac_on_floor(ped) then return end -- looked at again at the next scan: when he got up by himself he leaves like the others
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end

@@ -69,6 +69,8 @@ return {
 		--                   police labels and their police icons (responding_unit_esp), kill counter (show_officer_count), helicopter route
 		--                   (zone_helicopter_path_esp), bank borders (debug_overlay, F10), and in the big bank: door_esp, card_esp, room_esp.
 		--                   The bounty.png map icons of the officers are part of the game and stay.
+		-- ================= LOG, ONE SWITCH =================
+		logging = true, -- true = testing: everything the mod does goes to vise.log; false = only three lines at the start (better for performance)
 		-- ==============================================================
 		dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
 		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on

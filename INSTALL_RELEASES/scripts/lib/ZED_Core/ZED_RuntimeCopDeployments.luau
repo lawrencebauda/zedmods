@@ -1,0 +1,2476 @@
+-- ============================================================================
+-- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
+-- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
+-- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
+-- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
+-- ============================================================================
+-- ============================================================================
+-- KEROSENE DATABASE REFERENCE (for AIs and modders)
+-- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
+-- databases that can be READ as reference data. Kerosene is NOT a runtime
+-- dependency of this mod; only look values up, then paste them in as constants
+-- and verify them in game (the game, not the list, is the final authority).
+--   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
+--   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
+--   vehicles.txt          category|model name            (all 327 vehicle models)
+--   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
+--   items.txt             0xHASH|name|category|group     (inventory/loot items)
+--   objects.txt           category|prop model name       (props seen in game; not exhaustive)
+--   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
+--   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
+--   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
+--   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
+--   locales/en-US.ini     every English display name and key (other locales alongside)
+--   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
+-- Useful here: cruiser/officer/helicopter models -> vehicles.txt, peds.txt (SWAT & Tactical); Kalinga .50 and other weapon hashes -> weapons.txt; slot/item hashes for armour, paint, tyres -> vehicle_parts.txt, vehicle_model_parts.txt.
+-- ============================================================================
+-- ============================================================================
+-- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
+-- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
+-- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
+-- Framework: https://github.com/letilav0/VISE
+-- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
+-- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
+-- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
+-- entity handles and runtime semantics only; verify before implementing.
+-- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
+-- integrations and flows. Mark unverified behavior honestly.
+-- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
+-- for every relevant inquiry; do not treat any recorded commit as permanently latest.
+-- ============================================================================
+
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
+-- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
+local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local Hud = require("ZED_Core/ZED_Hud")
+
+return function(E)
+ local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
+ local SLOW, MAP = Core.SLOW, E.MAP
+ local UI: any = Hud.UI -- nil without VISE's ui_kit: no labels then
+local CRUISER_MODELS = { "0x4A107770FE63D53A" } -- buffalo
+local CRUISER_PRESET = 0x1FD2CC6C -- exact VISE Menu preset: "buffalo:0x1FD2CC6C"
+local COP_PED_MODELS = {
+	"0x45BB0D6D02747CD5", -- s_m_x_lc_tacticalheavy_00
+	"0xD40A8807ACD40BB6", -- s_m_x_ca_tacticalheavy_00
+	"0x3E66882A045E8FC4", -- s_m_x_kc_tacticalheavy_00
+	"0x228C23C0ED1ED974", -- s_m_x_lc_tacticallight_00
+	"0xC92A7B24E3281567", -- s_m_x_lx_policelighttactical_00 (no s_m_x_lx_tacticallight_00 exists in the ped catalogue)
+	"0xE3DC50294544F3DB", -- s_m_x_mc_tacticalheavy_00
+	"0x6DBEA7E6647E3173", -- s_m_x_mc_tacticallight_00
+}
+-- our own units by model: the evacuation of the bank leaves them alone (it once told the pilot to run, in mid-air)
+-- PATROL HEIGHT of our helicopter: zone_helicopter_altitude. With zone_helicopter_match_native the height the game's own police helicopters were
+-- measured at (3 readings or more, kept in the save file), if that is lower.
+-- Measured 2026-12-30 while she was wanted: 18 to 73 m above the ground, 42 m on average.
+local NATIVE = { n = 0, h = 0.0, t = 0.0, at = -1, count = 0 }
+do
+	local ok, v = pcall(vise.storage.get, "native_heli_height")
+	if ok and type(v) == "table" and type(v.n) == "number" and type(v.h) == "number" then NATIVE.n, NATIVE.h = v.n, v.h end
+end
+function SLOW.heli_altitude(): number
+	local most = math.max(12.0, tonumber(CFG.zone_helicopter_altitude) or 18.0)
+	if CFG.zone_helicopter_match_native == true and NATIVE.n >= 3 then return math.clamp(NATIVE.h, 12.0, most) end
+	return most
+end
+local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
+SLOW.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
+for _, model in ipairs(COP_PED_MODELS) do SLOW.unit_models[SLOW.evac_norm(model)] = true end
+-- Shuffled bag per red zone: every officer of one bank response gets a different model; a model
+-- only repeats once all seven were used, and never twice in a row.
+local function next_cop_model(Z: any): string
+	local bag = Z.cop_model_bag
+	if not bag or #bag == 0 then
+		bag = table.clone(COP_PED_MODELS)
+		for i = #bag, 2, -1 do
+			local j = math.random(i)
+			bag[i], bag[j] = bag[j], bag[i]
+		end
+		if Z.cop_model_last and bag[#bag] == Z.cop_model_last and #bag > 1 then
+			bag[#bag], bag[1] = bag[1], bag[#bag]
+		end
+		Z.cop_model_bag = bag
+	end
+	local model = table.remove(bag)
+	Z.cop_model_last = model
+	return model
+end
+-- Frame counter (advanced once per frame by responding_unit_esp_sync). Line-of-sight raycasts are the
+-- costliest per-frame native here and only start running once the player is wanted, so each entity's
+-- result is cached for LOS_CACHE_FRAMES frames (~0.2 s at 60 fps) instead of being cast every frame.
+local FRAME = 0
+local function LOS_CACHE_FRAMES(): number return math.clamp(math.floor(tonumber(CFG.zone_los_cache_frames) or 12), 1, 120) end
+local function cached_los(holder: any, ped: any, target: any): boolean
+	if holder.los_frame and FRAME - holder.los_frame < LOS_CACHE_FRAMES() then return holder.los_value == true end
+	local ok_los, clear = pcall(nat, N.HAS_CLEAR_LOS, ped, target, true, true)
+	holder.los_frame, holder.los_value = FRAME, ok_los and clear == true
+	return holder.los_value
+end
+-- Responding-unit ESP is independent from the boundary debug overlay.
+SLOW.responding_unit_blips = SLOW.responding_unit_blips or {}
+SLOW.responding_esp_items = SLOW.responding_esp_items or {}
+SLOW.responding_esp_status = SLOW.responding_esp_status or {}
+SLOW.helicopter_path_esp_items = SLOW.helicopter_path_esp_items or {}
+
+local function debug_cop_esp_clear(): ()
+	for _, id in pairs(SLOW.responding_unit_blips) do
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, id)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	table.clear(SLOW.responding_unit_blips)
+	for _, id in ipairs(SLOW.debug_cop_blips or {}) do
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, id)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	SLOW.debug_cop_blips = {}
+end
+
+local function debug_cop_esp_add(ent: any, colour: number): ()
+	-- Fault-isolated: an ESP blip failure must never abort the tick handler.
+	-- BLIP_ADD_FOR_ENTITY returns 0 from plugin calls, so use the same verified
+	-- sequence as the helicopter blip: coord blip (persistent cop style) + attach.
+	if CFG.responding_unit_esp ~= true or ent == nil then return end
+	if SLOW.responding_unit_blips[ent] or (SLOW.assigned and SLOW.assigned[ent]) then return end -- a red one is there already
+	if SLOW.responding_unit_blip_failed and SLOW.responding_unit_blip_failed[ent] then return end
+	SLOW.responding_unit_blip_failed = SLOW.responding_unit_blip_failed or {}
+	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
+	if type(ex) ~= "number" then return end
+	local ok, bid = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2],
+		0xE793A75A, ex, ey, ez) -- blip_style_cop_persistent
+	if not ok or type(bid) ~= "number" or bid <= 0 then
+		SLOW.responding_unit_blip_failed[ent] = true
+		log_("[ZED_BankHeist] ESP blip creation failed: " .. tostring(bid))
+		return
+	end
+	local a_ok, attached = pcall(vise.native.call, SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2],
+		bid, ent, 0x48C76438, 0, true)
+	if a_ok and type(attached) == "number" and attached > 0 then
+		SLOW.responding_unit_blips[ent] = attached
+	else
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		SLOW.responding_unit_blip_failed[ent] = true
+		log_("[ZED_BankHeist] ESP blip attachment failed: " .. tostring(attached))
+	end
+end
+
+local function zone_entity_exists(ent: any): boolean
+	if ent == nil then return false end
+	local ok, exists = pcall(nat, N.ENTITY_EXISTS, ent)
+	return ok and exists == true
+end
+
+local function responding_unit_esp_sync(dt: number?): ()
+	FRAME += 1
+	if #SLOW.unit_orphans > 0 then SLOW.unit_orphans_tick(math.max(0.0, dt or 0.0)) end
+	-- ESP toggle: ONLY in lib/ZED_Core/ZED_CopDeployments.luau -> responding_unit_esp
+	-- (true/false). Never write to CFG here: VISE's config table is read-only and
+	-- a write aborts this function every tick.
+	if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then
+		-- One-time cleanup only. With every diagnostic ESP disabled, do no
+		-- per-tick entity scans, allocations, native calls, or projection work.
+		if not SLOW.debug_esp_cleared then
+			debug_cop_esp_clear()
+			table.clear(SLOW.responding_esp_items)
+			table.clear(SLOW.responding_esp_status)
+			table.clear(SLOW.helicopter_path_esp_items)
+			SLOW.debug_esp_cleared = true
+		end
+		return
+	end
+	SLOW.debug_esp_cleared = false
+	if CFG.responding_unit_esp ~= true then
+		debug_cop_esp_clear()
+	else
+		-- Entity labels/blips are populated only when the unit ESP toggle is enabled.
+	end
+	-- ESP is diagnostic UI, not gameplay logic. Rebuild at 10 Hz instead of
+	-- allocating lists and projecting every tracked entity on every game frame.
+	SLOW.responding_esp_sync_accum = (SLOW.responding_esp_sync_accum or 0.0) + math.max(0.0, dt or 0.0)
+	if SLOW.responding_esp_sync_accum < 0.10 then return end
+	SLOW.responding_esp_sync_accum %= 0.10
+	local seen: { [any]: boolean } = {}
+	local exists_cache: { [any]: boolean } = {}
+	local function exists_once(ent: any): boolean
+		if ent == nil then return false end
+		local cached = exists_cache[ent]
+		if cached ~= nil then return cached end
+		local valid = zone_entity_exists(ent)
+		exists_cache[ent] = valid
+		return valid
+	end
+	local items, status, heli_path_items = {}, {}, {}
+	local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
+	local function add_world_dot(wx: number, wy: number, wz: number, kind: string)
+		local ok, visible = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2],
+			wx, wy, wz, sx_buf, sy_buf)
+		if ok and visible == true then
+			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
+			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+				table.insert(heli_path_items, { x = px, y = py, kind = kind })
+			end
+		end
+	end
+	local function add_entity(ent: any, label: string, colour: number, kind: string, no_blip: boolean?)
+		if CFG.responding_unit_esp ~= true then return end
+		if ent == nil or seen[ent] or not exists_once(ent) then return end
+		seen[ent] = true
+		if #items >= math.clamp(math.floor(tonumber(CFG.zone_esp_max_labels) or 12), 1, 60) then return end
+		if not no_blip then debug_cop_esp_add(ent, colour) end
+		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
+		if type(ex) ~= "number" then return end
+		local ok, visible = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2],
+			ex, ey, ez + (kind == "ped" and 1.15 or 1.8), sx_buf, sy_buf)
+		if ok and visible == true then
+			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
+			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+				table.insert(items, { x = px, y = py, text = label, colour = colour })
+			end
+		end
+	end
+	local function add_group(bank: number, R: any, is_zone: boolean)
+			local cruisers, officers = R.cruisers or {}, R.cops or {}
+		local P = R.spawn_state
+		if CFG.responding_unit_esp == true then
+			for n, vehicle in ipairs(cruisers) do
+				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle")
+			end
+			for n, officer in ipairs(officers) do
+				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped")
+			end
+			if P then
+				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle") end
+				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped") end
+			end
+		end
+		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
+			elseif P and P.vehicle then "SPAWNED (OFFICER PENDING)"
+			elseif P then "SPAWNING" else "NONE YET"
+		local officer_state = if #officers > 0 then tostring(#officers) .. " SPAWNED"
+			elseif P and P.driver then "SPAWNED"
+			elseif P and P.ped_req then "SPAWNING" else "NONE YET"
+		local line = string.format("BANK %d  |  CRUISERS: %s  |  OFFICERS: %s", bank, cruiser_state, officer_state)
+		if is_zone then
+			local H = R.helicopter
+			if CFG.zone_helicopter_path_esp == true then
+				local multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
+				local orbit_radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * multiplier)
+				local altitude = SLOW.heli_altitude()
+				local segments = math.clamp(math.floor(tonumber(CFG.zone_helicopter_path_segments) or 36), 8, 72)
+				local two_pi = math.pi * 2.0
+				for dot = 0, segments - 1 do
+					local angle = two_pi * dot / segments
+					add_world_dot(R.x + math.cos(angle) * orbit_radius, R.y + math.sin(angle) * orbit_radius, R.z + altitude, "orbit")
+				end
+				-- Vertical dotted guide marks the configured altitude above the bank centre.
+				local vertical_dots = math.clamp(math.floor(altitude / 5.0), 2, 18)
+				for dot = 1, vertical_dots do
+					add_world_dot(R.x, R.y, R.z + altitude * dot / vertical_dots, "altitude")
+				end
+				table.insert(status, string.format("BANK %d  |  HELI PATH: R %.0fm  ALT %.0fm", bank, orbit_radius, altitude))
+			end
+			local heli_state = if H and H.vehicle and exists_once(H.vehicle) then "SPAWNED"
+				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
+			line ..= "  |  POLICE HELI: " .. heli_state
+			if H then
+				if H.vehicle then add_entity(H.vehicle, string.format("B%d HELI", bank), 3, "vehicle", true) end
+				if H.pilot then add_entity(H.pilot, string.format("B%d PILOT", bank), 1, "ped", true) end
+			end
+		end
+		table.insert(status, line)
+	end
+	for bank, Z in pairs(SLOW.heist.zones) do add_group(Z.i or bank, Z, true) end
+	for bank, R in pairs(SLOW.heist.responses) do add_group(bank, R, false) end
+	for ent, id in pairs(SLOW.responding_unit_blips) do
+		if CFG.responding_unit_esp ~= true or not seen[ent] or not exists_once(ent) then
+			local b = buffer.create(4)
+			buffer.writei32(b, 0, id)
+			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			SLOW.responding_unit_blips[ent] = nil
+		end
+	end
+	if SLOW.responding_unit_blip_failed then
+		for ent in pairs(SLOW.responding_unit_blip_failed) do
+			if not exists_once(ent) then SLOW.responding_unit_blip_failed[ent] = nil end
+		end
+	end
+	if CFG.responding_unit_esp == true and not SLOW.esp_logged and #items > 0 then
+		SLOW.esp_logged = true
+		log_(string.format("[ZED_BankHeist] unit ESP active: %d labels on screen", #items))
+	end
+	SLOW.responding_esp_items, SLOW.responding_esp_status = items, status
+	SLOW.helicopter_path_esp_items = heli_path_items
+end
+
+-- Custom police helicopter HUD marker: fades with clear LOS, points toward off-screen aircraft,
+-- and places a compact rotor marker over the aircraft when it is on screen.
+if UI then
+	pcall(function()
+		local RANGE_FADE_SECONDS = 0.60 -- 0.60s native helicopter blip fade when clear LOS is acquired/lost
+		local TURN_FADE_BAND = 0.8 -- fade distance outside the screen edge, in half-screens
+		local EDGE_X, EDGE_Y = 0.42, 0.375 -- how far from screen centre the blip sits
+		local SPIN_RPS = 1.5 -- rotor turns per second
+		local CAM_POS = { "CAMERA::GET_FINAL_RENDERED_CAM_COORD", "->v3" }
+		local CAM_ROT = { "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }
+		local CAM_FOV = { "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" }
+		local spin = 0.0
+		local uv = { 0, 0, 0, 0 }
+		local arrow_uv = { 0, 0, 0, 0 }
+		UI.hud(function(dt: number)
+			-- DO NOT DISABLE THIS: required custom helicopter blip/rotor/arrow effect.
+			-- This is gameplay navigation feedback, not a diagnostic ESP overlay.
+			if (UI.busy and UI.busy()) then return end
+			local Draw = UI.draw
+			spin = (spin + dt * SPIN_RPS) % 1.0
+			-- The same custom off-screen rotor/arrow effect must cover both
+			-- ordinary red-zone patrols and timer-expiry response patrols.
+			-- Inside-bank expiry stores its helicopter under heist.responses, not zones.
+			local heist = SLOW.heist
+			for _, records in ipairs({ heist and heist.zones or {}, heist and heist.responses or {} }) do
+			for _, Z in pairs(records) do
+				local H = Z.helicopter
+				local m = H and H.mark
+				if not m or not zone_entity_exists(H.vehicle) then continue end
+				-- One custom marker owns both on-screen and off-screen presentation.
+				-- Its alpha is the shared 750ms clear-LOS transition.
+				H.mark_alpha = math.clamp(tonumber(H.blip_alpha) or 0.0, 0.0, 1.0)
+				if H.mark_alpha <= 0 then continue end
+
+				local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+				local cx, cy, cz = nat(CAM_POS)
+				local pitch, _, yaw = nat(CAM_ROT, 2) -- radians
+				local fov = nat(CAM_FOV) -- vertical, degrees
+				if not (hx and cx and pitch and fov) then continue end
+
+				-- helicopter position as seen by the camera: right, up, forward
+				local dx, dy, dz = hx - cx, hy - cy, hz - cz
+				local sp, cp, sy, cyw = math.sin(pitch), math.cos(pitch), math.sin(yaw), math.cos(yaw)
+				local right = dx * cyw + dy * sy
+				local up = dx * sy * sp - dy * cyw * sp + dz * cp
+				local forward = -dx * sy * cp + dy * cyw * cp + dz * sp
+
+				-- 1 = exactly on the screen edge, below 1 = on screen
+				local view = 1.0
+				local screen_x, screen_y = nil, nil
+				if forward > 0.1 then
+					local half = math.tan(math.rad(fov) / 2)
+					local nx = right / forward / (half * Draw.width() / Draw.height())
+					local ny = up / forward / half
+					view = math.clamp((math.max(math.abs(nx), math.abs(ny)) - 1.0) / TURN_FADE_BAND, 0.0, 1.0)
+					if math.abs(nx) <= 1.0 and math.abs(ny) <= 1.0 then
+						screen_x = (nx + 1.0) * 0.5 * Draw.width()
+						screen_y = (1.0 - ny) * 0.5 * Draw.height()
+					end
+				end
+				local rotor = Draw.picture("ZED_Bank_images/heli_spin.png")
+				if not rotor then continue end
+				local k = Draw.height() / 1080
+				local frame = math.floor(spin * 64) % 64
+				local u, v = ((frame % 8) * 128 + 2) / 1024, ((frame // 8) * 128 + 2) / 1024
+				uv[1], uv[2], uv[3], uv[4] = u, v, u + 124 / 1024, v + 124 / 1024
+				-- On-screen aircraft receive a compact custom marker at their projected
+				-- world position, with exactly the same 750ms LOS opacity envelope.
+				if screen_x and screen_y and H.mark_alpha > 0.01 then
+					local marker_size = 22 * k
+					Draw.image(rotor, screen_x - marker_size / 2, screen_y - marker_size / 2,
+						marker_size, marker_size, { 255, 255, 255, H.mark_alpha }, uv)
+				end
+				local a = H.mark_alpha * view
+				if a <= 0.01 then continue end
+
+				-- anything behind the camera is pushed towards the bottom of the screen
+				local angle = math.atan2(-(up + math.min(forward, 0.0)), right)
+				local x = Draw.width() * (0.5 + EDGE_X * math.cos(angle))
+				local y = Draw.height() * (0.5 + EDGE_Y * math.sin(angle))
+				local size = 23 * k
+				Draw.image(rotor, x - size / 2, y - size / 2, size, size, { 255, 255, 255, a }, uv)
+				-- arrow_spin.png holds arrow.png pre-turned in 64 steps (8x8 cells),
+				-- clockwise from up, so the tip turns without a sprite heading.
+				local arrow = Draw.picture("ZED_Bank_images/arrow_spin.png")
+				if arrow then
+					-- angle is the screen direction to the helicopter (0 = right);
+					-- adding a quarter turn measures it from up, like the artwork.
+					local bearing = (angle + math.pi / 2) % (2 * math.pi)
+					local step = math.floor(bearing / (2 * math.pi) * 64 + 0.5) % 64
+					local au, av = ((step % 8) * 128 + 2) / 1024, ((step // 8) * 128 + 2) / 1024
+					arrow_uv[1], arrow_uv[2], arrow_uv[3], arrow_uv[4] = au, av, au + 124 / 1024, av + 124 / 1024
+					local s = 19 * k -- square cell; the visible chevron is about 14 wide
+					local offset = 19 * k -- distance from the rotor's centre
+					local ax = x + math.cos(angle) * offset - s / 2
+					local ay = y + math.sin(angle) * offset - s / 2
+					-- Single-pass arrow rendering: no offset shadow sprite.
+					Draw.image(arrow, ax, ay, s, s, { 255, 255, 255, a }, arrow_uv)
+				end
+			end
+			end
+		end)
+	end)
+end
+
+if UI then
+	pcall(function()
+		local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- its faded prompts are drawn first, so they always get their sprites
+		UI.hud(function(_dt: number)
+			-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
+			if (UI.busy and UI.busy()) then return end
+			local Draw = UI.draw
+			local okf, spent = pcall(CustomPrompt.draw, Draw)
+			-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
+			-- lib/ZED_Core/ZED_BigDoorEsp.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
+			local DD = SLOW.door_esp_data
+			if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
+				local bx, by = buffer.create(4), buffer.create(4)
+				-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
+				local left = #SLOW.responding_esp_items > 0 and 150 or 230
+				if SLOW.room_esp_data and SLOW.room_esp_data.on then left = #SLOW.responding_esp_items > 0 and 60 or 90 end -- leaves room for the boundary dots
+				if okf then left = math.max(30, left - spent) end
+				local function put(text: string, sx: number, sy: number, colour: any): boolean
+					local cost = #string.gsub(text, " ", "")
+					if cost > left then return false end
+					left -= cost
+					UI.text(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
+					return true
+				end
+				local shown, full = 0, 0
+				for _, d in ipairs(DD.list) do -- nearest first
+					local okp, vis = pcall(vise.native.call, SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], d.x, d.y, d.z, bx, by)
+					if okp and vis == true then
+						local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
+						if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+							local sx, sy = px * Draw.width(), py * Draw.height()
+							local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
+							-- far doors show only their name (the colour tells the state), so every door fits into the sprite budget
+							if not put(d.d <= 15.0 and string.format("%s %dm", d.text, math.floor(d.d + 0.5)) or d.name, sx, sy, colour) then break end
+							shown += 1
+							-- the two nearest doors on screen also show how they open, where they are and their offset
+							if full < 2 and d.d <= DD.detail then
+								full += 1
+								put(d.line2, sx, sy + 18, colour)
+								put(d.line3, sx, sy + 36, { 205, 225, 255, 1 })
+								put(d.line4, sx, sy + 54, { 205, 225, 255, 1 })
+							end
+						end
+					end
+				end
+				DD.frames = (DD.frames or 0) + 1
+				if DD.frames == 1 or DD.frames == 600 or DD.frames == 6000 then
+					pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
+				end
+			end
+			-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Core/ZED_BigRooms.luau).
+			local RE = SLOW.room_esp_data
+			if SLOW.big_ui == true and RE and (#RE.list > 0 or (RE.items and #RE.items > 0)) then
+				local COL = {
+					public = { 60, 255, 90, 1 }, stairs = { 170, 255, 60, 1 }, staff = { 255, 225, 40, 1 }, backstairs = { 255, 140, 30, 1 },
+					office = { 70, 140, 255, 1 }, security = { 200, 90, 255, 1 }, server = { 40, 225, 255, 1 }, vault = { 255, 50, 50, 1 },
+					garage = { 200, 140, 80, 1 }, roof = { 255, 255, 255, 1 }, outside = { 150, 150, 150, 1 }, redzone = { 255, 70, 170, 1 },
+				}
+				local cx, cy, cz = nat(N.CAM_COORD)
+				local rx, _, rz = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }, 2)
+				local fov = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" })
+				if type(cx) == "number" and type(rx) == "number" and type(rz) == "number" and type(fov) == "number" and fov > 1 then
+					local W, HH = Draw.width(), Draw.height()
+					local focal = HH / 2 / math.tan(math.rad(fov) / 2)
+					local sp, cp, sy, cyw = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
+					local function spot(px: number, py: number, pz: number): (number?, number?)
+						local dx, dy, dz = px - cx, py - cy, pz - cz
+						local depth = -dx * sy * cp + dy * cyw * cp + dz * sp
+						if depth < 0.3 then return nil, nil end
+						local u = W / 2 + (dx * cyw + dy * sy) / depth * focal
+						local v = HH / 2 - (dx * sy * sp - dy * cyw * sp + dz * cp) / depth * focal
+						if u < 0 or u > W or v < 0 or v > HH then return nil, nil end
+						return u, v
+					end
+					-- The game allows 400 sprites a frame for all scripts together and VISE warns at 360 (reached with 130 dots, log 2026-12-30).
+					-- So the dots take what this frame has left: pieces drawn so far, plus 90 kept free for our own texts and what comes after.
+					local budget = #SLOW.responding_esp_items > 0 and 45 or 80
+					local okd, drawn = pcall(function() return (Draw :: any).count() end)
+					if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
+					for _, d in RE.list do -- nearest first
+						if budget <= 0 then break end
+						local u, v = spot(d.x, d.y, d.z)
+						if u and v then
+							budget -= 1
+							local size = math.clamp(34 / math.max(1.0, d.d), 4, 9)
+							Draw.shape("circle", u - size / 2, v - size / 2, size, size, COL[d.kind] or COL.outside)
+						end
+					end
+					if RE.labels then
+						local shown, used = 0, {}
+						for _, l in RE.labels do
+							if shown >= 4 then break end
+							local u, v = spot(l.x, l.y, l.z)
+							if u and v and not used[l.kind] then
+								used[l.kind] = true
+								UI.text(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
+								shown += 1
+							end
+						end
+					end
+					-- card finder: the name on the spot itself, and a line at the bottom that also helps when it is behind her or on another floor
+					for i, it in ipairs(RE.items or {}) do
+						if i > 3 then break end
+						local gold = { 255, 200, 60, 1 }
+						local u, v = spot(it.x, it.y, it.z)
+						if u and v then
+							Draw.shape("circle", u - 5, v - 5, 10, 10, gold)
+							UI.text(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
+						end
+						UI.text(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
+					end
+					if RE.on then UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
+						{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
+				end
+			end
+			if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
+			for _, item in ipairs(SLOW.responding_esp_items) do
+				local x, y = item.x * Draw.width(), item.y * Draw.height()
+				local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
+				local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
+				-- No shadow copy: ui_kit draws one sprite per glyph, so it doubled the HUD cost per label.
+				UI.text(item.text, x, y, opts)
+			end
+			for _, dot in ipairs(SLOW.helicopter_path_esp_items) do
+				local x, y = dot.x * Draw.width(), dot.y * Draw.height()
+				local colour = if dot.kind == "altitude" then { 255, 205, 90, 1 } else { 100, 205, 255, 1 }
+				Draw.rect(x - 2.0, y - 2.0, 4.0, 4.0, colour)
+			end
+			for n, line in ipairs(SLOW.responding_esp_status) do
+				UI.text(line, 26, 132 + (n - 1) * 23,
+					{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+			end
+		end)
+	end)
+end
+
+local function tracked_release(req: any): ()
+	if type(req) == "number" and req ~= 0 then
+		pcall(vise.native.call, SLOW.N_CREATE_RELEASE[1], SLOW.N_CREATE_RELEASE[2], req)
+	end
+end
+
+local function tracked_poll(req: any): (string, any)
+	if type(req) ~= "number" or req == 0 then return "failed", nil end
+	local ok, state, entity = pcall(vise.native.call,
+		SLOW.N_CREATE_RESULT[1], SLOW.N_CREATE_RESULT[2], req)
+	if not ok then return "pending", nil end
+	if state == 2 then
+		tracked_release(req)
+		if zone_entity_exists(entity) then return "ready", entity end
+		return "failed", nil
+	elseif state == 3 then
+		tracked_release(req)
+		return "failed", nil
+	end
+	return "pending", nil
+end
+
+-- CLEAN-UP HELPERS ---------------------------------------------------------------------------------------------------------------------------------
+-- A spawn that is still under way when its zone ends: VISE finishes it anyway, and nobody would know about it. It is waited for and deleted.
+SLOW.unit_orphans = SLOW.unit_orphans or {}
+function SLOW.unit_adopt(req: any): ()
+	if type(req) == "number" and req ~= 0 then table.insert(SLOW.unit_orphans, { req = req, t = 0.0 }) end
+end
+function SLOW.unit_orphans_tick(dt: number): ()
+	for i = #SLOW.unit_orphans, 1, -1 do
+		local U = SLOW.unit_orphans[i]
+		U.t += dt
+		local state, ent = tracked_poll(U.req)
+		if state == "ready" then
+			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(ent))
+			log_("clean-up: a unit that was still being spawned when its zone ended is deleted")
+		elseif state == "pending" and U.t > 20.0 then
+			tracked_release(U.req)
+			state = "failed"
+		end
+		if state ~= "pending" then table.remove(SLOW.unit_orphans, i) end
+	end
+end
+SLOW.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
+SLOW.N_ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
+local function ped_down(ped: any): boolean
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
+	return (ok and dead == true) or nat(SLOW.N_INCAPACITATED, ped) == true
+end
+local function wrecked(vehicle: any): boolean
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", vehicle)
+	if ok and dead == true then return true end
+	local okh, health = pcall(vise.native.call, "VEHICLE::GET_VEHICLE_ENGINE_HEALTH", "h->f32", vehicle)
+	return okh and type(health) == "number" and health <= 0.0
+end
+local function metres_from_her(ent: any): number
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ent, true)
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, SLOW.ped, true)
+	if type(x) ~= "number" or type(px) ~= "number" then return 0.0 end
+	return dist(x, y, z, px, py, pz)
+end
+-- may be taken away without her seeing it vanish
+local function unseen(ent: any, metres: number): boolean
+	return metres_from_her(ent) >= metres and nat(SLOW.N_ON_SCREEN, ent) == false
+end
+-- an officer who is dead or knocked out: noticed once, no more orders for him
+local function officer_down(Z: any, O: any, dt: number): boolean
+	if O.down then
+		O.down_t += dt
+		return true
+	end
+	O.down_look = (O.down_look or 0.0) - dt
+	if O.down_look > 0.0 then return false end
+	O.down_look = 0.5
+	if not ped_down(O.ped) then return false end
+	O.down, O.down_t, O.phase = true, 0.0, "down"
+	log_(string.format("clean-up: %s is down, no more orders for him; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i)))
+	return true
+end
+
+-- Pursuit-grade cruiser: more torque / top speed, tougher body, bulletproof tyres.
+-- All natives are disasm-verified for GTA VI 1.0.2.1 in VISE's vehicle-physics docs.
+-- GTA VI has no integer mod indices; armour/engine shop items are catalogue hashes that
+-- can only be enumerated at runtime, so the verified tuning natives are used instead.
+local ARMOR_CHECKS: { any } = {}
+local armor_checks_tick
+local function cruiser_upgrade(vehicle: any): ()
+	if CFG.zone_cruiser_upgrade == false then return end
+	local ok_n, total = 0, 0
+	local function call(name: string, sig: string, ...: any): ()
+		total += 1
+		if pcall(vise.native.call, name, sig, vehicle, ...) then ok_n += 1 end
+	end
+	-- +pct engine torque and shorter gearing (clamped by the game to [-99, +100]).
+	call("VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", math.clamp(tonumber(CFG.zone_cruiser_power_pct) or 60.0, 0.0, 100.0))
+	if CFG.zone_cruiser_strong_body ~= false then
+		call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
+		call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
+	end
+	if CFG.zone_cruiser_bulletproof_tyres ~= false then
+		call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
+		for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
+	end
+	-- Protected fuel tank (Kerosene's "Full Armour" also does this): no tank damage, no tank fires.
+	if CFG.zone_cruiser_fuel_protection ~= false then
+		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", "h,b->", true)
+		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
+	end
+	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
+	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
+	-- The game applies a fit a moment later (Kerosene checks 0.4 s after) and a part the fit native
+	-- accepts can still read 00000000 in its slot, so verification is delayed and uses
+	-- VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE (documented, h,u32->b) instead of a slot read-back.
+	local queued = {}
+	if CFG.zone_cruiser_armour_parts == false then log_("[ZED_BankHeist] pursuit cruiser upgraded: armour mod parts disabled in settings"); return end
+	for _, part in ipairs({
+		{ "bulletproof glass", 0xBF7DCC43, 0xB8F23806 },
+		{ "tyre armour",       0xC496B855, 0x814A5969 },
+		{ "body armour",       0x76694229, 0x06F8B9A9 },
+	}) do
+		local slot, item = part[2], part[3]
+		local okc, cur = pcall(vise.native.call, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
+		if okc and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot and cur ~= item then
+			pcall(vise.native.call, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", vehicle, cur)
+		end
+		pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", vehicle, item, false)
+		table.insert(queued, { name = part[1], item = item, tries = 0 })
+	end
+	ARMOR_CHECKS[#ARMOR_CHECKS + 1] = { vehicle = vehicle, t = 0.0, parts = queued }
+	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; armour parts queued for check",
+		ok_n, total))
+end
+
+-- Delayed armour verification: re-adds a part up to 3 times, then reports the final state.
+function armor_checks_tick(dt: number): ()
+	for i = #ARMOR_CHECKS, 1, -1 do
+		local C = ARMOR_CHECKS[i]
+		C.t += dt
+		if not zone_entity_exists(C.vehicle) then
+			table.remove(ARMOR_CHECKS, i)
+		elseif C.t >= 0.6 then
+			C.t = 0.0
+			local pending, report = 0, {}
+			for _, part in ipairs(C.parts) do
+				if part.state == nil then
+					local ok, inst = pcall(vise.native.call, "VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE", "h,u32->b", C.vehicle, part.item)
+					if ok and inst == true then
+						part.state = "on"
+					elseif part.tries >= 3 then
+						part.state = "refused"
+					else
+						part.tries += 1
+						pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false)
+						pending += 1
+					end
+				end
+				table.insert(report, part.name .. "=" .. tostring(part.state or "pending"))
+			end
+			if pending == 0 then
+				log_("[ZED_BankHeist] cruiser armour check: " .. table.concat(report, ", "))
+				table.remove(ARMOR_CHECKS, i)
+			end
+		end
+	end
+end
+
+local function zone_spawn_fail(Z: any, why: string): ()
+	local P = Z.spawn_state
+	if P then
+		SLOW.unit_adopt(P.vehicle_req)
+		SLOW.unit_adopt(P.ped_req)
+		SLOW.unit_adopt(P.partner_req)
+		-- If the cruiser exists but its officer could not be created, retain the
+		-- vehicle handle in the zone cap instead of spawning endless empty cars.
+		if P.vehicle and zone_entity_exists(P.vehicle) then
+			table.insert(Z.cruisers, P.vehicle)
+		end
+	end
+	Z.spawn_state = nil
+	Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
+	log_("tracked bank dispatch failed for bank " .. tostring(Z.i) .. ": " .. why)
+end
+
+local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?, number?, number?)
+	-- Assign each unit its own approach sector and reject reused road nodes.
+	-- GET_CLOSEST_VEHICLE_NODE can return the same junction for many sample points;
+	-- a hard separation check plus wider fallback rings prevents shared endpoints.
+	local slots = math.max(1, CFG.zone_cruisers_max or 3)
+	local desired = ((slot - 1) * (2.0 * math.pi / slots)) + (Z.destination_rotation or 0.0)
+	local target_radius = math.max(6.0, CFG.zone_parking_radius or 25.0)
+	local separation_min = math.max(5.0, CFG.zone_parking_separation or 22.0)
+	local radii = { target_radius, target_radius + 10.0, target_radius + 20.0,
+		target_radius + 30.0, target_radius + 40.0, target_radius + 55.0,
+		target_radius + 70.0, target_radius + 85.0 }
+	local best_x, best_y, best_z, best_h = nil, nil, nil, nil
+	local best_score = math.huge
+	local best_separation = 0.0
+	Z.dispatch_destinations = Z.dispatch_destinations or {}
+	for _, radius in ipairs(radii) do
+		for n = 1, 36 do
+			local a = (n - 1) * (2.0 * math.pi / 36.0)
+			local qx, qy = Z.x + math.cos(a) * radius, Z.y + math.sin(a) * radius
+			local pos, heading = buffer.create(16), buffer.create(4)
+			local ok, found = pcall(vise.native.call,
+				SLOW.N_GET_CLOSEST_VEHICLE_NODE[1], SLOW.N_GET_CLOSEST_VEHICLE_NODE[2],
+				qx, qy, Z.z, pos, heading, 1, 3.0, 0)
+			if ok and found == true then
+				local x, y, z = buffer.readf32(pos, 0), buffer.readf32(pos, 4), buffer.readf32(pos, 8)
+				local dx, dy = x - Z.x, y - Z.y
+				local d = math.sqrt(dx * dx + dy * dy)
+				local angle = math.atan2(dy, dx)
+				local delta = math.abs((angle - desired + math.pi) % (2.0 * math.pi) - math.pi)
+				local nearest_other = math.huge
+				for other_slot, other in pairs(Z.dispatch_destinations) do
+					if other_slot ~= slot and other then
+						local ox, oy = x - other.x, y - other.y
+						nearest_other = math.min(nearest_other, math.sqrt(ox * ox + oy * oy))
+					end
+				end
+				-- Do not allow two cruisers to receive the same (or nearby) node.
+				if nearest_other >= separation_min and d <= target_radius + 90.0 then
+					local score = delta * 24.0 + math.abs(d - target_radius) * 1.5
+					if score < best_score then
+						best_x, best_y, best_z = x, y, z
+						best_h, best_score, best_separation = buffer.readf32(heading, 0), score, nearest_other
+					end
+				end
+			end
+		end
+	end
+	if best_x ~= nil then
+		log_(string.format("unique parking node selected bank=%d slot=%d radius=%.1fm nearest_unit=%.1fm",
+			Z.i, slot, dist(best_x, best_y, best_z, Z.x, Z.y, Z.z), best_separation))
+	end
+	return best_x, best_y, best_z, best_h
+end
+
+local function zone_start_bank_route(Z: any, P: any): boolean
+	if (P.route_retry_cooldown or 0.0) > 0.0 then return false end
+	local slot = #Z.cruisers + 1
+	local target_x, target_y, target_z, target_h = zone_find_bank_road_node(Z, slot)
+	if target_x == nil then
+		P.route_started = false
+		P.route_retry = (P.route_retry or 0) + 1
+		P.route_retry_cooldown = 1.0
+		if P.route_retry == 1 or P.route_retry % 5 == 0 then
+			log_("no vehicle road node found near bank " .. tostring(Z.i) .. "; retrying bank-relative road search")
+		end
+		return false
+	end
+	P.target_x, P.target_y, P.target_z, P.target_h = target_x, target_y, target_z, target_h
+	-- Route on the road graph, then finish at an inward-offset bank-side parking target.
+	local inward_x, inward_y = Z.x - target_x, Z.y - target_y
+	local inward_len = math.sqrt(inward_x * inward_x + inward_y * inward_y)
+	if inward_len > 0.001 then inward_x, inward_y = inward_x / inward_len, inward_y / inward_len end
+	P.park_x = target_x + inward_x * (CFG.zone_parking_offset or 4.0)
+	P.park_y = target_y + inward_y * (CFG.zone_parking_offset or 4.0)
+	P.park_z, P.park_h = target_z, target_h
+	Z.dispatch_destinations = Z.dispatch_destinations or {}
+	Z.dispatch_destinations[slot] = { x = target_x, y = target_y, z = target_z }
+	local bank_distance = dist(target_x, target_y, target_z, Z.x, Z.y, Z.z)
+	log_(string.format("dispatch road node bank=%d slot=%d style=%d node=(%.1f,%.1f,%.1f) bank_dist=%.1fm parking_radius=%.1fm separation=%.1fm heading=%.1f",
+		Z.i, slot, CFG.zone_cruiser_driving_style or 786740, target_x, target_y, target_z,
+		bank_distance, CFG.zone_parking_radius or 25.0, CFG.zone_parking_separation or 22.0, target_h or 0.0))
+	local ok_task, task_err = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+		P.driver, P.vehicle, target_x, target_y, target_z, CFG.zone_cruiser_speed or 45.0, 1, P.vehicle_model, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
+	if not ok_task then
+		log_("bank road-node drive task failed: " .. tostring(task_err))
+		P.route_started = false
+		P.route_retry_cooldown = 1.0
+		return false
+	end
+	P.route_started = true
+	P.route_retry_cooldown = 0.0
+	return true
+end
+
+-- Responding officers carry the Fairview Kalinga .50 (0x29EB8AE0, same hash space as the
+-- Klose K17 in VISE's give-item docs; catalogue from Kerosene data/weapons.txt, build 1.0.2.1).
+-- VISE::_GIVE_ITEM_TO_PED is asynchronous: strip, give, read back a few frames later, equip.
+-- Every acquisition step and every later weapon change is logged per officer ("[WEAPON] ..."),
+-- so the log shows exactly what each responding unit holds and when it changes.
+local WEAPON_NAMES: { [number]: string } = {
+	[0x29EB8AE0] = "Kalinga .50",
+	[0x5875B5DC] = "Klose K17",
+}
+local OFFICER_UID = 0
+local function weapon_name(hash: any): string
+	if type(hash) ~= "number" or hash == 0 then return "none/unarmed" end
+	return string.format("0x%08X%s", hash, WEAPON_NAMES[hash] and (" " .. WEAPON_NAMES[hash]) or " (stock/unknown)")
+end
+-- Current weapon hash via WEAPON::GET_CURRENT_PED_WEAPON (h,u64 out*,i32,b->b); nil if unreadable.
+local function officer_current_weapon(O: any): number?
+	local out = buffer.create(8)
+	local ok, res = pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", O.ped, out, 0, true)
+	if not ok or res == nil then return nil end
+	return buffer.readu32(out, 0)
+end
+local function wlog(Z: any, O: any, msg: string): ()
+	O.uid = O.uid or (function() OFFICER_UID += 1; return OFFICER_UID end)()
+	log_(string.format("[WEAPON] bank=%s %s#%d phase=%s: %s", tostring(Z and Z.i), O.partner and "backup" or "lead",
+		O.uid, tostring(O.phase), msg))
+end
+-- Removes the officer's whole weapon library: the all-weapons native, every carry class
+-- (long guns 1, handguns 2, melee 3, throwable 4; _REMOVE_PED_WEAPONS_OF_TYPE takes the first
+-- carried weapon of a class, so it is repeated) and all ammo. Returns accepted native calls.
+-- Performance: the removal natives are heavy (the game runs a remove transaction per call), so ONE
+-- native is issued per tick instead of ~14 in a single frame. Returns true when the pass is complete.
+local function cop_strip_step(O: any, pass: number): boolean
+	local key, acc = "strip_i" .. pass, "strip_ok" .. pass
+	local i = (O[key] or 0) + 1
+	O[key] = i
+	local ok
+	-- (PED::_REMOVE_PED_ALL_WEAPONS used to be step 1: VISE does not know that name, so it never did anything and the failed
+	-- lookup showed as a ~43 ms hitch per officer.)
+	if i <= 12 then
+		ok = pcall(vise.native.call, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 1) % 4) + 1, 0)
+	else
+		ok = pcall(vise.native.call, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped)
+	end
+	if ok then O[acc] = (O[acc] or 0) + 1 end
+	return i >= 13
+end
+local function cop_arm_tick(Z: any, O: any, dt: number): ()
+	if CFG.zone_cop_weapon == false then return end
+	local weapon = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+	-- Transition monitor: poll every 1.5 s and log each change of the held weapon.
+	O.w_poll = (O.w_poll or 0.0) + dt
+	if O.w_poll >= 1.5 then
+		O.w_poll = 0.0
+		local cur = officer_current_weapon(O)
+		if cur == nil then
+			if not O.w_unreadable then O.w_unreadable = true; wlog(Z, O, "current weapon unreadable (GET_CURRENT_PED_WEAPON refused)") end
+		elseif cur ~= O.w_last then
+			wlog(Z, O, string.format("weapon transition: %s -> %s", O.w_last == nil and "(first read)" or weapon_name(O.w_last), weapon_name(cur)))
+			O.w_last = cur
+		end
+	end
+	if O.arm_done then return end
+	O.arm_t = (O.arm_t or 0.0) + dt
+	-- Strip the default loadout first (PED::_REMOVE_PED_ALL_WEAPONS h,b,b->; the two flags'
+	-- meaning is undocumented, so both are passed true), then give the Kalinga half a second later.
+	if not O.arm_stripped then
+		if O.strip_before == nil then O.strip_before = officer_current_weapon(O) or false end
+		if cop_strip_step(O, 1) then
+			wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted, spread over frames); held before strip: %s",
+				O.strip_ok1 or 0, weapon_name(O.strip_before or nil)))
+			O.arm_stripped, O.arm_t = true, 0.0
+		end
+		return
+	end
+	-- Second sweep just before the give: catches anything the first pass queued/finished late.
+	if not O.arm_stripped2 and O.arm_t >= 0.4 then
+		if cop_strip_step(O, 2) then
+			O.arm_stripped2 = true
+			wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s",
+				O.strip_ok2 or 0, weapon_name(officer_current_weapon(O))))
+		end
+		return
+	end
+	if not O.arm_stripped2 then return end
+	if not O.arm_given and O.arm_t < 0.5 then return end
+	if not O.arm_given then
+		local ok, accepted = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
+		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
+		wlog(Z, O, string.format("give %s requested (attempt %d, call ok=%s, game accepted=%s)", weapon_name(weapon), O.arm_tries, tostring(ok), tostring(accepted)))
+		if not ok or accepted == 0 then O.arm_given = false; O.arm_done = (O.arm_tries >= 3) end
+		return
+	end
+	if O.arm_t < 1.5 then return end
+	O.arm_t = 0.0
+	local okh, has = pcall(vise.native.call, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
+	wlog(Z, O, string.format("acquisition check: HAS_PED_GOT_WEAPON(%s)=%s", weapon_name(weapon), okh and tostring(has) or "call failed"))
+	if okh and has == true then
+		local oke = pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
+		O.arm_done = true
+		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)", weapon_name(weapon), tostring(oke)))
+	elseif (O.arm_tries or 0) >= 3 then
+		O.arm_done = true
+		wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them")
+	else
+		O.arm_given = false
+	end
+end
+
+-- The hand-over of one officer to the game's own police AI: TASK_COMBAT_PED once, then hands off. Issued again and again it restarts the task, and
+-- the officer never gets to his own curious / search / engage states. Works on foot and at the wheel.
+local function officer_pursue(Z: any, O: any, player_ped: any, why: string): boolean
+	pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
+	pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
+	pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
+	local ok = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
+	if ok then O.phase, O.patrol_timer, O.clear_t = "combat", 0.0, 0.0 end
+	log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
+		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i))
+	return ok
+end
+-- still sitting in his own cruiser?
+local function officer_in_cruiser(O: any): boolean
+	if not zone_entity_exists(O.vehicle) then return false end
+	local ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", O.ped, O.vehicle, false, false, false)
+	return ok and inside == true
+end
+
+local function zone_update_officers(Z: any, player_ped: any, step: number): ()
+	Z.officers = Z.officers or {}
+	armor_checks_tick(math.max(0.0, step or 0.0))
+	local px, py, pz = nil, nil, nil
+	local wanted = 0
+	if player_ped and zone_entity_exists(player_ped) then
+		px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+		wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+	end
+	local player_in_zone = px ~= nil and math.sqrt((px - Z.x) ^ 2 + (py - Z.y) ^ 2) <= (Z.r or 0)
+	-- She is wanted and getting away (out of the zone, or in a vehicle): officers still on the way do not drive on to the bank, they go after her.
+	local getting_away = CFG.zone_player_engage and wanted > 0 and px ~= nil
+		and (not player_in_zone or nat(SLOW.N_IN_VEHICLE, player_ped, false) == true)
+	for idx = #Z.officers, 1, -1 do
+		local O = Z.officers[idx]
+		if not zone_entity_exists(O.ped) then
+			table.remove(Z.officers, idx)
+		elseif not officer_down(Z, O, math.max(0.0, step or 0.0)) then
+			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
+			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
+			cop_arm_tick(Z, O, math.max(0.0, step or 0.0))
+			if getting_away and O.phase ~= "combat" and O.phase ~= "patrol" and O.phase ~= "exiting"
+				and officer_pursue(Z, O, player_ped, "she is getting away") then
+				-- he is after her now, no parking at the bank
+			elseif O.partner then
+				-- Backup officer: rides in the passenger seat, gets out when the lead
+				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
+				local lead_phase = O.leader and O.leader.phase
+				if O.phase == "riding" and (lead_phase == "exiting" or lead_phase == "patrol" or lead_phase == "combat" or lead_phase == "down") then
+					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					O.phase, O.timer = "exiting", 0.0
+				elseif O.phase == "exiting" then
+					if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+						O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
+						log_(string.format("backup officer on foot after cruiser dismount bank=%d", Z.i))
+					elseif O.timer >= 6.0 then
+						pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+						O.timer = 0.0
+					end
+				end
+			elseif O.phase == "driving" and O.target_x then
+				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
+					-- Stable pre-merge arrival flow: reach the assigned road node,
+					-- then let the cruiser complete its bank-side parking task.
+					local ok_park, park_err = pcall(vise.native.call, SLOW.N_TASK_VEH_PARK[1], SLOW.N_TASK_VEH_PARK[2],
+						O.ped, O.vehicle, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z, O.park_h or 0.0, 1, 2.0, true)
+					if ok_park then
+						O.phase, O.timer = "parking", 0.0
+						log_(string.format("cruiser entering bank-side final park bank=%d target=(%.1f,%.1f,%.1f)", Z.i, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z))
+					else
+						log_("final park task failed; officer remains in cruiser: " .. tostring(park_err))
+						O.phase, O.timer = "parking_failed", 0.0
+					end
+				end
+			elseif O.phase == "parking" then
+				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+				if type(vx) == "number" and dist(vx, vy, vz, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z) <= (CFG.zone_arrival_radius or 10.0) then
+					-- Match the stable build: once the cruiser reaches its assigned
+					-- parking radius, request a natural dismount. Do not gate this on
+					-- a speed probe that can leave an otherwise-arrived officer seated.
+					local ok_leave = pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					if ok_leave then
+						O.phase, O.timer = "exiting", 0.0
+						log_(string.format("cruiser parked bank-side; dismount requested bank=%d", Z.i))
+					end
+				elseif O.timer >= 18.0 then
+					O.phase, O.timer = "parking_failed", 0.0
+					log_("final park task timed out; officer remains in cruiser")
+				end
+			elseif O.phase == "parking_failed" then
+				-- Keep the officer in the vehicle instead of abandoning it in traffic.
+				if O.timer >= 10.0 then O.phase, O.timer = "parking", 0.0 end
+			elseif O.phase == "exiting" then
+				if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+					O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
+					log_(string.format("officer confirmed on foot after cruiser dismount bank=%d", Z.i))
+				elseif O.timer >= 6.0 then
+					-- Stable retry interval avoids continually resetting the exit animation.
+					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					O.timer = 0.0
+				end
+			end
+			if O.phase == "patrol" or O.phase == "combat" then
+				-- A wanted player can be outside the red-zone radius after earning stars elsewhere;
+				-- responding officers must still pursue instead of reverting to local patrol.
+				if CFG.zone_player_engage and wanted > 0 then
+					-- Hand the officer to GTA's native combat/awareness AI ONCE. Re-issuing
+					-- TASK_COMBAT_PED every few seconds restarted the task and officers never
+					-- reached their curious/search/engage states even with clear line of sight.
+					O.clear_t = 0.0
+					if O.phase ~= "combat" and player_ped and zone_entity_exists(player_ped) then
+						officer_pursue(Z, O, player_ped, "wanted player")
+					end
+				elseif O.phase == "combat" and (O.clear_t or 0.0) < (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0) then
+					O.clear_t = (O.clear_t or 0.0) + math.max(0.0, step or 0.0) -- the game can drop the stars for a moment
+				elseif O.phase == "combat" and officer_in_cruiser(O) then
+					-- the pursuit is over and he sits in his cruiser: back to the bank
+					if O.partner then
+						nat(N.CLEAR_TASKS_SOFT, O.ped, true, false)
+						O.phase, O.timer = "riding", 0.0
+					elseif O.target_x then
+						local ok_back = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+							O.ped, O.vehicle, O.target_x, O.target_y, O.target_z, CFG.zone_cruiser_speed or 45.0, 1,
+							O.vehicle_model or 0x4A107770FE63D53A, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
+						if ok_back then
+							O.phase, O.timer = "driving", 0.0
+							log_("pursuit over: cruiser drives back to the bank; bank=" .. tostring(Z.i))
+						end
+					end
+				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
+					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
+					-- Preserve the requested purposeful jog for officers patrolling the active scene.
+					pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
+					local ok_patrol = pcall(vise.native.call, SLOW.N_TASK_WANDER_IN_AREA[1], SLOW.N_TASK_WANDER_IN_AREA[2], O.ped, Z.x, Z.y, Z.z, radius, 2.0, 10.0, false)
+					if ok_patrol then O.phase, O.patrol_timer = "patrol", 0.0 end
+				end
+			end
+		end
+	end
+end
+
+local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
+	if not Z or not Z.retreating then return false end
+	Z.retreat_elapsed = (Z.retreat_elapsed or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+	local px, py, pz = nil, nil, nil
+	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+	local threshold = math.max(100.0, tonumber(CFG.zone_despawn_distance) or 450.0)
+	-- Ground responders have a shorter cleanup radius than the helicopter.
+	local cruiser_threshold = math.max(50.0, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0)
+	local function distance_from_player(entity)
+		if not entity or not zone_entity_exists(entity) then return math.huge end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
+		if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return 0.0 end
+		if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" then return 0.0 end
+		return dist(x, y, z, px, py, pz)
+	end
+	local function delete_entity(entity)
+		if entity and zone_entity_exists(entity) then
+			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(entity))
+		end
+	end
+	local function retreat_target(entity, extra)
+		local x, y, z = nat(N.GET_ENTITY_COORDS, entity, true)
+		local origin_x, origin_y = px or Z.x, py or Z.y
+		local dx, dy = x - origin_x, y - origin_y
+		local length = math.sqrt(dx * dx + dy * dy)
+		if length < 1.0 then dx, dy = x - Z.x, y - Z.y; length = math.sqrt(dx * dx + dy * dy) end
+		if length < 1.0 then dx, dy, length = 1.0, 0.0, 1.0 end
+		dx, dy = dx / length, dy / length
+
+		-- A radial point can land inside a building, behind a blocked road, or
+		-- somewhere the vehicle pathfinder cannot reach. Resolve the withdrawal
+		-- destination onto the road graph and choose the farthest valid outward
+		-- node, rather than repeatedly sending stalled cruisers to the same
+		-- arbitrary off-road coordinate.
+		local best_x, best_y, best_z, best_distance = nil, nil, nil, -1.0
+		local current_player_distance = distance_from_player(entity)
+		local distances = { 260.0, 480.0, math.max(520.0, tonumber(extra) or 650.0) }
+		for _, distance in ipairs(distances) do
+			local qx, qy = origin_x + dx * distance, origin_y + dy * distance
+			local pos, heading = buffer.create(16), buffer.create(4)
+			local ok, found = pcall(vise.native.call,
+				SLOW.N_GET_CLOSEST_VEHICLE_NODE[1], SLOW.N_GET_CLOSEST_VEHICLE_NODE[2],
+				qx, qy, z, pos, heading, 1, 3.0, 0)
+			if ok and found == true then
+				local nx, ny, nz = buffer.readf32(pos, 0), buffer.readf32(pos, 4), buffer.readf32(pos, 8)
+				local player_distance = dist(nx, ny, nz, origin_x, origin_y, pz or z)
+				local vehicle_distance = dist(nx, ny, nz, x, y, z)
+				if player_distance >= current_player_distance + 80.0 and vehicle_distance >= 60.0
+					and player_distance > best_distance then
+					best_x, best_y, best_z, best_distance = nx, ny, nz, player_distance
+				end
+			end
+		end
+		if best_x then
+			return best_x, best_y, best_z
+		end
+		-- Keep the old radial fallback if the native road-node lookup fails.
+		return x + dx * (tonumber(extra) or 650.0), y + dy * (tonumber(extra) or 650.0), z
+	end
+	-- Seat state independent of handle-string equality. PED::IS_PED_IN_VEHICLE
+	-- (h,h,b,b,b->b) and VEHICLE::IS_VEHICLE_SEAT_FREE (h,i32->b) are both
+	-- disasm-verified for GTA VI 1.0.2.1 in the VISE natives table. Returns
+	-- (ped_inside_cruiser, cruiser_driver_seat_taken) or (false, false).
+	local function native_seat_state(O: any): (boolean, boolean)
+		local in_ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b",
+			O.ped, O.vehicle, false, false, false)
+		if not (in_ok and inside == true) then return false, false end
+		local free_ok, free = pcall(vise.native.call, "VEHICLE::IS_VEHICLE_SEAT_FREE", "h,i32->b", O.vehicle, -1)
+		return true, free_ok and free == false
+	end
+	local pending = false
+	-- LAST RESORT: nobody has been after her for zone_leave_timeout seconds and somebody still has not got away (blocked, stuck, no way to the
+	-- car): he and his cruiser are taken away as soon as she does not look and is 40 m or more away.
+	local overdue = (Z.home_t or 0.0) >= math.max(20.0, tonumber(CFG.zone_leave_timeout) or 120.0)
+	local busy = false
+	for idx = #(Z.officers or {}), 1, -1 do
+		local O = Z.officers[idx]
+		if zone_entity_exists(O.ped) and officer_down(Z, O, math.max(0.0, tonumber(step) or 0.0)) then
+			O.pursuing = false
+			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
+			if distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0)) then
+				delete_entity(O.ped)
+				table.remove(Z.officers, idx)
+				log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i))
+			else
+				pending = true
+			end
+			continue
+		end
+		if overdue and O.pursuing ~= true and zone_entity_exists(O.ped) and unseen(O.ped, 40.0)
+			and (not zone_entity_exists(O.vehicle) or unseen(O.vehicle, 40.0)) then
+			delete_entity(O.ped)
+			table.remove(Z.officers, idx)
+			log_(string.format("clean-up: officer did not get away in %.0f s, taken away out of her sight; bank=%s", Z.home_t, tostring(Z.i)))
+			continue
+		end
+		local officer_exists = zone_entity_exists(O.ped)
+		local vehicle_exists = zone_entity_exists(O.vehicle)
+		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
+		-- LIVE PURSUIT OVERRIDE: as long as she is wanted, the end of the red zone ends nothing: the officer stays with the game's police AI, with or
+		-- without sight of her (searching is the game's business). He goes home when the stars have been gone for zone_pursuit_stars_clear_seconds,
+		-- or when she has left him further behind than zone_despawn_distance.
+		local pursuing = false
+		if officer_exists and px ~= nil and player_ped then
+			local wanted_now = CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
+			if wanted_now > 0 and officer_distance < threshold then
+				O.pursuit_lost = 0.0
+				if not O.pursuit_engaged then
+					-- one who is after her already keeps his task, the others get it now
+					if O.phase == "combat" or officer_pursue(Z, O, player_ped, "the red zone is over, she is still wanted") then
+						O.pursuit_engaged = true
+						-- Drop any half-finished withdrawal so it restarts clean afterwards.
+						O.retreat_boarding, O.retreat_walking, O.retreat_driving = false, false, false
+						O.retreat_boarding_attempts, O.retreat_target_x = 0, nil
+					end
+				end
+				pursuing = O.pursuit_engaged == true
+			elseif wanted_now == 0 and O.pursuit_engaged then
+				O.pursuit_lost = (O.pursuit_lost or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				pursuing = (O.pursuit_lost or 0.0) < (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0)
+			end
+			if O.pursuit_engaged and not pursuing then
+				-- Pursuit over: resume the normal evacuation from scratch.
+				O.pursuit_engaged, O.pursuit_lost = false, 0.0
+				O.retreat_timer, O.retreat_boarding_timer = 0.0, 0.0
+				O.phase = "patrol" -- a new pursuit needs a new hand-over
+				nat(N.CLEAR_TASKS_SOFT, O.ped, true, false) -- also for a backup officer who is already back in his seat
+				log_("pursuit ended; officer resumes withdrawal; bank=" .. tostring(Z.i))
+			end
+		end
+		O.pursuing = pursuing
+		busy = busy or pursuing
+		-- Do not apply the 175m cleanup to a responder who has not boarded yet:
+		-- the player may be far from the bank, making the spawned cruiser appear
+		-- outside the cleanup radius before the natural enter-vehicle task finishes.
+		-- Keep the pair alive through boarding; cleanup becomes eligible after a
+		-- confirmed withdrawal drive, the on-foot fallback, or vehicle loss.
+		local cleanup_ready = O.retreat_driving == true or O.retreat_walking == true or not vehicle_exists
+		if not officer_exists or (officer_distance >= cruiser_threshold and cleanup_ready and not pursuing) then
+			delete_entity(O.ped)
+			table.remove(Z.officers, idx)
+			log_(string.format("withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
+		elseif pursuing then
+			pending = true
+			O.retreat_task = true
+		elseif O.partner then
+			-- Backup officer during the withdrawal: climb back into the passenger seat
+			-- (natural enter task, retried every 7 s), then ride out with the lead; if the
+			-- cruiser is gone or 20 s pass without success, walk away on foot.
+			pending = true
+			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			local lead = O.leader
+			O.retreat_driving = lead ~= nil and lead.retreat_driving == true
+			local inside = false
+			if vehicle_exists then
+				local in_ok, is_in = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", O.ped, O.vehicle, false, false, false)
+				inside = in_ok and is_in == true
+			end
+			O.seated = inside
+			if inside then
+				O.retreat_boarding = false
+			elseif vehicle_exists and not O.retreat_walking and O.retreat_timer < 20.0 then
+				if not O.retreat_boarding or O.retreat_boarding_timer >= 7.0 then
+					local e_ok = pcall(vise.native.call, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->", O.ped, O.vehicle, 8000, 0, 2.0, 0)
+					O.retreat_boarding, O.retreat_boarding_timer = e_ok, 0.0
+				end
+			elseif not O.retreat_walking then
+				local tx, ty, tz = retreat_target(O.ped, 500.0)
+				local w_ok = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+				O.retreat_walking = w_ok
+				log_("backup officer withdrawal on foot; bank=" .. tostring(Z.i))
+			end
+			O.retreat_task = true
+		else
+			pending = true
+			O.retreat_timer = (O.retreat_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+			-- IS_PED_IN_ANY_VEHICLE is not enough here: it can be true for a
+			-- passenger or for an officer who entered a different traffic vehicle.
+			-- Confirm this officer is in THIS tracked cruiser and occupies its driver seat.
+			local in_vehicle = false
+			if zone_entity_exists(O.vehicle) and zone_entity_exists(O.ped) then
+				local vehicle_ok, ped_vehicle = pcall(vise.native.call,
+					"PED::GET_VEHICLE_PED_IS_USING", "h,b->h", O.ped, false)
+				local driver_ok, driver_ped = pcall(vise.native.call,
+					"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
+				in_vehicle = vehicle_ok and driver_ok and ped_vehicle == O.vehicle and driver_ped == O.ped
+				if not in_vehicle then
+					-- Handle-string comparison can miss an officer who really is at the wheel.
+					local inside, seat_taken = native_seat_state(O)
+					if inside and seat_taken then
+						in_vehicle = true
+						if not O.retreat_seat_fallback_logged then
+							O.retreat_seat_fallback_logged = true
+							log_(string.format("cruiser withdrawal: driver confirmed by native seat check (handle compare failed: vehicle_ok=%s driver_ok=%s); bank=%d",
+								tostring(vehicle_ok), tostring(driver_ok), Z.i))
+						end
+					end
+				end
+				if vehicle_ok and ped_vehicle == O.vehicle and not driver_ok and not O.retreat_driver_check_warning then
+					O.retreat_driver_check_warning = true
+					log_("cruiser withdrawal: driver-seat verification unavailable; holding evacuation until confirmed; bank=" .. tostring(Z.i))
+				elseif driver_ok then
+					O.retreat_driver_check_warning = false
+				end
+				if ped_vehicle == O.vehicle and driver_ok and driver_ped ~= O.ped and not O.retreat_seat_warning then
+					O.retreat_seat_warning = true
+					log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i))
+				elseif vehicle_ok and ped_vehicle ~= O.vehicle and not O.retreat_vehicle_warning then
+					O.retreat_vehicle_warning = true
+					log_("cruiser withdrawal: officer is not inside the tracked cruiser; boarding task required; bank=" .. tostring(Z.i))
+				end
+			end
+			if in_vehicle then
+				O.retreat_boarding, O.retreat_boarding_timer, O.retreat_walking, O.retreat_boarding_attempted = false, 0.0, false, false
+				-- A successful native call only means the task was accepted; it does
+				-- not prove the cruiser is moving. Track real speed and displacement.
+				local delta = math.max(0.0, tonumber(step) or 0.0)
+				O.retreat_drive_retry = (O.retreat_drive_retry or 0.0) + delta
+				O.retreat_route_retry_cooldown = math.max(0.0, (O.retreat_route_retry_cooldown or 0.0) - delta)
+				O.retreat_progress_sample_timer = (O.retreat_progress_sample_timer or 0.0) + delta
+				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+				local speed_ok, speed = pcall(vise.native.call,
+					SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
+				local actual_speed = speed_ok and tonumber(speed) or 0.0
+				if actual_speed < 0.5 then
+					O.retreat_stationary_timer = (O.retreat_stationary_timer or 0.0) + delta
+				else
+					O.retreat_stationary_timer = 0.0
+					if actual_speed > 3.0 then O.retreat_stationary_count = 0 end
+				end
+				local player_distance = distance_from_player(O.vehicle)
+				-- Hold one road-node destination for the whole withdrawal. Comparing
+				-- player distance frame-to-frame was defective: a 3m change in one
+				-- frame is virtually impossible, so every cruiser looked stuck and
+				-- had its active drive task repeatedly replaced.
+				-- Wait (up to 12 s) for the backup officer to climb back in before driving off.
+				local Pr = O.partner_rec
+				if Pr and not Pr.seated and not Pr.retreat_walking and zone_entity_exists(Pr.ped) and (O.retreat_hold or 0.0) < (tonumber(CFG.zone_partner_board_wait) or 12.0) then
+					O.retreat_hold = (O.retreat_hold or 0.0) + delta
+					O.retreat_driving = false
+					O.retreat_task = true
+					continue
+				end
+				local tx, ty, tz = O.retreat_target_x, O.retreat_target_y, O.retreat_target_z
+				if type(tx) ~= "number" or type(ty) ~= "number" or type(tz) ~= "number" then
+					tx, ty, tz = retreat_target(O.vehicle, 700.0)
+					O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
+					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
+					O.retreat_progress_sample_timer = 0.0
+				end
+				local target_distance = dist(vx, vy, vz, tx, ty, tz)
+				if O.retreat_progress_sample_timer >= 2.0 then
+					local previous = tonumber(O.retreat_last_target_distance)
+					if previous and target_distance <= previous - 4.0 then
+						O.retreat_progress_timer = 0.0
+					else
+						O.retreat_progress_timer = (O.retreat_progress_timer or 0.0) + O.retreat_progress_sample_timer
+					end
+					O.retreat_last_target_distance = target_distance
+					O.retreat_progress_sample_timer = 0.0
+				end
+				-- Once the cruiser reaches its current road node, or makes no
+				-- meaningful progress for eight seconds, choose a new outward node.
+				local reached_target = target_distance <= 28.0
+				local stuck = (O.retreat_progress_timer or 0.0) >= 8.0
+				local stationary = (O.retreat_stationary_timer or 0.0) >= 3.0
+				O.retreat_reverse_t = math.max(0.0, (O.retreat_reverse_t or 0.0) - delta)
+				if O.retreat_reverse_t > 0.0 then
+					-- Backing out of a wedge: let the reverse task run; re-route when it ends.
+					O.retreat_driving = false
+					O.retreat_route_retry_cooldown = 0.0
+				elseif (O.retreat_stationary_count or 0) >= 4 and (O.retreat_reverse_tries or 0) < 3 then
+					-- Route reissues and new nodes did not free the cruiser: reverse out.
+					-- TASK_VEHICLE_DRIVE_TO_COORD mode 2 = reverse (VISE re-docs: auto-ORs DF_DriveInReverse).
+					O.retreat_stationary_count = 0
+					O.retreat_reverse_tries = (O.retreat_reverse_tries or 0) + 1
+					local bx, by, bz = nat(N.OFFSET_IN_WORLD, O.vehicle, 0.0, -14.0, 0.0)
+					if type(bx) == "number" then
+						local r_ok, r_res = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+							O.ped, O.vehicle, bx, by, bz, 6.0, 2, O.vehicle_model or 0x4A107770FE63D53A,
+							CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
+						O.retreat_reverse_t = 3.0
+						O.retreat_stationary_timer = 0.0
+						log_(string.format("cruiser withdrawal: wedged; reversing out (try %d, accepted=%s); bank=%d",
+							O.retreat_reverse_tries, tostring(r_ok and r_res ~= false), Z.i))
+					end
+				elseif (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0)
+					or stationary or stuck or reached_target then
+					-- Reissue the same route after a short stationary stall. Only
+					-- choose a new road node after the longer no-progress timeout.
+					if stationary then O.retreat_stationary_count = (O.retreat_stationary_count or 0) + 1 end
+					-- A cruiser still motionless after two reissues is blocked: pick a new node.
+					if stuck or reached_target or (O.retreat_stationary_count or 0) == 2 then
+						if stuck or reached_target then O.retreat_stationary_count = 0 end
+						tx, ty, tz = retreat_target(O.vehicle, 900.0)
+						O.retreat_target_x, O.retreat_target_y, O.retreat_target_z = tx, ty, tz
+					end
+					local engine_ok, engine_result = pcall(vise.native.call,
+						SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2],
+						O.vehicle, true, true, false)
+					local call_ok, drive_result = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+						O.ped, O.vehicle, tx, ty, tz, CFG.zone_cruiser_speed or 45.0, 1, O.vehicle_model or 0x4A107770FE63D53A,
+						CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
+					local accepted = call_ok and drive_result ~= false
+					O.retreat_driving = accepted
+					O.retreat_route_retry_cooldown = accepted and 0.0 or 1.5
+					O.retreat_drive_retry = 0.0
+					O.retreat_stationary_timer = 0.0
+					O.retreat_progress_timer = 0.0
+					O.retreat_progress_sample_timer = 0.0
+					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
+					log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
+						.. string.format("; bank=%d speed=%.2fm/s stationary=%s stuck=%s engine=%s target=%.1fm",
+							Z.i, actual_speed, tostring(stationary), tostring(stuck), tostring(engine_ok and engine_result ~= false), O.retreat_last_target_distance))
+				elseif O.retreat_drive_retry >= 5.0 then
+					O.retreat_drive_retry = 0.0
+					log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm target_distance=%.1fm",
+						Z.i, actual_speed, player_distance, target_distance))
+				end
+			else
+				O.retreat_driving = false
+				O.retreat_boarding_timer = (O.retreat_boarding_timer or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+				if zone_entity_exists(O.vehicle) and zone_entity_exists(O.ped) then
+					-- Match the proven pre-merge boarding lifecycle: let GTA's
+					-- enter-vehicle task play naturally. Never teleport or instantly
+					-- clear the officer's task; reissuing too often resets the animation.
+					local vehicle_ok, ped_vehicle = pcall(vise.native.call,
+						"PED::GET_VEHICLE_PED_IS_USING", "h,b->h", O.ped, false)
+					local driver_ok, driver_ped = pcall(vise.native.call,
+						"VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", O.vehicle, -1)
+					local seated_in_cruiser = vehicle_ok and ped_vehicle == O.vehicle
+					local confirmed_driver = seated_in_cruiser and driver_ok and driver_ped == O.ped
+					if not confirmed_driver then
+						local inside, seat_taken = native_seat_state(O)
+						if inside then
+							seated_in_cruiser = true
+							-- Only one officer is assigned to each cruiser, so an occupied
+							-- driver seat with this officer inside is this officer.
+							if seat_taken then confirmed_driver = true end
+						end
+					end
+					if confirmed_driver then
+						O.retreat_boarding, O.retreat_boarding_timer = false, 0.0
+						O.retreat_boarding_attempts = 0
+						O.retreat_passenger_exit_issued = false
+					elseif seated_in_cruiser and driver_ok and driver_ped ~= O.ped then
+						-- The officer entered the assigned cruiser as a passenger.
+						-- Exit normally, then retry the driver's seat.
+						if not O.retreat_passenger_exit_issued or O.retreat_boarding_timer >= 2.0 then
+							local leave_ok = pcall(vise.native.call,
+								"TASK::TASK_LEAVE_VEHICLE", "h,h,i32->", O.ped, O.vehicle, 0)
+							if not leave_ok then
+								leave_ok = pcall(vise.native.call,
+									SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+							end
+							O.retreat_passenger_exit_issued = leave_ok
+							O.retreat_boarding_timer = 0.0
+						end
+					elseif not seated_in_cruiser then
+						-- Six-argument GTA VI task. Allow seven seconds for the
+						-- approach + door/seat animation before retrying.
+						-- Issue once, then give the task a 3 s grace window before the
+						-- activity query may declare it dead (a task started this frame is
+						-- not reliably reported active yet). Reissuing every frame
+						-- restarted the animation and officers never boarded.
+						if (O.retreat_boarding_attempts or 0) >= 3 and not O.retreat_stall_logged then
+							O.retreat_stall_logged = true
+							log_(string.format("cruiser withdrawal: boarding stalled; vehicle_ok=%s same_vehicle=%s driver_ok=%s task160=%s bank=%d",
+								tostring(vehicle_ok), tostring(vehicle_ok and ped_vehicle == O.vehicle),
+								tostring(driver_ok), tostring(O.retreat_boarding), Z.i))
+						end
+						local first_issue = (O.retreat_boarding_attempts or 0) == 0
+						if first_issue or O.retreat_boarding_timer >= (O.retreat_boarding and 7.0 or 3.0) then
+							local enter_ok, enter_result = pcall(vise.native.call,
+								"TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
+								O.ped, O.vehicle, 8000, -1, 2.0, 0)
+							O.retreat_boarding = enter_ok and enter_result ~= false
+							O.retreat_boarding_timer = 0.0
+							O.retreat_boarding_attempts = (O.retreat_boarding_attempts or 0) + 1
+							log_("cruiser withdrawal boarding "
+								.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
+								.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
+						end
+						-- The native task call returning successfully only means GTA accepted
+						-- the request. It does NOT mean the enter-vehicle task is still
+						-- active. Check task 160 (enter vehicle) before deciding whether
+						-- to keep waiting; otherwise an accepted-but-aborted task leaves
+						-- retreat_boarding=true forever and suppresses the stable fallback.
+						-- (PED::GET_IS_TASK_ACTIVE is not a name VISE knows; it always failed and this check did the work.)
+						local task_query_ok, enter_task_active = pcall(vise.native.call,
+							"PED::IS_PED_GETTING_INTO_A_VEHICLE", "h->b", O.ped)
+						if task_query_ok then
+							O.retreat_boarding = enter_task_active == true or O.retreat_boarding_timer < 3.0
+					elseif not O.retreat_task_query_warning then
+						O.retreat_task_query_warning = true
+						log_("cruiser withdrawal: enter-task activity query unavailable; 20s fallback will prevent a stranded officer; bank=" .. tostring(Z.i))
+					end
+					-- After 20 seconds, only keep waiting if GTA confirms that the
+					-- boarding task is genuinely active. Never warp or force-seat.
+					if O.retreat_timer >= 20.0 and (not task_query_ok or enter_task_active ~= true)
+						and not O.retreat_walking then
+							local tx, ty, tz = retreat_target(O.ped, 500.0)
+							local walk_ok, walk_err = pcall(vise.native.call,
+								"TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
+								O.ped, tx, ty, tz, 2.5, -1, 0.0)
+							O.retreat_walking = walk_ok and walk_err ~= false
+							O.retreat_boarding = false
+							log_("officer withdrawal on-foot task "
+								.. (O.retreat_walking and "issued after inactive boarding task" or ("failed: " .. tostring(walk_err)))
+								.. "; bank=" .. tostring(Z.i))
+						end
+					end
+				else
+					-- If the assigned cruiser no longer exists, do not strand the
+					-- officer: evacuate on foot so the existing ped cleanup can finish.
+					if not O.retreat_walking then
+						local tx, ty, tz = retreat_target(O.ped, 500.0)
+						local walk_ok, walk_err = pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD",
+							"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
+						O.retreat_walking = walk_ok and walk_err ~= false
+						log_("cruiser unavailable; officer on-foot evacuation "
+							.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
+					end
+				end
+			end
+			O.retreat_task = true
+		end
+	end
+	for idx = #(Z.cruisers or {}), 1, -1 do
+		local vehicle = Z.cruisers[idx]
+		local vehicle_exists = zone_entity_exists(vehicle)
+		local vehicle_distance = vehicle_exists and distance_from_player(vehicle) or math.huge
+		local boarding_in_progress = false
+		for _, O in ipairs(Z.officers or {}) do
+			if O.vehicle == vehicle and zone_entity_exists(O.ped) and not O.down
+				and (O.pursuing == true or (O.retreat_driving ~= true and O.retreat_walking ~= true)) then
+				boarding_in_progress = true
+				break
+			end
+		end
+		-- A distant spawn is not an evacuated cruiser. Never delete its vehicle
+		-- while its assigned officer is still approaching/boarding it.
+		if not vehicle_exists or (vehicle_distance >= cruiser_threshold and not boarding_in_progress)
+			or (overdue and not boarding_in_progress and unseen(vehicle, 40.0)) then
+			delete_entity(vehicle)
+			table.remove(Z.cruisers, idx)
+			log_(string.format("withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
+		else
+			pending = true
+		end
+	end
+	for idx = #(Z.cops or {}), 1, -1 do
+		local ped = Z.cops[idx]
+		local assigned = false
+		for _, O in ipairs(Z.officers or {}) do assigned = assigned or O.ped == ped end
+		if not zone_entity_exists(ped) or distance_from_player(ped) >= threshold
+			or (not assigned and (overdue or ped_down(ped)) and unseen(ped, 40.0)) then
+			delete_entity(ped); table.remove(Z.cops, idx)
+		else
+			pending = true
+		end
+	end
+	local H = Z.helicopter
+	if SLOW.heli_wrecks(Z, math.max(0.0, tonumber(step) or 0.0)) then pending = true end
+	-- Shot down and she still has stars: ONE more comes after the red zone too, as long as she is near the bank.
+	local again = CFG.zone_helicopter_enabled and CFG.zone_player_engage and px ~= nil and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
+		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0
+	if not H and again and Z.wreck_seen and not Z.heli_again then
+		pending = true
+		SLOW.heli_tick(Z, player_ped, step) -- counts the seconds down, then asks for it
+		if Z.helicopter then Z.heli_again = true end
+		H = nil
+	elseif H and again and Z.heli_again and (not H.vehicle or not H.pilot) then
+		pending = true
+		SLOW.heli_tick(Z, player_ped, step) -- on its way in
+		H = nil
+	end
+	if H and (not H.vehicle or not H.pilot) then
+		SLOW.heli_delete(H) -- it had not even taken off yet
+		Z.helicopter, H = nil, nil
+	end
+	if H then
+		if zone_entity_exists(H.vehicle) and SLOW.heli_down(Z, H, math.max(0.0, tonumber(step) or 0.0)) then
+			pending = true
+		elseif not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold
+			or (overdue and H.retreat_task and unseen(H.vehicle, 100.0)) then
+			delete_entity(H.pilot)
+			delete_entity(H.vehicle)
+			if H.map_blip and H.map_blip > 0 then
+				local b = buffer.create(4)
+				buffer.writei32(b, 0, H.map_blip)
+				pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			end
+			Z.helicopter = nil
+			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+		else
+			pending = true
+			-- The end of the red zone does not end a live pursuit: while she is wanted (plus 8 s) everything goes on as in the active zone.
+			local wanted_now = px ~= nil and CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
+			local keep_chasing = H.pilot ~= nil and zone_entity_exists(H.pilot)
+				and (wanted_now > 0 or (H.spotted == true and (tonumber(H.wanted_lost_timer) or 0.0) < 8.0))
+			if keep_chasing then
+				busy = true
+				if H.retreat_task then H.retreat_task, H.flight_mode = nil, nil end -- was on the way home
+				SLOW.heli_tick(Z, player_ped, step)
+			else
+				SLOW.heli_mark(Z, H, player_ped, step)
+				SLOW.heli_black(H, Z.i, math.max(0.0, tonumber(step) or 0.0))
+				H.spotted = false -- chase over: the HUD cue follows the line of sight again
+			end
+			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
+				pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
+				local null_handle = string.rep(string.char(0), 16)
+				H.retreat_task = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2],
+					H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz + 80.0, 4,
+					CFG.zone_helicopter_speed or 20.0, 40.0, -1.0,
+					math.max(80, tonumber(CFG.zone_helicopter_max_height) or 85), -1.0, 16,
+					0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+				log_("police helicopter withdrawing from expired red-zone scene; bank=" .. tostring(Z.i))
+			end
+		end
+	end
+	Z.home_t = busy and 0.0 or (Z.home_t or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+	return not pending
+end
+
+local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number): ()
+	if not CFG.zone_patrol_enabled then return end
+	Z.cruisers = Z.cruisers or {}
+	Z.cops = Z.cops or {}
+	zone_update_officers(Z, player_ped, step)
+	Z.spawn_cooldown = math.max(0, (Z.spawn_cooldown or 0) - math.max(0, step or 0))
+	for idx = #Z.cruisers, 1, -1 do
+		if not zone_entity_exists(Z.cruisers[idx]) then table.remove(Z.cruisers, idx) end
+	end
+	for idx = #Z.cops, 1, -1 do
+		if not zone_entity_exists(Z.cops[idx]) then table.remove(Z.cops, idx) end
+	end
+	if #Z.cruisers >= (CFG.zone_cruisers_max or 3) then return end
+
+	-- Continue an already-started asynchronous VISE spawn before considering a new one.
+	local P = Z.spawn_state
+	if P then
+		if not P.vehicle then
+			local status, entity = tracked_poll(P.vehicle_req)
+			if status == "failed" then zone_spawn_fail(Z, "vehicle model rejected (buffalo MM3-64=0x4A107770FE63D53A; request result state=3)") return end
+			if status == "ready" then
+				P.vehicle, P.vehicle_req = entity, nil
+				-- Apply the requested VISE Menu preset to the correctly spawned Buffalo model.
+				local preset_ok, preset_err = pcall(vise.native.call,
+					SLOW.N_APPLY_VEHICLE_PRESET[1], SLOW.N_APPLY_VEHICLE_PRESET[2],
+					P.vehicle, CRUISER_PRESET)
+				if not preset_ok then
+					log_("Buffalo preset application failed: " .. tostring(preset_err))
+				else
+					log_("Buffalo model spawned; VISE preset 0x1FD2CC6C applied")
+				end
+				-- GTA VI's emergency siren state drives the flashing emergency lights.
+				pcall(vise.native.call, SLOW.N_MUTE_SIRENS[1], SLOW.N_MUTE_SIRENS[2], P.vehicle, false)
+				pcall(vise.native.call, SLOW.N_SET_SPECIAL_LIGHTS[1], SLOW.N_SET_SPECIAL_LIGHTS[2], P.vehicle, true)
+				pcall(vise.native.call, SLOW.N_SET_VEHICLE_LIGHTS[1], SLOW.N_SET_VEHICLE_LIGHTS[2], P.vehicle, 2)
+				cruiser_upgrade(P.vehicle)
+				local ok, req = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
+					P.cop_model, P.sx + 1.5, P.sy, P.sz, P.heading)
+				if not ok or type(req) ~= "number" or req == 0 then zone_spawn_fail(Z, "officer request rejected") return end
+				P.ped_req = req
+			end
+			return
+		end
+		if not P.driver then
+			local status, entity = tracked_poll(P.ped_req)
+			if status == "failed" then zone_spawn_fail(Z, "officer request failed") return end
+			if status == "ready" then
+				P.driver, P.ped_req = entity, nil
+				-- VISE async-created peds start hidden; explicitly reveal the officer before and after seating.
+				local ok_visible, visible_err = pcall(vise.native.call,
+					SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], P.driver, true)
+				if not ok_visible then log_("officer visibility call failed: " .. tostring(visible_err)) end
+				pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], P.driver, P.vehicle, -1)
+				pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], P.driver, true)
+				-- Reassert emergency state after seating the driver; GTA VI keeps it on the vehicle.
+				pcall(vise.native.call, SLOW.N_MUTE_SIRENS[1], SLOW.N_MUTE_SIRENS[2], P.vehicle, false)
+				pcall(vise.native.call, SLOW.N_SET_SPECIAL_LIGHTS[1], SLOW.N_SET_SPECIAL_LIGHTS[2], P.vehicle, true)
+				-- The bank interior point may not be on the road graph. Search a
+				-- bank-relative ring; if streaming has not exposed a road yet, retry on later ticks.
+				P.route_retry = 0
+				zone_start_bank_route(Z, P)
+				table.insert(Z.cruisers, P.vehicle)
+				table.insert(Z.cops, P.driver)
+				Z.officers = Z.officers or {}
+				if not P.officer_recorded then
+					table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, vehicle_model = P.vehicle_model, target_x = P.target_x, target_y = P.target_y, target_z = P.target_z, park_x = P.park_x or P.target_x, park_y = P.park_y or P.target_y, park_z = P.park_z or P.target_z, park_h = P.park_h or P.target_h or 0.0, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
+					P.officer_recorded = true
+				end
+				if CFG.responding_unit_esp == true then
+					debug_cop_esp_add(P.vehicle, 3)
+					debug_cop_esp_add(P.driver, 1)
+				end
+				log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending"))
+				if P.route_started and not P.partner_roll then
+					Z.spawn_state = nil
+					Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
+				end
+			end
+			return
+		end
+		-- Optional partner: a second officer in the passenger seat (chance per cruiser).
+		if P.partner_roll and not P.partner_done and P.route_started then
+			P.partner_t = (P.partner_t or 0.0) + math.max(0.0, step or 0.0)
+			if not P.partner_req then
+				local partner_model = next_cop_model(Z)
+				local okp, reqp = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
+					partner_model, P.sx - 1.5, P.sy, P.sz, P.heading)
+				if okp and type(reqp) == "number" and reqp ~= 0 then P.partner_req = reqp else P.partner_done = true end
+			else
+				local pst, pent = tracked_poll(P.partner_req)
+				if pst == "ready" then
+					P.partner_req, P.partner_done = nil, true
+					pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], pent, true)
+					pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], pent, P.vehicle, 0)
+					pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], pent, true)
+					table.insert(Z.cops, pent)
+					local leader
+					for _, Lr in ipairs(Z.officers or {}) do
+						if Lr.ped == P.driver then leader = Lr end
+					end
+					local rec = { ped = pent, vehicle = P.vehicle, vehicle_model = P.vehicle_model, partner = true, leader = leader,
+						phase = "riding", timer = 0.0, patrol_timer = 0.0 }
+					table.insert(Z.officers, rec)
+					if leader then leader.partner_rec = rec end
+					if CFG.responding_unit_esp == true then debug_cop_esp_add(pent, 1) end
+					log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i))
+				elseif pst == "failed" then
+					P.partner_req, P.partner_done = nil, true
+				end
+			end
+			if P.partner_t > 8.0 then P.partner_done = true end
+			return
+		end
+		if P.driver and P.route_started and P.partner_roll and P.partner_done then
+			Z.spawn_state = nil
+			Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
+			return
+		end
+		if P.driver and not P.route_started then
+			P.route_retry_cooldown = math.max(0.0, (P.route_retry_cooldown or 0.0) - math.max(0.0, step or 0.0))
+			zone_start_bank_route(Z, P)
+			return
+		end
+	end
+
+	if Z.spawn_cooldown > 0 then return end
+	-- VISE tracked spawning is available on the targeted GTA VI 1.0.2.1 build.
+	local available = true
+	for _, native in ipairs({ SLOW.N_CREATE_VEHICLE_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[1],
+		SLOW.N_CREATE_RESULT[1], SLOW.N_CREATE_RELEASE[1] }) do
+		local ok, resolved = pcall(vise.native.resolve, native)
+		if not ok or not resolved then available = false break end
+	end
+	if not available then
+		zone_spawn_fail(Z, "VISE v1.2.0 tracked-create natives unavailable")
+		return
+	end
+
+	local vehicle_model = CRUISER_MODELS[1]
+	local cop_model = next_cop_model(Z)
+	-- Spawn points are bank-relative and remain outside the red-zone radius.
+	local angle = (Z.spawn_angle or 0.0) + 2.1
+	Z.spawn_angle = angle
+	local spawn_distance = (Z.r or 25.0) + (CFG.zone_cruiser_spawn_dist or 45.0)
+	local sx, sy, sz = Z.x + math.cos(angle) * spawn_distance, Z.y + math.sin(angle) * spawn_distance, Z.z
+	local heading = angle + math.pi
+	local ok_req, req = pcall(vise.native.call, SLOW.N_CREATE_VEHICLE_TRACKED[1], SLOW.N_CREATE_VEHICLE_TRACKED[2],
+		vehicle_model, sx, sy, sz, heading)
+	if not ok_req or type(req) ~= "number" or req == 0 then
+		zone_spawn_fail(Z, "VISE::_CREATE_VEHICLE_TRACKED refused Buffalo model 0x4A107770FE63D53A; result="
+			.. tostring(req))
+		return
+	end
+	Z.spawn_state = { vehicle_req = req, vehicle_model = vehicle_model, cop_model = cop_model,
+		sx = sx, sy = sy, sz = sz, heading = heading,
+		partner_roll = math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
+	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f) target=(%.1f,%.1f,%.1f)",
+		Z.i, req, tostring(vehicle_model), sx, sy, sz, Z.x, Z.y, Z.z))
+end
+
+
+-- ============================================================================
+-- PROTECTED FEATURE: GTA VI NATIVE POLICE HELICOPTER MAP BLIP
+-- This block is the dedicated, verified implementation for the helicopter's
+-- REAL GTA VI MAP blip. Preserve it during all ZED_BankHeist/AI edits and bug fixes.
+-- Do NOT replace it with a custom HUD marker, generic entity-blip native,
+-- coordinate-only blip, or a different blip style/attachment sequence.
+-- Required working sequence:
+--   1) MAP::BLIP_ADD_FOR_COORDS using blip_style_cop_persistent (0xE793A75A)
+--   2) HUD::SET_BLIP_SPRITE using blip_heli (0xF41EFBB0)
+--   3) 0x62918CED7CBC0752 attachment using mode 0x48C76438, flags 0, enabled=true
+-- BLIP_ADD_FOR_ENTITY returns 0 in plugin calls; do not switch back to it.
+-- Keep creation, attachment, handle storage (H.map_blip), and removal paired.
+-- If changing this feature is explicitly requested, modify ONLY this isolated
+-- section and its matching spawn call; preserve the native sequence above.
+-- ============================================================================
+local function zone_helicopter_blip_remove(H: any): ()
+	if H.map_blip and H.map_blip > 0 then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, H.map_blip)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	H.map_blip = nil
+end
+
+-- PROTECTED FEATURE: keep this helper paired with zone_helicopter_blip_remove
+-- and the spawn-time invocation below. See the protection contract above.
+local function zone_helicopter_blip_create(Z: any, H: any): boolean
+	if H.map_blip and H.map_blip > 0 then
+		local ok, exists = pcall(vise.native.call,
+			SLOW.N_DOES_BLIP_EXIST[1], SLOW.N_DOES_BLIP_EXIST[2], H.map_blip)
+		if ok and exists == true then return true end
+		H.map_blip = nil
+	end
+	if not zone_entity_exists(H.vehicle) then return false end
+
+	-- GTA VI's BLIP_ADD_FOR_ENTITY consistently returns 0 from plugin calls.
+	-- Create a real native map blip at the helicopter's current position, then
+	-- attach that blip to the helicopter with the game's native attachment call.
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then
+		log_("helicopter blip creation failed: unable to read helicopter coordinates bank=" .. tostring(Z.i))
+		return false
+	end
+
+	-- This persistent police style is verified to draw from plugins; blip_style_cop does not.
+	local police_style = 0xE793A75A -- joaat("blip_style_cop_persistent")
+	local ok, bid = pcall(vise.native.call,
+		SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2],
+		police_style, hx, hy, hz)
+	if not ok or type(bid) ~= "number" or bid <= 0 then
+		log_("native helicopter point-blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid))
+		return false
+	end
+
+	local icon_ok, icon_err = pcall(vise.native.call,
+		SLOW.N_SET_BLIP_SPRITE[1], SLOW.N_SET_BLIP_SPRITE[2], bid, 0xF41EFBB0, true)
+	if not icon_ok then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		log_("helicopter native blip sprite assignment failed: " .. tostring(icon_err))
+		return false
+	end
+
+	-- Native entity attachment: (blip, entity, attachment mode, flags, enabled).
+	local attach_ok, attached = pcall(vise.native.call,
+		SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2],
+		bid, H.vehicle, 0x48C76438, 0, true)
+	if not attach_ok or type(attached) ~= "number" or attached <= 0 or attached == -1 then
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, bid)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		log_("native helicopter blip entity attachment failed for bank " .. tostring(Z.i) .. ": " .. tostring(attached))
+		return false
+	end
+
+	H.map_blip = attached
+	log_("GTA VI native helicopter blip created and entity-attached; bank=" .. tostring(Z.i))
+	return true
+end
+
+-- One non-combat Buzzard patrol per active red zone.
+-- The custom HUD cue is LOS-gated; the map icon is attached to the helicopter entity.
+
+local function zone_helicopter_delete(H: any): ()
+	if not H then return end
+	SLOW.unit_adopt(H.vehicle_req)
+	SLOW.unit_adopt(H.pilot_req)
+	H.vehicle_req, H.pilot_req = nil, nil
+	zone_helicopter_blip_remove(H)
+	if H.pilot and zone_entity_exists(H.pilot) then
+		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
+	end
+	if H.vehicle and zone_entity_exists(H.vehicle) then
+		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.vehicle))
+	end
+end
+
+local HELI_AGAIN = 12.0 -- seconds after one is shot down until the next one is sent
+-- the wrecks of a zone; true = there are still some
+function SLOW.heli_wrecks(Z: any, dt: number): boolean
+	local list = Z.wrecks
+	if not list then return false end
+	for i = #list, 1, -1 do
+		if zone_entity_exists(list[i].vehicle) then SLOW.heli_down(Z, list[i], dt) else list[i].gone = true end
+		if list[i].gone then
+			zone_helicopter_delete(list[i])
+			table.remove(list, i)
+		end
+	end
+	return #list > 0
+end
+-- THE HELICOPTER IS DOWN: shot down, crashed, pilot dead or out of it. Its map icon and marker go at once, nobody gives it orders any more; the
+-- wreck stays while she can see it and goes when she is zone_cruiser_despawn_distance away, or after 45 s once she does not look (40 m or more).
+-- true = it is down. From then on it stands in Z.wrecks and Z.helicopter is free for the next one.
+function SLOW.heli_down(Z: any, H: any, dt: number): boolean
+	if not H.vehicle or not H.pilot then return false end
+	if not H.down then
+		H.down_look = (H.down_look or 0.0) - dt
+		if H.down_look > 0.0 then return false end
+		H.down_look = 0.5
+		local alive = zone_entity_exists(H.pilot) and not ped_down(H.pilot)
+		local ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", H.pilot, H.vehicle, false, false, false)
+		if ok and inside == true then H.was_seated, H.out_n = true, 0 end
+		if H.was_seated and ok and inside == false then H.out_n += 1 end -- three looks in a row, one wrong reading is not enough
+		local okv, speed = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
+		local height = nat(SLOW.N_ABOVE_GROUND, H.vehicle, false)
+		local sits = okv and type(speed) == "number" and speed < 1.0 and type(height) == "number" and height < 3.0
+		H.sits_t = sits and (H.sits_t or 0.0) + 0.5 or 0.0
+		local why = nil
+		if wrecked(H.vehicle) then why = "it is wrecked"
+		elseif not alive then why = "the pilot is dead or knocked out"
+		elseif H.was_seated and H.out_n >= 3 then why = "the pilot has left it"
+		elseif H.sits_t >= 10.0 then why = "it has been sitting on the ground for 10 s" end
+		if not why then return false end
+		H.down, H.down_t = true, 0.0
+		if (not alive or wrecked(H.vehicle)) and not Z.big_one then SLOW.first_dead(H.pilot) end -- the wreck may be taken away at once when she is far off
+		zone_helicopter_blip_remove(H)
+		H.mark, H.mark_alpha, H.blip_alpha = nil, 0.0, 0.0
+		if alive and H.was_seated and H.out_n >= 3 then
+			Z.cops = Z.cops or {}
+			table.insert(Z.cops, H.pilot) -- goes home with the others
+			H.pilot_out = true
+		end
+		log_("clean-up: the helicopter is down (" .. why .. "), map icon and marker removed; bank=" .. tostring(Z.i))
+		-- the wreck is looked after on its own, so the next helicopter does not have to wait until it is gone
+		Z.wrecks = Z.wrecks or {}
+		table.insert(Z.wrecks, H)
+		Z.helicopter = nil
+		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN, true
+		return true
+	end
+	H.down_t += dt
+	if metres_from_her(H.vehicle) >= math.max(50.0, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0)
+		or (H.down_t >= 45.0 and unseen(H.vehicle, 40.0)) then
+		if H.pilot_out then H.pilot = nil end
+		zone_helicopter_delete(H)
+		H.gone = true
+		log_("clean-up: helicopter wreck taken away; bank=" .. tostring(Z.i))
+	end
+	return true
+end
+
+-- Visual contact, not distance from the bank, controls helicopter pursuit.
+-- GTA's clear-LOS test is evaluated from the police pilot to the player each tick.
+local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
+	if not H or not H.pilot or not player_ped then return false end
+	if not zone_entity_exists(H.pilot) or not zone_entity_exists(player_ped) then return false end
+	if not cached_los(H, H.pilot, player_ped) then return false end
+	-- LOS is the sole gate for native wanted-search reports. Do not maintain
+	-- a parallel Lua last-seen position; GTA owns the search state.
+	H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
+	if H.search_los_log_ticks >= 120 then
+		H.search_los_log_ticks = 0
+		log_("helicopter visual confirmed; native wanted-search reporting eligible")
+	end
+	return true
+end
+
+-- ONCE HE HAS RECOGNIZED HER the pilot belongs to the game's own police AI: he may react to what happens again, gets TASK::TASK_POLICE once (the
+-- game's behaviour for police peds: pursuit, sight, search), and then this mod keeps its hands off - no circles, no search flight, no reports in
+-- his name. (As wished, 2026-12-30.) Eight seconds after the stars are gone he gets his patrol over the bank back.
+-- Backup, once per pursuit: TASK::TASK_HELI_CHASE, the game's helicopter chase order, when TASK_POLICE is refused or leaves him hanging still far
+-- from her (zone_helicopter_watch). It keeps him right above her, so it is not the first choice.
+SLOW.N_TASK_POLICE = { "0xA3F46D34A1C2DB17", "h,b->b" }
+SLOW.N_TASK_HELI_CHASE = { "0xC72F525F537C4E24", "h,h,v3->" }
+local function zone_helicopter_chase_backup(Z: any, H: any, player_ped: any, why: string): boolean
+	H.backup = true
+	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_CHASE[1], SLOW.N_TASK_HELI_CHASE[2], H.pilot, player_ped, 0.0, 0.0, 35.0)
+	log_(string.format("helicopter: %s, he gets the game's helicopter chase order instead (accepted=%s); bank=%s", why, ok and "true" or tostring(err), tostring(Z.i)))
+	return ok
+end
+local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
+	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
+	local pursuing = H.spotted == true and player_valid
+		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
+	if pursuing then
+		if H.flight_mode == "police_ai" and H.target_ped == player_ped then return true end
+		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, false)
+		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", H.pilot, 3)
+		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+		H.flight_mode, H.target_ped, H.patrol_timer, H.backup = "police_ai", player_ped, 0.0, false
+		local ok, taken = pcall(vise.native.call, SLOW.N_TASK_POLICE[1], SLOW.N_TASK_POLICE[2], H.pilot, false)
+		log_(string.format("helicopter: the pilot is handed to the game's police AI (TASK_POLICE: %s); bank=%s", tostring(taken), tostring(Z.i)))
+		if not ok or taken == false then return zone_helicopter_chase_backup(Z, H, player_ped, "TASK_POLICE was refused") end
+		return true
+	end
+	if H.flight_mode == "orbit" then return true end
+	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true) -- on patrol nothing breaks his flight order
+	local null_handle = string.rep(string.char(0), 16)
+	local tx, ty, tz = Z.x, Z.y, Z.z + SLOW.heli_altitude()
+	local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
+	local radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * range_multiplier)
+	local speed = CFG.zone_helicopter_speed or 20.0
+	-- the task has a flight height of its own next to the target point: both go down together
+	local max_height = math.max(20, math.floor(math.max(tonumber(CFG.zone_helicopter_max_height) or 30, SLOW.heli_altitude() + 10.0)))
+	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz, 4, speed, radius, -1.0, max_height, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	if not ok then
+		log_("Buzzard orbit mission failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
+		return false
+	end
+	H.flight_mode, H.target_ped, H.patrol_timer = "orbit", nil, 0.0
+	log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), SLOW.heli_altitude(), max_height))
+	return true
+end
+
+-- GTA VI 1.0.2.1 removed the classic GTA V colour setters. Paint is fitted
+-- with catalog mod items. These are the 34 named "Paint N" item hashes in the
+-- Buzzard's own model-part list (Kerosene data/vehicle_model_parts.txt +
+-- vehicle_parts.txt, build 1.0.2.1), not hashes borrowed from another vehicle.
+-- Resolve their actual RGB through the game's verified paint-RGB native and
+-- select the darkest item at runtime; never assume a numbered paint is black.
+local BUZZARD_PAINT_ITEMS = {
+	0x049E7BCC, 0x07446F7B, 0x0C791A3B, 0x0CB69A73, 0x1BAB7252, 0x201D1CB3,
+	0x2CAA6AFB, 0x349EBDE0, 0x3FEE5791, 0x43549B06, 0x4580220B, 0x4EC7ED18,
+	0x542EBF8B, 0x5EFDCEED, 0x5FA909BF, 0x654EB661, 0x77E58CA7, 0x7D8D706C,
+	0x8C773885, 0x98CC6299, 0x9ED12E4B, 0xA754ACA4, 0xAC499A0A, 0xADE2A827,
+	0xB248091C, 0xBA1CCE2D, 0xBE2AB100, 0xBF536A49, 0xC3A8A3FB, 0xC47597F9,
+	0xE2D87E86, 0xE8F50CF5, 0xFDCFC205, 0xFE99FBE0,
+}
+-- The darkest of them for every paint slot of the game (body, second and third colour, accent). A slot's paint is read back and fitted again when
+-- something else is in it: the game may put its own police colours on after ours. A livery (stripes, lettering) is taken off, it covers the paint.
+SLOW.N_ITEM_SLOT = { "0xAC7E989CA0303B7A", "u32->u32" } -- VEHICLE::_GET_VEHICLE_MOD_ITEM_SLOT
+SLOW.N_SLOT_ITEM = { "0x5F92584040AFFA8B", "h,u32->u32" } -- VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE
+SLOW.N_ITEM_REMOVE = { "0xBAF45734DD937C4E", "h,u32->" } -- VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE
+local LIVERY_SLOTS = { 0x805D8F10, 0x46268FEE } -- livery / wrap, livery layer 2
+local FACTORY_SLOTS = { 0x45080836, 0x6111A819, 0x0EE0D415, 0xAF7C31EC } -- factory paint, first to third premix: only written to vise.log
+local BLACK_MOST = 40 -- the brightest channel a "black" may have
+local BLACK = { at = 1, slots = {} :: { [number]: any }, n = 0 }
+-- a few items per tick, once per game start; true when it is through
+local function black_scan(): boolean
+	if BLACK.at > #BUZZARD_PAINT_ITEMS then return true end
+	local rb, gb, bb = buffer.create(4), buffer.create(4), buffer.create(4)
+	for _ = 1, 4 do
+		local item = BUZZARD_PAINT_ITEMS[BLACK.at]
+		if not item then break end
+		BLACK.at += 1
+		local ok, has_rgb = pcall(vise.native.call, "VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b", item, rb, gb, bb)
+		if ok and has_rgb == true then
+			local c = { math.clamp(buffer.readi32(rb, 0), 0, 255), math.clamp(buffer.readi32(gb, 0), 0, 255), math.clamp(buffer.readi32(bb, 0), 0, 255) }
+			local slot = nat(SLOW.N_ITEM_SLOT, item)
+			slot = type(slot) == "number" and slot > 0 and slot < 4294967295 and slot or 0 -- 0 = unknown: fitted, but cannot be read back
+			local luma = c[1] * 0.2126 + c[2] * 0.7152 + c[3] * 0.0722
+			local best = BLACK.slots[slot]
+			if math.max(c[1], c[2], c[3]) <= BLACK_MOST and (not best or luma < best.luma) then
+				if not best then BLACK.n += 1 end
+				BLACK.slots[slot] = { item = item, luma = luma, c = c }
+			end
+		end
+	end
+	if BLACK.at <= #BUZZARD_PAINT_ITEMS then return false end
+	for slot, P in pairs(BLACK.slots) do
+		log_(string.format("helicopter paint: slot 0x%08X gets 0x%08X, rgb %d %d %d", slot, P.item, P.c[1], P.c[2], P.c[3]))
+	end
+	if BLACK.n == 0 then log_("helicopter paint: the game offers no near-black paint for this model") end
+	return true
+end
+-- every tick; looks at the paint once a second for 10 s, then every 5 s
+local function zone_helicopter_keep_black(H: any, bank_id: number, dt: number): ()
+	if not zone_entity_exists(H.vehicle) or not black_scan() or BLACK.n == 0 then return end
+	H.paint_t = (H.paint_t or 0.0) - dt
+	if H.paint_t > 0.0 then return end
+	H.paint_looks = (H.paint_looks or 0) + 1
+	H.paint_t = H.paint_looks <= 10 and 1.0 or 5.0
+	local wrong, fitted = 0, 0
+	for slot, P in pairs(BLACK.slots) do
+		local now = slot ~= 0 and nat(SLOW.N_SLOT_ITEM, H.vehicle, slot) or nil
+		if now == P.item then
+			fitted += 1
+		elseif slot ~= 0 or H.paint_looks <= 3 then
+			wrong += 1
+			pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", H.vehicle, P.item, false)
+		end
+	end
+	for _, slot in ipairs(LIVERY_SLOTS) do
+		local livery = nat(SLOW.N_SLOT_ITEM, H.vehicle, slot)
+		if type(livery) == "number" and livery > 0 and livery < 4294967295 and (H.livery_n or 0) < 10 then
+			H.livery_n = (H.livery_n or 0) + 1
+			nat(SLOW.N_ITEM_REMOVE, H.vehicle, livery)
+			log_(string.format("helicopter paint: livery 0x%08X taken off; bank=%s", livery, tostring(bank_id)))
+		end
+	end
+	if H.paint_looks == 3 then
+		local t = {}
+		for _, slot in ipairs(FACTORY_SLOTS) do
+			local v = nat(SLOW.N_SLOT_ITEM, H.vehicle, slot)
+			t[#t + 1] = type(v) == "number" and string.format("0x%08X", v) or tostring(v)
+		end
+		log_("helicopter paint: factory paint / premix slots hold " .. table.concat(t, " ") .. "; bank=" .. tostring(bank_id))
+	end
+	local state = string.format("%d of %d slots black", fitted, BLACK.n)
+	if state ~= H.paint_state then
+		H.paint_state = state
+		log_(string.format("helicopter paint: %s, %d fitted now (look %d); bank=%s", state, wrong, H.paint_looks, tostring(bank_id)))
+	end
+end
+
+-- HUD cue and map icon of the helicopter, for as long as it exists: while the red zone runs (zone_helicopter tick) AND while it withdraws or
+-- keeps chasing after the zone expired (zone_retreat_tick). Before, the cue froze at its last value when the zone ended.
+function SLOW.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
+	-- Map icon: looked at once a second, made again when the game dropped it. MAP::DOES_BLIP_EXIST only answers for blips of the calling
+	-- script and VISE ticks run under several, so the coordinates are asked: 0, 0, 0 = gone (VISE docs, game-ui-framework.md).
+	H.blip_watch = (H.blip_watch or 0.0) + math.max(0.0, tonumber(step) or 0.0)
+	if H.blip_watch >= 1.0 and (H.blip_remade or 0) < 20 then
+		H.blip_watch = 0.0
+		local ok, bx, by = false, nil, nil
+		if H.map_blip and H.map_blip > 0 then ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", H.map_blip) end
+		if not H.map_blip or (ok and (type(bx) ~= "number" or (bx == 0 and by == 0))) then
+			H.blip_remade = (H.blip_remade or 0) + 1
+			zone_helicopter_blip_remove(H)
+			local made = zone_helicopter_blip_create(Z, H)
+			log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i)))
+		end
+	end
+	-- Show the helicopter icon regardless of wanted state. Fade its scale with
+	-- distance and fully remove it outside the HUD cue radius; recreate it if the
+	-- player comes back into range. The attached blip follows the aircraft itself.
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	local px, py, pz = nil, nil, nil
+	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
+		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
+		local marker_distance = dist(hx, hy, hz, px, py, pz)
+		-- LOS still drives the custom HUD cue and native police reports, but the
+		-- native map blip uses a one-way sighting latch: once a wanted player is
+		-- first seen, keep the aircraft visible for the complete chase/search.
+		local clear_los = zone_helicopter_has_visual(H, player_ped)
+		local los_step = math.max(0.0, tonumber(step) or 0.0)
+		if H.blip_los_candidate ~= clear_los then
+			H.blip_los_candidate = clear_los
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		if H.blip_los_stable == nil then H.blip_los_stable = false end
+		if H.blip_los_stable ~= H.blip_los_candidate then
+			H.blip_los_candidate_elapsed = math.max(0.0, tonumber(H.blip_los_candidate_elapsed) or 0.0) + los_step
+			if H.blip_los_candidate_elapsed >= 0.12 then
+				H.blip_los_stable = H.blip_los_candidate
+				H.blip_los_candidate_elapsed = 0.0
+			end
+		else
+			H.blip_los_candidate_elapsed = 0.0
+		end
+		-- As the note above says: once the pilot has identified her, the cue stays for the whole chase / search. It used to follow every
+		-- lost line of sight, so it flickered inside the bank and vanished.
+		local blip_los = H.blip_los_stable == true or H.spotted == true
+		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
+		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
+		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
+		local in_range = blip_los and marker_distance < fade_end
+		local range_alpha = if in_range then 1.0 - far else 0.0
+		local wanted_for_blip = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+		local min_x, max_x, min_y, max_y = 0.12, 0.91, 0.12, 0.90
+		local cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
+		local half_w, half_h = (max_x - min_x) * 0.5, (max_y - min_y) * 0.5
+		local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
+		local project_ok, on_screen = pcall(vise.native.call,
+			SLOW.N_ESP_WORLD_TO_SCREEN[1], SLOW.N_ESP_WORLD_TO_SCREEN[2], hx, hy, hz, sx_buf, sy_buf)
+		on_screen = project_ok and on_screen == true
+		local bearing = 0.0
+		if not on_screen then
+			local dx_s, dy_s = 0.0, 0.0
+			local cam_ok, cam_rx, _, cam_rz = pcall(nat, N.CAM_ROT, 2) -- "CAM::GET_GAMEPLAY_CAM_ROT" does not exist: a failed lookup every frame
+			if cam_ok and type(cam_rx) == "number" and type(cam_rz) == "number" and marker_distance > 0.001 then
+				local pitch, yaw = cam_rx, cam_rz -- radians in this build
+				if math.abs(pitch) > 6.3 or math.abs(yaw) > 6.3 then pitch, yaw = math.rad(pitch), math.rad(yaw) end
+				local cp, sp, cyr, syr = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+				local inv_d = 1.0 / marker_distance
+				local tx, ty, tz = (hx - px) * inv_d, (hy - py) * inv_d, (hz - pz) * inv_d
+				dx_s = cyr * tx + syr * ty
+				dy_s = -(syr * sp * tx - cyr * sp * ty + cp * tz)
+			end
+			if math.abs(dx_s) > 0.0001 or math.abs(dy_s) > 0.0001 then
+				bearing = math.atan2(dx_s, -dy_s)
+			end
+		end
+		H.mark = {
+			anchor_x = cx, anchor_y = cy, visible = on_screen, offscreen = not on_screen,
+			in_range = in_range, target_alpha = (not on_screen) and range_alpha or 0.0,
+			scale = 1.0 - 0.4 * far, bearing = bearing, above = hz - pz > 8.0,
+		}
+		-- The native GTA VI map icon is created/attached only by the protected
+		-- zone_helicopter_blip_create() helper above. This block controls the
+		-- separate custom HUD cue; do not conflate the two marker systems.
+		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
+			H._marker_los, H._marker_raw_los = blip_los, clear_los
+			log_(string.format("helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
+				tostring(clear_los), tostring(blip_los), marker_distance))
+		end
+	end
+end
+
+-- While she is wanted but not recognized yet: a patrol that hangs still although she is far away has lost its flight order, it gets it again.
+-- Writes the speed to vise.log for the first seconds of a pursuit and after the chase order.
+local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: number, dt: number): ()
+	if wanted <= 0 or not zone_entity_exists(player_ped) then
+		H.watch, H.still = nil, 0.0
+		return
+	end
+	if not H.watch or H.watch_mode ~= H.flight_mode then
+		H.watch, H.watch_mode, H.watch_log, H.still = 0.0, H.flight_mode, 0.0, 0.0
+	end
+	H.watch += dt
+	H.again = math.max(0.0, (H.again or 0.0) - dt)
+	local ok, v = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
+	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
+	if not ok or type(v) ~= "number" or type(hx) ~= "number" or type(px) ~= "number" then return end
+	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
+	if H.watch <= 5.0 and H.watch >= H.watch_log then
+		H.watch_log += 1.0
+		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
+	end
+	if H.flight_mode ~= "orbit" then
+		-- the game flies him now; the backup when he hangs still far away
+		H.still = v < 2.0 and away > 80.0 and (H.still or 0.0) + dt or 0.0
+		if H.still >= 4.0 and not H.backup then
+			H.still = 0.0
+			zone_helicopter_chase_backup(Z, H, player_ped, string.format("he hung still for 4 s, %.0f m from her", away))
+		end
+		return
+	end
+	H.still = v < 2.0 and away > 60.0 and (H.still or 0.0) + dt or 0.0
+	if H.still >= 0.6 and H.again <= 0.0 and (H.again_n or 0) < 8 then
+		H.again, H.again_n, H.still = 4.0, (H.again_n or 0) + 1, 0.0
+		local mode = H.flight_mode
+		H.flight_mode = nil
+		zone_helicopter_task(Z, H, player_ped, wanted)
+		log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i)))
+	end
+end
+
+-- Looks for the game's own police helicopters while she is wanted (same pilot model, not one of ours) and measures their height above the ground:
+-- every 5 s through the ped pool, 48 people per tick.
+SLOW.N_NO_ROOF_HEIGHT = { "VEHICLE::SET_VEHICLE_DISABLE_HEIGHT_MAP_AVOIDANCE", "h,b->" }
+SLOW.N_COLLIDED = { "0x38B06F0020E78AE1", "h->b" } -- ENTITY::HAS_ENTITY_COLLIDED_WITH_ANYTHING
+local PILOT_KEY = SLOW.evac_norm(PILOT_MODEL)
+local function native_heli_look(dt: number): ()
+	if NATIVE.at < 0 then
+		NATIVE.t -= dt
+		if NATIVE.t > 0.0 then return end
+		local ok, count = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
+		NATIVE.t = 5.0
+		if not ok or type(count) ~= "number" or count < 1 then return end
+		NATIVE.at, NATIVE.count = 0, count
+	end
+	for _ = 1, 48 do
+		if NATIVE.at >= NATIVE.count then
+			NATIVE.at = -1
+			return
+		end
+		local ok, p = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, NATIVE.at)
+		NATIVE.at += 1
+		if ok and type(p) == "string" and vise.native.handle_valid(p) then
+			local model = nat(N.GET_ENTITY_MODEL, p)
+			local ours = false
+			for _, Z in pairs(SLOW.heist.zones) do
+				if Z.helicopter and Z.helicopter.pilot == p then ours = true end
+			end
+			if not ours and model ~= nil and SLOW.evac_norm(model) == PILOT_KEY then
+				local h = nat(SLOW.N_ABOVE_GROUND, p, false)
+				if type(h) == "number" and h > 8.0 and h < 300.0 then -- not on the ground
+					NATIVE.n = math.min(NATIVE.n + 1, 50)
+					NATIVE.h += (h - NATIVE.h) / NATIVE.n
+					pcall(vise.storage.set, "native_heli_height", { n = NATIVE.n, h = NATIVE.h })
+					log_(string.format("helicopter height: one of the game's own flies %.0f m above the ground (average %.0f m, %d readings)", h, NATIVE.h, NATIVE.n))
+				end
+			end
+		end
+	end
+end
+
+local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
+	if not CFG.zone_helicopter_enabled then return end
+	if not Z.retreating then SLOW.heli_wrecks(Z, math.max(0.0, step or 0.0)) end
+	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
+	local H = Z.helicopter
+	if not H and Z.helicopter_cooldown > 0.0 then return end
+	if not H then
+		local angle = (Z.heli_spawn_angle or 0.0) + 1.35
+		Z.heli_spawn_angle = angle
+		local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
+		local radius = (Z.r or 25.0) + ((CFG.zone_helicopter_spawn_radius or 90.0) * range_multiplier)
+		local sx = Z.x + math.cos(angle) * radius
+		local sy = Z.y + math.sin(angle) * radius
+		local sz = Z.z + math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0)
+		local req_ok, req = pcall(vise.native.call, SLOW.N_CREATE_VEHICLE_TRACKED[1], SLOW.N_CREATE_VEHICLE_TRACKED[2],
+			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, angle + math.pi)
+		if not req_ok or type(req) ~= "number" or req == 0 then
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			log_("Buzzard async vehicle spawn request failed for bank " .. tostring(Z.i) .. ": " .. tostring(req))
+			return
+		end
+		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
+				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false,
+				report_cooldown = 0.0, wanted_lost_timer = 0.0 }
+		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
+		return
+	end
+	if H.vehicle then zone_helicopter_keep_black(H, Z.i, math.max(0.0, step or 0.0)) end
+	if not H.vehicle then
+		local status, entity = tracked_poll(H.vehicle_req)
+		if status == "failed" then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			log_("Buzzard vehicle model rejected by VISE tracked async spawner for bank " .. tostring(Z.i))
+			return
+		elseif status ~= "ready" then return end
+		H.vehicle, H.vehicle_req = entity, nil
+		-- Paint is fitted after the pilot is seated, when the spawned aircraft's
+		-- complete vehicle component and police setup are in place.
+		-- Do not create a public helicopter marker at spawn; it is LOS-gated below.
+		-- The asynchronous Buzzard creation completes at H.sx/H.sy/H.sz (well above ground).
+		-- Start the engine immediately and spin the rotors before the pilot is created/seated.
+		local engine_ok, engine_err = pcall(vise.native.call,
+			SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2], H.vehicle, true, true, false)
+		local rotor_ok, rotor_err = pcall(vise.native.call,
+			SLOW.N_SET_HELI_BLADES_FULL_SPEED[1], SLOW.N_SET_HELI_BLADES_FULL_SPEED[2], H.vehicle)
+		if not engine_ok or not rotor_ok then
+			log_("Buzzard startup native failed for bank " .. tostring(Z.i)
+				.. ": engine=" .. tostring(engine_err) .. " rotors=" .. tostring(rotor_err))
+		end
+		local pilot_model = PILOT_MODEL
+		local ok, req = pcall(vise.native.call, SLOW.N_CREATE_PED_TRACKED[1], SLOW.N_CREATE_PED_TRACKED[2],
+			pilot_model, H.sx, H.sy, H.sz, H.heading)
+		if not ok or type(req) ~= "number" or req == 0 then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			log_("Buzzard pilot async spawn request failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i))
+			return
+		end
+		H.pilot_req = req
+		return
+	end
+	if not H.pilot then
+		local status, entity = tracked_poll(H.pilot_req)
+		if status == "failed" then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			log_("Buzzard pilot creation failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i))
+			return
+		elseif status ~= "ready" then return end
+		H.pilot, H.pilot_req = entity, nil
+		-- PROTECTED FEATURE CALL: this creates the actual GTA VI native map icon.
+		-- Do not remove, defer, or replace it when changing helicopter spawn logic.
+		zone_helicopter_blip_create(Z, H)
+		pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
+		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
+		-- Shots, alarms and the like must not break his flight order: without one the helicopter hangs still in the air until the next order
+		-- (vise.log 2026-12-30, build .41: still at 114.4 m from her shots until the chase order).
+		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+		-- Reassert startup after the pilot takes the seat; the flight task then takes over.
+		pcall(vise.native.call, SLOW.N_SET_VEHICLE_ENGINE_ON[1], SLOW.N_SET_VEHICLE_ENGINE_ON[2], H.vehicle, true, true, false)
+		pcall(vise.native.call, SLOW.N_SET_HELI_BLADES_FULL_SPEED[1], SLOW.N_SET_HELI_BLADES_FULL_SPEED[2], H.vehicle)
+		local wanted = 0
+		if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
+		if not zone_helicopter_task(Z, H, player_ped, wanted) then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			return
+		end
+		log_("native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=" .. tostring(Z.i))
+		return
+	end
+	if not zone_entity_exists(H.vehicle) or not zone_entity_exists(H.pilot) then
+		zone_helicopter_delete(H); Z.helicopter = nil
+		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+		return
+	end
+	if SLOW.heli_down(Z, H, math.max(0.0, tonumber(step) or 0.0)) then return end
+	SLOW.heli_mark(Z, H, player_ped, step)
+	local wanted = 0
+	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
+	-- Recognition is a latched state, not a one-frame mirror of wanted stars.
+	-- GTA VI can briefly drop/rebuild the wanted state during dispatch hand-off; immediately
+	-- clearing spotted here caused orbit -> chase -> orbit -> chase task thrashing.
+	local dt = math.max(0.0, tonumber(step) or 0.0)
+	H.suspicion = tonumber(H.suspicion) or 0.0
+	H.report_cooldown = math.max(0.0, (H.report_cooldown or 0.0) - dt)
+	H.wanted_lost_timer = tonumber(H.wanted_lost_timer) or 0.0
+	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
+	if wanted > 0 then
+		H.wanted_lost_timer = 0.0
+	elseif H.spotted then
+		H.wanted_lost_timer = H.wanted_lost_timer + dt
+		-- Keep the native chase task through short wanted-level transitions. Only
+		-- return to patrol after a sustained clean state, not a transient zero-star tick.
+		if H.wanted_lost_timer >= 8.0 then
+			H.spotted, H.suspicion, H.wanted_lost_timer = false, 0.0, 0.0
+			H.target_ped = nil
+		end
+	else
+		H.suspicion = 0.0
+	end
+	if wanted > 0 and not H.spotted and player_valid then
+		local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+		local sight_range = math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
+		local in_range = type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
+			and type(px) == "number" and type(py) == "number" and type(pz) == "number"
+			and dist(hx, hy, hz, px, py, pz) <= sight_range
+			and zone_helicopter_has_visual(H, player_ped)
+		if in_range then
+			H.suspicion = math.min(tonumber(CFG.zone_helicopter_suspicion_seconds) or 1.5, H.suspicion + dt)
+		else
+			H.suspicion = math.max(0.0, H.suspicion - dt * 2.0)
+		end
+		local threshold = math.max(0.25, tonumber(CFG.zone_helicopter_suspicion_seconds) or 1.5)
+		if H.suspicion >= threshold and H.report_cooldown <= 0.0 then
+			-- REPORT_POLICE_SPOTTED_PLAYER expects an incident slot/type, not PLAYER_ID.
+			-- PLAYER_ID is not a valid argument here (the previous call returned a
+			-- garbage signed value and created no incident for N_INCIDENT to retrieve).
+			local incident_slot = 0
+			local ok_report, report_err = pcall(vise.native.call, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, incident_slot)
+			if ok_report then
+				H.spotted, H.suspicion, H.report_cooldown, H.wanted_lost_timer = true, threshold, 2.0, 0.0
+				log_(string.format("helicopter recognition complete; reported to the game once; bank=%d", Z.i))
+			else
+				H.report_cooldown = 1.0
+				log_("helicopter witness report failed: " .. tostring(report_err))
+			end
+		end
+	end
+	-- Return to bank orbit only after the wanted state has genuinely cleared
+	-- for the existing 8-second grace period.
+	local chase_active = H.spotted and player_valid
+		and (wanted > 0 or H.wanted_lost_timer < 8.0)
+	local desired_mode = chase_active and "police_ai" or "orbit"
+	-- The hand-over happens once; again only for another character.
+	if H.flight_mode ~= desired_mode or (desired_mode == "police_ai" and H.target_ped ~= player_ped) then
+		if not zone_helicopter_task(Z, H, player_ped, wanted) then
+			zone_helicopter_delete(H); Z.helicopter = nil
+			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+			return
+		end
+	end
+	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
+	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
+	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
+	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
+	if CFG.zone_helicopter_low_patrol ~= false then
+		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		if type(bx) == "number" then
+			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0
+			if low and nat(SLOW.N_COLLIDED, H.vehicle) == true then
+				H.bumped, low = true, false
+				log_("helicopter height: he touched something, back to the game's safe height; bank=" .. tostring(Z.i))
+			end
+			if low ~= (H.low == true) then
+				H.low = low
+				nat(SLOW.N_NO_ROOF_HEIGHT, H.vehicle, low)
+			end
+		end
+	end
+	-- how high he really flies, every 10 s
+	H.height_t = (H.height_t or 5.0) - dt
+	if H.height_t <= 0.0 then
+		H.height_t = 10.0
+		local h = nat(SLOW.N_ABOVE_GROUND, H.vehicle, false)
+		if type(h) == "number" then 
+			log_(string.format("helicopter height: ours flies %.0f m above the ground (%s%s); bank=%s", h, tostring(H.flight_mode), H.low and ", low patrol" or "", tostring(Z.i)))
+		end
+	end
+end
+
+ SLOW.heli_black = zone_helicopter_keep_black
+ SLOW.heli_delete = zone_helicopter_delete
+ SLOW.heli_tick = zone_spawn_helicopter -- zone_retreat_tick keeps the chase going with it
+ return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter, zone_retreat_tick=zone_retreat_tick }
+end

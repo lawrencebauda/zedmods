@@ -76,6 +76,7 @@ local CFG = {
 		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 8 / fleeca vcia
 	},
 	bank_radius = 45.0,            -- only for vaults with no area points: "in the bank" within this distance of the door
+	logging = true,                -- false = nothing but the start lines and mistakes in the settings go to vise.log, see ZED_Settings.luau
 	debug_esp = false,             -- master switch of every debug help on the screen, see ZED_Settings.luau
 	debug_overlay = false,         -- boundary visualization OFF by default; boundary geometry/logic remains active
 	debug_key = "F10",             -- shows / hides the boundary debug overlay
@@ -187,7 +188,7 @@ do
 		for category, block in pairs(settings) do
 			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
 		end
-		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau loaded")
+		if CFG.logging ~= false then pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau loaded") end
 	else
 		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
 	end
@@ -197,7 +198,7 @@ end
 if CFG.debug_esp ~= true then
 	for _, key in ipairs({ "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "debug_overlay", "redzone_esp" }) do CFG[key] = false end
 end
-pcall(vise.log, "[ZED_BankHeist] debug ESP (debug_esp): " .. (if CFG.debug_esp == true then "ON" else "off"))
+pcall(vise.log, "[ZED_BankHeist] debug ESP (debug_esp): " .. (if CFG.debug_esp == true then "ON" else "off") .. ", log (logging): " .. (if CFG.logging ~= false then "ON" else "off"))
 
 -- Normalize externally edited CFG values once at load. Invalid values fall back
 -- to the shipped defaults; bounded values cannot create unbounded scans/spawns.
@@ -312,6 +313,7 @@ pcall(resolve_names)
 local LOGGED = {}
 local NATIVE_AUDIT = { elapsed = 0.0, total = 0, by_name = {} :: { [string]: number } }
 local function log_(msg: string): ()
+	if CFG.logging == false then return end
 	local n = (LOGGED[msg] or 0) + 1
 	LOGGED[msg] = n
 	if n > 3 then return end

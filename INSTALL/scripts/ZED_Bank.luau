@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.83: people on the floor stay there at the alarm, the next helicopter comes sooner") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.84: one switch for the log, INSTALL_RELEASES") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -339,6 +339,7 @@ require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_loa
 local BIG = require("ZED_Core/ZED_BigAdapter")()
 
 local function ZED_Bank_perf_clock(): number?
+	if CFG.logging == false then return nil end -- only for the log
 	if type(os) == "table" and type(os.clock) == "function" then
 		local ok, value = pcall(os.clock)
 		if ok and type(value) == "number" then return value end

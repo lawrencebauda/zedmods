@@ -134,12 +134,12 @@ function SLOW.xyz_save(): ()
 			out.banks[tostring(i)] = { off = v.off, moved = v.moved }
 			for kind, set in { offset = v.off, moved = v.moved } do
 				for name, o in set or {} do
-					vise.log(string.format("[ZED_BankHeist] xyz: bank %d %s %s = %.2f, %.2f, %.2f", i, name, kind, o.x, o.y, o.z))
+					if CFG.logging ~= false then vise.log(string.format("[ZED_BankHeist] xyz: bank %d %s %s = %.2f, %.2f, %.2f", i, name, kind, o.x, o.y, o.z)) end
 				end
 			end
 		end
 	end
-	for k in SLOW.size_def do vise.log(string.format("[ZED_BankHeist] size: %s = %.2f", k, CFG[k])) end
+	for k in SLOW.size_def do if CFG.logging ~= false then vise.log(string.format("[ZED_BankHeist] size: %s = %.2f", k, CFG[k])) end end
 	local ok = pcall(vise.storage.set, "xyz", out)
 	notice("ZED_BankHeist", ok and "Positions and sizes saved." or "Could not save.")
 end

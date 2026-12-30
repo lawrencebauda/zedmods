@@ -660,6 +660,7 @@ N.LAW_PURSUERS = { "0x6CD3654A4EA32D06", "h->u32" }
 N.LAW_AWARE = { "0xCCDE4ED762A365A5", "h->b" }
 SLOW.law_t = 0.0
 function SLOW.law_watch(ped, dt: number): ()
+	if CFG.logging == false then return end -- it only writes to the log
 	SLOW.law_t += dt
 	if SLOW.law_t < 15.0 then return end
 	SLOW.law_t = 0.0

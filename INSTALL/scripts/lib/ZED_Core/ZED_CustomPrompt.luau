@@ -185,7 +185,7 @@ function CustomPrompt.draw(Draw: any): number
 					Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = ink })
 				end
 				Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = tint(L.text_color) })
-				if F.said ~= F.text then
+				if F.said ~= F.text and CFG.logging ~= false then
 					F.said = F.text
 					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,
 						pad and "controller: words only" or "keyboard: with the key box"))

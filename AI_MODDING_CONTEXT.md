@@ -116,4 +116,5 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - The Big One keeps its own settings and native table (`big_one`, `BIG_CFG`, `BIG_N` in the adapter).
 - The Big One is cut by topic into `ZED_Big<Data|Loot|Cards|Puzzles|Doors|DoorEsp|Rooms|People|Breach>.luau`. `ZED_BigHeist.luau`
   loads them in that order; they call each other through the Big One's own `SLOW` table. Door behaviour: `ZED_BigDoors.luau`.
+- Edit only `INSTALL/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 58.
