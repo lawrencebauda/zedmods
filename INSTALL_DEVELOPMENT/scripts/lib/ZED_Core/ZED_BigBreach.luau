@@ -10,6 +10,7 @@ return function(E: any): ()
 local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local ACQ = E.ACQ
 local CFG = E.CFG
 local KIT = E.KIT
@@ -239,7 +240,7 @@ function SLOW.bang_blow(ped): ()
 	local p = V.at
 	V.t, V.blown, V.opening, V.dir, V.tries = nil, true, 600, 1.0, 0
 	SLOW.bang_remove(ped)
-	SLOW.EYE.boom = true
+	NPC.EYE.boom = true
 	local ok, why = pcall(vise.native.call, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", p.x + math.sin(p.h) * 0.1, p.y - math.cos(p.h) * 0.1, p.z, 58, 1.0, true, false, 1.0)
 	LOGN.n = 0
 	log_("breach: explosion " .. (ok and "called" or "failed: " .. tostring(why)))

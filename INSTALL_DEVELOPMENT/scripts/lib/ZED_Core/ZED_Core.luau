@@ -7,7 +7,7 @@
 --   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
 --   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
---   Core.SLOW           functions and values the files share (SLOW.evac_tick, SLOW.heist, ...)
+--   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
 --   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_Bank.luau
 --   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_Bank.luau
 --
@@ -272,6 +272,7 @@ local N = {
 	CAM_COORD = { "0xF467A691A6ACDFDF", "->v3" },
 	CAM_ROT = { "0xA7D6A859FDAD2D4A", "i32->v3" },
 	SHOOTING = { "0x32F80E5ECB9E97D7", "h->b" },
+	INCAPACITATED = { "0x2BFDD4D201674F42", "h->b" }, -- PED::IS_PED_INCAPACITATED: shot down and not dead yet
 	WANTED_SCORE = { "0xB7E09B7422A029FE", "h->i32" },
 	BULLET_HIT = { "0x30BEE7EB3EAC1A43", "v3,f32,b,b->b" },
 	CLOSEST_OBJ = { "OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h" },
@@ -309,6 +310,10 @@ local function resolve_names(): ()
 end
 pcall(resolve_names)
 
+-- A model key in one spelling: any case, any "0x" padding, text or number.
+function Core.model_key(hash: any): string
+	return (string.gsub(string.upper(tostring(hash)), "^0X0*", "0X"))
+end
 local LOGGED = {}
 local NATIVE_AUDIT = { elapsed = 0.0, total = 0, by_name = {} :: { [string]: number } }
 local function log_(msg: string): ()

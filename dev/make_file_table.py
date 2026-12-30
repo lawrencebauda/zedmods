@@ -26,8 +26,7 @@ WHAT = {
   "ZED_DeathSquad": "**All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up",
   "ZED_RuntimeMapPlacements": "The red zones: making, blinking, ending them, the circle on the map",
   "ZED_RuntimeAlarms": "Sets off the alarm of a small bank",
-  "ZED_Evacuation": "Customers flee, tellers react, guards fight at the alarm",
-  "ZED_Witness": "Who may ring the bank's alarm while the countdown runs",
+  "ZED_NPC": "**How everybody in the banks behaves:** customers, tellers, office workers, guards, witnesses, in the small banks and the big one",
  },
  "The eight small banks": {
   "ZED_Vaults": "Where vaults, PCs and borders are; opening and closing vault doors",
@@ -47,7 +46,6 @@ WHAT = {
   "ZED_BigCards": "Keycards, card readers, the alarm box on the roof",
   "ZED_BigPuzzles": "The three puzzles: code (PC), wires (roof), mirrors (cameras)",
   "ZED_BigRooms": "Which room she is in and who may be there; the badges",
-  "ZED_BigPeople": "Staff, customers and guards: what they see, warning, chasing, the alarm",
   "ZED_BigBreach": "The breaching charge on the vault door",
   "ZED_BigLoot": "Money and gems in the vault",
   "ZED_BigWords": "German, French and Spanish texts",

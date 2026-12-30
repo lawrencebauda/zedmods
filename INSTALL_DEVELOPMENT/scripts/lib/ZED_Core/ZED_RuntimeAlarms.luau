@@ -66,6 +66,7 @@
 -- ZED_BankHeist alarm transition and dispatch trigger.
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local Sound = require("ZED_Core/ZED_Sound")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 return function(E)
  local VAULTS, S, SLOW, save_state = Core.VAULTS, Core.S, Core.SLOW, E.save_state
@@ -81,8 +82,8 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 	-- Start evacuation on the first alarm only. Red-zone re-entry may
 	-- intentionally retrigger the alarm, but must not reset civilian tracking,
 	-- restart the discovery window, or rescan/reissue the initial evacuation.
-	-- A new robbery clears SLOW.evac separately when its state is initialized.
-	SLOW.evac_start(vi)
+	-- A new robbery clears NPC.evac separately when its state is initialized.
+	NPC.evacuate(vi)
 	log_("bank alarm: vault " .. vi)
 	if not quiet then -- quiet: no bank_zone.wav
 		local rv = VAULTS[vi]

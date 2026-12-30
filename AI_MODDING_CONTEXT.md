@@ -104,7 +104,7 @@ A new file/plugin/event/storage key without the prefix is a bug.
 `lib/ZED_Core/ZED_Core.luau` is the mother file. Any file of the mod gets the same tables with `local Core = require("ZED_Core/ZED_Core")`:
 `Core.CFG` (settings), `Core.N` + `Core.nat` (natives), `Core.log`, `Core.dist`, `Core.player`, and the shared state `Core.SLOW`,
 `Core.S`, `Core.VAULTS`. On top of it stand `ZED_Input` (keyboard, controller), `ZED_Sound`, `ZED_CustomPrompt` (every
-prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Evacuation`, `ZED_Shop` (Yasmani),
+prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC` (people in the banks), `ZED_Shop` (Yasmani),
 `ZED_Vaults` (the eight banks), `ZED_BankState` (what stays after a robbery or a loaded save), `ZED_Drilling` and
 `ZED_Menu`. How each is used is at its top. `ZED_Bank.luau` itself is the main loop: what runs, and in which order.
 
@@ -121,6 +121,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
   (`live native trampoline faulted`) and it froze (build .84). A native that is only in the table is not proven: look for a use in the game first.
 - An animation at a desk, wall or shelf: `Animation.stand_back(spot, 0.25)`, then `Animation.walk_to(ped, spot, { clock = ..., cancel = Input.move_watch(clock) })`, then play it (`ZED_Animation.luau`, example `ZED_Pickup.luau`). When the player moves the character (`cancel`), give no further order and call the soft clear once. Never teleport, slow down or line up the person; a spot too close to furniture makes them push against it and pause.
 - A clip somewhere that goes on until you end it (a PC, a panel): `Animation.at_place(ped, spot, { ... })`, then `scene:stop()`; it does the walk, the weapon and the blending, example `SLOW.place` in `ZED_BigPuzzles.luau`. While W A S D plays a puzzle, switch the walking controls off (`SLOW.hold_still`).
+- Customers, tellers, staff, guards and witnesses live in `ZED_NPC.luau` and nowhere else (checks like `NPC.alive`, `NPC.down`, `NPC.in_scenario` too).
 - Our police units live in `ZED_DeathSquad.luau` and nowhere else: `require` it and call its functions (list at the top of the file). Do not copy its code or put it on `Core.SLOW`.
 - Everything drawn for testing (labels, borders, dots) lives in `ZED_ESP.luau` and nowhere else.
 - `docs/LUAU_FILES.md` lists every file and its calls; after adding, renaming or deleting one run `python3 dev/make_file_table.py`.

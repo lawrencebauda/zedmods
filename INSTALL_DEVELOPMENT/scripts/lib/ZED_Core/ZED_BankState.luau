@@ -25,6 +25,7 @@ local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Shop = require("ZED_Core/ZED_Shop")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Animation = require("ZED_Core/ZED_Animation")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
@@ -181,8 +182,8 @@ function SLOW.mission_pause(dt: number): boolean
 		SLOW.response_clear(i)
 	end
 	SLOW.getaway_end("a story mission starts")
-	SLOW.witness = nil
-	table.clear(SLOW.evac)
+	NPC.witness = nil
+	table.clear(NPC.evac)
 	pcall(Sound.timer_stop)
 	pcall(Sound.alarm_stop)
 	if out > 0 then log_("clean-up: a story mission starts, the police units of " .. out .. " bank(s) are taken away") end
@@ -575,7 +576,7 @@ function SLOW.clear_heat()
 	for _, t in { T.timers, T.fires, T.seen, T.rung, S.robbed, S.alarm_off, S.footage_off, S.vault_progress } do table.clear(t) end
 	T.vi, T.focus, T.guard_bank = nil, nil, nil
 	SLOW.first_fail("an older save was loaded")
-	table.clear(SLOW.evac)
+	table.clear(NPC.evac)
 	table.clear(SLOW.cooldown)
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
 	SLOW.zone_clear()

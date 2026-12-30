@@ -51,7 +51,7 @@
 --       o.scenario = "stand_wait"        the game's scenario at the end      o.order = function(npc) ... end   or your own order (flee, turn to her ...)
 --   Animation.acting(npc)            true while it is still at steps 1 to 4      Animation.free(npc)   stop it, BEFORE any order you give yourself
 --   NEVER use N.CLEAR_TASKS (CLEAR_PED_TASKS_IMMEDIATELY), SET_ENTITY_COORDS or SET_ENTITY_HEADING on somebody the player can see: those are the jumps.
---   Example: the people of the big bank (ZED_BigPeople.luau).
+--   Example: the people of the big bank (ZED_NPC.luau).
 --
 -- 5. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits

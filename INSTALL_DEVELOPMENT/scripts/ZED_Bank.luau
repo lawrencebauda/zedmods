@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.124: big bank: people change from one thing to the next without a jump (Animation.act)") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.125: ZED_NPC.luau holds how everybody in the banks behaves") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -178,8 +178,7 @@ local RACK_KEYS = { "0x1D76C3A09945F3A7" }
 local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: string?, status = {} :: { string }, bank = "" }
 
 local SCAN_ACC = 0.0
-require("ZED_Core/ZED_Evacuation") -- SLOW.evac_start, SLOW.evac_tick, SLOW.guard_hostile_tick
-require("ZED_Core/ZED_Witness") -- SLOW.witness_tick
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 function SLOW.native_audit_tick(dt: number): ()
 	if CFG.native_call_audit ~= true then
@@ -248,7 +247,7 @@ local EMPTY_LINES = {}
 local function quiet_here(x: number, y: number, z: number): boolean
 	if ESP.borders then return false end
 	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
-	if next(SLOW.evac) ~= nil or DeathSquad.waiting() then return false end
+	if next(NPC.evac) ~= nil or DeathSquad.waiting() then return false end
 	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on or CFG.dev_keys then return false end
 	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
 	if next(S.robbed) ~= nil or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
@@ -332,7 +331,7 @@ vise.on_tick(function(dt: number)
 		HACK.on, HACK.t, HACK.done = false, 0.0, 0.0
 		if GUARD.hold then nat(N.SET_MAX_WANTED, GUARD.max) end
 		SLOW.getaway_end("new player ped")
-		SLOW.witness = nil
+		NPC.witness = nil
 		GUARD.on, GUARD.hold = false, false
 		pcall(vise.storage.set, "alarm_guard", 0)
 		SLOW.absolve_wait, SLOW.clean_left = false, 0
@@ -778,10 +777,10 @@ vise.on_tick(function(dt: number)
 	do
 		-- The bank's own alarm stays silent until the countdown reaches zero: inside the bank with the alarm cut, and everywhere else as long as a
 		-- countdown runs. Up to build .39 this ended at the bank's door, and the game rang the alarm with time left.
-		-- Exceptions: somebody saw her and is about to report it (ZED_Witness.luau), another bank whose alarm is armed, and the mod itself about to
+		-- Exceptions: somebody saw her and is about to report it (ZED_NPC.luau), another bank whose alarm is armed, and the mod itself about to
 		-- ring an alarm (T.fires).
 		local want
-		if SLOW.witness_tick(ped, dt or 0) or next(SLOW.heist.fires) ~= nil then
+		if NPC.witness_tick(ped, dt or 0) or next(SLOW.heist.fires) ~= nil then
 			want = false
 		elseif bv and SLOW.in_bank(bv, x, y, z) then
 			want = S.alarm_off[bvi] == true
@@ -1060,13 +1059,13 @@ vise.on_tick(function(dt: number)
 		end
 		-- Evacuation is independent of red-zone creation and player distance.
 		local perf_phase = ZED_Bank_perf_clock()
-		SLOW.evac_tick(step)
+		NPC.evac_tick(step)
 		ZED_Bank_perf_report("civilian evacuation", perf_phase)
 		-- Guards turn hostile only if the countdown hit zero with the player inside.
 		local gb = T.guard_bank
 		if gb and not T.rung[gb] then gb, T.guard_bank = nil, nil end
 		perf_phase = ZED_Bank_perf_clock()
-		SLOW.guard_hostile_tick(ped, x, y, z, gb ~= nil, step)
+		NPC.guards_tick(ped, x, y, z, gb ~= nil, step)
 		ZED_Bank_perf_report("hostile bank guards", perf_phase)
 		-- police sent to a bank whose timer ran out with the player inside (no red zone)
 		perf_phase = ZED_Bank_perf_clock()

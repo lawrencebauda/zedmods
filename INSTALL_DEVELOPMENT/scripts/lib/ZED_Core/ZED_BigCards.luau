@@ -9,6 +9,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -78,7 +79,7 @@ function SLOW.big_fresh(why: string): ()
 	for kind in SLOW.CARD_KIND do SLOW.card_mix(kind) end
 	for _, k in { "big_wire", "big_cctv", "big_card" } do SLOW.TRY[k] = nil end
 	SLOW.try_save()
-	if SLOW.NPC.react then SLOW.eye_reset(why) end
+	if NPC.CROWD.react then NPC.eye_reset(why) end
 	SLOW.WIRE.hits, SLOW.WIRE.w = 0, nil
 	C.alarm_cut, C.wiped = nil, nil
 	SLOW.song_stop()

@@ -98,10 +98,10 @@ local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact 
 function Squad.is_ours(model: any): boolean -- any spelling of a model key
 	if model == nil then return false end
 	if not Squad.unit_models then
-		Squad.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
-		for _, m in ipairs(COP_PED_MODELS) do Squad.unit_models[SLOW.evac_norm(m)] = true end
+		Squad.unit_models = { [Core.model_key(PILOT_MODEL)] = true }
+		for _, m in ipairs(COP_PED_MODELS) do Squad.unit_models[Core.model_key(m)] = true end
 	end
-	return Squad.unit_models[SLOW.evac_norm(model)] == true
+	return Squad.unit_models[Core.model_key(model)] == true
 end
 -- Shuffled bag per red zone: every officer of one bank response gets a different model; a model
 -- only repeats once all seven were used, and never twice in a row.
@@ -318,7 +318,7 @@ Squad.N_ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCR
 function Squad.down(ped: any): boolean
 	if ped == nil then return false end
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-	return (ok and dead == true) or nat(SLOW.N_INCAPACITATED, ped) == true
+	return (ok and dead == true) or nat(N.INCAPACITATED, ped) == true
 end
 local function wrecked(vehicle: any): boolean
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", vehicle)
@@ -2140,7 +2140,7 @@ local function native_heli_look(dt: number): ()
 			for _, Z in pairs(SLOW.heist.zones) do
 				if Z.helicopter and Z.helicopter.pilot == p then ours = true end
 			end
-			if not ours and model ~= nil and SLOW.evac_norm(model) == SLOW.evac_norm(PILOT_MODEL) then
+			if not ours and model ~= nil and Core.model_key(model) == Core.model_key(PILOT_MODEL) then
 				local h = nat(Squad.N_ABOVE_GROUND, p, false)
 				if type(h) == "number" and h > 8.0 and h < 300.0 then -- not on the ground
 					NATIVE.n = math.min(NATIVE.n + 1, 50)

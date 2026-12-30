@@ -411,7 +411,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | `ZED_CustomPrompt.luau` | For modders: prompts, normal and faded |
 | `ZED_Input.luau` | For modders: keyboard and controller |
 | `ZED_Own.luau` | For modders: what belongs to the mod |
-| `ZED_Witness.luau` | For modders: who is about to report you |
+| `ZED_NPC.luau` | For modders: how everybody in the banks behaves |
 | `AI_MODDING_CONTEXT.md` | The rules, and what is proven to work in GTA VI |
 
 ## Controls

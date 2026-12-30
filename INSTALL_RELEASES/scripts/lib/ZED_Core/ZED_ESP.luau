@@ -23,6 +23,7 @@ local Core = require("ZED_Core/ZED_Core")
 local Hud = require("ZED_Core/ZED_Hud")
 local Notice = require("ZED_Core/ZED_Notice")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, VAULTS, LOOK, UI = Core.SLOW, Core.VAULTS, Hud.LOOK, Hud.UI :: any
 local ESP = { borders = false } :: any
@@ -946,7 +947,7 @@ function ESP.rooms_fill(x: number, y: number, z: number): ()
 	table.sort(labels, function(a, b) return a.d < b.d end)
 	R.list, R.labels = list, labels
 	local here = SLOW.room_near(x, y, z)
-	local free = SLOW.eye_zone(x, y, z)
+	local free = NPC.eye_zone(x, y, z)
 	R.here, R.free = here and here.kind or nil, free
 	R.name = here and SLOW.ROOM_NAME[here.kind] or "No room"
 	if not R.told then

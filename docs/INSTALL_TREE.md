@@ -24,8 +24,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Input.luau                   [repo]  REQUIRED keyboard and controller
     │   │   ├── ZED_Sound.luau                   [repo]  REQUIRED every sound of the bank robberies
     │   │   ├── ZED_Hud.luau                     [repo]  REQUIRED everything drawn on the screen, its words and layout
-    │   │   ├── ZED_Evacuation.luau              [repo]  REQUIRED customers and tellers leave, guards react
-    │   │   ├── ZED_Witness.luau                 [repo]  REQUIRED who may ring the bank's alarm while the countdown runs
+    │   │   ├── ZED_NPC.luau                     [repo]  REQUIRED customers, tellers, staff, guards, witnesses
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
     │   │   ├── ZED_BubbleFont.luau              [repo]  REQUIRED the letters of his speech bubble (made by dev/make_bubble_font.py)
     │   │   ├── ZED_Animation.luau               [repo]  REQUIRED walking to where an animation starts, props that turn smoothly in a hand, for every file of the mod
@@ -49,7 +48,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
     │   │   ├── ZED_BigAdapter.luau              [repo]  Big One (Sinfrontera) loader
     │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its parts; lift, vault music, map marker
-    │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigPeople / BigBreach.luau  [repo]  REQUIRED, the parts
+    │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigBreach.luau  [repo]  REQUIRED, the parts
     │   │   ├── ZED_BigWords.luau                [repo]  Big One texts
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)

@@ -11,6 +11,7 @@
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Notice = require("ZED_Core/ZED_Notice")
 local ESP = require("ZED_Core/ZED_ESP") -- the list of all doors, their labels
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 return function(E: any): ()
 local ACQ = E.ACQ
@@ -220,13 +221,13 @@ function SLOW.door_sigs(): any
 	return out
 end
 function SLOW.hot_keep(): any
-	local C, E = SLOW.cards, SLOW.EYE
+	local C, E = SLOW.cards, NPC.EYE
 	return { v = 1, mine = SLOW.mine_pack and SLOW.mine_pack() or {}, sigs = SLOW.door_sigs(), nat = SLOW.HOT.nat, have = C.have, open = C.open, forced = C.forced or {}, pick = C.pick, alarm_cut = C.alarm_cut,
 		wiped = C.wiped, native_alarm = C.native_alarm, blown = SLOW.BANG.blown == true, alarm = E.alarm, count = E.count, bank_closed = SLOW.REST.closed == true }
 end
 function SLOW.hot_take(old: any): ()
 	if type(old) ~= "table" or old.v ~= 1 then return end
-	local C, E, H = SLOW.cards, SLOW.EYE, SLOW.HOT
+	local C, E, H = SLOW.cards, NPC.EYE, SLOW.HOT
 	H.fresh, H.nat = true, old.nat or {}
 	C.have, C.pick = old.have or {}, old.pick or {}
 	C.alarm_cut, C.wiped, C.native_alarm = old.alarm_cut, old.wiped, old.native_alarm
@@ -400,7 +401,7 @@ function SLOW.door_blast_tick(ped, x: number, y: number, z: number): ()
 				if SLOW.gar_call("0x27D3446F29D227B9", "i32,v3,f32->b", tag, m.x, m.y, m.z - 0.8, 4.5) == true then
 					if math.abs(tonumber(nat(N.DOOR_GET_RATIO, m.door_id)) or 0.0) < 0.5 then
 						SLOW.door_use(m, tag == 1 and "a sticky bomb" or "a breaching charge")
-						if SLOW.door_rings(SLOW.door_rule(m.door_id)) then SLOW.eye_alarm(ped, "blown door", "You forced a door", nil) end
+						if SLOW.door_rings(SLOW.door_rule(m.door_id)) then NPC.eye_alarm(ped, "blown door", "You forced a door", nil) end
 					end
 					break
 				end
@@ -485,14 +486,14 @@ function SLOW.door_forced(ped, m: any): boolean
 		LOGN.n = 0
 		log_(string.format("cards: %s was %s: it closes in %.1f s and is locked again once it is shut%s", SLOW.door_name(id),
 			picked and "picked (snap_gun = false)" or rams and "rammed (rammable = true)" or "broken open (kick and rammable = false)", secs, not picked and SLOW.door_rings(rule) and ", alarm" or ""))
-		if not picked and SLOW.door_rings(rule) then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
+		if not picked and SLOW.door_rings(rule) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
 		return false
 	end
 	C.forced = C.forced or {}
 	C.forced[id] = true
 	LOGN.n = 0
 	log_(string.format("cards: %s was forced (locked %s, ratio %s): %s, door stays open", SLOW.door_name(id), tostring(is_locked), tostring(ratio), SLOW.door_rings(rule) and "alarm" or "no alarm (alarm = false)"))
-	if SLOW.door_rings(rule) then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
+	if SLOW.door_rings(rule) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
 	return true
 end
 SLOW.FR = { n = 0 } :: any

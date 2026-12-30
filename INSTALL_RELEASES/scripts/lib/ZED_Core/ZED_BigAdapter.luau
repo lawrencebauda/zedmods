@@ -70,6 +70,7 @@ local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 return function(): any
 	local ROOT_SLOW = Core.SLOW
@@ -856,7 +857,7 @@ end
 				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
 			end
 		end
-		if BIG_SLOW.NPC and BIG_SLOW.NPC.react then pcall(BIG_SLOW.eye_fell, ped, x, y) end
+		if NPC.CROWD and NPC.CROWD.react then pcall(NPC.eye_fell, ped, x, y) end
 		if H.calm <= 0 then
 			ROOT_SLOW.big_puzzle = false
 			return
@@ -894,10 +895,10 @@ end
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)
 		if not run("basement breach", BIG_SLOW.bang_tick, ped, x, y, z, dt) then BIG_SLOW.BANG.busy = nil end
 		pcall(BIG_SLOW.song_tick, x, y, z)
-		run("guards and staff", BIG_SLOW.eye_tick, ped, x, y, z, dt)
+		run("guards and staff", NPC.eye_tick, ped, x, y, z, dt)
 		pcall(BIG_SLOW.closed_tip, x, y)
 		if BIG_SLOW.sg and #BIG_SLOW.sg > 0 then run("loot stacks", BIG_SLOW.stack_tick) end
-		run("mission NPCs", BIG_SLOW.npc_tick, ped, x, y, z, dt)
+		run("mission NPCs", NPC.tick, ped, x, y, z, dt)
 		run("locker loot", BIG_SLOW.fill_scan, ped, x, y, z, dt)
 		BIG_SLOW.door_t = (BIG_SLOW.door_t or 0) + dt
 		if BIG_SLOW.door_t >= 2.0 then
@@ -910,7 +911,7 @@ end
 	local function unload(cleanup_ped: any?): ()
 		local current_ped = cleanup_ped or Core.player()
 		if current_ped then
-			for name in BIG_SLOW.NPC and BIG_SLOW.NPC.live or {} do pcall(BIG_SLOW.npc_drop, name) end
+			for name in NPC.CROWD and NPC.CROWD.live or {} do pcall(NPC.drop, name) end
 			for kind in BIG_SLOW.CARD_KIND or {} do pcall(BIG_SLOW.card_drop, kind) end
 			if BIG_SLOW.vm_spots and BIG_SLOW.vm_base then
 				for _, spot in BIG_SLOW.vm_spots() do
@@ -953,7 +954,7 @@ end
 	-- an older save was loaded (ZED_BankState.luau noticed the clock going back): cards, guards, alarm and doors start over
 	Core.SLOW.big_loaded = function(): ()
 		local C = BIG_SLOW.cards
-		if BIG_SLOW.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (BIG_SLOW.NAT.got or 0) > 0 or BIG_SLOW.BANG.blown then
+		if NPC.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (BIG_SLOW.NAT.got or 0) > 0 or BIG_SLOW.BANG.blown then
 			BIG_SLOW.big_fresh("a save was loaded")
 		end
 	end
