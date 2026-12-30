@@ -96,7 +96,9 @@ local function anim_params(dict: number, clip: number, var): buffer
 	buffer.writef32(p, 0x24, ANIM_BLEND)
 	buffer.writei32(p, 0x28, var.dur)
 	buffer.writeu32(p, 0x38, var.flags)
-	buffer.writef32(p, 0x50, ANIM_BLEND)
+	-- blend-in OVERRIDE: -1 = use the seconds at 0x20 (VISE's own animation player does it so, anim_player.hpp). With a time in here the first clip after
+	-- walking or standing came without any blend: her hand jumped 0.4 to 0.8 m in one frame (vise.log 2026-12-30, build .96).
+	buffer.writef32(p, 0x50, -1.0)
 	return p
 end
 

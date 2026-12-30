@@ -89,7 +89,6 @@ return function(COUNTER, c)
 			buffer.writef32(p, 0x10, st.from or 0) -- where in the clip it starts
 			buffer.writef32(p, 0x20, blend) -- seconds to blend in, out
 			buffer.writef32(p, 0x24, blend)
-			buffer.writef32(p, 0x50, blend)
 			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
 			if last then -- hold_take -> hold_put
 				if hand and hand:to(COUNTER.hold_put, blend, ANIM_STATE.clock or 0) then
@@ -166,7 +165,7 @@ return function(COUNTER, c)
 			buffer.writef32(p, 0x10, phase) -- start phase
 			buffer.writef32(p, 0x14, 0.001) -- playback rate
 			buffer.writef32(p, 0x20, blend)
-			buffer.writef32(p, 0x50, blend)
+			buffer.writef32(p, 0x50, blend > 0 and -1.0 or 0.0) -- see anim_params in ZED_RuntimeDrills.luau
 			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
 		end
 		-- metres between her hand and the drill, nil when either is unknown
@@ -358,7 +357,7 @@ return function(COUNTER, c)
 		nat(N.REQ_ANIM_DICT, j32(D_HD2))
 		if natural then
 			-- THE GAME WALKS HER (TASK::TASK_GO_STRAIGHT_TO_COORD), and she arrives already facing the desk: when she comes from the side she first heads for a
-			-- point behind the spot, then straight on. The reach (clip "enter_back_rf", made to follow a walk) starts out of the last step, the game blends it.
+			-- point behind the spot, then straight on, and stops there. Then the reach (clip "enter_back_rf") starts and the game blends it in.
 			-- What was wrong before, all from the user's recordings of 2026-12-30: slowing her down looked like gliding (.92); putting her into place
 			-- made her jump (.92); waiting for an order to finish took seconds (.94); a turn on the spot takes 1.7 s even for 12 degrees, and cut off
 			-- early her body, which the turn moves on its own, jumped back in one frame (.95). So: no turn on the spot unless she stands there already, and
@@ -431,6 +430,11 @@ return function(COUNTER, c)
 						if d > near + 0.5 then left = true end
 						if left or d <= 0.14 or d <= 0.35 and d > near + 0.02 then break end -- there, or as close as she gets: out of the walk into the reach
 						if clock() - t1 > 0.6 and pace_now < 0.05 then break end -- stands
+					end
+					-- the order also stops her on the spot: let her put her foot down, standing she is nearly in the first pose of the reach
+					local t2 = clock()
+					while not left and clock() - t2 < 0.8 and (clock() - t2 < 0.15 or pace_now > 0.12 or spin_now > 0.35) do
+						if look() > 0.8 then left = true end
 					end
 				end
 				if not left and away() <= 0.45 and math.abs(turn_left()) > 0.38 then
