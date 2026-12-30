@@ -153,8 +153,17 @@ function YAS.pay(price: number): string
 	return "ok"
 end
 
+-- The breaching charge for the Big One's vault. SLOW.charge_shop comes from ZED_BigAdapter.luau (nil without the Big One):
+--   .sells()  he offers it: from his second message on, after the first robbed bank        .waiting()  one lies on his counter        .order()  put one there
+local function sells_breach(): boolean
+	local C = SLOW.charge_shop
+	return C ~= nil and C.sells() == true
+end
+
 local function yas_buy(i: number): ()
 	local pack = CFG.charge_packs[i]
+	local breach = i == 0 and sells_breach()
+	if breach then pack = { 1, math.max(0, math.floor(tonumber(CFG.breach_price) or 20000)) } end
 	if not pack then return end
 	local n, price = pack[1], pack[2]
 	local result = YAS.pay(price)
@@ -165,6 +174,11 @@ local function yas_buy(i: number): ()
 	elseif result == "poor" then
 		yas_say(TEXT.yas_broke_a .. money(price) .. TEXT.yas_broke_b)
 		ACQ.tell(TEXT.not_enough, money(price) .. TEXT.needed, true, TEXT.not_enough_long .. money(price) .. TEXT.needed_long)
+	elseif result == "ok" and breach then
+		SLOW.charge_shop.order()
+		log_("Yasmani: a breaching charge bought for " .. money(price))
+		yas_say(TEXT.yas_breach)
+		ACQ.tell(TEXT.breach_title, TEXT.breach_sub, false, TEXT.breach_long .. money(price) .. ".")
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()
@@ -187,7 +201,10 @@ end
 local function yas_open_list(): ()
 	if not UI or YAS.list then return end
 	local ok, err = pcall(function()
+		local breach = sells_breach()
+		if YAS.packs and YAS.breach_row ~= breach then YAS.packs = nil end -- one row more or less than the last time
 		if not YAS.packs then
+			YAS.breach_row = breach
 			local keys, pads = { "1", "2", "3" }, { "A", "X", "Y" }
 			local n = math.min(3, #CFG.charge_packs)
 			YAS.packs = {}
@@ -204,7 +221,17 @@ local function yas_open_list(): ()
 					end,
 				})
 			end
-			YAS.packs[n + 1] = UI.hold("ZED_Bank_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })
+			if breach then
+				UI.input.bind("ZED_Bank_pack_breach", { tostring(n + 1) }, { "RB" }, tostring(n + 1), "RB")
+				YAS.packs[n + 1] = UI.hold("ZED_Bank_pack_breach", "Breaching Charge   " .. money(tonumber(CFG.breach_price) or 20000), {
+					time = 0.5, block = true, cap_top = -2000,
+					on_done = function()
+						yas_shop_close()
+						yas_buy(0)
+					end,
+				})
+			end
+			YAS.packs[#YAS.packs + 1] = UI.hold("ZED_Bank_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })
 		end
 		for _, h in ipairs(YAS.packs) do
 			h:show()

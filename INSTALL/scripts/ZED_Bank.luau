@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.48: clean-up of police units, wrecks and the evacuation") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.49: Yasmani sells breaching charges") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -459,14 +459,16 @@ vise.on_tick(function(dt: number)
 				world_prompt("kit", 1, PICK_SPOT, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, "TAKE THE VAULT KIT", dt or 0)
 				if Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
-			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT then
+			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
+			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
+			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				world_prompt("buy", 1, PICK_SPOT, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, "BUY DRILL CHARGES", dt or 0)
 				if Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_open_list() end
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
 				or (YAS.at_counter and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
-			yas_tick(near_shop, at_spot, not WP.buy.id)
+			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here)
 			if YAS.pick then
 				YAS.pick = false
 				wp_drop("kit")

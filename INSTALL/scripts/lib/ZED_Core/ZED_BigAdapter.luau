@@ -793,6 +793,17 @@ end
 		if BIG_SLOW.heist_near(x, y) then H.calm = 8.0 else H.calm = math.max(0.0, H.calm - dt) end
 		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500 -- within 150 m: keep our HUD drawing
 		pcall(BIG_SLOW.mark_tick, dt)
+		-- The breaching charge on Yasmani's counter. BEFORE the return below: his shop is more than a kilometre from the bank, further down this never
+		-- ran there and nobody could pick a charge up (up to build .48).
+		local shop = Shop.SHOP
+		if (tonumber(BIG_KIT.order) or 0) > 0 and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
+			and Shop.YAS.list == nil and not Shop.YAS.pick then
+			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
+				big_wp_drop("charge")
+				local ok, err = pcall(BIG_SLOW.breach_take)
+				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
+			end
+		end
 		if H.calm <= 0 then return end
 		local function run(label: string, fn: any, ...): boolean
 			local ok, err = pcall(fn, ...)
@@ -821,14 +832,6 @@ end
 			pcall(BIG_SLOW.heist_doors, x, y, z)
 			pcall(BIG_SLOW.hide_tick, ped, x, y, z)
 			if not BIG_SLOW.vm_adj then run("basement loot", BIG_SLOW.vm_tick, ped, x, y, z) end
-		end
-		-- The upstream charge progression is retained, but its pickup uses a
-		-- dedicated ZED prompt slot and its own persisted inventory fields.
-		local shop = Shop.SHOP
-		if (BIG_KIT.order or 0) > 0 and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 8.0 then
-			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
-				pcall(BIG_SLOW.breach_take)
-			end
 		end
 	end
 	local function breach_soon(): ()
@@ -867,6 +870,16 @@ end
 		pcall(BIG_SLOW.big_fresh, "player character changed")
 		BIG_SLOW.HEIST.calm = 0.0
 	end
+	-- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
+	Core.SLOW.charge_shop = {
+		sells = function(): boolean return BIG_KIT.big == true end,
+		waiting = function(): boolean return (tonumber(BIG_KIT.order) or 0) > 0 end,
+		order = function(): ()
+			BIG_KIT.order = (tonumber(BIG_KIT.order) or 0) + 1
+			persist_kit()
+			big_log("breach: a charge was bought, " .. BIG_KIT.order .. " on his counter, she carries " .. tostring(BIG_KIT.breach or 0))
+		end,
+	}
 	return {
 		ready = true,
 		tick = tick,

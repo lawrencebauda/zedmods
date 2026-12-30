@@ -211,6 +211,7 @@ return {
 		charge_price = 2500, -- price of one pack of charges
 		charges_per_pack = 2, -- charges in one pack
 		charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
+		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 		yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says

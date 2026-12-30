@@ -64,6 +64,11 @@ local TEXT = {
 	btn_buy = "Buy Drill Charges",
 	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
+	shop_breach = "BREACHING CHARGE",
+	yas_breach = "All yours. It's right there on the counter.",
+	breach_title = "BREACHING CHARGE BOUGHT",
+	breach_sub = "IT'S ON HIS COUNTER",
+	breach_long = "The breaching charge is on Yasmani's counter. Paid: ",
 	-- Notices
 	got_kit = "Got the **vault drill** and **%d charges**.",
 	purchase_failed = "Purchase failed",
@@ -824,6 +829,8 @@ if UI then
 		local pad = UI.input.device() == "pad"
 		local ink, white = { 20, 20, 20, f }, SLOW.dim(LOOK.shop_color, f)
 		local n = math.min(3, #CFG.charge_packs)
+		local breach = #packs > n + 1 -- the breaching charge has the row before "leave"
+		local rows = if breach then n + 2 else n + 1
 		local right = Draw.width() - LOOK.shop_from_right
 		local function word(text: string, x: number, y: number)
 			Draw.text(text, x + 2, y + 2, { size = LOOK.shop_text_size, face = LOOK.shop_font, color = ink, align = "right" })
@@ -834,13 +841,14 @@ if UI then
 			Draw.round_rect(x + 2, y + 2, w - 4, 26, 5, white)
 			Draw.text(text, x + w / 2, y + 4, { size = 22, face = "heavy", color = ink, align = "center" })
 		end
-		local buttons = { "btn_a", "btn_x", "btn_y", "btn_b" }
-		for row = 1, n + 1 do
-			local leave = row > n
-			local y = LOOK.shop_y + (row - 1) * LOOK.shop_row_gap
+		local buttons = { "btn_a", "btn_x", "btn_y" }
+		for row = 1, rows do
+			local leave = row == rows
+			local y = LOOK.shop_y + (row - 1 - (rows - n - 1)) * LOOK.shop_row_gap -- one row more starts one row higher
 			local edge = right
 			if pad then
-				local name = buttons[if leave then 4 else row]
+				local name = buttons[row]
+				if leave then name = "btn_b" elseif row > n then name = "btn_rb" end
 				Draw.icon(name, edge - 30, y, 30, 30, { 255, 255, 255, f })
 				edge -= 44
 			elseif leave then
@@ -856,10 +864,13 @@ if UI then
 			end
 			if leave then
 				word(TEXT.shop_leave, edge, y)
+			elseif row > n then
+				word(money(tonumber(CFG.breach_price) or 20000), edge, y)
+				word(TEXT.shop_breach, edge - 120, y)
 			else
 				local pk = CFG.charge_packs[row]
 				word(money(pk[2]), edge, y)
-				word(string.format(TEXT.shop_row, pk[1]), edge - 100, y)
+				word(string.format(TEXT.shop_row, pk[1]), edge - (breach and 120 or 100), y)
 			end
 			local held = packs[row]
 			local done = math.clamp(tonumber(held and held.progress) or 0, 0, 1)
