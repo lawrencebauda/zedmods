@@ -125,6 +125,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_Eva
 - Everything drawn for testing (labels, borders, dots) lives in `ZED_ESP.luau` and nowhere else.
 - `docs/LUAU_FILES.md` lists every file and its calls; after adding, renaming or deleting one run `python3 dev/make_file_table.py`.
 - Every notice stands in `ZED_Notice.luau` (words, fonts, seconds, native or not); show it with `Notice.show("name", ...)`, never write its text into another file. VISE has no verified font styling for the game's own notice.
+- Another person changes what he does (pose, walk, turn, flee): `Animation.act(npc, { ... })`; before an order of your own `Animation.free(npc)`. Never `N.CLEAR_TASKS`, `SET_COORDS` or `SET_ENTITY_HEADING` on somebody the player can see.
 - Hands that are not free: `Animation.hands` (weapon away and back by the game), and with bags `Animation.OVER_CARRY` in the flags of the clip. `Animation.carried(ped)` says how many things are carried: 2 with two bags, 0 with a weapon (vise.log 2026-12-30, build .106).
 - Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.

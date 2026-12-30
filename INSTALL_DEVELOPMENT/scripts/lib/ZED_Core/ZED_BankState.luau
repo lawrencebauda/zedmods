@@ -24,6 +24,7 @@ local Hud = require("ZED_Core/ZED_Hud")
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Shop = require("ZED_Core/ZED_Shop")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local Animation = require("ZED_Core/ZED_Animation")
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
@@ -631,6 +632,7 @@ vise.on_tick(function(dt: number)
 	end
 	Notice.tick(dt)
 	DeathSquad.watch(dt)
+	Animation.people(dt)
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end
 	local step = SLOW.watch_t

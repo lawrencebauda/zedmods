@@ -318,6 +318,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Tellers** | Stay at their posts |
 | **Notices** | All words and fonts in one file, `ZED_Notice.luau`: `bold` is the heading, `text` the line under it |
 | **Restricted areas** | The game's own notice when you walk in ("You are now in a restricted area."), then a second one that anyone who sees you can report you |
+| **Smooth people** | Customers, staff and guards end one pose before the next begins, finish their steps, walk back to their place and turn there. No more jumping |
 | **Guards warn first** | In restricted rooms, with less time at every warning |
 | **Fair fights** | After the alarm they fight only **while they see you**, no more shooting at walls and floors |
 | **Lost you** | After 12 seconds they check the last place they saw you |

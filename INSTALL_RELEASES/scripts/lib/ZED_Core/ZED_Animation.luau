@@ -40,7 +40,20 @@
 --   Example: the PC, the camera rack and the roof alarm of the big bank (ZED_BigPuzzles.luau, SLOW.place).
 --   Animation.job(f)                 runs f in that tick; f may wait (vise.wait)
 --
--- 4. PROPS IN A HAND
+-- 4. OTHER PEOPLE (NPCs): from one thing to the next without a jump
+--   Animation.act(npc, o)            comes back at once; all people run side by side, a new call for the same person takes the place of the one before.
+--                                    The steps, each one waits for the one before: 1. he ends what he does (the game plays the way out of a scenario, a clip
+--                                    blends out) 2. he comes to a stop 3. he walks to o.spot 4. he turns 5. the new thing starts. What is not needed is left out:
+--                                    who already stands there doing it is not touched at all.
+--       o.clip = { dict, clip, blend }   the clip he is in now, hashes and seconds (frozen people are let go)      o.wait = seconds for step 1 at most (2.5)
+--       o.settle = true                  he is just arriving somewhere: let him finish his last steps first
+--       o.spot = { x, y, z, h }          where to; h = direction in RADIANS, may be left out      o.pace = 1.0 walk, 2.0 run
+--       o.scenario = "stand_wait"        the game's scenario at the end      o.order = function(npc) ... end   or your own order (flee, turn to her ...)
+--   Animation.acting(npc)            true while it is still at steps 1 to 4      Animation.free(npc)   stop it, BEFORE any order you give yourself
+--   NEVER use N.CLEAR_TASKS (CLEAR_PED_TASKS_IMMEDIATELY), SET_ENTITY_COORDS or SET_ENTITY_HEADING on somebody the player can see: those are the jumps.
+--   Example: the people of the big bank (ZED_BigPeople.luau).
+--
+-- 5. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
 --                                    a few frames). bone = index of the hand point (PH_R_Hand), model = key of any LOADED model, x, y, z = a place nobody
 --                                    sees (under the floor). nil = did not work: attach the prop yourself then.
@@ -500,6 +513,119 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 		if o.done then o.done(ok, info) end
 	end)
 	return self
+end
+
+-- ===== other people =====
+
+local acts = {} :: { [any]: any } -- npc = what he is at
+local SCENARIO = { "0x7F07AEBCA854B5CF", "h,b->b" } -- PED::IS_PED_USING_ANY_SCENARIO
+local SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }
+local FALLS = { "0xA7E3A4AAB81B1688", "h->b" } -- PED::IS_PED_RAGDOLL
+local NEAR, STRAIGHT = 0.35, math.rad(12)
+local told = 0
+local function in_scenario(e: any): boolean return nat(SCENARIO, e, false) == true end
+local function off_by(e: any, s: any): (number, number) -- metres, radians
+	local ex, ey = nat(N.GET_ENTITY_COORDS, e, true)
+	local d = s and type(ex) == "number" and math.sqrt((ex - s.x) ^ 2 + (ey - s.y) ^ 2) or 0.0
+	local t = s and s.h and s.h - (tonumber(nat(N.GET_ENTITY_HEADING, e)) or s.h) or 0.0
+	return d, math.abs(math.atan2(math.sin(t), math.cos(t)))
+end
+local function clip_on(e: any, c: any): boolean return c ~= nil and nat(N.IS_PLAYING_ANIM, e, c[1], c[2], 3) == true end
+function Animation.free(e: any): () if e ~= nil then acts[e] = nil end end
+function Animation.acting(e: any): boolean return e ~= nil and acts[e] ~= nil end
+function Animation.act(e: any, o: any): ()
+	if e == nil then return end
+	acts[e] = nil
+	if o.spot and not o.clip and not o.settle and o.scenario and in_scenario(e) then
+		local d, t = off_by(e, o.spot)
+		if d <= NEAR and t <= STRAIGHT then return end -- he is there and at it already
+	end
+	local A = { o = o, step = "end", t = 0.0, all = 0.0, still = 0.0, walked = 0.0, turned = 0.0 } :: any
+	if clip_on(e, o.clip) then
+		nat(CARRY.stop, e, o.clip[1], o.clip[2], o.clip[3] or 0.8)
+		nat(N.FREEZE, e, false)
+	elseif in_scenario(e) then
+		nat(N.CLEAR_TASKS_SOFT, e, false, false) -- the game plays the way out
+	else
+		A.step = "stop"
+	end
+	acts[e] = A
+end
+-- one look at one person; true = done with him
+local function act_step(e: any, A: any, dt: number): boolean
+	if not vise.native.handle_valid(e) or nat(N.ENTITY_EXISTS, e) ~= true then return true end
+	local okd, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", e)
+	if okd and dead == true then return true end
+	A.all += dt
+	if A.all > 40.0 then return true end
+	if nat(FALLS, e) == true then return false end -- on the floor: go on when he is up again
+	local o = A.o
+	A.t += dt
+	if A.step == "end" then
+		if A.t < (o.wait or 2.5) and (clip_on(e, o.clip) or in_scenario(e)) then return false end
+		A.left, A.step, A.t = A.t, "stop", 0.0
+	end
+	if A.step == "stop" then
+		if o.settle then
+			local v = tonumber(nat(SPEED, e)) or 0.0
+			A.still = v < 0.15 and A.still + dt or 0.0
+			if A.still < 0.2 and A.t < 2.5 then return false end
+		end
+		local d = off_by(e, o.spot)
+		if d > NEAR then
+			A.walked = d
+			if d > 2.5 then nat(N.GO_TO_COORD, e, o.spot.x, o.spot.y, o.spot.z, o.pace or 1.0, string.rep("\0", 16), 0, 786603, 0.0)
+			else Animation.walk_straight(e, { x = o.spot.x, y = o.spot.y, z = o.spot.z, h = o.spot.h or tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0 }, o.pace or 1.0, 0.25) A.last = true end
+		end
+		A.step, A.t, A.still = "walk", 0.0, 0.0
+	end
+	if A.step == "walk" then
+		if A.walked > 0 then
+			local d = off_by(e, o.spot)
+			local v = tonumber(nat(SPEED, e)) or 0.0
+			A.still = v < 0.15 and A.still + dt or 0.0
+			if A.t < 20.0 and A.still < (d <= NEAR and 0.2 or 1.5) then return false end
+			if not A.last and d > NEAR and d < 2.5 then -- the way round the furniture is done, now the last steps
+				A.last, A.t, A.still = true, 0.0, 0.0
+				Animation.walk_straight(e, { x = o.spot.x, y = o.spot.y, z = o.spot.z, h = o.spot.h or 0.0 }, o.pace or 1.0, 0.25)
+				return false
+			end
+		end
+		local _, t = off_by(e, o.spot)
+		if t > STRAIGHT then
+			A.turned = math.deg(t)
+			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
+			if type(ex) == "number" then
+				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", e, ex - math.sin(o.spot.h) * 5.0, ey + math.cos(o.spot.h) * 5.0, ez, 2500)
+			end
+		end
+		A.step, A.t = "turn", 0.0
+	end
+	if A.turned > 0 and A.t < 2.8 then
+		local _, t = off_by(e, o.spot)
+		if t > STRAIGHT then return false end
+	end
+	if o.order then
+		local ok, err = pcall(o.order, e)
+		if not ok then log_("animation: " .. tostring(err)) end
+	elseif o.scenario then
+		nat({ "0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->" }, e, vise.joaat(o.scenario), -1, true, 0, tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0, false)
+	end
+	if told < 15 and (A.left or A.walked > 0 or A.turned > 0) then
+		told += 1
+		log_(string.format("animation: npc: ended what he did in %.1f s, walked %.1f m, turned %.0f degrees, then %s", A.left or 0.0, A.walked, A.turned, o.scenario or "his next order"))
+	end
+	return true
+end
+function Animation.people(dt: number): () -- every frame, from ZED_BankState.luau: never inside a tick that waits
+	if next(acts) == nil or not vise.native.available() then return end
+	for e, A in pairs(table.clone(acts)) do
+		if acts[e] == A then
+			local ok, over = pcall(act_step, e, A, dt)
+			if not ok then log_("animation: npc: " .. tostring(over)) end
+			if (not ok or over) and acts[e] == A then acts[e] = nil end
+		end
+	end
 end
 
 return Animation

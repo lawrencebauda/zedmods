@@ -10,6 +10,7 @@
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local Animation = require("ZED_Core/ZED_Animation") -- Animation.act: from one thing to the next without a jump
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -86,8 +87,15 @@ end
 function SLOW.npc_drop(n: any): ()
 	local L = SLOW.NPC.live[n]
 	SLOW.NPC.live[n] = nil
-	if L then SLOW.kill(L.e, true) end
+	if L then Animation.free(L.e) SLOW.kill(L.e, true) end
 end
+-- back to his place and what he did there, on his own feet
+function SLOW.npc_back(n: any, L: any): ()
+	local act = n.act or SLOW.NPC_TYPES[n.kind][3]
+	Animation.act(L.e, { spot = { x = n.x, y = n.y, z = n.z, h = n.h }, scenario = act ~= "still" and act or nil,
+		order = act == "still" and function(e: any) SLOW.gar_call("0x126CE6A66E641EC1", "h,i32->", e, -1) end or nil })
+end
+-- only for somebody who was just made: he is PUT there
 function SLOW.npc_act(n: any): ()
 	local L = SLOW.NPC.live[n]
 	if not L or not SLOW.npc_ok(L.e) then return end
@@ -206,6 +214,7 @@ end
 function SLOW.npc_sit_again(n: any, L: any, now: boolean?): ()
 	if not L.sit or not L.dh or not SLOW.npc_ok(L.e) then return end
 	local prm = anim_params(L.dh, L.ch, { name = "sit", dur = -1, flags = SLOW.SIT.way == 3 and 9 or 1 })
+	buffer.writef32(prm, 0x20, 0.6) -- the game let him do something else: sit down again slowly
 	if SLOW.SIT.way == 3 then buffer.writef32(prm, 0x50, -1.0) end
 	if now then buffer.writef32(prm, 0x20, 0.0) buffer.writef32(prm, 0x50, 0.0) end
 	nat(N.PLAY_SCRIPTED_ANIM, L.e, prm)
@@ -290,11 +299,18 @@ function SLOW.npc_walk(n: any, L: any, dt: number): ()
 	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, L.e, true)
 	if type(ex) ~= "number" then return end
 	if L.wait > 0 then L.wait -= dt return end
-	if not L.go then
+	if L.off then -- he is leaving what he did, the walk starts after it
+		if Animation.acting(L.e) then return end
+		L.off = nil
 		L.go, L.sx, L.sy = 0.0, ex, ey
-		nat(N.CLEAR_TASKS, L.e, false, false)
-		local ok, why = pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", L.e, q.x, q.y, q.z, 1.0, string.rep("\0", 16), false, 0, -1.0)
-		if not ok then log_("people: walking order failed: " .. tostring(why)) end
+	end
+	if not L.go then
+		L.off = true
+		Animation.act(L.e, { order = function(e: any)
+			local ok, why = pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", e, q.x, q.y, q.z, 1.0, string.rep("\0", 16), false, 0, -1.0)
+			if not ok then log_("people: walking order failed: " .. tostring(why)) end
+		end })
+		return
 	end
 	L.go += dt
 	local there = math.sqrt((ex - q.x) ^ 2 + (ey - q.y) ^ 2) < 1.0
@@ -306,9 +322,8 @@ function SLOW.npc_walk(n: any, L: any, dt: number): ()
 		if there and n.kind ~= "patrol" and n.kind ~= "guard" then
 			L.wait = 5.0 + math.random() * 9.0
 			local act = n.act or SLOW.NPC_TYPES[n.kind][3]
-			if act ~= "still" then
-				SLOW.gar_call("0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->", L.e, vise.joaat(act), -1, true, 0, tonumber(nat(N.GET_ENTITY_HEADING, L.e)) or n.h, false)
-			end
+			-- his last steps first; at his own place he turns the way he stood
+			if act ~= "still" then Animation.act(L.e, { settle = true, scenario = act, spot = q == n and { x = n.x, y = n.y, z = n.z, h = n.h } or nil }) end
 		end
 	end
 end
@@ -397,7 +412,8 @@ end
 -- to do can start until the clip has blended out and he is unfrozen. The chair stops colliding, or he would stay wedged in it.
 function SLOW.npc_rise(n: any, L: any, why: string): boolean
 	if not L.sit or not SLOW.npc_ok(L.e) then return false end
-	L.sit, L.rise, L.up = nil, 0.5, true
+	L.sit, L.rise, L.up = nil, 0.9, true
+	Animation.free(L.e)
 	local c = n.chair
 	if c and c.m then
 		local seat = nat(N.CLOSEST_OBJ, c.x, c.y, c.z, 1.0, c.m, "0x0000000000000000", false)
@@ -406,7 +422,7 @@ function SLOW.npc_rise(n: any, L: any, why: string): boolean
 			nat(N.SET_COLLISION, seat, false, false, false)
 		end
 	end
-	nat(N.STOP_ANIM_TASK, L.e, L.dh, L.ch, 0.4)
+	nat(N.STOP_ANIM_TASK, L.e, L.dh, L.ch, 0.8)
 	nat(N.FREEZE, L.e, false)
 	LOGN.n = 0
 	log_("people: " .. SLOW.npc_name(n) .. " gets up from the chair (" .. why .. ")")
@@ -421,19 +437,22 @@ function SLOW.eye_order(ped, n: any, L: any): ()
 	if guard and (L.rise or SLOW.npc_rise(n, L, "alarm")) then return end -- ordered as soon as he stands
 	local calm = L.sit
 	L.busy, L.sit, L.order_t = true, nil, 6.0
-	nat(N.FREEZE, L.e, false)
-	if not guard then nat(N.CLEAR_TASKS, L.e, false, false) end
-	if SLOW.EYE_GUARD[n.kind] then
+	Animation.free(L.e)
+	if guard then
+		nat(N.FREEZE, L.e, false)
 		SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
 		if not L.gun then
 			L.gun = true
 			pcall(vise.native.call, "WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED", "h,u32,u32->", L.e, 0xADBC0C67, 0x066532DD)
 		end
 		L.mode, L.lost, L.look, L.goal = "ready", 0.0, 0.0, nil -- what he does now is decided in eye_hunt, by what he can see
-	elseif calm or math.random() < 0.35 then
-		pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", L.e, -1, ped, 0)
 	else
-		pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", L.e, ped, 0, "0x0000000000000000")
+		local cower = calm or math.random() < 0.35
+		if not calm then nat(N.FREEZE, L.e, false) end
+		Animation.act(L.e, { wait = 0.9, clip = calm and { L.dh, L.ch, 0.6 } or nil, order = function(e: any)
+			if cower then pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
+			else pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", e, ped, 0, "0x0000000000000000") end
+		end })
 	end
 end
 -- A guard after the alarm: the model of the responding officers at the other banks (lib/ZED_Core/ZED_DeathSquad.luau, pursuit).
@@ -561,10 +580,10 @@ function SLOW.eye_back(): ()
 	E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0
 	local L = n and SLOW.NPC.live[n]
 	if L and not E.dead[n] then
-		L.busy, L.go = nil, nil
-		if not (SLOW.NPC.walk and n.route and #n.route > 0) and not n.chair then SLOW.npc_act(n) end
+		L.busy, L.go, L.off = nil, nil, nil
+		if not (SLOW.NPC.walk and n.route and #n.route > 0) and not n.chair and SLOW.npc_ok(L.e) then SLOW.npc_back(n, L) end
 		if L.up and SLOW.npc_ok(L.e) then -- he got up for her: keep watch next to the chair in the game's own guard stance
-			SLOW.gar_call("0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->", L.e, vise.joaat("stand_guard_unarmed"), -1, true, 0, tonumber(nat(N.GET_ENTITY_HEADING, L.e)) or n.h, false)
+			Animation.act(L.e, { settle = true, scenario = "stand_guard_unarmed" })
 		end
 	end
 end
@@ -690,6 +709,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if ok and dead == true then
 			E.dead[n] = { x = ex, y = ey, z = ez, e = L.e }
 			L.busy, L.sit = true, nil
+			Animation.free(L.e)
 			LOGN.n = 0
 			log_("eyes: " .. SLOW.npc_name(n) .. " is dead")
 			if E.call == n then E.call = nil end
@@ -713,8 +733,8 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.rise -= step
 			if L.rise <= 0 then
 				L.rise = nil
-				-- the clip should have blended out by now; only if it did not, end it the hard way
-				if nat(N.IS_PLAYING_ANIM, L.e, L.dh, L.ch, 3) == true then nat(N.CLEAR_TASKS, L.e, false, false) end
+				-- the clip should have blended out by now; if it did not, once more
+				if nat(N.IS_PLAYING_ANIM, L.e, L.dh, L.ch, 3) == true then nat(N.CLEAR_TASKS_SOFT, L.e, false, false) end
 				if not E.alarm then pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, 2000, 0.0, 0.0, 0.0) end
 			end
 		end
@@ -773,7 +793,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 			if not L.busy and not guard then
 				L.busy = true
-				if not L.sit then nat(N.CLEAR_TASKS, L.e, false, false) SLOW.gar_call("0x865806EF0D154CE6", "h,i32,h,i32,i32->", L.e, 4000, ped, 0, 0) end
+				if not L.sit then Animation.act(L.e, { wait = 0.9, order = function(e: any) SLOW.gar_call("0x865806EF0D154CE6", "h,i32,h,i32,i32->", e, 4000, ped, 0, 0) end }) end
 			end
 			L.bad, L.line = bad, line
 		end
@@ -801,10 +821,11 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		local L = P.live[seen]
 		if L then
 			if not guard then
-				L.busy, L.go = true, nil
+				L.busy, L.go, L.off = true, nil, nil
 				if not L.sit then
-					nat(N.CLEAR_TASKS, L.e, false, false)
-					pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, -1, 0.0, 0.0, 0.0)
+					Animation.act(L.e, { wait = 1.5, order = function(e: any)
+						pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", e, ped, -1, 0.0, 0.0, 0.0)
+					end })
 				end
 			end
 		end
@@ -861,7 +882,7 @@ function SLOW.npc_tick(ped, x: number, y: number, z: number, dt: number): ()
 	for _, o in order do
 		local n = o.n
 		local d, L = dist(x, y, z, n.x, n.y, n.z), P.live[n]
-		if L and L.e and not SLOW.npc_ok(L.e) then L.e, L.i, L.go = nil, nil, nil end
+		if L and L.e and not SLOW.npc_ok(L.e) then L.e, L.i, L.go, L.off = nil, nil, nil, nil end
 		if L and L.sit and L.e and nat(N.IS_PLAYING_ANIM, L.e, L.dh, L.ch, 3) ~= true and (L.again or 0) < 20 then
 			L.again = (L.again or 0) + 1
 			SLOW.npc_sit_again(n, L)
