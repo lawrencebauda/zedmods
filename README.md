@@ -11,7 +11,7 @@ Rob eight small banks and one big one in story mode: buy the drill from Yasmani,
 ## Install (drag and drop)
 1. Download the repo as a ZIP and open it.
 2. Pick **one** of the two folders, it is the same mod:
-   **`INSTALL_RELEASES`** = for playing: every debug ESP and the log are off (better performance).
+   **`INSTALL_RELEASES`** = for playing: every debug ESP and the log are off (better performance), 80 s until the alarm, red zone 300 s.
    **`INSTALL_DEVELOPMENT`** = for testing: debug ESPs on, everything the mod does goes to `vise.log`.
    Open it and drag **its contents** (`scripts` and `plugins`) onto your **VISE folder**
    (the one holding `vise.ini` and `plugins\`, e.g. `C:\GAMES\Grand Theft Auto VI\VODKA\`) and choose **Merge / Replace**.
@@ -48,7 +48,7 @@ Needs GTA VI 1.0.2.1 and VISE 0.9+ (https://github.com/letilav0/VISE). Nothing o
 ### 2. The eight small banks
 Fleeca, Lombank and Shorefront branches across the map. Only **Lucia** can drill.
 
-1. **Security PC (your choice):** 4 seconds there cut the alarm and wipe the cameras. From then on a **13 second countdown** runs.
+1. **Security PC (your choice):** 4 seconds there cut the alarm and wipe the cameras. From then on an **80 second countdown** runs.
 2. **Vault door:** hold the drill key for about 15 seconds. Let go to pause, move to stop. Your progress on that door stays.
 3. **Take the money and get out.** A robbed vault can be drilled again after 5 minutes.
 
@@ -86,13 +86,13 @@ Do it quietly with cards and the Snap Gun, or kick the doors in and live with th
 ### The alarm at a small bank
 | What you do | What happens |
 | :--- | :--- |
-| **You use the security PC** | The alarm stays silent for 13 seconds, the cameras have nothing on you |
+| **You use the security PC** | The alarm stays silent for 80 seconds, the cameras have nothing on you |
 | **You skip the PC** | It is not required. The alarm goes off at 5 % of the drilling: red zone, 4 stars, police |
 | Countdown ends, you are **inside** the bank's zone | Alarm, red zone, 4 stars, police |
 | Countdown ends, you are **already out** | Alarm and police at the bank, but **no stars** for you, unless you shoot or go back in |
 | Somebody is about to report you | The alarm may ring early. Stop that person in time and it stays silent |
 | You walk back into the active red zone | 4 stars and the alarm again, every time you enter with fewer |
-| You stay away | The red zone ends after 60 seconds, it blinks before it goes |
+| You stay away | The red zone ends after 300 seconds (5 minutes), it blinks before it goes |
 
 ### The people inside
 | Who | What they do when the alarm goes off |
@@ -204,7 +204,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | :--- | :--- |
 | **Security PC is optional** | Skipping it means a loud robbery: the alarm goes off at 5 % of the drilling |
 | **PC does both** | 4 seconds cut the alarm **and** the cameras |
-| **Countdown** | 13 seconds. It fades away from the bank and while you aim or look at somebody, but goes on counting. Warning sound when 10 seconds are left |
+| **Countdown** | 80 seconds (13 in the testing version). It fades away from the bank and while you aim or look at somebody, but goes on counting. Warning sound when 10 seconds are left |
 | **Silent alarm** | Quiet during the countdown, inside and outside the bank, unless a witness is about to report you. Stop that person and it is silent again |
 | **No outrunning it** | Driving away no longer cancels the countdown |
 | **Charge** | Taken when the drilling starts, not at the end |
@@ -219,7 +219,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 
 | What | How it works now |
 | :--- | :--- |
-| **Red zone** | 60 seconds. Blinks twice when it appears and again in the last 4 seconds |
+| **Red zone** | 300 seconds (60 in the testing version). Blinks twice when it appears and again in the last 4 seconds |
 | **Red zone at the Big One** | From the alarm on, for as long as you are wanted near the bank (`zone_big_hold`) |
 | **Inside at zero** | Four stars |
 | **Already outside at zero** | None, and no more than you had before |
@@ -440,10 +440,10 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 
 | Setting | Now | What it does |
 | :--- | :--- | :--- |
-| `heist_seconds` | 13 | Countdown after the alarm is cut |
+| `heist_seconds` | 80 (testing version: 13) | Countdown after the alarm is cut |
 | `drill_seconds` | 15 | How long a vault takes |
 | `drill_minigame` | false | true = two-needle minigame instead of holding the key |
-| `red_zone_seconds` | 60 | How long the red zone lasts |
+| `red_zone_seconds` | 300 (testing version: 60) | How long the red zone lasts |
 | `robbery_cooldown_seconds` | 300 | Until the same vault can be drilled again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_recognize_range` | 60 | Small banks: an officer who sees you within this many metres while you have stars recognizes you and shows on the minimap, the others only when they see you too (0 = off) |

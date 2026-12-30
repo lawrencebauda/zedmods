@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.139: big bank: a fallen officer is replaced after 60 s") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.140: release: 80 s until the alarm, red zone 300 s") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
