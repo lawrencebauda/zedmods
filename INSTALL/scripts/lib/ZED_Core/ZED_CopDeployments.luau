@@ -80,8 +80,9 @@ return {
 	zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
 	zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 	zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
-	zone_helicopter_altitude = 25.0, -- orbit height above the bank centre (metres); ESP uses this exact value
-	zone_helicopter_max_height = 60, -- native maximum flight height above terrain/obstructions
+	zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres), used until the game's own police helicopters have been measured; ESP uses the same
+	zone_helicopter_match_native = true, -- patrol as high as the game's own police helicopters (measured while you are wanted); false = always zone_helicopter_altitude
+	zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
 	zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 	zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 	zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)

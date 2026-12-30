@@ -276,7 +276,7 @@ return {
 		pc_wipes_cameras = true, -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
 		pc_radius = 1.2, -- how close to the security PC you must be to cut the alarm there
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
-		heist_seconds = 90, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
+		heist_seconds = 13, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
 		reported_stars = 4, -- not used: the game decides the stars for a witness call
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
@@ -288,7 +288,7 @@ return {
 	-- Lifetime, warning blink and the bank-by-bank zone geometry.
 	-- ========================================================================
 	red_zone = {
-		red_zone_seconds = 30, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
+		red_zone_seconds = 60, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		zone_blink_start = 4.0, -- begin blinking with four seconds remaining
 		zone_blink_speed = 0.35, -- normal warning blink cadence during the final 4-2 seconds
 		zone_blink_urgent_speed = 0.12, -- faster blink cadence during the final 2 seconds
@@ -387,8 +387,9 @@ return {
 		zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
 		zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 		zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
-		zone_helicopter_altitude = 25.0, -- orbit height above the bank centre (metres); ESP uses this exact value
-		zone_helicopter_max_height = 60, -- native maximum flight height above terrain/obstructions
+		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres), used until the game's own police helicopters have been measured; ESP uses the same
+		zone_helicopter_match_native = true, -- patrol as high as the game's own police helicopters (measured while you are wanted); false = always zone_helicopter_altitude
+		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
 		zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)

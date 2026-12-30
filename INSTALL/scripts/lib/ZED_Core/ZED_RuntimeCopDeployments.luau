@@ -83,6 +83,17 @@ local COP_PED_MODELS = {
 	"0x6DBEA7E6647E3173", -- s_m_x_mc_tacticallight_00
 }
 -- our own units by model: the evacuation of the bank leaves them alone (it once told the pilot to run, in mid-air)
+-- PATROL HEIGHT of our helicopter: the height the game's own police helicopters were measured at (zone_helicopter_match_native, 3 readings or more,
+-- kept in the save file), else zone_helicopter_altitude.
+local NATIVE = { n = 0, h = 0.0, t = 0.0, at = -1, count = 0 }
+do
+	local ok, v = pcall(vise.storage.get, "native_heli_height")
+	if ok and type(v) == "table" and type(v.n) == "number" and type(v.h) == "number" then NATIVE.n, NATIVE.h = v.n, v.h end
+end
+function SLOW.heli_altitude(): number
+	if CFG.zone_helicopter_match_native ~= false and NATIVE.n >= 3 then return math.clamp(NATIVE.h, 12.0, 40.0) end
+	return math.max(10.0, tonumber(CFG.zone_helicopter_altitude) or 18.0)
+end
 local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
 SLOW.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
 for _, model in ipairs(COP_PED_MODELS) do SLOW.unit_models[SLOW.evac_norm(model)] = true end
@@ -267,7 +278,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 			if CFG.zone_helicopter_path_esp == true then
 				local multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 				local orbit_radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * multiplier)
-				local altitude = math.max(10.0, tonumber(CFG.zone_helicopter_altitude) or 42.0)
+				local altitude = SLOW.heli_altitude()
 				local segments = math.clamp(math.floor(tonumber(CFG.zone_helicopter_path_segments) or 36), 8, 72)
 				local two_pi = math.pi * 2.0
 				for dot = 0, segments - 1 do
@@ -1816,7 +1827,7 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 		local height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
 		local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, nobody, nobody,
 			H.last_x, H.last_y, H.last_z + height, 4, CFG.zone_helicopter_speed or 20.0, math.max(10.0, tonumber(CFG.zone_helicopter_search_radius) or 45.0),
-			-1.0, math.max(20, math.floor(tonumber(CFG.zone_helicopter_max_height) or 85)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+			-1.0, math.max(60, math.floor(tonumber(CFG.zone_helicopter_max_height) or 60)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 		if not ok then
 			log_("helicopter search flight failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
 			return false
@@ -1844,18 +1855,19 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	end
 	if H.flight_mode == "orbit" then return true end
 	local null_handle = string.rep(string.char(0), 16)
-	local tx, ty, tz = Z.x, Z.y, Z.z + math.max(10.0, tonumber(CFG.zone_helicopter_altitude) or 42.0)
+	local tx, ty, tz = Z.x, Z.y, Z.z + SLOW.heli_altitude()
 	local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 	local radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * range_multiplier)
 	local speed = CFG.zone_helicopter_speed or 20.0
-	local max_height = math.max(20, math.floor(tonumber(CFG.zone_helicopter_max_height) or 85))
+	-- the task has a flight height of its own next to the target point: both go down together
+	local max_height = math.max(20, math.floor(math.max(tonumber(CFG.zone_helicopter_max_height) or 30, SLOW.heli_altitude() + 10.0)))
 	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz, 4, speed, radius, -1.0, max_height, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 	if not ok then
 		log_("Buzzard orbit mission failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
 		return false
 	end
 	H.flight_mode, H.target_ped, H.patrol_timer = "orbit", nil, 0.0
-	log_("Buzzard flight mode=orbit bank=" .. tostring(Z.i))
+	log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), SLOW.heli_altitude(), max_height))
 	return true
 end
 
@@ -2078,6 +2090,45 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 	end
 end
 
+-- Looks for the game's own police helicopters while she is wanted (same pilot model, not one of ours) and measures their height above the ground:
+-- every 5 s through the ped pool, 48 people per tick.
+SLOW.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
+local PILOT_KEY = SLOW.evac_norm(PILOT_MODEL)
+local function native_heli_look(dt: number): ()
+	if NATIVE.at < 0 then
+		NATIVE.t -= dt
+		if NATIVE.t > 0.0 then return end
+		local ok, count = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
+		NATIVE.t = 5.0
+		if not ok or type(count) ~= "number" or count < 1 then return end
+		NATIVE.at, NATIVE.count = 0, count
+	end
+	for _ = 1, 48 do
+		if NATIVE.at >= NATIVE.count then
+			NATIVE.at = -1
+			return
+		end
+		local ok, p = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, NATIVE.at)
+		NATIVE.at += 1
+		if ok and type(p) == "string" and vise.native.handle_valid(p) then
+			local model = nat(N.GET_ENTITY_MODEL, p)
+			local ours = false
+			for _, Z in pairs(SLOW.heist.zones) do
+				if Z.helicopter and Z.helicopter.pilot == p then ours = true end
+			end
+			if not ours and model ~= nil and SLOW.evac_norm(model) == PILOT_KEY then
+				local h = nat(SLOW.N_ABOVE_GROUND, p, false)
+				if type(h) == "number" and h > 8.0 and h < 300.0 then -- not on the ground
+					NATIVE.n = math.min(NATIVE.n + 1, 50)
+					NATIVE.h += (h - NATIVE.h) / NATIVE.n
+					pcall(vise.storage.set, "native_heli_height", { n = NATIVE.n, h = NATIVE.h })
+					log_(string.format("helicopter height: one of the game's own flies %.0f m above the ground (average %.0f m, %d readings)", h, NATIVE.h, NATIVE.n))
+				end
+			end
+		end
+	end
+end
+
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
@@ -2278,6 +2329,14 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 	end
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
+	if wanted > 0 and CFG.zone_helicopter_match_native ~= false then native_heli_look(dt) end
+	-- how high he really flies over the bank, every 10 s
+	H.height_t = (H.height_t or 5.0) - dt
+	if H.height_t <= 0.0 then
+		H.height_t = 10.0
+		local h = nat(SLOW.N_ABOVE_GROUND, H.vehicle, false)
+		if type(h) == "number" then log_(string.format("helicopter height: ours flies %.0f m above the ground (%s); bank=%s", h, tostring(H.flight_mode), tostring(Z.i))) end
+	end
 end
 
  SLOW.heli_black = zone_helicopter_keep_black
