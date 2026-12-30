@@ -238,7 +238,7 @@ return {
 		kit_pickup_ease = 0.7, -- seconds from standing still into the reach (higher = softer)
 		kit_pickup_grab_at = 0.9, -- the drill moves when her hand reaches it; this is the latest moment of the lift for it (1 = at once, 0.3 = late)
 		kit_pickup_lift_end = 0.35, -- where the lift stops and the put-away starts (higher = sooner)
-		kit_pickup_stand_back = 0.25, -- metres she stands back from the desk when she takes the drill: higher = further away, 0 = right against it
+		kit_pickup_stand_back = 0.17, -- metres she stands back from the desk when she takes the drill: higher = further away, 0 = right against it
 		kit_pickup_blend = 0.5, -- seconds each clip melts into the next one
 	},
 

@@ -7,11 +7,12 @@
 --   spot = { x, y, z, h }            where to stand, h = the direction to face, in RADIANS
 --   Animation.stand_back(spot, metres)   a new spot that much further back, same direction. Use it at every desk, wall or shelf: a spot too close to one
 --                                    makes the person walk against it and pause before the animation. 0.25 m is what Yasmani's desk needed.
---   local ok, info = Animation.walk_to(ped, spot, { clock = f, frame = f })   walks there, stops, faces h; waits until the person stands still, so call it
+--   local ok, info = Animation.walk_to(ped, spot, { clock = f, frame = f, cancel = f })   walks there, stops, faces h; waits until the person stands still, so call it
 --                                    in a coroutine and play the animation right after it. clock = REQUIRED, returns seconds that only go up; frame =
---                                    called every frame while walking (may be left out). ok = false: did not get there (furniture, or the player walked
+--                                    called every frame while walking (may be left out). cancel = returns true when the scene is off, for the
+--                                    player: Input.move_watch(clock) of ZED_Input.luau; ask it during the animation too (may be left out). ok = false: did not get there (furniture, or the player walked
 --                                    away) and the order is taken back, so do not play the animation.
---                                    info, for the log: start, walked, away, gap (metres), orders, off, turn (degrees), and where the spot was when the
+--                                    info.cancelled = true: the player took over, say nothing about it. info, for the log: start, walked, away, gap (metres), orders, off, turn (degrees), and where the spot was when the
 --                                    person stopped: ahead, side (metres, side > 0 = to the right). Always ahead > 0.05: stand further back.
 --   Animation.walk_straight(ped, spot, pace, slide)   only the order, without waiting; slide = metres before the end from which the game eases onto the spot
 --   Proven on the player. On other people it is the same native, but nobody has tried it yet.
@@ -259,7 +260,8 @@ end
 -- cut off or given again while the person moves: a slowed walk looked like gliding, putting them onto the spot afterwards made the body jump in one frame
 -- (the user's recording, 2026-12-30, build .92), and so did cutting off the turn (build .95).
 function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
-	local clock, frame = o.clock, o.frame
+	local clock, frame, cancel = o.clock, o.frame, o.cancel
+	local cancelled = false -- for good: no further order after it
 	local walked = 0.0
 	local function away(): number
 		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
@@ -273,13 +275,20 @@ function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
 	local function walk_nav(): ()
 		nat(N.GO_TO_COORD, ped, spot.x, spot.y, spot.z, 1.0, string.rep("\0", 16), 0, 786603, 0.0)
 	end
-	local function settle(limit: number): () -- until the person stands still, turning included
-		local t0, still, going = clock(), 0.0, false
+	-- until the person stands still, turning included. straight: walking off the way is the player's doing, whatever key it was
+	local function settle(limit: number, straight: boolean): ()
+		local t0, still, going, near = clock(), 0.0, false, math.huge
 		local lx, ly = nat(N.GET_ENTITY_COORDS, ped, true)
 		local lh, lc = turn_left(), clock()
 		while clock() - t0 < limit do
 			vise.wait(0)
 			if frame then frame() end
+			local d = away()
+			near = math.min(near, d)
+			if cancel and cancel() or straight and d > near + 0.5 then
+				cancelled = true
+				return
+			end
 			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 			local h, c = turn_left(), clock()
 			local dt = c - lc
@@ -300,29 +309,34 @@ function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
 	if start > 2.5 then -- the long way round the furniture first; the last stretch takes over while the person walks
 		walk_nav()
 		local t0 = clock()
-		while clock() - t0 < 10.0 and away() > 1.6 do vise.wait(0) end
+		while clock() - t0 < 10.0 and away() > 1.6 and not cancelled do
+			vise.wait(0)
+			cancelled = cancel ~= nil and cancel() == true
+		end
 	end
 	local tries = 0
-	repeat
+	while not cancelled and tries < 2 and (tries == 0 or away() > 0.35) do
 		tries += 1
-		if tries == 2 then walk_nav() settle(8.0) end -- something is in the way
-		Animation.walk_straight(ped, spot, 1.0, 0.25)
-		settle(8.0)
-	until away() <= 0.35 or tries >= 2
+		if tries == 2 then walk_nav() settle(8.0, false) end -- something is in the way
+		if not cancelled then
+			Animation.walk_straight(ped, spot, 1.0, 0.25)
+			settle(8.0, true)
+		end
+	end
 	local gap, off = away(), math.deg(turn_left())
 	local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
 	local dx, dy = spot.x - (tonumber(px) or spot.x), spot.y - (tonumber(py) or spot.y)
 	local ahead, side = dy * math.cos(spot.h) - dx * math.sin(spot.h), dx * math.cos(spot.h) + dy * math.sin(spot.h)
-	if gap <= 0.6 and math.abs(off) > 12.0 then
+	if not cancelled and gap <= 0.6 and math.abs(off) > 12.0 then
 		-- did not turn all the way: the person's own turn, to its end
 		pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
 			spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
-		settle(3.0)
+		settle(3.0, true)
 	end
 	local left = away()
-	local ok = left <= 0.6
-	if not ok then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end
-	return ok, { start = start, walked = walked, orders = tries, gap = gap, off = off, away = left, turn = math.deg(turn_left()), ahead = ahead, side = side }
+	local ok = left <= 0.6 and not cancelled
+	if not ok then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end -- the game blends back into normal walking by itself (not the IMMEDIATE one, it snaps)
+	return ok, { cancelled = cancelled, start = start, walked = walked, orders = tries, gap = gap, off = off, away = left, turn = math.deg(turn_left()), ahead = ahead, side = side }
 end
 
 return Animation

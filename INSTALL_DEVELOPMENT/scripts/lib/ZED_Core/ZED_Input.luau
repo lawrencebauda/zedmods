@@ -7,6 +7,9 @@
 --   Input.pad_down("A")   held now          Input.pad_just("A")   pressed this moment      Input.pad_axis("LX")  -1 .. 1
 --   Input.pad_val("LT")   0 .. 1, triggers and buttons alike
 --   Input.device()        "keyboard" or "pad": what she really plays with (VISE's keyboard plugin looks like a controller)
+--   Input.moving()        W A S D or the left stick: the player moves the character
+--   Input.move_watch(clock)   returns a function that says true once the player takes over a scene by moving. Keys still held from walking up to it do
+--                         not count for the first 0.6 s. clock = function, seconds that only go up
 --   Input.focus()         right mouse button or LT held: the game shows its own choices at the lower right
 --   Input.btn("F", "A")   the name to show in a text: key or controller button, whichever she plays with
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
@@ -86,6 +89,22 @@ function Input.poll(dt: number): () -- once per tick, from ZED_Bank.luau
 	end
 	for _, a in ipairs({ "LX", "LY", "LT", "RT" }) do -- not the right stick: mouse look is on it
 		if math.abs(Input.pad_axis(a)) > 0.5 then DEVICE.now = "pad" return end
+	end
+end
+function Input.moving(): boolean
+	for _, vk in ipairs({ 0x57, 0x41, 0x53, 0x44 }) do
+		if Input.key_vk(vk) then return true end
+	end
+	return math.abs(Input.pad_axis("LX")) > 0.35 or math.abs(Input.pad_axis("LY")) > 0.35
+end
+function Input.move_watch(clock: any): any
+	local t0, fresh = clock(), false
+	return function(): boolean
+		if not Input.moving() then
+			fresh = true
+			return false
+		end
+		return fresh or clock() - t0 > 0.6
 	end
 end
 -- She looks at somebody: right mouse button (LT / L2) held. The game then shows its own choices at the lower right, so what this mod draws there fades out.

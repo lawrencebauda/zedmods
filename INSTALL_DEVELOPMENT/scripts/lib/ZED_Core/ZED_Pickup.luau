@@ -47,7 +47,15 @@ return function(COUNTER, c)
 		if hand then hand:stop() end
 		hand = nil
 	end
-	COUNTER.native_take = function(ped, take: () -> (), put: () -> ()): boolean
+	-- cancel(): the player moves her. Until the drill is in her hand that ends the scene, returns "cancelled" as second value; after that it plays to its end.
+	COUNTER.native_take = function(ped, take: () -> (), put: () -> (), cancel: any): (boolean, any)
+		local taken = false
+		local function off(): boolean
+			if taken or not (cancel and cancel()) then return false end
+			nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- the game blends the clip out and she walks on
+			COUNTER.hold_end()
+			return true
+		end
 		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
 		local blend = math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0)
 		local steps = {
@@ -63,6 +71,7 @@ return function(COUNTER, c)
 			for _, st in ipairs(steps) do ready = ready and nat(N.ANIM_DICT_LOADED, j32(st.dict)) == true end
 			if ready then break end
 			vise.wait(0)
+			if off() then return false, "cancelled" end
 		end
 		if not ready then log_("pickup: the pick-up clips did not load") return false end
 		local function reach(): number?
@@ -74,6 +83,7 @@ return function(COUNTER, c)
 		end
 		COUNTER.hold_end()
 		if PICK_SPOT then hand = Animation.hand(ped, HAND.bone, c.key, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 2.0 }) end
+		if off() then return false, "cancelled" end
 		for i, st in ipairs(steps) do
 			local last = i == #steps
 			local dh, ch = j32(st.dict), j32(st.clip)
@@ -96,6 +106,10 @@ return function(COUNTER, c)
 				vise.wait(0)
 				if ANIM_STATE.each then ANIM_STATE.each() end
 				watch(ped, string.format("%s at %.2f", st.clip, phase))
+				if off() then
+					log_(string.format("pickup: the player moved her at %.2f of %s, cancelled", phase, st.clip))
+					return false, "cancelled"
+				end
 				local now = ANIM_STATE.clock or 0
 				if hand then hand:tick(now) end
 				if now - t0 > 8.0 then break end
@@ -110,7 +124,7 @@ return function(COUNTER, c)
 						leaving = d ~= nil and best < 0.30 + stand_back() and d > best + 0.02
 					end
 					if not done and (leaving or phase >= st.at) then
-						done = true
+						done, taken = true, true
 						local turns = st.fn == take and hand and COUNTER.ent and hand:take(COUNTER.ent, COUNTER.hold_take, 0.35, now)
 						st.fn()
 						if turns then hand:tick(now) end -- st.fn has put it into hold_take at once: back to where it still is, before anybody sees it
@@ -126,7 +140,7 @@ return function(COUNTER, c)
 				end
 			end
 			if not seen then log_("pickup: " .. st.clip .. " did not play") COUNTER.hold_end() return false end
-			if not done then st.fn() end
+			if not done then taken = true st.fn() end
 			log_(string.format("pickup: %s played naturally, %.1f s, on to the next at %.2f", st.clip, (ANIM_STATE.clock or 0) - t0, phase))
 		end
 		COUNTER.hold_end()
@@ -232,7 +246,7 @@ return function(COUNTER, c)
 		end
 	end
 	-- Walks the player to the pickup spot and turns them to the desk, no teleport. False when they could not get there.
-	COUNTER.walk_up = function(ped): boolean
+	COUNTER.walk_up = function(ped, cancel: any): (boolean, any)
 		local spot = PICK_SPOT
 		if not spot then return true end
 		-- load the clips while she walks, so she does not stand waiting for them at the desk
@@ -247,10 +261,12 @@ return function(COUNTER, c)
 			local ok, w = Animation.walk_to(ped, Animation.stand_back(spot, stand_back()), {
 				clock = function(): number return ANIM_STATE.clock or 0 end,
 				frame = function(): () watch(ped, "on the way to the desk") end,
+				cancel = cancel,
 			})
-			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk",
-				w.start, w.walked, w.orders, w.gap, w.off, w.away, w.turn, w.ahead, w.side, stand_back()))
-			return ok
+			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk%s",
+				w.start, w.walked, w.orders, w.gap, w.off, w.away, w.turn, w.ahead, w.side, stand_back(),
+				w.cancelled and "; the player moved her, cancelled" or ""))
+			return ok, w.cancelled and "cancelled" or nil
 		end
 		local function clock(): number return ANIM_STATE.clock or 0 end
 		local function away(): number

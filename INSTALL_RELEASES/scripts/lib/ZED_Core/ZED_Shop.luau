@@ -472,7 +472,8 @@ COUNTER.spawn = function(ped): boolean
 end
 -- COUNTER.walk_up, .reverse_take, .switch_to_put and .pace
 require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach, key = DRILL_PROP_KEY })
--- true = she has it, false = it did not play through, "retry" = she could not get to the counter, the drill still lies there
+-- true = she has it, false = it did not play through, "retry" = she could not get to the counter, "cancelled" = the player moved her away
+-- before she had it; after both the drill still lies there
 COUNTER.pickup = function(ped): any
 	if not COUNTER.ent then return false end
 	if CFG.kit_pickup_simple ~= false then
@@ -491,11 +492,17 @@ COUNTER.pickup = function(ped): any
 			end
 		end
 		-- the clips are made for this spot, else her hand misses the drill
-		if not COUNTER.walk_up(ped) then return "retry" end
-		if natural and COUNTER.native_take(ped, take, hand_remove) then
-			hand_remove()
-			log_("pickup: the drill went into the bag (natural pickup)")
-			return true
+		local cancel = natural and Input.move_watch(function(): number return ANIM_STATE.clock or 0 end) or nil
+		local there, why = COUNTER.walk_up(ped, cancel)
+		if not there then return why or "retry" end
+		if natural then
+			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel)
+			if played then
+				hand_remove()
+				log_("pickup: the drill went into the bag (natural pickup)")
+				return true
+			end
+			if stopped then return stopped end
 		end
 		if not (CFG.kit_pickup_reverse ~= false and COUNTER.reverse_take(ped, take)) then
 			for _, d in ipairs({ T_ENTER, T_BASE, T_EXIT }) do nat(N.REQ_ANIM_DICT, j32(d)) end

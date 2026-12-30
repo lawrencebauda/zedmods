@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.101: the walk to where an animation starts is in ZED_Animation, for every file") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.102: moving her cancels the pickup, the drill stays on the desk") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -486,10 +486,10 @@ vise.on_tick(function(dt: number)
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
-				if done ~= "retry" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
-				if ok and done == "retry" then
-					YAS.take_back() -- the desk was out of reach: the drill stays there and can be taken again
-					toast("Get closer to the desk")
+				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
+				if ok and (done == "retry" or done == "cancelled") then
+					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
+					if done == "retry" then toast("Get closer to the desk") end
 				end
 			end
 		elseif near_shop then
