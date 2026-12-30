@@ -48,6 +48,7 @@ local LOOK = {
 	funds_size = 17,              -- height of its capital letters
 	funds_font = "plain",
 	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
+	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
 	-- Yasmani's list
 	shop_from_right = 48,
@@ -563,9 +564,12 @@ if UI then
 					local a = math.min(math.clamp(FUNDS.shown / 0.12, 0, 1), math.clamp(FUNDS.t / 0.3, 0, 1))
 					local c = LOOK.funds_color
 					local o = { size = Draw.cap_size and Draw.cap_size(LOOK.funds_size, LOOK.funds_font) or LOOK.funds_size / 0.7,
-						face = LOOK.funds_font, align = "right", capline = true, color = { 0, 0, 0, 0.6 * a } }
+						face = LOOK.funds_font, align = "right", capline = true, color = { 0, 0, 0, 0.85 * a } }
 					local x = Draw.width() - LOOK.funds_from_right
-					Draw.text(TEXT.no_funds, x + 1.2, FUNDS.y + 1.2, o)
+					local w = LOOK.funds_outline
+					if w > 0 then -- four black copies around it; more would only use up the 400 sprites a frame
+						for _, d in ipairs({ { -w, -w }, { w, -w }, { -w, w }, { w, w } }) do Draw.text(TEXT.no_funds, x + d[1], FUNDS.y + d[2], o) end
+					end
 					o.color = { c[1], c[2], c[3], (c[4] or 1) * a }
 					Draw.text(TEXT.no_funds, x, FUNDS.y, o)
 					return
