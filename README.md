@@ -31,5 +31,5 @@ desk to putting it in the bag (`ZED_Pickup.luau`).
 
 ## Credit
 The Big One is adapted (and changed) from **Bank Heist Mod by SIEMIPIER**,
-https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0). Keep this credit wherever the mod is offered.
+https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0, with fixes taken over from v1.1.5). Keep this credit wherever the mod is offered.
 Kerosene (https://github.com/ACDevkit/Kerosene) is only a reference database.

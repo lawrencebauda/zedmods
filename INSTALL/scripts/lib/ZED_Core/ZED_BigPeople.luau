@@ -84,7 +84,7 @@ end
 function SLOW.npc_drop(n: any): ()
 	local L = SLOW.NPC.live[n]
 	SLOW.NPC.live[n] = nil
-	if L and SLOW.npc_ok(L.e) then pcall(vise.native.call, "PED::DELETE_PED", "buf->", buffer.fromstring(L.e)) end
+	if L then SLOW.kill(L.e, true) end
 end
 function SLOW.npc_act(n: any): ()
 	local L = SLOW.NPC.live[n]
@@ -208,19 +208,21 @@ function SLOW.npc_sit_again(n: any, L: any, now: boolean?): ()
 	if now then buffer.writef32(prm, 0x20, 0.0) buffer.writef32(prm, 0x50, 0.0) end
 	nat(N.PLAY_SCRIPTED_ANIM, L.e, prm)
 end
-function SLOW.npc_find(ped, n: any, key: string, ours: boolean): any
+-- old = who stood there before we made ours: never one of them
+function SLOW.npc_find(ped, n: any, key: string, old: any): any
+	local function ours(e: any): boolean return SLOW.MINE[e] == true or old ~= nil and not old[e] end
 	local function taken(e: any): boolean
 		for _, L in SLOW.NPC.live do if L.e == e then return true end end
 		return e == ped
 	end
-	for _, o in SLOW.scan_near(ped, n.x, n.y, n.z, 1.6) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == key and not taken(o.e) and (not ours or nat(N.IS_MISSION_ENT, o.e) == true) then return o.e end
+	for _, o in SLOW.scan_near(ped, n.x, n.y, n.z, 1.6, true) do
+		if "0x" .. string.upper(string.sub(o.m, 3)) == key and not taken(o.e) and ours(o.e) then return o.e end
 	end
 	local out = buffer.create(16)
 	local ok, hit = pcall(vise.native.call, "PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b", n.x, n.y, n.z, 1.6, true, true, out, false, false, false, false)
 	if ok and hit == true then
 		local e = buffer.tostring(out)
-		if vise.native.handle_valid(e) and not taken(e) and SLOW.model_of(e) == key and (not ours or nat(N.IS_MISSION_ENT, e) == true) then return e end
+		if vise.native.handle_valid(e) and not taken(e) and SLOW.model_of(e) == key and ours(e) then return e end
 	end
 	return nil
 end
@@ -238,24 +240,26 @@ function SLOW.npc_spawn(ped, n: any): ()
 		vise.wait(0)
 	end
 	local loaded, why = nat(N.MODEL_LOADED, key) == true, ""
-	L.e = SLOW.npc_find(ped, n, key, true)
+	L.e = SLOW.npc_find(ped, n, key, L.old)
 	if loaded and not L.e then
+		L.old = L.old or SLOW.seen_near(ped, n.x, n.y, n.z, 6.0)
 		local ok, yes = pcall(vise.native.call, "VISE::_CREATE_PED", "u64,v3,f32->i32", key, n.x, n.y, n.chair and n.chair.z or n.z - 1.0, n.h)
 		why = ok and tostring(yes) or tostring(yes)
 		if ok and yes == 1 then
 			for f = 1, 180 do
 				vise.wait(0)
-				if f % 2 == 0 then L.e = SLOW.npc_find(ped, n, key, false) end
+				if f % 2 == 0 then L.e = SLOW.npc_find(ped, n, key, L.old) end
 				if L.e then break end
 			end
 		end
 	end
 	pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", key)
+	if L.e then SLOW.MINE[L.e], L.old = true, nil end
 	LOGN.n = 0
 	log_(string.format("people: %s (%s) at %.2f, %.2f, %.2f: %s", SLOW.npc_name(n), name, n.x, n.y, n.z,
 		L.e and "there" or not loaded and "the look did not load" or "did not spawn, answer " .. why))
 	if L.e and P.live[n] ~= L then
-		pcall(vise.native.call, "PED::DELETE_PED", "buf->", buffer.fromstring(L.e))
+		SLOW.kill(L.e, true)
 		return
 	end
 	if not L.e then return end
@@ -574,6 +578,48 @@ function SLOW.eye_quiet(ped): boolean
 	end
 	return quiet
 end
+-- The next four are adapted from Bank Heist Mod v1.1.5 by SIEMIPIER.
+-- one is stopped and somebody else is about to call as well: tell her
+function SLOW.eye_more(n: any, L: any): ()
+	local E = SLOW.EYE
+	if E.alarm or not L.fear then return end
+	for k, o in SLOW.NPC.live do
+		if k ~= n and o.fear and not o.out and not E.dead[k] and SLOW.npc_ok(o.e) then
+			ACQ.tell("Stop them", "Someone else noticed too", true, "Someone else noticed too.")
+			return
+		end
+	end
+end
+-- on the floor through her but not dead: he does not call anybody. Incapacitated, downed, knocked out, dying, writhing, ragdoll.
+SLOW.DOWN = { "0x2BFDD4D201674F42", "0xD9AFB32292EBFD3B", "0x153112DE9E89808C", "0x8056C6514B649B62", "0xD91829BF21492ADE", "0xA7E3A4AAB81B1688" }
+function SLOW.eye_down(ped, L: any): boolean
+	if not L.hit then
+		L.hit = SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true or nil
+		if not L.hit then return false end
+	end
+	for _, hash in ipairs(SLOW.DOWN) do
+		if SLOW.gar_call(hash, "h->b", L.e) == true then return true end
+	end
+	return false
+end
+function SLOW.eye_dirty(): boolean
+	local E = SLOW.EYE
+	return E.alarm ~= nil or E.count > 0 or next(E.dead) ~= nil or E.call ~= nil
+end
+-- she died, or is suddenly somewhere else: the people of the bank start over, nobody shoots on sight when she comes back
+SLOW.EYE_LAST = {} :: any
+function SLOW.eye_fell(ped, x: number, y: number): ()
+	local F = SLOW.EYE_LAST
+	local far = F.x and (x - F.x) ^ 2 + (y - F.y) ^ 2 > 3600
+	F.x, F.y = x, y
+	if not F.down and not SLOW.eye_dirty() then return end
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
+	if ok and dead == true then F.down = true return end
+	if F.down or far then
+		SLOW.eye_reset(F.down and "she is back on her feet" or "she is somewhere else now")
+		F.down = nil
+	end
+end
 function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local E, P = SLOW.EYE, SLOW.NPC
 	if not P.react or not P.show then return end
@@ -617,13 +663,15 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if E.call == n then E.call = nil end
 			for _, o in P.live do if o.fear and o.full and o.bad ~= "noise" then o.fear = o.full end end
 			if E.who == n then E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0 end
+			SLOW.eye_more(n, L)
 			continue
 		end
-		if SLOW.gar_call("0x4BEC7117B045331C", "h,i32->b", L.e, 0) == true then
+		if SLOW.gar_call("0x4BEC7117B045331C", "h,i32->b", L.e, 0) == true or SLOW.eye_down(ped, L) then
 			if E.call == n then E.call = nil end
 			if not L.out then
 				L.out = true
 				for _, o in P.live do if o.fear and o.full and o.bad ~= "noise" then o.fear = o.full end end
+				SLOW.eye_more(n, L)
 			end
 			continue
 		end

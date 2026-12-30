@@ -819,6 +819,7 @@ vise.on_tick(function(dt: number)
 	if now < last - CFG.load_rewind_seconds then
 		SLOW.restore(now)
 		SLOW.clear_heat() -- an older save: that robbery has not happened yet
+		if SLOW.big_loaded then pcall(SLOW.big_loaded) end
 	elseif SLOW.fixed("newer_save") and SLOW.switch_t > 0 and now > last + CFG.load_forward_minutes * 60 then
 		SLOW.restore(now)
 	end

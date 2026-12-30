@@ -14,6 +14,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -127,15 +128,15 @@ local function spawn_drill_prop(ped): ()
 			end
 		end
 	end
+	local old = SLOW.closest_old(px, py, pz, 0.3, DRILL_PROP_KEY)
 	if nat(N.CREATE_OBJECT, DRILL_PROP_KEY, px, py, pz, false) ~= 1 then
 		log_("drill prop: spawn request refused")
 		return
 	end
 	for _ = 1, 180 do
 		vise.wait(0)
-		local h = nat(N.CLOSEST_OBJ, px, py, pz, 0.3, DRILL_PROP_KEY, "0x0000000000000000", true)
-			or nat(N.CLOSEST_OBJ, px, py, pz, 0.3, DRILL_PROP_KEY, "0x0000000000000000", false)
-		if h and vise.native.handle_valid(h) then
+		local h = SLOW.fresh_closest(px, py, pz, 0.3, DRILL_PROP_KEY, old)
+		if h then
 			PROP.ent, PROP.at = h, { px, py, pz }
 			nat(N.FREEZE, h, true)
 			apply_drill_rot(h, Drilling.anchor.h)
@@ -167,9 +168,7 @@ end
 local function remove_drill_prop(): ()
 	local h = PROP.ent
 	PROP.ent = nil
-	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
-		nat(N.DELETE_OBJECT, buffer.fromstring(h))
-	end
+	SLOW.kill(h)
 end
 
 local function stop_drill_anim(ped, finished: any): ()

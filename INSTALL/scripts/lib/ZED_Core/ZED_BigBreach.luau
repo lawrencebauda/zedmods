@@ -141,8 +141,12 @@ function SLOW.bang_pose(e: any, p: any): string
 	return SLOW.flat_pose(e, V.key, p, out, K.up == K.back, K.down, K.up)
 end
 function SLOW.bang_find(ped, p: any): any
-	for _, o in SLOW.scan_near(ped, p.x, p.y, p.z, 0.8) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.BANG.key and nat(N.IS_MISSION_ENT, o.e) == true then return o.e end
+	local old = SLOW.BANG.old
+	for _, o in SLOW.scan_near(ped, p.x, p.y, p.z, 0.8, true) do
+		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.BANG.key and (SLOW.MINE[o.e] or old and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true) then
+			SLOW.MINE[o.e] = true
+			return o.e
+		end
 	end
 	return nil
 end
@@ -150,8 +154,8 @@ function SLOW.bang_remove(ped): ()
 	local V = SLOW.BANG
 	local e = V.ent
 	if not (e and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then e = V.at and SLOW.bang_find(ped, V.at) or nil end
-	if e then nat(N.DELETE_OBJECT, buffer.fromstring(e)) end
-	V.ent = nil
+	SLOW.kill(e)
+	V.ent, V.old = nil, nil
 end
 function SLOW.bang_spot(ped, m: any): any
 	local h = m.h or 0.0
@@ -190,6 +194,7 @@ function SLOW.bang_ghost(ped, m: any): ()
 	if V.loaded then
 		V.ent = SLOW.bang_find(ped, p)
 		if not V.ent then
+			V.old = V.old or SLOW.seen_near(ped, p.x, p.y, p.z, 2.0)
 			nat(N.CREATE_OBJECT, V.key, p.x, p.y, p.z, false)
 			for _ = 1, 30 do
 				vise.wait(0)

@@ -39,7 +39,7 @@ function SLOW.stack_tick(): ()
 		if #left == #g then continue end
 		local f, n = g[1], SLOW.sg_no[g] and SLOW.banked[SLOW.sg_no[g]]
 		local function rest(): number
-			for _, o in left do nat(N.DELETE_OBJECT, buffer.fromstring(o.e)) end
+			for _, o in left do SLOW.kill(o.e) end
 			table.remove(SLOW.sg, i)
 			changed = true
 			return #left
@@ -126,9 +126,7 @@ end
 function SLOW.vm_wipe(ped, s: any): number
 	local n = 0
 	local function del(e: any): ()
-		if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
-			if nat(N.IS_ATTACHED, e) == true then nat(N.DETACH, e, false, false) end
-			nat(N.DELETE_OBJECT, buffer.fromstring(e))
+		if SLOW.kill(e) then
 			n += 1
 			if n % 10 == 0 then vise.wait(0) end
 		end
@@ -142,7 +140,7 @@ function SLOW.vm_wipe(ped, s: any): number
 	local bases = {}
 	if SLOW.vm_base[s.id] then bases[1] = SLOW.vm_base[s.id] end
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z - 1.0, 0.4) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and nat(N.IS_MISSION_ENT, o.e) == true then
+		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and SLOW.MINE[o.e] then
 			local mine = true
 			for id, b in SLOW.vm_base do if b == o.e and id ~= s.id then mine = false end end
 			if mine then bases[#bases + 1] = o.e end
@@ -238,6 +236,9 @@ end
 function SLOW.vm_put(ped, s: any): number
 	SLOW.sg = SLOW.sg or {}
 	local wiped = SLOW.vm_wipe(ped, s)
+	SLOW.vm_old = SLOW.vm_old or {}
+	local old = SLOW.vm_old[s.id] or SLOW.seen_near(ped, s.x, s.y, s.z, 3.0) -- the game's own things here, never ours
+	SLOW.vm_old[s.id] = old
 	for _, k in { SLOW.VM_KEY, SLOW.VM_BASE } do nat(N.REQ_MODEL, k, false) end
 	for _ = 1, 120 do
 		if nat(N.MODEL_LOADED, SLOW.VM_KEY) == true and nat(N.MODEL_LOADED, SLOW.VM_BASE) == true then break end
@@ -249,7 +250,7 @@ function SLOW.vm_put(ped, s: any): number
 		if try % 15 == 0 then nat(N.CREATE_OBJECT, SLOW.VM_BASE, s.x, s.y, bz, false) end
 		vise.wait(0)
 		for _, o in SLOW.scan_near(ped, s.x, s.y, bz, 0.4) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and nat(N.IS_MISSION_ENT, o.e) == true then
+			if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true then
 				local taken = false
 				for _, b in SLOW.vm_base do if b == o.e then taken = true end end
 				if not taken then base = o.e break end
@@ -258,7 +259,8 @@ function SLOW.vm_put(ped, s: any): number
 		if base then break end
 	end
 	if not base then log_("vault money: the holder did not spawn at table " .. s.id) return 0 end
-	SLOW.vm_base[s.id] = base
+	SLOW.vm_base[s.id], SLOW.vm_old[s.id] = base, nil
+	SLOW.MINE[base] = true
 	nat(N.FREEZE, base, true)
 	nat(N.SET_COLLISION, base, false, false, false)
 	nat(N.SET_VISIBLE, base, false)
@@ -280,8 +282,9 @@ function SLOW.vm_put(ped, s: any): number
 			for _ = 1, 8 do
 				vise.wait(0)
 				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
-					if #g < 5 and "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY
+					if #g < 5 and "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and not old[o.e]
 						and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
+						SLOW.MINE[o.e] = true
 						local px, py, pz, rz = SLOW.vm_seat(s, pile, #g)
 						nat(N.ATTACH, o.e, base, 0, px, py, pz, 0.0, 0.0, rz, false, false, false, false, 2)
 						local t = {}
@@ -300,8 +303,9 @@ function SLOW.vm_put(ped, s: any): number
 	SLOW.vm_trail("table " .. s.id .. " built")
 	local extra = 0
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 1.0) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
-			nat(N.DELETE_OBJECT, buffer.fromstring(o.e))
+		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
+			SLOW.MINE[o.e] = true
+			SLOW.kill(o.e)
 			extra += 1
 		end
 	end
@@ -348,6 +352,13 @@ function SLOW.vm_open(s: any, x: number, y: number, z: number): boolean
 	if s.z > 2.0 or not m or V.blown or V.t or (MAP.on and MAP.page == "money") then return true end
 	return ((KIT :: any).breach or 0) > 0 and dist(x, y, z, m.x, m.y, m.z) < 9.0 or SLOW.bang_ratio() > 0.1
 end
+SLOW.VM_KEEP = 80
+function SLOW.vm_room(): (number?, number?)
+	local ok, all = pcall(vise.native.call, "VISE::_POOL_GET_CAPACITY", "i32->i32", 2)
+	local ok2, used = pcall(vise.native.call, "VISE::_POOL_GET_COUNT", "i32->i32", 2)
+	if not ok or not ok2 or type(all) ~= "number" or type(used) ~= "number" or all <= 0 then return nil, nil end
+	return all - used, all
+end
 function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	if not SLOW.vm_clean then
 		local okt, last = pcall(vise.storage.get, "vm_trail")
@@ -387,6 +398,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
+	if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then return end -- not while she plays a puzzle: building the money stutters
 	for _, s in SLOW.vm_spots() do
 		if SLOW.vm_chk[s.id] and dist(x, y, z, s.x, s.y, s.z) < 20.0 then
 			SLOW.vm_busy = true
@@ -438,6 +450,17 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
+	-- the game has room for a fixed number of objects: with fewer than VM_KEEP left over the table waits
+	local room, all = SLOW.vm_room()
+	if room and room - SLOW.vm_need(best) - 1 < SLOW.VM_KEEP then
+		if SLOW.vm_tight ~= live then
+			SLOW.vm_tight = live
+			LOGN.n = 0
+			log_(string.format("vault money: table %d waits, the game has %d of %d places for objects free", best.id, room, all or 0))
+		end
+		return
+	end
+	SLOW.vm_tight = nil
 	SLOW.vm_done[best.id], SLOW.vm_busy = true, true
 	local ok, err = pcall(SLOW.vm_put, ped, best)
 	SLOW.vm_busy = false

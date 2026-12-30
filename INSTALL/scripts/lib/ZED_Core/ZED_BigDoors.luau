@@ -214,7 +214,7 @@ function SLOW.door_sigs(): any
 end
 function SLOW.hot_keep(): any
 	local C, E = SLOW.cards, SLOW.EYE
-	return { v = 1, sigs = SLOW.door_sigs(), nat = SLOW.HOT.nat, have = C.have, open = C.open, forced = C.forced or {}, pick = C.pick, alarm_cut = C.alarm_cut,
+	return { v = 1, mine = SLOW.mine_pack and SLOW.mine_pack() or {}, sigs = SLOW.door_sigs(), nat = SLOW.HOT.nat, have = C.have, open = C.open, forced = C.forced or {}, pick = C.pick, alarm_cut = C.alarm_cut,
 		wiped = C.wiped, native_alarm = C.native_alarm, blown = SLOW.BANG.blown == true, alarm = E.alarm, count = E.count, bank_closed = SLOW.REST.closed == true }
 end
 function SLOW.hot_take(old: any): ()

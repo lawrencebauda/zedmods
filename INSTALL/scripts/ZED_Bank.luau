@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.77: one switch for every debug ESP, debug_esp") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.78: the mod only deletes what it made itself, big bank fixes") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1272,13 +1272,14 @@ vise.on_unload(function(reason)
 		end
 	end
 	if PROP.ent and vise.native.available() then
-		pcall(vise.native.call, N.DELETE_OBJECT[1], N.DELETE_OBJECT[2], buffer.fromstring(PROP.ent))
+		pcall(SLOW.kill, PROP.ent)
 	end
 	if vise.native.available() then
 		local busy = HAND.ent ~= nil
 		for _, h in ipairs({ COUNTER.ent, HAND.ent }) do
-			if h then pcall(vise.native.call, N.DELETE_OBJECT[1], N.DELETE_OBJECT[2], buffer.fromstring(h)) end
+			pcall(SLOW.kill, h)
 		end
+		pcall(SLOW.kill_all) -- what is still left of ours: a script that is being stopped cannot wait, so a long clean-up above ends half way
 		local ped = busy and player() or nil
 		if ped then pcall(vise.native.call, N.CLEAR_TASKS[1], N.CLEAR_TASKS[2], ped, false, false) end
 	end

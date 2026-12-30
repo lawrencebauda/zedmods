@@ -63,6 +63,7 @@
 -- are driven by the Luau module.
 
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
@@ -220,7 +221,17 @@ return function(): any
 	function BIG_SLOW.gar_tick(_ped: any, _x: number, _y: number, _z: number): () end
 	function BIG_SLOW.heist_doors(_x: number, _y: number, _z: number): () end
 
-	function BIG_SLOW.scan_near(ped: any, x: number, y: number, z: number, radius: number): { any }
+	-- ours or the game's: one list for the whole mod, see ZED_Own.luau
+	BIG_SLOW.MINE, BIG_SLOW.HID, BIG_SLOW.kill = Core.SLOW.MINE, Core.SLOW.HID, Core.SLOW.kill
+	BIG_SLOW.mine_pack = Core.SLOW.mine_pack
+	-- everything that is there already, before we make something: { [entity] = true }
+	function BIG_SLOW.seen_near(ped: any, x: number, y: number, z: number, radius: number): any
+		local t = {}
+		for _, o in ipairs(BIG_SLOW.scan_near(ped, x, y, z, radius, true)) do t[o.e] = true end
+		return t
+	end
+	-- all = also a second one of the same model on exactly the same spot
+	function BIG_SLOW.scan_near(ped: any, x: number, y: number, z: number, radius: number, all: boolean?): { any }
 		
 		local found, seen = {}, {}
 		for kind = 0, 4 do
@@ -236,7 +247,7 @@ return function(): any
 						local ex, ey, ez = Core.nat(BIG_N.GET_ENTITY_COORDS, entity, true)
 						ex, ey, ez = tonumber(ex) or 0, tonumber(ey) or 0, tonumber(ez) or 0
 						local key = string.format("%s %.3f %.3f %.3f", model, ex, ey, ez)
-						if entity ~= ped and not seen[key] then
+						if entity ~= ped and (all or not seen[key]) then
 							seen[key] = true
 							found[#found + 1] = { e = entity, m = model, x = ex, y = ey, z = ez,
 								d = Core.dist(x, y, z, ex, ey, ez) }
@@ -344,14 +355,18 @@ SLOW.FILL = { q = {} :: { any }, spots = {} :: { any }, made = {} :: { any }, as
 	 } }
 function SLOW.fill_clear(): ()
 	for _, o in ipairs(SLOW.FILL.made) do
-		if o.ent and vise.native.handle_valid(o.ent) and nat(N.ENTITY_EXISTS, o.ent) == true then nat(N.DELETE_OBJECT, buffer.fromstring(o.ent)) end
+		SLOW.kill(o.ent)
 	end
 	SLOW.FILL.q, SLOW.FILL.spots, SLOW.FILL.made = {}, {}, {}
 end
-function SLOW.fill_near(p: any, r: number, key: string): any
-	local e = nat(N.CLOSEST_OBJ, p.x, p.y, p.z, r, key, "0x0000000000000000", false)
-		or nat(N.CLOSEST_OBJ, p.x, p.y, p.z, r, key, "0x0000000000000000", true)
-	return e and vise.native.handle_valid(e) and e or nil
+function SLOW.fill_near(o: any): any
+	for _, c in ipairs(SLOW.scan_near(Core.player(), o.x, o.y, o.z, 0.8, true)) do
+		if string.lower(c.m) == string.lower(o.key) and not o.old[c.e] and not SLOW.MINE[c.e] then
+			SLOW.MINE[c.e] = true
+			return c.e
+		end
+	end
+	return nil
 end
 function SLOW.fill_shot(p: any): ()
 	local F = SLOW.FILL
@@ -420,6 +435,7 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	local d = math.max(0.1, math.sqrt(dx * dx + dy * dy))
 	local o = { x = at.x + dx / d * 0.15, y = at.y + dy / d * 0.15, z = at.z + 0.05, key = key, t = 0.3, n = 0 } :: any
 	if q.hole then o.x, o.y, o.z = (at.x + q.hole.x) / 2, (at.y + q.hole.y) / 2, at.z end
+	o.old = SLOW.seen_near(ped, o.x, o.y, o.z, 1.5)
 	local ok = nat(N.CREATE_OBJECT, key, o.x, o.y, o.z, false) == 1
 	log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where)
 	if ok then F.made[#F.made + 1] = o end
@@ -438,7 +454,7 @@ function SLOW.fill_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if o.t <= 0 then
 				o.t = 1.0
 				if not o.ent then
-					o.ent = SLOW.fill_near(o, 0.8, o.key)
+					o.ent = SLOW.fill_near(o)
 					o.n += 1
 					if not o.ent and o.n >= 5 then o.done = true log_("locker: object not found") end
 				elseif not vise.native.handle_valid(o.ent) or nat(N.ENTITY_EXISTS, o.ent) ~= true then
@@ -808,6 +824,7 @@ end
 				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
 			end
 		end
+		if BIG_SLOW.NPC and BIG_SLOW.NPC.react then pcall(BIG_SLOW.eye_fell, ped, x, y) end
 		if H.calm <= 0 then return end
 		local function run(label: string, fn: any, ...): boolean
 			local ok, err = pcall(fn, ...)
@@ -850,11 +867,20 @@ end
 			end
 			pcall(BIG_SLOW.bang_remove, current_ped)
 			for _, pad in BIG_SLOW.cards and BIG_SLOW.cards.pad or {} do
-				pcall(BIG_SLOW.keypad_drop, pad)
+				pcall(BIG_SLOW.kill, pad.copy)
+				pad.copy, pad.copy_key = nil, nil
 				pcall(BIG_SLOW.keypad_show, current_ped, pad, true)
 			end
 			if BIG_SLOW.LIFT and BIG_SLOW.LIFT.set == false then pcall(BIG_SLOW.lift_floors, true) end
 		end
+		-- what of the game's was only out of sight comes back
+		for e in pairs(BIG_SLOW.HID) do
+			if vise.native.handle_valid(e) and Core.nat(BIG_N.ENTITY_EXISTS, e) == true then
+				Core.nat(BIG_N.SET_VISIBLE, e, true)
+				Core.nat(BIG_N.SET_COLLISION, e, true, true, false)
+			end
+		end
+		table.clear(BIG_SLOW.HID)
 		pcall(BIG_SLOW.song_stop)
 		if BIG_SLOW.fill_clear then pcall(BIG_SLOW.fill_clear) end
 		pcall(BIG_SLOW.mark_drop)
@@ -870,6 +896,13 @@ end
 		pcall(Core.SLOW.zone_clear, 99)
 		pcall(BIG_SLOW.big_fresh, "player character changed")
 		BIG_SLOW.HEIST.calm = 0.0
+	end
+	-- an older save was loaded (ZED_BankState.luau noticed the clock going back): cards, guards, alarm and doors start over
+	Core.SLOW.big_loaded = function(): ()
+		local C = BIG_SLOW.cards
+		if BIG_SLOW.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (BIG_SLOW.NAT.got or 0) > 0 or BIG_SLOW.BANG.blown then
+			BIG_SLOW.big_fresh("a save was loaded")
+		end
 	end
 	-- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
 	Core.SLOW.charge_shop = {

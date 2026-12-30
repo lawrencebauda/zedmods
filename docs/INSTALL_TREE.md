@@ -27,6 +27,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Evacuation.luau              [repo]  REQUIRED customers and tellers leave, guards react
     │   │   ├── ZED_Witness.luau                 [repo]  REQUIRED who may ring the bank's alarm while the countdown runs
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
+    │   │   ├── ZED_Own.luau                     [repo]  REQUIRED the list of what the mod made itself; only that is ever deleted
     │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill
     │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors
     │   │   ├── ZED_BankState.luau               [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves

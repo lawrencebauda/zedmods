@@ -52,7 +52,8 @@ function SLOW.card_drop(kind: string): ()
 	local C = SLOW.cards
 	local e = C.ent[kind]
 	C.ent[kind], C.try[kind] = nil, nil
-	if e and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then nat(N.DELETE_OBJECT, buffer.fromstring(e)) end
+	if C.old then C.old[kind] = nil end
+	SLOW.kill(e)
 end
 function SLOW.card_pose(m: any, e: any): ()
 	local L = SLOW.CARD_LOOKS[SLOW.card_look(m)]
@@ -217,7 +218,7 @@ function SLOW.card_sweep(ped, x: number, y: number, z: number): ()
 			for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 0.4) do
 				local mk = "0x" .. string.upper(string.sub(o.m, 3))
 				for _, l in SLOW.CARD_LOOKS do
-					if mk == l[1] and o.e ~= C.ent.s1_card and o.e ~= C.ent.s3_card and nat(N.IS_MISSION_ENT, o.e) == true then nat(N.DELETE_OBJECT, buffer.fromstring(o.e)) end
+					if mk == l[1] and o.e ~= C.ent.s1_card and o.e ~= C.ent.s3_card then SLOW.kill(o.e) end
 				end
 			end
 		end
@@ -349,7 +350,7 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 	local n, tell = 0, ""
 	for _ = 1, 4 do
 		local more = false
-		for _, o in SLOW.scan_near(ped, P.x, P.y, P.z, 0.6) do
+		for _, o in SLOW.scan_near(ped, P.x, P.y, P.z, 0.6, true) do
 			local k = "0x" .. string.upper(string.sub(o.m, 3))
 			local ours = k == R.locked or k == R.open
 			for _, m in R.models do if k == m then ours = true end end
@@ -360,19 +361,18 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 			local mx, my, mz = SLOW.model_mid(k, o.x, o.y, o.z, tonumber(nat(N.GET_ENTITY_HEADING, o.e)) or 0.0)
 			local d = math.min(dist(mx, my, mz, P.x, P.y, P.z), dist(o.x, o.y, o.z, P.x, P.y, P.z))
 			if not mis and (d > 0.09 or k == P.m) then continue end
-			if not mis then pcall(vise.native.call, "ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", o.e, true, true) end
-			nat(N.DELETE_OBJECT, buffer.fromstring(o.e))
-			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
+			if SLOW.kill(o.e) then
+				more = true
+			elseif not SLOW.HID[o.e] then -- the game's own: never deleted, only out of sight
+				SLOW.HID[o.e] = true
 				nat(N.SET_VISIBLE, o.e, false)
 				nat(N.SET_COLLISION, o.e, false, false, false)
-			else
-				more = true
 			end
 			if not (P.hid and P.hid[o.e]) then
 				P.hid = P.hid or {}
 				P.hid[o.e] = true
 				n += 1
-				tell ..= string.format(" %s%s %.2f m", k, mis and "" or " (not marked as ours)", d)
+				tell ..= string.format(" %s%s %.2f m", k, SLOW.HID[o.e] and " (the game's, hidden)" or "", d)
 			end
 		end
 		if not more then break end
@@ -412,17 +412,23 @@ function SLOW.keypad_swap(ped, P: any, open: boolean): string
 	local x, y, z = P.x - math.sin(P.h) * back, P.y + math.cos(P.h) * back, P.z
 	local old = P.copy
 	local found = nil
+	P.old = P.old or SLOW.seen_near(ped, x, y, z, 2.5)
 	nat(N.CREATE_OBJECT, key, x, y, z, false)
 	for _ = 1, 45 do
 		vise.wait(0)
-		for _, o in SLOW.scan_near(ped, x, y, z, 1.5) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == key and nat(N.IS_MISSION_ENT, o.e) == true then found = o.e end
+		for _, o in SLOW.scan_near(ped, x, y, z, 1.5, true) do
+			if "0x" .. string.upper(string.sub(o.m, 3)) == key and not P.old[o.e] and not SLOW.MINE[o.e] and nat(N.IS_MISSION_ENT, o.e) == true then
+				found = o.e
+				SLOW.MINE[found] = true
+				break
+			end
 		end
 		if found then break end
 	end
 	if not found then return "asked for, but not there yet, try " .. P.tries end
+	P.old = nil
 	SLOW.keypad_clean(ped, P, found, old)
-	if old and old ~= found then nat(N.DELETE_OBJECT, buffer.fromstring(old)) end
+	if old ~= found then SLOW.kill(old) end
 	P.copy, P.copy_key, P.tries = found, key, 0
 	nat(N.FREEZE, found, true)
 	if key == SLOW.READER.game then
@@ -536,21 +542,27 @@ function SLOW.card_spawn(ped, m: any): ()
 		end
 	end
 	local w, d, h = SLOW.gar_size(key)
+	C.old = C.old or {}
 	local function find(): any
-		for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 0.6) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == key and nat(N.IS_MISSION_ENT, o.e) == true then return o.e end
+		local old = C.old[m.kind]
+		for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 0.6, true) do
+			if "0x" .. string.upper(string.sub(o.m, 3)) == key and (SLOW.MINE[o.e] or old and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true) then
+				SLOW.MINE[o.e] = true
+				return o.e
+			end
 		end
 		return nil
 	end
 	for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 0.6) do
 		local k = "0x" .. string.upper(string.sub(o.m, 3))
 		for _, l in SLOW.CARD_LOOKS do
-			if k == l[1] and k ~= key and nat(N.IS_MISSION_ENT, o.e) == true then nat(N.DELETE_OBJECT, buffer.fromstring(o.e)) end
+			if k == l[1] and k ~= key then SLOW.kill(o.e) end
 		end
 	end
 	local e = find()
 	local made, loaded_now = nil, nat(N.MODEL_LOADED, key) == true
 	if not e then
+		C.old[m.kind] = C.old[m.kind] or SLOW.seen_near(ped, m.x, m.y, m.z, 1.5)
 		made = nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
 		-- The create call only queues the object: look for it for a moment.
 		local waited = 0
@@ -570,7 +582,7 @@ function SLOW.card_spawn(ped, m: any): ()
 			key, tostring(loaded_now), tostring(made), #near))
 	end
 	if e then
-		C.ent[m.kind] = e
+		C.ent[m.kind], C.old[m.kind] = e, nil
 		nat(N.FREEZE, e, true)
 		nat(N.SET_COLLISION, e, false, false, false)
 		SLOW.card_pose(m, e)

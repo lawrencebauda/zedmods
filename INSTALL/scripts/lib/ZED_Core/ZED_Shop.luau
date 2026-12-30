@@ -16,6 +16,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
@@ -387,9 +388,7 @@ end
 local function hand_remove(): ()
 	local h = HAND.ent
 	HAND.ent = nil
-	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
-		nat(N.DELETE_OBJECT, buffer.fromstring(h))
-	end
+	SLOW.kill(h)
 end
 local COUNTER = { ent = nil :: any, kit = false, retry = 0.0, base = nil :: any,
 	fit = { fwd = 0.57, side = -0.04, up = -0.13, yaw = 75, pitch = -270, roll = 0 } }
@@ -403,9 +402,7 @@ local function counter_remove(): ()
 	local h = COUNTER.ent
 	COUNTER.ent = nil
 	COUNTER.kit = false
-	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then
-		nat(N.DELETE_OBJECT, buffer.fromstring(h))
-	end
+	SLOW.kill(h)
 end
 local function counter_pose(ped): ()
 	local h = COUNTER.ent
@@ -426,8 +423,7 @@ local function drills_sweep(x: number, y: number, z: number, r: number): number
 	for _ = 1, 10 do
 		local h = nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", false)
 			or nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", true)
-		if not (h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true) then break end
-		nat(N.DELETE_OBJECT, buffer.fromstring(h))
+		if not SLOW.kill(h) then break end
 		n += 1
 		vise.wait(0)
 	end
@@ -447,6 +443,7 @@ COUNTER.spawn = function(ped): boolean
 		if nat(N.MODEL_LOADED, DRILL_PROP_KEY) == true then break end
 		vise.wait(0)
 	end
+	local old = SLOW.closest_old(p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY)
 	local r = nat(N.CREATE_OBJECT, DRILL_PROP_KEY, p.x, p.y, p.z + 1.0, false)
 	if r ~= 1 then
 		COUNTER.fails = (COUNTER.fails or 0) + 1
@@ -457,9 +454,8 @@ COUNTER.spawn = function(ped): boolean
 	end
 	for _ = 1, 180 do
 		vise.wait(0)
-		local h = nat(N.CLOSEST_OBJ, p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY, "0x0000000000000000", true)
-			or nat(N.CLOSEST_OBJ, p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY, "0x0000000000000000", false)
-		if h and vise.native.handle_valid(h) then
+		local h = SLOW.fresh_closest(p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY, old)
+		if h then
 			COUNTER.ent = h
 			COUNTER.kit = true
 			COUNTER.base = p
