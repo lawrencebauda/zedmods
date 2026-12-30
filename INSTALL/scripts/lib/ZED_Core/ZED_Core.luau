@@ -130,6 +130,7 @@ local CFG = {
 	charge_price = 2500,           -- price of one pack of charges
 	charges_per_pack = 2,          -- charges in one pack
 	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
+	show_officer_count = false, -- debugging only: "1/3 officers" on the screen
 	first_bank_kills = 3, -- the first bank counts only after this many of the police sent there are dead (helicopter = 1)
 	breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 	yasmani_text_after = 20.0,     -- seconds before Yasmani's text (once; with kit_after_story: after the mission)

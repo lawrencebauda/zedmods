@@ -50,7 +50,7 @@ local LOOK = {
 	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
-	-- "1/3 officers" (first bank), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
+	-- "1/3 officers" (first bank; only with show_officer_count = true in ZED_Settings.luau), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
 	count_from_right = 40,
 	count_y = 940,
 	count_size = 20,              -- height of its capital letters
@@ -861,7 +861,7 @@ if UI then
 	local clock_away, list_away = {}, {}
 	local count_text = ""
 	UI.hud(function(dt: number)
-		if not SLOW.first_count or (UI.busy and UI.busy()) then return end
+		if CFG.show_officer_count ~= true or not SLOW.first_count or (UI.busy and UI.busy()) then return end
 		local n, need = SLOW.first_count()
 		if n then count_text = string.format(TEXT.officers, n, need) end
 		local shown = SLOW.ease("officers", n ~= nil, dt)
