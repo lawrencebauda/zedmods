@@ -511,7 +511,7 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 	if B.id then blip_name(B.id) end
 	log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries))
 end
--- ten times a second: icons that are not tied are moved, ones that the game took away are made again
+-- every frame (ten times a second they moved in steps): icons that are not tied are moved. Once a second: ones that the game took away are made again
 local function assigned_follow(dt: number): ()
 	for ped, B in pairs(SLOW.assigned) do
 		if nat(N.ENTITY_EXISTS, ped) ~= true then -- taken away: his icon goes with him, it is not made again
@@ -798,11 +798,7 @@ vise.on_tick(function(dt: number)
 		notice("ZED_BankHeist", CFG.fix.enabled and "Fixes on" or "Fixes off")
 	end
 	if next(SLOW.assigned) ~= nil then
-		SLOW.follow_t = (SLOW.follow_t or 0.0) + dt
-		if SLOW.follow_t >= 0.1 and vise.native.available() then
-			assigned_follow(SLOW.follow_t)
-			SLOW.follow_t = 0.0
-		end
+		if vise.native.available() then assigned_follow(dt) end
 	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end

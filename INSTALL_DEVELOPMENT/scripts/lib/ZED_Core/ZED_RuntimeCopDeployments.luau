@@ -948,6 +948,27 @@ local function big_units_tick(Z: any, step: number): number
 	end
 	return Z.marks_free
 end
+-- The aim of the officers with the FF-50 (zone_big_ff50_accuracy, 0-100). Once a second it is read back, and set again where the game has put its own.
+local function marksman_aim(Z: any, step: number): ()
+	Z.aim_t = (Z.aim_t or 0.0) + step
+	if Z.aim_t < 1.0 then return end
+	Z.aim_t = 0.0
+	local want = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 70, 0, 100))
+	if want <= 0 then return end -- 0 = the game's own aim
+	for _, O in ipairs(Z.officers or {}) do
+		if O.marksman and not O.down and zone_entity_exists(O.ped) then
+			local ok, has = pcall(vise.native.call, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
+			if not ok or type(has) ~= "number" or math.abs(has - want) > 1 then
+				local set = pcall(vise.native.call, "PED::SET_PED_ACCURACY", "h,i32->", O.ped, want)
+				O.aim_n = (O.aim_n or 0) + 1
+				if O.aim_n <= 2 then
+					local ok2, now = pcall(vise.native.call, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
+					wlog(Z, O, string.format("aim: was %s, set to %d (accepted=%s), reads %s", tostring(has), want, tostring(set), ok2 and tostring(now) or "nothing"))
+				end
+			end
+		end
+	end
+end
 local function marksman_ammo(O: any, weapon: number): string
 	local ok, kind = pcall(vise.native.call, "0xCD94608B80152C74", "h,u32->u32", O.ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
 	local ok2, n = pcall(vise.native.call, "0xAA86B93EC62DDFCE", "h,u32->i32", O.ped, ok and type(kind) == "number" and kind or 0) -- WEAPON::GET_PED_AMMO_BY_TYPE
@@ -1703,6 +1724,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
 	Z.cops = Z.cops or {}
+	if Z.big_one then marksman_aim(Z, math.max(0.0, step or 0.0)) end
 	if late ~= true then
 		zone_update_officers(Z, player_ped, step)
 	else -- zone_retreat_tick gives the orders; it does not hand out weapons

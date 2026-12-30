@@ -438,6 +438,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_hold` | true | Big One: the red zone stays while you are wanted near the bank |
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
+| `zone_big_ff50_accuracy` | 70 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
 | `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `shop_radius` | 1.5 | How close to Yasmani for his prompts |
