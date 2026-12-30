@@ -40,7 +40,7 @@ local LOOK = {
 	timer_fade_speed = 5,         -- while right mouse / LT is held
 	-- Yasmani's list
 	shop_from_right = 48,
-	shop_from_bottom = 64,
+	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
 	shop_width = 440,
 	shop_row_height = 52,
 	shop_back = { 10, 10, 14, 0.86 },
@@ -799,10 +799,7 @@ if UI then
 		if shown <= 0 then shade = 1 return end
 		local Draw = UI.draw
 		-- fade out while right mouse (or LT) is held, clear of the game's prompts
-		local ok, aim = pcall(function()
-			return vise.input.is_down("RMB") == true or vise.input.pad_is_down("LT") == true
-		end)
-		shade = if ok and aim then math.max(0, shade - (dt or 0) * LOOK.timer_fade_speed) else math.min(1, shade + (dt or 0) * LOOK.timer_fade_speed)
+		shade = if Input.focus() then math.max(0, shade - (dt or 0) * LOOK.timer_fade_speed) else math.min(1, shade + (dt or 0) * LOOK.timer_fade_speed)
 		if shade <= 0 then return end
 		local ms = math.floor(math.max(0, T.left) * 1000)
 		local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
@@ -828,8 +825,8 @@ if UI then
 	end)
 	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
 	UI.hud(function(dt: number)
-		local open = YAS.list == "packs" and YAS.packs ~= nil
-		if open then SLOW.shop_last = YAS.packs end
+		local open = YAS.list == "packs" and YAS.packs ~= nil and not Input.focus() -- fades out while she looks at him, and comes back
+		if YAS.packs then SLOW.shop_last = YAS.packs end
 		local f = SLOW.ease("shop", open, dt)
 		local packs = SLOW.shop_last
 		if f <= 0 or not packs or (UI.busy and UI.busy()) then return end

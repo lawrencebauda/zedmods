@@ -216,7 +216,7 @@ local function yas_open_list(): ()
 			for i = 1, n do
 				local act = "ZED_Bank_pack" .. i
 				UI.input.bind(act, { keys[i] }, with_pad and { pads[i] } or {}, keys[i], pads[i])
-				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE", "RMB" }, with_pad and { "B" } or {}, "BKSP", "B") end
+				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE" }, with_pad and { "B" } or {}, "BKSP", "B") end
 				local pk = CFG.charge_packs[i]
 				YAS.packs[i] = UI.hold(act, string.format("%d Drill Charges   %s", pk[1], money(pk[2])), {
 					time = 0.5, block = true, cap_top = -2000,
@@ -248,7 +248,7 @@ local function yas_open_list(): ()
 		ACQ.tell("Yasmani's list did not open", nil, true, "Yasmani's charges did not open (" .. tostring(err) .. ").")
 		return
 	end
-	YAS.list, YAS.have = "packs", KIT.charges
+	YAS.list, YAS.have, YAS.away = "packs", KIT.charges, false
 	yas_say(string.format(TEXT.yas_menu_say, KIT.charges, KIT.charges == 1 and "" or "s"))
 end
 
@@ -269,6 +269,14 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 			YAS.greeted = false
 		end
 		if not near and YAS.list == "packs" then yas_shop_close() end
+		-- the list is faded out while she looks at him (right mouse button / LT): then nothing in it can be bought or closed
+		if YAS.list == "packs" and YAS.packs and YAS.away ~= Input.focus() then
+			YAS.away = not YAS.away
+			for _, h in ipairs(YAS.packs) do
+				if YAS.away then h:hide() else h:show() end
+				h.progress, h.armed = 0, false
+			end
+		end
 	end)
 end
 

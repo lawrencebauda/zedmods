@@ -7,6 +7,7 @@
 --   Input.pad_down("A")   held now          Input.pad_just("A")   pressed this moment      Input.pad_axis("LX")  -1 .. 1
 --   Input.pad_val("LT")   0 .. 1, triggers and buttons alike
 --   Input.device()        "keyboard" or "pad": what she really plays with (VISE's keyboard plugin looks like a controller)
+--   Input.focus()         right mouse button or LT held: the game shows its own choices at the lower right
 --   Input.btn("F", "A")   the name to show in a text: key or controller button, whichever she plays with
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
 -- of parts of this code, changed for ZED_BankHeist.
@@ -86,6 +87,10 @@ function Input.poll(dt: number): () -- once per tick, from ZED_Bank.luau
 	for _, a in ipairs({ "LX", "LY", "LT", "RT" }) do -- not the right stick: mouse look is on it
 		if math.abs(Input.pad_axis(a)) > 0.5 then DEVICE.now = "pad" return end
 	end
+end
+-- She looks at somebody: right mouse button (LT / L2) held. The game then shows its own choices at the lower right, so what this mod draws there fades out.
+function Input.focus(): boolean
+	return Input.key_vk(0x02) or Input.key_name("RMB") or Input.pad_val("LT") > 0.3
 end
 function Input.device(): string return DEVICE.now end -- "keyboard" or "pad"
 -- prompts show the keyboard key unless she plays with a controller
