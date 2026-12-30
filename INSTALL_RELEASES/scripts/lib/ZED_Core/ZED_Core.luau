@@ -209,7 +209,6 @@ do
 		civilian_evacuation_scan_seconds = { 8.0, 0.0, 120.0 },
 		civilian_evacuation_scan_interval = { 0.75, 0.1, 10.0 },
 		civilian_evacuation_max_peds = { 64, 1, 64 },
-		civilian_evacuation_reissue_seconds = { 2.0, 0.5, 30.0 },
 		zone_patrol_refresh = { 5.0, 1.0, 60.0 }, zone_cruisers_max = { 4, 0, 12 },
 		zone_helicopter_range_multiplier = { 1.0, 0.1, 5.0 },
 		zone_helicopter_path_segments = { 36, 8, 72 },

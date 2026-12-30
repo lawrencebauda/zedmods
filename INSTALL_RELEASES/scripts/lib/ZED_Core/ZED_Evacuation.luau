@@ -1,5 +1,5 @@
 -- ============================================================================
--- ZED_Bank EVACUATION - what the people in a bank do at the alarm: customers and tellers leave, security guards do not.
+-- ZED_Bank EVACUATION - what the people in a bank do at the alarm: customers flee, tellers come to her and look, security guards fight.
 --
 --   require("ZED_Core/ZED_Evacuation")            once; it adds to the shared table Core.SLOW:
 --   SLOW.evac_start(bank)                     the alarm of this bank went off
@@ -39,7 +39,7 @@ for _, model_name in {
 end
 
 -- Bank tellers (VISE ped catalog, "Service & Workers") are scripted counter staff:
--- a plain TASK_FLEE_PED does not move them. They are walked straight to the door.
+-- they do not flee at the alarm, they come to her and look (evac_teller).
 local BANK_TELLER_HASHES: { [string]: boolean } = {}
 for _, model_name in {
 	"s_f_x_aa_banktellerhigh_00", "s_f_x_aa_banktellerlow_00", "s_f_x_aa_banktellermid_00",
@@ -142,30 +142,88 @@ function SLOW.evac_walk_out(ped: string, v: any, distance: number): boolean
 	return ok
 end
 
-local function evac_order_flee(ped: string, v: any?): boolean
-	-- Full task clear is reserved for initial acquisition (and stuck re-acquisition).
-	-- Seated/counter staff run scenario tasks that a plain flee does not break, and
-	-- staff are often spawned ignoring non-temporary events: unblock first, then
-	-- clear scenario + tasks (h,b,b verified; true,true also drops the scenario).
+-- ORDERS. Only the game's own tasks, nobody's animation is cut off (no CLEAR_PED_TASKS_IMMEDIATELY anywhere): the game plays the way out of a chair or
+-- from the counter, and blends into running or walking by itself.
+local function evac_fleeing(ped: string): boolean
+	local ok, on = pcall(vise.native.call, "PED::IS_PED_FLEEING", "h->b", ped)
+	return ok and on == true
+end
+-- the soft one, the game blends out of what he does. NOT N.CLEAR_TASKS: that is CLEAR_PED_TASKS_IMMEDIATELY, which snaps.
+local function evac_soft_clear(ped: string): ()
+	pcall(vise.native.call, "TASK::CLEAR_PED_TASKS", "h,b,b->", ped, false, false)
+end
+-- customers: away from her (TASK::TASK_FLEE_PED)
+local function evac_flee(ped: string): ()
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
-	-- Tasks are only cleared for those in a scenario (it makes a person jump into the standing pose; without it he does not leave his chair).
-	-- Everybody else just gets the new order, the game blends into it.
+	pcall(NpcDirector.set_flee_from_player, ped, SLOW.ped, 0)
+end
+-- first step for both: whoever sits or stands in a scenario ends it first, with the game's own exit; state.leaving = how long he has been at it
+local function evac_begin(ped: string, state: any): ()
+	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	if evac_in_scenario(ped) then
-		local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
-		if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
+		evac_soft_clear(ped)
+		state.leaving = 0.0
+	elseif not state.teller then
+		evac_flee(ped)
 	end
-	SLOW.evac_last_nav = false
-	if v and v.door then
-		-- Anyone INSIDE the bank (tellers, seated customers, queue) is walked out through the
-		-- door by nav-mesh pathing; peds only in the surrounding red zone use the plain flee.
-		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
-		local in_bank = type(px) == "number" and SLOW.in_bank(v, px, py, pz)
-		if in_bank or evac_is_teller(ped) then
-			if SLOW.evac_walk_out(ped, v, 14.0) then SLOW.evac_last_nav = true return true end
+end
+-- BANK TELLERS (by their model) do not flee: they walk up to her and look what is going on. They stop a few steps away, each a bit further than the
+-- one before. When a shot scares them the game lets them run, and they are left to it. When she is out of the bank they stay where they are.
+local function evac_teller(ped: string, state: any, bank_index: number, v: any, px: number, py: number, pz: number, elapsed: number): ()
+	if evac_fleeing(ped) then state.scared = true end
+	if state.scared then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, SLOW.ped, true)
+	if type(x) ~= "number" or not SLOW.in_bank(v, x, y, z) then return end
+	local d = dist(px, py, pz, x, y, z)
+	local stop = 2.5 + 0.7 * (((state.number or 1) - 1) % 4)
+	if d <= stop then
+		if not state.there then
+			state.there, state.tx = true, nil
+			pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped, x, y, z, -1) -- ends the walk as well
 		end
+		return
 	end
-	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
-	return ok_call and result == true
+	if state.there and d <= stop + 2.0 then return end -- she moved a little: he stays
+	state.there = nil
+	if not state.begun then
+		state.begun = true
+		evac_begin(ped, state) -- leaves the counter first
+		if state.leaving then return end
+	end
+	state.still = if evac_still(ped) then (state.still or 0.0) + elapsed else 0.0
+	-- a new order only when she has gone somewhere else, or (three times) when he does not get going
+	local moved = not state.tx or (x - state.tx) ^ 2 + (y - state.ty) ^ 2 > 9.0
+	local stuck = state.still >= 3.0 and (state.tries or 0) < 3
+	if not moved and not stuck then return end
+	if stuck then state.tries, state.still = (state.tries or 0) + 1, 0.0 end
+	state.tx, state.ty = x, y
+	pcall(vise.native.call, "TASK::TASK_GO_TO_COORD_ANY_MEANS", "h,v3,f32,h,b,u32,f32->", ped, x, y, z, 1.0, string.rep("\0", 16), false, 0, -1.0)
+end
+-- customers, twice a second: true = he is out of here, no more orders
+local function evac_customer(ped: string, state: any, v: any, inside: boolean, elapsed: number): boolean
+	local flees = evac_fleeing(ped)
+	if not inside then
+		if not flees then
+			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", ped, false)
+			pcall(NpcDirector.set_ambient_wander, ped)
+		end
+		return true
+	end
+	state.age = (state.age or 0.0) + elapsed
+	if flees then
+		-- runs, but finds no way out of the building: show him the door, once
+		if state.age >= 12.0 and not state.door then
+			state.door = true
+			SLOW.evac_walk_out(ped, v, 22.0)
+		end
+		return false
+	end
+	state.still = if evac_still(ped) then (state.still or 0.0) + elapsed else 0.0
+	if state.still >= 2.5 and (state.tries or 0) < 3 then
+		state.still, state.tries = 0.0, (state.tries or 0) + 1
+		if evac_in_scenario(ped) then evac_begin(ped, state) elseif state.tries == 2 then SLOW.evac_walk_out(ped, v, 22.0) else evac_flee(ped) end
+	end
+	return false
 end
 
 -- Bank security guards are exempt from fleeing but must react to the native alarm:
@@ -191,19 +249,12 @@ local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
 	if player_in_bank and type(me) == "string" and NpcDirector.set_combat_target(guard, me) then
 		if not G then log_("bank security: guard alerted by native alarm, engaging player; bank=" .. tostring(bank_index)) end
 	elseif v.door then
-		if not G and evac_in_scenario(guard) then pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", guard, true, true) end
+		if not G and evac_in_scenario(guard) then evac_soft_clear(guard) end
 		pcall(vise.native.call, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->",
 			guard, v.door.x, v.door.y, v.door.z, 2.0, -1, 0.0)
 		if not G then log_("bank security: guard alerted by native alarm, investigating vault; bank=" .. tostring(bank_index)) end
 	end
 	E.guards[guard] = { t = 0.0 }
-end
-
-local function evac_reissue_flee(ped: string): boolean
-	-- Refresh flee intent without repeatedly clearing the task stack; this
-	-- avoids interrupting navigation/avoidance and reduces task-manager work.
-	local ok_call, result = pcall(NpcDirector.set_flee_from_player, ped, nil, 0)
-	return ok_call and result == true
 end
 
 local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
@@ -237,13 +288,15 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if evac_on_floor(ped) then return end -- looked at again at the next scan: when he got up by himself he leaves like the others
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
-	-- does not move and is in no scenario: he crouches or lies there in fear. The game's business; when he runs he gets the way out at a later scan.
-	if not teller and evac_still(ped) and not evac_in_scenario(ped) then return end
-	if evac_order_flee(ped, v) then
-		E.peds[ped] = { reissue = 0.0, check = 0.0, teller = teller or SLOW.evac_last_nav == true }
-		if teller then log_("civilian evacuation: bank teller ordered to the door; bank=" .. tostring(bank_index)) end
-		E.count += 1
+	local state = { check = 0.0, teller = teller }
+	if teller then
+		E.tellers = (E.tellers or 0) + 1
+		state.number = E.tellers
+		log_("civilian evacuation: bank teller goes to look what she is doing; bank=" .. tostring(bank_index))
 	end
+	if not teller then evac_begin(ped, state) end
+	E.peds[ped] = state
+	E.count += 1
 end
 
 local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, z: number, radius: number?): ()
@@ -488,7 +541,7 @@ function SLOW.evac_tick(dt: number): ()
 			if E.scan_left <= 0 and (Z ~= nil and Z.retreating or (Z == nil and E.age >= 60.0)) then
 				local left = 0
 				for ped in pairs(E.peds) do
-					if evac_valid_ped(ped) and not evac_on_floor(ped) then
+					if evac_valid_ped(ped) and not evac_on_floor(ped) and not evac_fleeing(ped) then
 						left += 1
 						pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", ped, false)
 						pcall(NpcDirector.set_ambient_wander, ped)
@@ -553,48 +606,22 @@ function SLOW.evac_tick(dt: number): ()
 						E.peds[ped] = nil
 						E.count = math.max(0, E.count - 1)
 					elseif evac_on_floor(ped) then
-						state.still, state.reissue = 0.0, 0.0 -- shot or fell on the way out: he stays where he lies
+						state.still = 0.0 -- shot or fell on the way: he stays where he lies
+					elseif state.leaving then
+						-- the game plays the way out of the chair or from the counter; then the order itself (or after 5 s, whatever he does)
+						state.leaving += elapsed
+						if not evac_in_scenario(ped) or state.leaving >= 5.0 then
+							state.leaving = nil
+							if not state.teller then evac_flee(ped) end
+						end
 					else
 						local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 						if type(px) == "number" then
-							local inside_bank = SLOW.in_bank(v, px, py, pz)
-							local inside_zone = evac_inside_active_zone(bank_index, px, py)
-							if state.teller and not inside_bank and not inside_zone then
-								-- A teller keeps being driven out until clearly away from the bank.
-								local tcx, tcy = SLOW.center(v, "bank")
-								inside_bank = (px - tcx) ^ 2 + (py - tcy) ^ 2 <= 30.0 * 30.0
-							end
-							if not inside_bank and not inside_zone then
-								pcall(NpcDirector.set_ambient_wander, ped)
+							if state.teller then
+								evac_teller(ped, state, bank_index, v, px, py, pz, elapsed)
+							elseif evac_customer(ped, state, v, SLOW.in_bank(v, px, py, pz) or evac_inside_active_zone(bank_index, px, py), elapsed) then
 								E.peds[ped] = nil
 								E.count = math.max(0, E.count - 1)
-							else
-								state.reissue = (state.reissue or 0.0) + elapsed
-								-- A civilian that has not moved is seated/at a counter or in a
-								-- scenario: re-acquire with a full clear, then walk them to the door.
-								local sp_ok, spd = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], ped)
-								if sp_ok and type(spd) == "number" and spd < 0.3 then
-									state.still = (state.still or 0.0) + elapsed
-								else
-									state.still = 0.0
-								end
-								if state.still >= 2.0 and not evac_in_scenario(ped) then
-									-- stopped on the way: one more order, then he is left where he is (he may be on the floor in fear)
-									state.still = 0.0
-									if not state.again then
-										state.again = true
-										SLOW.evac_walk_out(ped, v, 22.0)
-									end
-								elseif state.still >= 2.0 and (state.reacq or 0) < 3 then
-									state.still, state.reacq, state.reissue = 0.0, (state.reacq or 0) + 1, 0.0
-									evac_order_flee(ped, v)
-								elseif state.still >= 2.0 and v.door then
-									state.still = 0.0
-									SLOW.evac_walk_out(ped, v, 22.0)
-								elseif state.reissue >= (CFG.civilian_evacuation_reissue_seconds or 2.0) then
-									state.reissue = 0.0
-									if not state.teller and state.still <= 0.0 then evac_reissue_flee(ped) end
-								end
 							end
 						end
 					end

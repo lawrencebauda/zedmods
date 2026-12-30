@@ -323,7 +323,7 @@ return {
 
 	-- ========================================================================
 	-- 11. CIVILIANS & BANK STAFF
-	-- Alarm evacuation of civilians and tellers, and the red-zone re-entry block.
+	-- At the alarm: customers flee, bank tellers come to you and look, guards fight; and the red-zone re-entry block.
 	-- ========================================================================
 	civilians = {
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
@@ -332,7 +332,6 @@ return {
 		civilian_evacuation_scan_interval = 0.75, -- seconds between discovery passes
 		civilian_evacuation_max_peds = 64, -- per-bank tracking cap
 		civilian_redzone_reentry_block = true, -- repeatedly drive civilians back out while the bank red zone is active
-		civilian_evacuation_reissue_seconds = 2.0, -- reassert flee task if an ambient scenario interrupts it
 	},
 
 	-- ========================================================================

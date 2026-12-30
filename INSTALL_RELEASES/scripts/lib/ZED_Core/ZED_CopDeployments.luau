@@ -61,7 +61,6 @@ return {
 	civilian_evacuation_scan_interval = 0.75, -- seconds between discovery passes
 	civilian_evacuation_max_peds = 64, -- per-bank tracking cap
 	civilian_redzone_reentry_block = true, -- repeatedly drive civilians back out while the bank red zone is active
-	civilian_evacuation_reissue_seconds = 2.0, -- reassert flee task if an ambient scenario interrupts it
 	zone_patrol_refresh = 5.0,     -- seconds between police patrol/response dispatches in an active red zone
 	zone_cruisers_max = 4,         -- max active cruiser responses per red zone
 	zone_partner_chance = 0.5,     -- chance (0-1) that a cruiser carries a second officer (backup) in the passenger seat
