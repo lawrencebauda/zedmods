@@ -121,7 +121,7 @@ return {
 			drill_cost = true,       -- the charge is taken when drilling starts
 			cooldown = true,         -- a robbed vault cannot be drilled again for a while
 			multi_zone = true,       -- every bank keeps its own red zone
-			zone_repeat = true,      -- going back into a red zone with no stars trips the alarm again
+			zone_repeat = true,      -- going back into a red zone with no stars trips the alarm again (not if she was in the bank zone at zero)
 			keep_heat = true,        -- switching character keeps countdowns and red zones
 			save_heat = false,       -- countdowns and red zones are dropped on a script reload
 			multi_timer = true,      -- every robbed bank counts down; only the nearest is shown
@@ -332,9 +332,7 @@ return {
 		zone_player_engage = true, -- engage wanted players inside this active red zone
 		responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
 		zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
-		zone_pursuit_los_range = 150.0, -- officers closer than this (m) test line of sight to a wanted player
-		zone_pursuit_lost_seconds = 12.0, -- seconds without sight before a pursuing officer resumes withdrawal
-		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars clear before pursuit ends
+		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars are gone before the units end the pursuit (also after the red zone)
 		zone_los_cache_frames = 12, -- line-of-sight result reuse, in frames (performance; 1 = every frame)
 		zone_esp_max_labels = 12, -- maximum ESP labels drawn on screen at once
 	},

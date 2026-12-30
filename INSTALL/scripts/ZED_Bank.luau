@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.39: no stars when the timer runs out while she is outside the red zone") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.40: alarm silent until zero unless a witness reports her; units stay in pursuit after the red zone") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -178,6 +178,7 @@ local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: st
 
 local SCAN_ACC = 0.0
 require("ZED_Core/ZED_Evacuation") -- SLOW.evac_start, SLOW.evac_tick, SLOW.guard_hostile_tick
+require("ZED_Core/ZED_Witness") -- SLOW.witness_tick
 
 function SLOW.native_audit_tick(dt: number): ()
 	if CFG.native_call_audit ~= true then
@@ -386,6 +387,7 @@ vise.on_tick(function(dt: number)
 		HACK.on, HACK.t, HACK.done = false, 0.0, 0.0
 		if GUARD.hold then nat(N.SET_MAX_WANTED, GUARD.max) end
 		SLOW.getaway_end("new player ped")
+		SLOW.witness = nil
 		GUARD.on, GUARD.hold = false, false
 		pcall(vise.storage.set, "alarm_guard", 0)
 		SLOW.absolve_wait, SLOW.clean_left = false, 0
@@ -820,14 +822,27 @@ vise.on_tick(function(dt: number)
 	local bv, bvi, bd = nearest_vault(x, y, z, CFG.leave_radius + 100)
 	local hold_now = false
 	do
-		local want = bv ~= nil and SLOW.in_bank(bv, x, y, z) and S.alarm_off[bvi] == true
+		-- The bank's own alarm stays silent until the countdown reaches zero: inside the bank with the alarm cut, and everywhere else as long as a
+		-- countdown runs. Up to build .39 this ended at the bank's door, and the game rang the alarm with time left.
+		-- Exceptions: somebody saw her and is about to report it (ZED_Witness.luau), another bank whose alarm is armed, and the mod itself about to
+		-- ring an alarm (T.fires).
+		local want
+		if SLOW.witness_tick(ped, dt or 0) or next(SLOW.heist.fires) ~= nil then
+			want = false
+		elseif bv and SLOW.in_bank(bv, x, y, z) then
+			want = S.alarm_off[bvi] == true
+		else
+			want = next(SLOW.heist.timers) ~= nil
+		end
 		GUARD.t = GUARD.t + (dt or 0)
 		if want and (not GUARD.on or GUARD.t >= 2.0) then
+			if not GUARD.on then log_("bank alarm: the game's own alarm is held back (alarm cut, countdown running)") end
 			GUARD.on, GUARD.t, GUARD.n = true, 0.0, GUARD.n + 1
 			pcall(vise.storage.set, "alarm_guard", GUARD.n)
 		elseif not want and GUARD.on then
 			GUARD.on = false
 			pcall(vise.storage.set, "alarm_guard", 0)
+			log_("bank alarm: the game's own alarm can ring again")
 		end
 	end
 	if S.reported then
@@ -1037,10 +1052,12 @@ vise.on_tick(function(dt: number)
 				if Z then
 					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
 						i, Z.x, Z.y, Z.r))
-					local within_zone = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
+					-- in the bank zone = in the building or in the circle around it
+					local within_zone = not outside or math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
+					Z.caught = within_zone -- she got her stars at zero: walking back into this zone does nothing more
 					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
 					Z.armed = not within_zone
-					if not within_zone and outside and w == 0 then
+					if not within_zone then
 						SLOW.getaway_start(i) -- out in time: the game's own stars for this alarm are held back
 					end
 					if within_zone then
@@ -1159,7 +1176,7 @@ vise.on_tick(function(dt: number)
 				elseif Z.armed then
 					Z.armed = false
 					-- first entry or re-entry with wanted level below target raises wanted level
-					if not Z.triggered or (SLOW.fixed("zone_repeat") and w < CFG.wanted_on_alarm) then
+					if not Z.triggered or (not Z.caught and SLOW.fixed("zone_repeat") and w < CFG.wanted_on_alarm) then
 						Z.triggered = true
 						nat(N.SET_WANTED, ped, math.max(w, CFG.wanted_on_alarm))
 						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))

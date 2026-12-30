@@ -25,6 +25,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Sound.luau                   [repo]  REQUIRED every sound of the bank robberies
     │   │   ├── ZED_Hud.luau                     [repo]  REQUIRED everything drawn on the screen, its words and layout
     │   │   ├── ZED_Evacuation.luau              [repo]  REQUIRED customers and tellers leave, guards react
+    │   │   ├── ZED_Witness.luau                 [repo]  REQUIRED who may ring the bank's alarm while the countdown runs
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
     │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill
     │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors

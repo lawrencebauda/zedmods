@@ -420,7 +420,7 @@ function SLOW.evac_tick(dt: number): ()
 			SLOW.evac[bank_index] = nil
 		else
 			local Z = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
-			local redzone_active = Z ~= nil and CFG.civilian_redzone_reentry_block == true
+			local redzone_active = Z ~= nil and not Z.retreating and CFG.civilian_redzone_reentry_block == true
 			E.scan_accum += step
 			local scan_interval = CFG.civilian_evacuation_scan_interval or 0.75
 			if redzone_active then scan_interval = math.min(scan_interval, 0.4) end

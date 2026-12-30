@@ -878,6 +878,25 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	end
 end
 
+-- The hand-over of one officer to the game's own police AI: TASK_COMBAT_PED once, then hands off. Issued again and again it restarts the task, and
+-- the officer never gets to his own curious / search / engage states. Works on foot and at the wheel.
+local function officer_pursue(Z: any, O: any, player_ped: any, why: string): boolean
+	pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
+	pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
+	pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
+	local ok = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
+	if ok then O.phase, O.patrol_timer, O.clear_t = "combat", 0.0, 0.0 end
+	log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
+		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i))
+	return ok
+end
+-- still sitting in his own cruiser?
+local function officer_in_cruiser(O: any): boolean
+	if not zone_entity_exists(O.vehicle) then return false end
+	local ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", O.ped, O.vehicle, false, false, false)
+	return ok and inside == true
+end
+
 local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	Z.officers = Z.officers or {}
 	armor_checks_tick(math.max(0.0, step or 0.0))
@@ -888,6 +907,9 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0
 	end
 	local player_in_zone = px ~= nil and math.sqrt((px - Z.x) ^ 2 + (py - Z.y) ^ 2) <= (Z.r or 0)
+	-- She is wanted and getting away (out of the zone, or in a vehicle): officers still on the way do not drive on to the bank, they go after her.
+	local getting_away = CFG.zone_player_engage and wanted > 0 and px ~= nil
+		and (not player_in_zone or nat(SLOW.N_IN_VEHICLE, player_ped, false) == true)
 	for idx = #Z.officers, 1, -1 do
 		local O = Z.officers[idx]
 		if not zone_entity_exists(O.ped) then
@@ -896,7 +918,10 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
 			cop_arm_tick(Z, O, math.max(0.0, step or 0.0))
-			if O.partner then
+			if getting_away and O.phase ~= "combat" and O.phase ~= "patrol" and O.phase ~= "exiting"
+				and officer_pursue(Z, O, player_ped, "she is getting away") then
+				-- he is after her now, no parking at the bank
+			elseif O.partner then
 				-- Backup officer: rides in the passenger seat, gets out when the lead
 				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
 				local lead_phase = O.leader and O.leader.phase
@@ -962,12 +987,24 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 					-- Hand the officer to GTA's native combat/awareness AI ONCE. Re-issuing
 					-- TASK_COMBAT_PED every few seconds restarted the task and officers never
 					-- reached their curious/search/engage states even with clear line of sight.
+					O.clear_t = 0.0
 					if O.phase ~= "combat" and player_ped and zone_entity_exists(player_ped) then
-						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
-						local ok_combat = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
-						if ok_combat then
-							O.phase, O.patrol_timer = "combat", 0.0
-							log_("wanted response: native police AI engaged player; GTA awareness retained; bank=" .. tostring(Z.i))
+						officer_pursue(Z, O, player_ped, "wanted player")
+					end
+				elseif O.phase == "combat" and (O.clear_t or 0.0) < (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0) then
+					O.clear_t = (O.clear_t or 0.0) + math.max(0.0, step or 0.0) -- the game can drop the stars for a moment
+				elseif O.phase == "combat" and officer_in_cruiser(O) then
+					-- the pursuit is over and he sits in his cruiser: back to the bank
+					if O.partner then
+						nat(N.CLEAR_TASKS_SOFT, O.ped, true, false)
+						O.phase, O.timer = "riding", 0.0
+					elseif O.target_x then
+						local ok_back = pcall(vise.native.call, SLOW.N_TASK_VEH_DRIVE[1], SLOW.N_TASK_VEH_DRIVE[2],
+							O.ped, O.vehicle, O.target_x, O.target_y, O.target_z, CFG.zone_cruiser_speed or 45.0, 1,
+							O.vehicle_model or 0x4A107770FE63D53A, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
+						if ok_back then
+							O.phase, O.timer = "driving", 0.0
+							log_("pursuit over: cruiser drives back to the bank; bank=" .. tostring(Z.i))
 						end
 					end
 				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
@@ -1058,40 +1095,25 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		local officer_exists = zone_entity_exists(O.ped)
 		local vehicle_exists = zone_entity_exists(O.vehicle)
 		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
-		-- LIVE PURSUIT OVERRIDE: an officer who has (or very recently had) clear line of
-		-- sight to a WANTED player is not evacuated. GTA's native police AI owns them:
-		-- one TASK_COMBAT_PED hand-off + SET_PED_KEEP_TASK, and the awareness/suspicion
-		-- states (curious -> search -> engage) run natively. They go back to the normal
-		-- withdrawal only after the stars are gone (8 s) or sight has been lost for 12 s.
+		-- LIVE PURSUIT OVERRIDE: as long as she is wanted, the end of the red zone ends nothing: the officer stays with the game's police AI, with or
+		-- without sight of her (searching is the game's business). He goes home when the stars have been gone for zone_pursuit_stars_clear_seconds,
+		-- or when she has left him further behind than zone_despawn_distance.
 		local pursuing = false
 		if officer_exists and px ~= nil and player_ped then
-			local wanted_now = tonumber(nat(N.GET_WANTED, player_ped)) or 0
-			if wanted_now > 0 then
-				O.pursuit_lost = O.pursuit_lost or 0.0
-				local los = false
-				if officer_distance <= (tonumber(CFG.zone_pursuit_los_range) or 150.0) then
-					los = cached_los(O, O.ped, player_ped)
-				end
-				if los then
-					O.pursuit_lost = 0.0
-					if not O.pursuit_engaged then
+			local wanted_now = CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
+			if wanted_now > 0 and officer_distance < threshold then
+				O.pursuit_lost = 0.0
+				if not O.pursuit_engaged then
+					-- one who is after her already keeps his task, the others get it now
+					if O.phase == "combat" or officer_pursue(Z, O, player_ped, "the red zone is over, she is still wanted") then
 						O.pursuit_engaged = true
-						pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
-						pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
-						pcall(vise.native.call, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
-						local ok_c = pcall(vise.native.call, SLOW.N_TASK_COMBAT_PED[1], SLOW.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
-						O.phase = "combat"
 						-- Drop any half-finished withdrawal so it restarts clean afterwards.
 						O.retreat_boarding, O.retreat_walking, O.retreat_driving = false, false, false
 						O.retreat_boarding_attempts, O.retreat_target_x = 0, nil
-						log_(string.format("pursuit: officer has line of sight to wanted player; withdrawal suspended, native police AI engaged (accepted=%s); bank=%d",
-							tostring(ok_c), Z.i))
 					end
-				elseif O.pursuit_engaged then
-					O.pursuit_lost += math.max(0.0, tonumber(step) or 0.0)
 				end
-				pursuing = O.pursuit_engaged == true and (O.pursuit_lost or 0.0) < (tonumber(CFG.zone_pursuit_lost_seconds) or 12.0)
-			elseif O.pursuit_engaged then
+				pursuing = O.pursuit_engaged == true
+			elseif wanted_now == 0 and O.pursuit_engaged then
 				O.pursuit_lost = (O.pursuit_lost or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 				pursuing = (O.pursuit_lost or 0.0) < (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0)
 			end
@@ -1099,6 +1121,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				-- Pursuit over: resume the normal evacuation from scratch.
 				O.pursuit_engaged, O.pursuit_lost = false, 0.0
 				O.retreat_timer, O.retreat_boarding_timer = 0.0, 0.0
+				O.phase = "patrol" -- a new pursuit needs a new hand-over
+				nat(N.CLEAR_TASKS_SOFT, O.ped, true, false) -- also for a backup officer who is already back in his seat
 				log_("pursuit ended; officer resumes withdrawal; bank=" .. tostring(Z.i))
 			end
 		end
@@ -1444,22 +1468,18 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
-			-- Red-zone expiry does not end a live pursuit: while the player is wanted and
-			-- this pilot has identified them, leave GTA's native chase AI in control and
-			-- withdraw only after the stars (plus the 8 s search grace) are gone.
-			SLOW.heli_mark(Z, H, player_ped, step)
-			local keep_chasing = false
-			if H.spotted == true and px ~= nil then
-				local wanted_now = tonumber(nat(N.GET_WANTED, player_ped)) or 0
-				if wanted_now > 0 then
-					H.wanted_lost_timer = 0.0
-					keep_chasing = true
-				else
-					H.wanted_lost_timer = (tonumber(H.wanted_lost_timer) or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-					keep_chasing = H.wanted_lost_timer < 8.0
-				end
+			-- The end of the red zone does not end a live pursuit: while she is wanted (plus 8 s) the pilot flies on as in the active zone - finds
+			-- her, reports her to the game's wanted search and stays with GTA's native chase AI.
+			local wanted_now = px ~= nil and CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
+			local keep_chasing = H.pilot ~= nil and zone_entity_exists(H.pilot)
+				and (wanted_now > 0 or (H.spotted == true and (tonumber(H.wanted_lost_timer) or 0.0) < 8.0))
+			if keep_chasing then
+				if H.retreat_task then H.retreat_task, H.flight_mode = nil, nil end -- was on the way home
+				SLOW.heli_tick(Z, player_ped, step)
+			else
+				SLOW.heli_mark(Z, H, player_ped, step)
+				H.spotted = false -- chase over: the HUD cue follows the line of sight again
 			end
-			if not keep_chasing then H.spotted = false end -- chase over: the HUD cue follows the line of sight again
 			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
 				local tx, ty, tz = retreat_target(H.vehicle, 700.0)
 				local null_handle = string.rep(string.char(0), 16)
@@ -2147,5 +2167,6 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	end
 end
 
+ SLOW.heli_tick = zone_spawn_helicopter -- zone_retreat_tick keeps the chase going with it
  return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter, zone_retreat_tick=zone_retreat_tick }
 end

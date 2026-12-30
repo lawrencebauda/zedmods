@@ -231,18 +231,19 @@ function SLOW.clean_crimes(ped, why: string): ()
 	end
 end
 
--- OUT IN TIME: the countdown reached zero while she was outside the red zone, without stars. The bank's own alarm goes off all the same, and the
+-- OUT IN TIME: the countdown reached zero while she was outside the red zone. The bank's own alarm goes off all the same, and the
 -- GAME then gives her stars for it wherever she is (vise.log 2026-12-30, build .38). As long as the red zone lasts (at most 60 s) the wanted
--- cap stays at 0 and stars that come through are taken back; at the end the crimes of this robbery are cleared. It ends early, with stars
+-- cap stays at the stars she already had (mostly 0) and new ones are taken back; at the end the crimes of this robbery are cleared. It ends early, with stars
 -- possible again, when she shoots or walks back into the red zone.
 SLOW.out = nil :: any
 function SLOW.getaway_start(vi: number): ()
 	local m = tonumber(nat(N.GET_MAX_WANTED)) or 0
-	SLOW.out = { vi = vi, left = 60.0, max = m > 0 and m or (GUARD.hold and GUARD.max or 5), job = S.job_wanted, taken = 0 }
+	SLOW.out = { vi = vi, left = 60.0, max = m > 0 and m or (GUARD.hold and GUARD.max or 5), job = S.job_wanted, taken = 0,
+		base = tonumber(nat(N.GET_WANTED, SLOW.ped)) or 0 }
 	SLOW.cap_flag = true
 	pcall(vise.storage.set, "cap_held", true) -- after a crash the main loop sets the cap back
-	nat(N.SET_MAX_WANTED, 0)
-	log_("timer expired with her outside the red zone of bank " .. vi .. ": no stars for this alarm")
+	nat(N.SET_MAX_WANTED, SLOW.out.base)
+	log_("timer expired with her outside the red zone of bank " .. vi .. ": no stars for this alarm (she had " .. SLOW.out.base .. ")")
 end
 function SLOW.getaway_end(why: string): ()
 	local O = SLOW.out
@@ -262,10 +263,17 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 		SLOW.getaway_end("back in the red zone")
 		return false
 	end
-	if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 then
-		nat(N.CLEAR_WANTED, ped)
-		S.job_wanted = O.job
+	local stars = tonumber(nat(N.GET_WANTED, ped)) or 0
+	if stars > O.base then
+		if O.base == 0 then
+			nat(N.CLEAR_WANTED, ped)
+			S.job_wanted = O.job
+		else
+			nat(N.SET_WANTED, ped, O.base)
+		end
 		O.taken += 1
+	else
+		O.base = stars
 	end
 	O.left -= dt
 	if O.left <= 0 or not Z or Z.retreating then
@@ -273,7 +281,7 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 		SLOW.getaway_end("the red zone is over")
 		return false
 	end
-	nat(N.SET_MAX_WANTED, 0)
+	nat(N.SET_MAX_WANTED, O.base)
 	return true
 end
 
