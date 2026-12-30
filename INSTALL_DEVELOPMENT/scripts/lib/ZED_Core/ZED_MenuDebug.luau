@@ -66,7 +66,6 @@
 -- ZED_BankHeist category: Debug & Visuals
 local Core = require("ZED_Core/ZED_Core")
 local ESP = require("ZED_Core/ZED_ESP")
-local Notice = require("ZED_Core/ZED_Notice")
 
 return function(page: any): ()
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
@@ -76,8 +75,4 @@ return function(page: any): ()
 			Core.SLOW.save_settings()
 			Core.log("boundary overlay " .. (on and "on" or "off"))
 		end)
-	if Core.CFG.debug_esp == true then
-		page:add_action("try_bold", "Try bold notices",
-			"Close the menu: the game shows 7 numbered notices, 6 seconds each. Which number has a bold Tip?", function() Notice.try_bold() end)
-	end
 end

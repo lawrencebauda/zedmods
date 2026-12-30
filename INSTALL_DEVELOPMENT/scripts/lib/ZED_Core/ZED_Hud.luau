@@ -312,13 +312,13 @@ function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): (
 end
 
 -- a notice of ZED_Notice.luau in the mod's own look
-Notice.draw = function(bold: string, text: string, warn: boolean, seconds: number, look: any, fade_in: number?, fade_out: number?): ()
+Notice.draw = function(text: string, warn: boolean, seconds: number, look: any, fade_in: number?, fade_out: number?): ()
 	if UI then
-		ACQ.say(bold, text, warn)
-		ACQ.m.len, ACQ.m.t, ACQ.m.look = seconds, seconds, look
+		ACQ.say("", text, warn)
+		ACQ.m.len, ACQ.m.t, ACQ.m.look = seconds, seconds, look and { text = look } or nil
 		ACQ.m.fade_in, ACQ.m.fade_out = fade_in, fade_out
 	else
-		S.toast, S.toast_t = bold .. (bold ~= "" and text ~= "" and ": " or "") .. text, seconds
+		S.toast, S.toast_t = text, seconds
 	end
 end
 -- the font of one line: Notice.LOOK, and what the notice itself says

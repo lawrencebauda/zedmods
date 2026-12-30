@@ -155,8 +155,7 @@ SLOW.SONG = { id = "0x2CBB0CADF6E3B17B", t = 0 } :: any
 -- name = a notice of ZED_Notice.luau; in the release only in the log
 function SLOW.say_dev(name: string, ...: any): ()
 	if RELEASE then
-		local _, text = Notice.words(name, ...)
-		log_(text)
+		log_(Notice.words(name, ...))
 	else
 		Notice.show(name, ...)
 	end

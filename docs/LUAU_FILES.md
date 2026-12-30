@@ -20,7 +20,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 |---|---|---|---|---|
 | `ZED_Core` | Settings, natives, log and small helpers for every file; the shared table `Core.SLOW` | Alarms, CopDeployments, Drills, Settings | - | all |
 | `ZED_Settings` | **The file to edit:** every switch and number, and the door list of the big bank | - | - | BigAdapter, Core |
-| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Drilling, ESP, Hud, Menu, MenuControls, MenuDebug, MenuInventory, NPC, Shop, Vaults |
+| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Drilling, ESP, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
 | `ZED_ESP` | **Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank | CustomPrompt, DeathSquad, Hud, NPC, Notice | BigData, BigDoors, BigLoot, BigRooms, DLC, Menu, RuntimeMapPlacements, Vaults | BigDoors, BigHeist, DLC, Menu, MenuDebug, RuntimeMapPlacements |
 | `ZED_Animation` | Walking to a spot, blending into and out of animations, props in a hand, full hands | Input, Own | - | BankState, BigPuzzles, NPC, Pickup, Shop |
 | `ZED_CustomPrompt` | Every prompt of the mod, also the greyed ones | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
@@ -34,7 +34,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_DeathSquad` | **All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up | Hud | BankState | BankState, BigAdapter, DLC, ESP, NPC, RuntimeMapPlacements |
+| `ZED_DeathSquad` | **All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up | Hud | - | BankState, BigAdapter, DLC, ESP, NPC, RuntimeMapPlacements |
 | `ZED_RuntimeMapPlacements` | The red zones: making, blinking, ending them, the circle on the map | DeathSquad, ESP, Hud | BankState, DLC | DLC |
 | `ZED_RuntimeAlarms` | Sets off the alarm of a small bank | NPC, Sound | BankState, DLC, RuntimeMapPlacements | DLC |
 | `ZED_NPC` | **How everybody in the banks behaves:** customers, tellers, office workers, guards, witnesses, in the small banks and the big one | Animation, DeathSquad, Notice, npc_director | BankState, BigAdapter, BigData, BigHeist, BigLoot, BigPuzzles, BigRooms, Own, Vaults | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, DLC, ESP, RuntimeAlarms |
@@ -78,7 +78,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_MenuMission` | Page: mission | Shop | Menu | Menu |
 | `ZED_MenuInventory` | Page: vault kit | Hud, Notice, Shop | - | Menu |
 | `ZED_MenuAudio` | Page: volumes | - | Menu | Menu |
-| `ZED_MenuDebug` | Page: borders on the screen | ESP, Notice | Menu | Menu |
+| `ZED_MenuDebug` | Page: borders on the screen | ESP | Menu | Menu |
 | `ZED_MenuControls` | Page: keys and buttons | Hud, Notice | Menu | Menu |
 
 ## Fallback values (only used when a line is missing in ZED_Settings)
