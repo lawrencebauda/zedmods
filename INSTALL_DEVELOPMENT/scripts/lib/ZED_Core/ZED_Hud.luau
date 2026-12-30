@@ -57,11 +57,11 @@ local LOOK = {
 	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
 	card_man = "ZED_Images/yasmani.png",
 	card_man_right = 6,           -- from the right edge
-	card_man_top = 671,           -- his picture goes on below the screen: cut off at the belt
-	card_man_height = 471,
+	card_man_top = 689,           -- his picture goes on below the screen: cut off at the belt
+	card_man_height = 472,
 	-- The bubble is drawn, not a picture: as wide and high as its words need. The tip of its tail stays here, it grows to the left and up.
-	card_tip_right = 339,         -- from the right edge
-	card_tip_y = 772,
+	card_tip_right = 319,         -- from the right edge
+	card_tip_y = 791,
 	-- letters, line height, space around the words, corners and colours: measured on the message bubble the user sent (2026-12-30)
 	card_text_width = 400,        -- longer lines are broken
 	card_text_size = 28.6,        -- height of its capital letters
