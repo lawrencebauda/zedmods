@@ -91,7 +91,7 @@ Notice.LIST = {
 	fixes_on = { bold = "ZED_BankHeist", text = "Fixes on", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 	fixes_off = { bold = "ZED_BankHeist", text = "Fixes off", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 	kit_there = { bold = "Bank Heist Mod", text = "You already have the vault kit (%d charges).", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
-	kit_missing = { bold = "Bank Heist Mod", text = "You do not have the vault kit.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	kit_missing = { bold = "Tip:", text = "You do not have the vault kit.", seconds = 8, native = true },
 	key_hold = { bold = "Bank Heist Mod", text = "Close the menu, then hold the new key or button for %s for 1 second.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 	key_kept = { bold = "ZED_BankHeist", text = "No new key for %s: it stays %s / %s.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 	key_changed = { bold = "ZED_BankHeist", text = "%s is now %s.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
