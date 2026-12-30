@@ -1892,7 +1892,7 @@ function SLOW.heli_down(Z: any, H: any, dt: number): boolean
 		elseif H.sits_t >= 10.0 then why = "it has been sitting on the ground for 10 s" end
 		if not why then return false end
 		H.down, H.down_t = true, 0.0
-		if wrecked(H.vehicle) and not Z.big_one then SLOW.first_dead(H.pilot) end -- the wreck may be taken away at once when she is far off
+		if (not alive or wrecked(H.vehicle)) and not Z.big_one then SLOW.first_dead(H.pilot) end -- the wreck may be taken away at once when she is far off
 		zone_helicopter_blip_remove(H)
 		H.mark, H.mark_alpha, H.blip_alpha = nil, 0.0, 0.0
 		if alive and H.was_seated and H.out_n >= 3 then

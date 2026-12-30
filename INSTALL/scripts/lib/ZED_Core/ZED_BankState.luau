@@ -314,7 +314,7 @@ end
 
 -- The very first bank. It unlocks the breaching charge for the big bank, and is saved, only when all of this is done, with any of the eight banks:
 --   1. the vault is drilled open        2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
---   3. CFG.first_bank_kills of OUR officers are dead, the helicopter's pilot counts as one (shot down = he is dead)
+--   3. CFG.first_bank_kills of OUR officers are down (dead or shot down), the helicopter counts as one
 --   4. the getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars (as wished, 2026-12-30)
 -- Dying, being arrested, an older save, or the police going home before enough of them are dead: it does not count, the next robbery can.
 -- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
@@ -357,12 +357,17 @@ function SLOW.first_dead(ped: any): ()
 	if K.off then return end -- that robbery has failed already
 	K.n += 1
 	if K.n == SLOW.first_need() then K.full = 4.0 end -- "3/3 officers" stays that long
-	if K.n <= SLOW.first_need() then log_(string.format("first bank: officer killed, %d of %d", K.n, SLOW.first_need())) end
+	if K.n <= SLOW.first_need() then log_(string.format("first bank: officer down, %d of %d", K.n, SLOW.first_need())) end
 end
 local function dead(ent: any): boolean
 	if ent == nil then return false end
 	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ent)
 	return ok and yes == true
+end
+-- out of the fight: dead, or shot down and not dead yet. GTA VI lets a shot officer lie "incapacitated" for a while first, and he may be taken away before
+-- he dies: six officers and two helicopters down, one counted (vise.log 2026-12-30, build .78).
+local function down(ped: any): boolean
+	return dead(ped) or (ped ~= nil and nat(SLOW.N_INCAPACITATED, ped) == true)
 end
 -- the officers have to be killed now: the alarm has rung, and there are not enough dead ones yet
 function SLOW.first_hunt(): boolean
@@ -541,7 +546,7 @@ local function assigned_tick(): ()
 		end
 	end
 	for ped in pairs(here) do
-		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true or dead(ped) then here[ped] = nil end
+		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true or down(ped) then here[ped] = nil end
 	end
 	for vi in pairs(inside) do if not units[vi] then inside[vi] = nil end end -- all of them have gone home
 	for ped, B in pairs(SLOW.assigned) do
@@ -575,10 +580,10 @@ function SLOW.first_look(dt: number): ()
 	for _, list in { T.zones, T.responses } do
 		for _, Z in pairs(list) do
 			if not Z.big_one then
-				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and dead(O.ped) then SLOW.first_dead(O.ped) end end
-				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and dead(ped) then SLOW.first_dead(ped) end end
+				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and down(O.ped) then SLOW.first_dead(O.ped) end end
+				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and down(ped) then SLOW.first_dead(ped) end end
 				local H = Z.helicopter
-				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (dead(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot) end
+				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (down(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot) end
 			end
 		end
 	end
