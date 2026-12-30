@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.106: she takes the drill with a weapon or bags in her hands") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.107: with two bags in her hands the drill prompt is greyed out") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -460,8 +460,12 @@ vise.on_tick(function(dt: number)
 			end
 			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
 			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
-				world_prompt("kit", 1, PICK_SPOT, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, "TAKE THE VAULT KIT", dt or 0)
-				if Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
+				YAS.full = COUNTER.hands_full(ped, dt or 0) -- two bags: greyed out, cannot be used
+				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
+					"TAKE THE VAULT KIT", dt or 0)
+				if YAS.full then
+					-- the drill stays where it is until she puts a bag down
+				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
 			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
@@ -471,7 +475,7 @@ vise.on_tick(function(dt: number)
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
-				or (YAS.at_counter and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
 			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
 			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here)
 			if YAS.pick then

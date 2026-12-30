@@ -493,6 +493,21 @@ end
 require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach, key = DRILL_PROP_KEY })
 -- true = she has it, false = it did not play through, "retry" = she could not get to the counter, "cancelled" = the player moved her away
 -- before she had it; after both the drill still lies there
+-- Two bags: no hand is left for the drill, its prompt is greyed out. Asked every tick at the counter, looks four times a second.
+COUNTER.hands_full = function(ped, dt: number): boolean
+	if CFG.kit_pickup_full_hands == false then return false end
+	COUNTER.look_t = (COUNTER.look_t or 0) - dt
+	if COUNTER.look_t <= 0 then
+		COUNTER.look_t = 0.25
+		local n, says = Animation.carried(ped)
+		COUNTER.full = n >= 2
+		if says ~= COUNTER.says then
+			COUNTER.says = says
+			log_("hands at the desk: " .. says .. (COUNTER.full and ", the prompt is greyed out" or ""))
+		end
+	end
+	return COUNTER.full == true
+end
 -- hands = what she holds already (ZED_Animation.luau), nil = not looked at
 local function pickup_scene(ped, hands: any): any
 	if not COUNTER.ent then return false end

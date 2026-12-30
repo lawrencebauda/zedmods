@@ -24,11 +24,12 @@
 --   local hands = Animation.hands(ped)
 --   hands:holster()                  a weapon in the hand is put away by the game itself, call it before Animation.walk_to: there is time while walking
 --   hands:empty()                    call it after the walk: makes sure the weapon is gone
---   hands:carrying()                 how many things the game says are carried (bags ...), 0 = free hands. Ask after hands:empty(), a weapon may count too
+--   Animation.carried(ped)           how many things are carried right now, second value: what the game answered, for the log
+--   hands:carrying()                 the same, written to the log: how many things the game says are carried (bags ...), 0 = free hands. Ask after hands:empty(), a weapon may count too
 --   hands:draw()                     ALWAYS at the end, also after an error: the weapon comes back, unless another one was chosen meanwhile
 --   Animation.OVER_CARRY             add it to the flags of a clip (+0x38) when something is carried: upper body only, in the second slot. The game's own
 --                                    carrying goes on below it. To stop such a clip: Animation.stop_clip(ped, dict, clip, seconds), not CLEAR_PED_TASKS.
---   The two carrying natives are known from the game's code only (VISE docs, re-shards), what they say with bags in the hand is not proven yet.
+--   Seen in game (vise.log 2026-12-30, build .106): two bags = 2, a weapon only = 0. Two bags leave no hand free: do not start the scene then.
 --
 -- 3. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
@@ -288,11 +289,16 @@ function Hands.empty(self: any): ()
 	if w then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, true, 0, false, false, 0) end
 	log_(string.format("hands: weapon 0x%08X put away %s", self.weapon, w and "at once, it was still in the hand after the walk" or "by the game"))
 end
-function Hands.carrying(self: any): number
-	local any, n = nat(CARRY.any, self.ped), nat(CARRY.count, self.ped)
-	log_(string.format("hands: carrying something = %s, filled carry slots = %s", tostring(any), tostring(n)))
+function Animation.carried(ped: any): (number, string)
+	local any, n = nat(CARRY.any, ped), nat(CARRY.count, ped)
 	-- both have to agree: with free hands the usual clips must play
-	return any == true and type(n) == "number" and n > 0 and n < 10 and n or 0
+	return any == true and type(n) == "number" and n > 0 and n < 10 and n or 0,
+		string.format("carrying something = %s, filled carry slots = %s", tostring(any), tostring(n))
+end
+function Hands.carrying(self: any): number
+	local n, says = Animation.carried(self.ped)
+	log_("hands: " .. says)
+	return n
 end
 function Hands.draw(self: any): ()
 	local w = self.weapon
