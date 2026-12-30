@@ -324,6 +324,30 @@ local function log_(msg: string): ()
 	vise.log("[ZED_BankHeist] " .. msg)
 end
 
+-- STOPWATCH, only while the log is on (never in INSTALL_RELEASES): a call into the game that takes 4 ms or more is written to vise.log by name, at most
+-- 60 of them. Core.ncall is vise.native.call with that; without the log it IS vise.native.call and costs nothing. Core.ms() = milliseconds, or nil.
+local function ms(): number?
+	local perf = (vise :: any).perf
+	if type(perf) ~= "table" or type(perf.now_ms) ~= "function" then return nil end
+	local ok, t = pcall(perf.now_ms)
+	return ok and type(t) == "number" and t or nil
+end
+local ncall = vise.native.call :: any
+if CFG.logging ~= false and ms() ~= nil then
+	local call, now, said = vise.native.call :: any, (vise :: any).perf.now_ms, 0
+	local function after(name: any, t0: number, ok: boolean, ...: any): ...any
+		local took = now() - t0
+		if took >= 4.0 and said < 60 then
+			said += 1
+			log_(string.format("slow call: %.1f ms, %s%s", took, tostring(name), ok and "" or " (failed)"))
+		end
+		if not ok then error((...), 0) end
+		return ...
+	end
+	ncall = function(name: any, ...: any): ...any return after(name, now(), pcall(call, name, ...)) end
+end
+Core.ncall, Core.ms = ncall, ms
+
 local function nat(entry, ...)
 	if entry == nil then
 		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
@@ -352,7 +376,7 @@ local function nat(entry, ...)
 		NATIVE_AUDIT.total += 1
 		NATIVE_AUDIT.by_name[name] = (NATIVE_AUDIT.by_name[name] or 0) + 1
 	end
-	local ok, a, b, c = pcall(vise.native.call, entry[1], entry[2], ...)
+	local ok, a, b, c = pcall(ncall, entry[1], entry[2], ...)
 	if not ok then
 		log_("native " .. entry[1] .. " failed: " .. tostring(a))
 		return nil

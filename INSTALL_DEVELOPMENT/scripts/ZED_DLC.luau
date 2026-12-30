@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.146: FF-50: one real round per reload; helicopter icon only while it sees her") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.147: half the calls for the police, a stopwatch for slow ones (testing only)") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -280,20 +280,18 @@ require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_loa
 -- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
 local BIG = require("ZED_Core/ZED_BigAdapter")()
 
-local function ZED_Bank_perf_clock(): number?
+local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
 	if CFG.logging == false then return nil end -- only for the log
-	if type(os) == "table" and type(os.clock) == "function" then
-		local ok, value = pcall(os.clock)
-		if ok and type(value) == "number" then return value end
-	end
-	return nil
+	local t = Core.ms()
+	return t and t / 1000.0
 end
 local function ZED_Bank_perf_report(label: string, started: number?): ()
 	if started == nil then return end
 	local ended = ZED_Bank_perf_clock()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
-	if ms >= 5.0 then
+	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
+		SLOW.hitches = (SLOW.hitches or 0) + 1
 		log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms))
 	end
 end
