@@ -13,7 +13,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 596 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 581 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -107,8 +107,7 @@
 [INFO] ZED_Bank_big_heist: marker to place + index: ready (+0x3CD0510)
 [INFO] ZED_Bank_big_heist: light a place up: ready (+0x3E907E0)
 [INFO] ZED_Bank_big_heist: card words: ready (+0x4509C50)
-[WARN] hook at image+0x3cd18a0 refused: the process's threads could not be suspended for the patch
-[WARN] ZED_Bank_big_heist: card numbers: unavailable (+0x3CD18A0)
+[INFO] ZED_Bank_big_heist: card numbers: ready (+0x3CD18A0)
 [INFO] ZED_Bank_big_heist: card names: ready (+0x3CD1900)
 [INFO] ZED_Bank_big_heist: bag size: ready (+0x3E8CA20)
 [INFO] ZED_Bank_big_heist: closed message: ready (+0x44C1970)
@@ -150,7 +149,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=23 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=20 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -178,10 +177,10 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=180 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=173 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 156 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 000000000018179E
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 152 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 000000000006188A
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
@@ -189,7 +188,7 @@
 [INFO] controller: no PlayStation controller found yet (keeps looking)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0xAFA3A684DA863505,0x200016B34DF72) pos=(-1210.1,85.1,1.0) clock=18:34 base=0x7FF8E4E10000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x7EF2FB6AEEE3ECD8,0x200016B34E413) pos=(-913.2,-1248.2,3.4) clock=18:43 base=0x7FF8E4E10000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -212,12 +211,12 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 9 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
-[INFO] [ViceHook] [Kerosene] input: key messages of window 000000000018179E seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
+[INFO] [ViceHook] [Kerosene] input: key messages of window 000000000006188A seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8E4E10000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
-[INFO] overlay: game picture 3840x2160, game window 2560x1440
+[INFO] overlay: game picture 3840x2160, game window 1555x949
 [INFO] logo: Custom's logo comes from VISE's pictures
 [INFO] song: entity station lookup found; song lines follow each radio's station exactly
 [INFO] song: hooked the radio song / artist text natives at game+4C0BBD0 / game+4C0BD00 (answer only for Custom)
@@ -230,46 +229,46 @@
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0c6985a0 count 141 wheel 22
-[INFO] wheel: tpl +000: 90c792300d000000 0e00000000000000 2000000004000000 b0c792300d000000
-[INFO] wheel: tpl +020: 306e807f0e000000 f054827f0e000000 9009867f0e000000 8031867f0e000000
-[INFO] wheel: tpl +040: ffffffff000102ff ffffffffffffffff ffffffffffffffff ffffffffff000000
-[INFO] wheel: tpl +060: 0000000000000000 0000000000000000 387a314500000000 0200000000000000
-[INFO] wheel: tpl +080: 0100000000000000 0000000000000000 0000000000000000 ffffffff0001ffff
-[INFO] wheel: tpl +0A0: ffffffffffffffff ffffffffffffffff ffffffffff000000 0000000000000000
-[INFO] wheel: tpl +0C0: 0000000000000000 24c2c1ff00000000 0100000000000000 0100000000000000
-[INFO] wheel: tpl +0E0: 0000000000000000 0000000000000000 ffffffff0001ffff ffffffffffffffff
-[INFO] wheel: tpl +100: ffffffffffffffff ffffffffff000000 0000000000000000 0000000000000000
+[INFO] wheel: obj d0daa44b0 count 141 wheel 22
+[INFO] wheel: tpl +000: 9086d5300d000000 0e00cd300d000000 2000000004000000 b086d5300d000000
+[INFO] wheel: tpl +020: f06d807f0e000000 b054827f0e000000 5009867f0e000000 4031867f0e000000
+[INFO] wheel: tpl +040: 0800000000000000 600027c00123005a 8080808080808080 8080808080808080
+[INFO] wheel: tpl +060: 040c000000000000 0000000000000000 f0c6e8e40001da23 c001068001230042
+[INFO] wheel: tpl +080: 99610400000008a0 4021081201020008 0000000000000000 0000000000000000
+[INFO] wheel: tpl +0A0: 8080808080808080 8080808080808080 4707000007050000 74210c9211120808
+[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 8ed5508e2001db23 600007c00123005a
+[INFO] wheel: tpl +0E0: 01611c00488038a0 74210c9201020808 8080808080808080 8080808080808080
+[INFO] wheel: tpl +100: 430c000000018823 e001160001238042 0160040000804ca0 4c2183938103cb08
 [INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 7460b16d54bb688d ad2c9c1d1e4c13b0
 [INFO] wheel: tpl +140: bb2c9c1d304e0d20 69f4bf56314e0d20 6badb47c5db17bc9 00000000ffffffff
-[INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 00000000e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 28c992300d000000 0000000000000000
-[INFO] wheel: tpl +1A0: ffffffff0001ffff 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 6f34e07800000000 0100000000000000
-[INFO] wheel: tpl +1E0: 0100000000000000 0000000000000000 0000000000000000 ffffffff0001ffff
-[INFO] wheel: tpl +200: ffffffffffffffff ffffffffffffffff ffffffffff000000 0000000000000000
-[INFO] wheel: tpl +220: 0000000000000000 fa50254700000000 0100000000000000 0100000000000000
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 ffffffff0001ffff ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 00ca92300d000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +160: 7f00000000000000 0000000001238042 01600400e8030000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 2888d5300d000000 8080808080808080
+[INFO] wheel: tpl +1A0: 4908000000804ca0 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 e001160001238042 0160040000804ca0 4c2183938103cb08
+[INFO] wheel: tpl +1E0: 8080808080808080 8080808080808080 850b000000018823 e001160001238042
+[INFO] wheel: tpl +200: 0160040000804ca0 4c2183938103cb08 0000000000000000 0000000000000000
+[INFO] wheel: tpl +220: a500e7db0001db23 600007c00123005a 8080808080808080 8080808080808080
+[INFO] wheel: tpl +240: 430a000000000000 0000000000000000 81e9de0100018823 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 0089d5300d000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: 0000000000000000 ffffffff00ffffff ffffffffffffffff ffffffffffffffff
-[INFO] wheel: tpl +2C0: ffffffffff000000 0000000000000000 0000000000000000 f32f9ff600000000
-[INFO] wheel: tpl +2E0: 0100000000000000 0100000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +300: ffffffff00ffffff ffffffffffffffff ffffffffffffffff ffffffffff000000
-[INFO] wheel: tpl +320: 0000000000000000 0000000000000000 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +2A0: 0000000000000000 0000000000000000 9556fe6600018823 e001160001238042
+[INFO] wheel: tpl +2C0: 0160040000804ca0 4c2183938103cb08 8754000b00000000 0000000000000000
+[INFO] wheel: tpl +2E0: 0800000000000000 0000060c00230018 8080808080808080 8080808080808080
+[INFO] wheel: tpl +300: 040c000000000000 0000000000000000 e757f3f400018823 e001160001238042
+[INFO] wheel: tpl +320: 0160040000804ca0 4c2183938103c808 ffffffff00000000 0000000000000000
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: 603ec90d0d000000 0000000000000000 0000000000000000 d477c90d0d000000
-[INFO] wheel: tpl +380: 58efc70d0d000000 0000000000000000 0000000000000000 a39999999999d93f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 40a14e300d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 07000000ff000001 9023ca300d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 1300000000000001 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +400: 0000000000000000 0000000000000000 00000000ffffffff 0000000000000000
-[INFO] wheel: tpl +420: 00000000ff000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +440: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +460: 00000000ffffffff 0000000000000000 00000000ffffffff 0000000000000000
-[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4C0: 00000000ffffffff 0000000000000000 00000000ff000000 0000000000000000
+[INFO] wheel: tpl +360: d0facd0d0d000000 0000000000000000 0000000000000000 4434ce0d0d000000
+[INFO] wheel: tpl +380: c8abcc0d0d000000 0000000000000000 0000000000000000 027f6abc7493d83f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 a02755300d000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 3098c9300d000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 1300000080808001 0000000000000000 0000000046020000 0000000000000000
+[INFO] wheel: tpl +400: 000000002001db23 0000000000000000 00000000488038a0 0000000000000000
+[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000080808080 0000000000000000
+[INFO] wheel: tpl +440: 0000000000804ca0 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +460: 0000000000018823 0000000000000000 0000000000804ca0 0000000000000000
+[INFO] wheel: tpl +480: 0000000080808080 0000000000000000 000000000001da23 0000000000000000
+[INFO] wheel: tpl +4A0: 00000000000008a0 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4C0: 0000000000018823 0000000000000000 0000000080808080 0000000000000000
 [INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -279,22 +278,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 659c7916ffffffff
+[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 070000000000db23 e70df971ffffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000000000000
-[INFO] wheel: tpl +660: f0cd923060060000 7006000000000104 00ce92300d000000 1100000000000000
+[INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 000083938103cb08
+[INFO] wheel: tpl +660: f08cd53060060000 7006000000000104 008dd5300d000000 1100cd300d000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 00000232BEDF0000 (F60CF1EA) from template d3092c790 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 000001E4E12B0000 (F60CF1EA) from template d30d58690 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 01000101313700ff
-[INFO] wheel: obj +020: 404d92300d000000 0000000000000000 906092300d000000 010000006c745f57
-[INFO] wheel: ui table d30a20530 count 24 capacity 24
-[INFO] wheel: ui table moved to 00000232BEE00000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010101000000
+[INFO] wheel: obj +020: 20daf0300d000000 0000000001000000 70edf0300d000000 0100000001000000
+[INFO] wheel: ui table d30803870 count 24 capacity 24
+[INFO] wheel: ui table moved to 000001E4E12C0000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -304,10 +303,10 @@
 [INFO] radio HUD: renderer=window
 [INFO] native radio: Custom gets its own shuffle bag (18 slots)
 [INFO] native radio: Custom gets its own track table
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0200000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [INFO] [ZED_BankHeist] settings file ZED_Settings.luau loaded
 [INFO] [ZED_BankHeist] debug ESP (debug_esp): ON, log (logging): ON
-[INFO] [ZED_BankHeist] BUILD 2026-12-30.107: with two bags in her hands the drill prompt is greyed out
+[INFO] [ZED_BankHeist] BUILD 2026-12-30.108: big bank: the puzzles work, more officers, half of them with the FF-50, all replaced
 [INFO] [ZED_BankHeist] police deployment exports ready: cruiser + helicopter
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
 [INFO] [ZED_BankHeist] [Big One] Sinfrontera mission module initialized in isolated state
@@ -320,95 +319,68 @@
 [INFO] ui_kit: drawing with game (game sprites)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\heli_spin.png' as 'ui_kit_ZED_Bank_images_heli_spin_png' 1024x1024 key=0xB80C93A34FB0225C
 [WARN] game ui picture: decoded first=#00000000 checksum=0x1674FCA1 (4194304 bytes)
-[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149505, box 3
-[WARN] perf hitch: severe 119823us top vise-luau 119431us, vise-compat-vicehook 243us, gta6-custom-radio 116us
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149761, box 3
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card lies on spot 2 of 4
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card lies on spot 2 of 5
+[INFO] [ZED_BankHeist] [Big One] cards: D1 (0x297343510066462D) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D2 (0xDCF99067DB82602A) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D21 (0x3795C6E77E92B97F) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D7 (0x1834F2DFE7389791) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D8 (0xC74907AC49F4933E) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: X3 (0xA8922091492D71AA) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: X26 (0xAD5FF74D7CB3E37E) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] people: free places in the game: 599
+[WARN] perf hitch: severe 106487us top vise-luau 105980us, vise-compat-vicehook 282us, gta6-custom-radio 191us
+[INFO] [ZED_BankHeist] door ESP hud: frame 1, 103 door(s) in range, 0 on screen
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\arrow_spin.png' as 'ui_kit_ZED_Bank_images_arrow_spin_png' 1024x1024 key=0xBB60BCFCBAF6E920
 [WARN] game ui picture: decoded first=#00000000 checksum=0x55A6BE19 (4194304 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
-[INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 918 ms
+[INFO] radios: radio object 000200416B34E418: off (station 00000000)
+[INFO] [ZED_BankHeist] [Big One] people: Guard 4 (s_f_x_aa_securityguard_00) at -953.79, -1241.44, 5.63: there
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 933 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[INFO] radios: radio object 0002004C6B34DF77: off (station 00000000)
+[INFO] radios: radio object 000200936B34E418: off (station 00000000)
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 2 (s_m_x_aa_officeworkermid_00) at -949.89, -1239.47, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] boundary ESP: 25 rooms mapped, 41 dots near her, she is in: No room (allowed)
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 000000000018179E (no separate ViceHookOverlay window)
 [INFO] radio HUD: renderer=VISE
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 000000000006188A (no separate ViceHookOverlay window)
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
-[INFO] radios: radio object 000200F26B34DF78: off (station 00000000)
+[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F LOCKED | opens with: NO KEY | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
-[INFO] radios: radio object 000201596B34DF78: off (station 00000000)
-[INFO] radios: radio object 0002015B6B34DF78: off (station 00000000)
-[INFO] radios: radio object 0002015F6B34DF78: off (station 00000000)
-[INFO] radios: radio object 000201616B34DF78: off (station 00000000)
-[INFO] radios: radio object 0002018E6B34DF78: off (station 00000000)
+[INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
+[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE LOCKED | opens with: NO KEY | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D12 id 0xE12AD4A2DF65331D LOCKED | opens with: NO KEY | mark -940.63, -1245.99, 4.92 heading 1.22 | door -941.13, -1245.28, 5.06 | offset -0.50, 0.71, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 2 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] doors: D14 id 0xE51D3E2AC63E1A06 LOCKED | opens with: NO KEY | mark -941.76, -1248.12, 4.92 heading 0.98 | door -942.22, -1248.30, 5.06 | offset -0.46, -0.18, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 4 (-940.6, -1246.0): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 5 (-941.2, -1246.1): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 6 (-943.0, -1252.2): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 7 (-943.0, -1252.2): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 8 (-943.1, -1251.5): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] vault money: the last session ended at step 13: clearing table 7 (50 pieces out)
+[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
 [INFO] [ViceHook] [Kerosene] remember: wardrobe.Keep Changes in Save = 0
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.Scan Nearby Peds = 0
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.Scan Radius = 5
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.3D Selection Marker = 0
 [INFO] [ViceHook] [Kerosene] remember: 4 option(s) restored
 [INFO] [ViceHook] [Kerosene] Restored 4 options from last time (Settings > Remember Options)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] script ticks: 355 in the last 10 s (35.5 Hz, every game frame); 2291 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] world list: 659 vehicles, read in 2.1 ms (again after 0.25 s)
+[INFO] script ticks: 462 in the last 10 s (46.2 Hz, every game frame); 981 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] world list: 655 vehicles, read in 1.2 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[INFO] native radio: a voice of station buffer 0 ended after 8.4 s (waiting for music; position 537600 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 8.4 s for music
-[INFO] ui_kit: last 600 ticks: 4 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] script ticks: 457 in the last 10 s (45.7 Hz, every game frame); 1328 game script contexts passed over (no resource container)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] script ticks: 19 in the last 10 s (1.9 Hz, every game frame); 654 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
-[INFO] [ViceHook] [Kerosene] banner.png loaded
-[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
-[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 000000000018179E (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 000000000018179E. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
-[INFO] [ZED_BankHeist] [Big One] cards: s3_card lies on spot 3 of 4
-[INFO] [ZED_BankHeist] [Big One] cards: s1_card lies on spot 3 of 5
-[INFO] [ZED_BankHeist] [Big One] cards: D1 (0x297343510066462D) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] cards: D2 (0xDCF99067DB82602A) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] cards: D8 (0xC74907AC49F4933E) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] cards: X3 (0xA8922091492D71AA) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] people: free places in the game: 305
-[INFO] native radio: a voice of station buffer 0 ended after 21.0 s (waiting for music; position 1389054 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 21.0 s for music
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations get The Vault's track table back (still with their own sound)
-[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations play The Vault's sound again (your music still replaces it)
-[INFO] [ZED_BankHeist] door ESP hud: frame 1, 101 door(s) in range, 83 on screen
-[INFO] [ViceHook] [Kerosene] teleport: BIG BANK: exact spot (-909.7, -1230.8, 3.3), collision reported loaded in 564 ms
-[INFO] [ViceHook] [Kerosene] Teleported to BIG BANK
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice plays your music (song F8D, The Vault's, buffer 0)
-[INFO] native radio: a voice of station buffer 0 ended after 0.0 s (waiting for music; position 2505214 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.0 s for music
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 2 (s_m_x_aa_officeworkermid_00) at -949.89, -1239.47, 9.62: there
-[INFO] [ZED_BankHeist] [Big One] boundary ESP: 25 rooms mapped, 40 dots near her, she is in: No room (allowed)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 230, dropped at most 0
-[INFO] native radio: Custom's voice stopped
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 2 reached point 1 after 1 s
-[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F LOCKED | opens with: NO KEY | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
-[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE LOCKED | opens with: NO KEY | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] ui_kit: last 600 ticks: 6 game frames without a tick, most pieces in a frame 154, dropped at most 0
+[INFO] [ZED_BankHeist] door ESP hud: frame 600, 101 door(s) in range, 0 on screen
+[INFO] [ZED_BankHeist] [Big One] doors: D19 id 0x9DD21EB3DF735384 LOCKED | opens with: NO KEY | mark -943.05, -1252.18, 4.92 heading 1.82 | door -943.74, -1252.47, 5.06 | offset -0.69, -0.29, 0.14 | object 0x6A875A7B934CF8CB
 [INFO] [ZED_BankHeist] [Big One] doors: D13 id 0x3CD636624D9C8DF9 LOCKED | opens with: NO KEY | mark -941.18, -1246.11, 4.92 heading 1.49 | door -941.47, -1246.22, 5.06 | offset -0.29, -0.11, 0.14 | object 0x6A875A7B934CF8CB
-[INFO] [ZED_BankHeist] [Big One] doors: D12 id 0xE12AD4A2DF65331D LOCKED | opens with: NO KEY | mark -940.63, -1245.99, 4.92 heading 1.22 | door -941.13, -1245.28, 5.06 | offset -0.50, 0.71, 0.14 | object 0x776FF18B7D8F42CA
-[INFO] [ZED_BankHeist] [Big One] doors: D17 id 0x998B059845224740 LOCKED | opens with: NO KEY | mark -943.14, -1251.52, 4.92 heading 0.82 | door -943.40, -1251.53, 5.06 | offset -0.26, -0.01, 0.14 | object 0x776FF18B7D8F42CA
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: true
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: true
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: true
@@ -420,19 +392,26 @@
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: true
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: true
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: true
-[INFO] [ZED_BankHeist] [Big One] doors: D14 id 0xE51D3E2AC63E1A06 UNLOCKED | opens with: FREE | mark -941.76, -1248.12, 4.92 heading 0.98 | door -942.22, -1248.30, 5.06 | offset -0.46, -0.18, 0.14 | object 0x6A875A7B934CF8CB
-[INFO] script ticks: 457 in the last 10 s (45.7 Hz, every game frame); 435 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F UNLOCKED | opens with: FREE | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
-[INFO] [ZED_BankHeist] [Big One] doors: D19 id 0x9DD21EB3DF735384 UNLOCKED | opens with: FREE | mark -943.05, -1252.18, 4.92 heading 1.82 | door -943.74, -1252.47, 5.06 | offset -0.69, -0.29, 0.14 | object 0x6A875A7B934CF8CB
-[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE UNLOCKED | opens with: FREE | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
-[INFO] [ZED_BankHeist] [Big One] doors: D13 id 0x3CD636624D9C8DF9 UNLOCKED | opens with: FREE | mark -941.18, -1246.11, 4.92 heading 1.49 | door -941.47, -1246.22, 5.06 | offset -0.29, -0.11, 0.14 | object 0x6A875A7B934CF8CB
-[INFO] [ZED_BankHeist] [Big One] people: Guard 4 (s_f_x_aa_securityguard_00) at -953.79, -1241.44, 5.63: there
-[INFO] [ZED_BankHeist] [Big One] doors: handle of D20: the door model puts it at { -950.05, -1256.67, 4.95 }
+[INFO] radios: radio object 0002000B6B34E41E: on (station 89290E4E)
 [INFO] [ZED_BankHeist] [Big One] doors: D12 id 0xE12AD4A2DF65331D UNLOCKED | opens with: FREE | mark -940.63, -1245.99, 4.92 heading 1.22 | door -941.13, -1245.28, 5.06 | offset -0.50, 0.71, 0.14 | object 0x776FF18B7D8F42CA
 [INFO] [ZED_BankHeist] [Big One] doors: D17 id 0x998B059845224740 UNLOCKED | opens with: FREE | mark -943.14, -1251.52, 4.92 heading 0.82 | door -943.40, -1251.53, 5.06 | offset -0.26, -0.01, 0.14 | object 0x776FF18B7D8F42CA
-[INFO] [ZED_BankHeist] [Big One] doors: D20 id 0x78BC048F40BFE264 UNLOCKED | opens with: FREE | mark -950.15, -1255.87, 4.90 heading 2.79 | door -950.48, -1256.51, 5.06 | offset -0.33, -0.64, 0.15 | object 0x6C67DA0C1DDA48AF
-[INFO] [ZED_BankHeist] [Big One] cards: D7 (0x1834F2DFE7389791) needs card1, locked: true
-[INFO] [ZED_BankHeist] [Big One] cards: X26 (0xAD5FF74D7CB3E37E) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D14 id 0xE51D3E2AC63E1A06 UNLOCKED | opens with: FREE | mark -941.76, -1248.12, 4.92 heading 0.98 | door -942.22, -1248.30, 5.06 | offset -0.46, -0.18, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F UNLOCKED | opens with: FREE | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D19 id 0x9DD21EB3DF735384 UNLOCKED | opens with: FREE | mark -943.05, -1252.18, 4.92 heading 1.82 | door -943.74, -1252.47, 5.06 | offset -0.69, -0.29, 0.14 | object 0x6A875A7B934CF8CB
+[WARN] game ui phone: home registered home=0000001A838650F8
+[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE UNLOCKED | opens with: FREE | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D13 id 0x3CD636624D9C8DF9 UNLOCKED | opens with: FREE | mark -941.18, -1246.11, 4.92 heading 1.49 | door -941.47, -1246.22, 5.06 | offset -0.29, -0.11, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] radios: a radio object is gone
+[WARN] game ui phone: social media app registered object=0000001A834C00C0
+[WARN] game ui phone: grid clear field=0000001A83865120 home=0000001A838650F8
+[WARN] game ui phone: grid clear field=0000001A83865128 home=0000001A838650F8 (not home+0x28)
+[INFO] [ViceHook] [Kerosene] camera rotations are radians
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: false
@@ -443,71 +422,1236 @@
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: false
 [INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: false
-[INFO] [ZED_BankHeist] [Big One] cards: D21 (0x3795C6E77E92B97F) needs card1, locked: true
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] [Big One] doors: handle of D20: the door model puts it at { -950.05, -1256.67, 4.95 }
+[INFO] [ZED_BankHeist] [Big One] doors: D20 id 0x78BC048F40BFE264 UNLOCKED | opens with: FREE | mark -950.15, -1255.87, 4.90 heading 2.79 | door -950.48, -1256.51, 5.06 | offset -0.33, -0.64, 0.15 | object 0x6C67DA0C1DDA48AF
 [INFO] [ZED_BankHeist] [Big One] people: Guard 3 (s_m_x_aa_securityguard_00) at -956.30, -1247.22, 5.63: there
 [INFO] [ZED_BankHeist] [Big One] people: Office worker 1 (s_f_x_aa_officeworkermid_00) at -954.96, -1255.16, 9.62: there
-[INFO] radios: radio object 000202EB6B34DF9B: on (station 2D31AB60)
-[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 reached point 1 after 2 s
-[INFO] [ZED_BankHeist] door ESP hud: frame 600, 103 door(s) in range, 31 on screen
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 206, dropped at most 0
-[INFO] script ticks: 599 in the last 10 s (59.9 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 198, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 2 (s_m_x_aa_banktellerhigh_00) at -960.14, -1250.26, 4.81: there
+[INFO] script ticks: 575 in the last 10 s (57.5 Hz, every game frame); 853 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 2 (man), sitting by clip, held: playing true, then true; head -9.00 before, -9.00 after, body moved 0.00: sits, as far as I can tell
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 1 reached point 1 after 0 s
+[INFO] [ZED_BankHeist] [Big One] people: Customer 9 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -960.19, -1248.20, 4.83: there
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 1 (s_f_x_aa_banktellerhigh_00) at -961.93, -1255.00, 4.81: there
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 233, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] people: Customer 10 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -962.67, -1253.18, 4.83: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 7 (a_f_x_aa_genpop_casual_mixed_mid_00) at -962.53, -1242.79, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 2 (s_f_x_aa_securityguardbank_00) at -964.82, -1252.08, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 8 (a_m_x_aa_genpop_casual_mixed_mid_00) at -964.90, -1244.39, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 3 (s_f_x_aa_banktellermid_00) at -964.57, -1240.74, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 3 (a_f_x_aa_genpop_casual_mixed_mid_00) at -966.15, -1248.15, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 2 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -966.56, -1249.47, 5.63: there
+[INFO] [ZED_BankHeist] [Big One] doors: handle of D21: the door model puts it at { -967.77, -1261.32, 5.67 }
+[INFO] [ZED_BankHeist] [Big One] doors: D2 id 0xDCF99067DB82602A LOCKED | opens with: SEC CARD / KICK | mark -965.86, -1236.49, -0.18 heading 0.25 | door -966.24, -1236.01, -0.02 | offset -0.38, 0.47, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] cards: our own model for s1_card did not load, using the game's keycard
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card appeared after 1 frames
+[INFO] [ZED_BankHeist] [Big One] cards: s1_card (keycard 1) at -956.19, -1253.88, 13.43: there, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: Customer 1 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -966.93, -1251.15, 5.63: there
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 4 (s_m_x_aa_banktellermid_00) at -966.00, -1241.40, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 3 reached point 1 after 0 s
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 5 (s_f_x_aa_banktellerhigh_00) at -968.07, -1253.87, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 6 (a_m_x_aa_daywearelegant_mixed_mixed_high_00) at -968.18, -1246.00, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 2 reached point 1 after 0 s
+[INFO] [ZED_BankHeist] [Big One] people: Customer 5 (a_f_x_aa_daywearelegant_mixed_mixed_high_00) at -969.58, -1246.99, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 8 reached point 1 after 0 s
+[INFO] [ZED_BankHeist] [Big One] doors: D1 id 0x297343510066462D LOCKED | opens with: SEC CARD / RAM | mark -965.64, -1237.00, -0.18 heading 5.93 | door -965.30, -1236.36, -0.02 | offset 0.34, 0.65, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] doors: D21 id 0x3795C6E77E92B97F LOCKED | opens with: SEC CARD / SNAP / KICK | mark -967.72, -1262.07, 5.62 heading 5.93 | door -967.34, -1261.48, 5.78 | offset 0.38, 0.59, 0.15 | object 0x34C15115888BC6B2
+[INFO] [ZED_BankHeist] [Big One] doors: D5 id 0x5B4A4FB0F2B71D41 UNLOCKED | opens with: SEC CARD / SNAP / KICK | mark -976.65, -1242.48, -0.18 heading 5.93 | door -976.27, -1241.61, -0.02 | offset 0.37, 0.88, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] people: Customer 4 (a_m_x_aa_genpop_casual_mixed_mid_00) at -970.59, -1249.42, 5.63: there
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 6 (s_m_x_aa_banktellerhigh_00) at -971.73, -1252.41, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 1 (s_m_x_aa_securityguardbank_00) at -973.93, -1249.35, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 7 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Guard 5 (s_m_x_aa_securityguardbank_00) at -974.55, -1237.42, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 7 (s_m_x_aa_securityguard_00) at -960.23, -1233.89, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] doors: D23 id 0x97D4948F31F54438 UNLOCKED | opens with: FREE | mark -956.52, -1217.94, 4.89 heading 2.12 | door -956.65, -1218.14, 5.06 | offset -0.14, -0.21, 0.16 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D6 id 0x71EA9FE67FC66AB3 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -975.93, -1242.37, -0.18 heading 5.56 | door -975.33, -1241.96, -0.02 | offset 0.60, 0.41, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] doors: D3 id 0xD642DE00A0013BD6 LOCKED | opens with: SEC CARD / SNAP / RAM | mark -968.26, -1229.88, -0.16 heading 3.27 | door -968.34, -1230.13, -0.02 | offset -0.09, -0.25, 0.14 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [Big One] people: Guard 15 (g_m_m_penthouse_security_00) at -963.67, -1237.60, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 14 (g_m_m_penthouse_security_00) at -965.88, -1243.67, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] doors: X2 (0x1E595BE4F4838117) blocked: "BANK CARD NEEDED" on its switch
+[INFO] native radio: a voice of station buffer 0 ended after 15.1 s (waiting for music; position 1339902 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 15.1 s for music
+[INFO] [ZED_BankHeist] [Big One] people: Guard 17 (s_m_x_aa_privatesecurityhighend_00) at -966.94, -1235.06, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 1 reached point 1 after 1 s
+[INFO] script ticks: 574 in the last 10 s (57.4 Hz, every game frame); 301 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 (g_m_m_penthouse_security_00) at -984.60, -1240.07, 5.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 13 (s_m_x_aa_securityguardbank_00) at -971.74, -1239.90, -1.00: there
+[INFO] [ZED_BankHeist] [Big One] doors: D24 id 0xFF6A138D1BA5A908 UNLOCKED | opens with: FREE | mark -956.88, -1217.21, 4.89 heading 2.79 | door -957.60, -1217.80, 5.06 | offset -0.72, -0.59, 0.17 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D7 id 0x1834F2DFE7389791 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -969.02, -1243.61, -0.18 heading 6.15 | door -968.92, -1243.34, -0.02 | offset 0.10, 0.27, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] people: Guard 18 (s_f_x_aa_securityguardbank_00) at -967.80, -1231.05, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 16 (s_f_x_aa_securityguard_00) at -959.57, -1226.12, -1.13: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 19 (s_m_x_aa_privatesecurityhighend_00) at -974.11, -1253.63, -0.18: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 8 (s_f_x_aa_securityguard_00) at -976.53, -1245.45, 9.62: there
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] [Big One] people: Guard 6 (s_f_x_aa_securityguardbank_00) at -971.14, -1226.17, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 6 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] doors: D4 id 0x67EF44D47631B019 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -972.67, -1233.88, -0.18 heading 0.15 | door -972.71, -1233.33, -0.02 | offset -0.04, 0.55, 0.15 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [Big One] doors: D9 id 0xE40F84F197C16C80 UNLOCKED | opens with: SERVER CARD / RAM | mark -973.69, -1251.89, -0.18 heading 1.22 | door -974.59, -1251.59, -0.02 | offset -0.90, 0.30, 0.15 | object 0xC5A84FD817039CE9
+[INFO] [ZED_BankHeist] [Big One] doors: D8 id 0xC74907AC49F4933E LOCKED | opens with: SEC CARD / SNAP / KICK | mark -967.60, -1242.78, -0.18 heading 2.79 | door -967.97, -1243.68, -0.02 | offset -0.37, -0.90, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] doors: V1 id 0x2CBB0CADF6E3B17B LOCKED | opens with: CHARGE ONLY | mark -964.38, -1239.60, -0.18 heading 4.64 | door -963.71, -1239.83, 0.11 | offset 0.67, -0.23, 0.29 | object 0x35B017BFD2270403
+[INFO] [ZED_BankHeist] [Big One] cards: our own model for s3_card did not load, using the game's keycard
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card appeared after 1 frames
+[INFO] [ZED_BankHeist] [Big One] cards: s3_card (keycard 1) at -971.28, -1238.61, -0.37: there, size 0.054 x 0.086 x 0.004
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 3 (a_f_m_aa_corporate_formal_mixed_high_00) at -976.28, -1225.89, 9.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 (a_m_m_aa_corporate_formal_mixed_high_00) at -968.80, -1256.07, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Customer 5 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 (s_f_x_aa_officeworkermid_00) at -972.37, -1251.40, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 10 (s_f_x_aa_securityguardbank_00) at -969.16, -1230.88, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 9 (s_m_x_aa_securityguardbank_00) at -978.41, -1247.59, 13.62: there
+[INFO] [ZED_BankHeist] [Big One] doors: D10 id 0x0F8A961FBD25E117 UNLOCKED | opens with: SERVER CARD / RAM | mark -974.13, -1252.38, -0.18 heading 1.34 | door -974.94, -1252.54, -0.02 | offset -0.80, -0.16, 0.15 | object 0xF364A8A2FFC31C95
+[INFO] [ZED_BankHeist] [Big One] people: Guard 11 (s_m_x_aa_securityguardbank_00) at -960.00, -1250.01, 48.69: there
+[INFO] [ZED_BankHeist] [Big One] doors: D11 id 0x48A9767753BFA9F2 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -983.45, -1238.36, -0.17 heading 3.12 | door -983.95, -1238.80, -0.02 | offset -0.50, -0.44, 0.15 | object 0xBDC525B136897A0E
+[INFO] [ZED_BankHeist] [Big One] people: Guard 4: the game lets her talk to him: nil, voice: 0x0000001A8393D078, speech off: nil
+[INFO] [ZED_BankHeist] [Big One] doors: D22 id 0xEC5AB3AA45A75C61 LOCKED | opens with: SEC CARD / KICK | mark -984.38, -1239.57, 5.62 heading 5.93 | door -983.95, -1238.80, 5.78 | offset 0.43, 0.77, 0.15 | object 0x05B9ED29B7CCAD3C
+[INFO] [ZED_BankHeist] [Big One] cards: D25 (0xB878EF67EC6782A1) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D22 (0xEC5AB3AA45A75C61) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D11 (0x48A9767753BFA9F2) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D6 (0x71EA9FE67FC66AB3) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D5 (0x5B4A4FB0F2B71D41) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D4 (0x67EF44D47631B019) needs card1, locked: true
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 239, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] keypad at D7 (0x1834F2DFE7389791): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D7#2 (0x1834F2DFE7389791): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] cards: D10 (0x0F8A961FBD25E117) needs card2, locked: true
+[INFO] [ZED_BankHeist] [Big One] cards: D9 (0xE40F84F197C16C80) needs card2, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D5 id 0x5B4A4FB0F2B71D41 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -976.65, -1242.48, -0.18 heading 5.93 | door -976.27, -1241.61, -0.02 | offset 0.37, 0.88, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] doors: D10 id 0x0F8A961FBD25E117 LOCKED | opens with: SERVER CARD / RAM | mark -974.13, -1252.38, -0.18 heading 1.34 | door -974.94, -1252.54, -0.02 | offset -0.80, -0.16, 0.15 | object 0xF364A8A2FFC31C95
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 5 reached point 1 after 1 s
+[INFO] [ZED_BankHeist] [Big One] doors: D9 id 0xE40F84F197C16C80 LOCKED | opens with: SERVER CARD / RAM | mark -973.69, -1251.89, -0.18 heading 1.22 | door -974.59, -1251.59, -0.02 | offset -0.90, 0.30, 0.15 | object 0xC5A84FD817039CE9
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2 reached point 1 after 2 s
+[INFO] [ZED_BankHeist] [Big One] doors: handle of D25: the door model puts it at { -978.44, -1243.37, 45.59 }
+[INFO] [ZED_BankHeist] [Big One] people: Office worker 4 reached point 1 after 2 s
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 (s_m_x_aa_securityguardbank_00) at -959.82, -1232.53, 48.69: there
+[INFO] [ZED_BankHeist] [Big One] keypad at D5 (0x5B4A4FB0F2B71D41): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D4 (0x67EF44D47631B019): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D7 (0x1834F2DFE7389791): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D7#2 (0x1834F2DFE7389791): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D3 (0xD642DE00A0013BD6): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D9 (0xE40F84F197C16C80): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] people: Bank teller 3: the game lets her talk to him: nil, voice: 0x0000001A8393D078, speech off: nil
+[INFO] [ZED_BankHeist] [Big One] doors: D25 id 0xB878EF67EC6782A1 LOCKED | opens with: SEC CARD / SNAP / KICK | mark -978.56, -1242.84, 45.54 heading 2.89 | door -978.87, -1243.22, 45.69 | offset -0.31, -0.38, 0.16 | object 0x47E8D1C8CC31B892
+[INFO] [ZED_BankHeist] [Big One] people: Customer 4 reached point 1 after 3 s
+[INFO] [ZED_BankHeist] [Big One] keypad at D11 (0x48A9767753BFA9F2): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D5 (0x5B4A4FB0F2B71D41): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D4 (0x67EF44D47631B019): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D3 (0xD642DE00A0013BD6): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D9 (0xE40F84F197C16C80): our reader is there
+[INFO] radios: radio object 000203266B34E43B: off (station 00000000)
+[INFO] [ZED_BankHeist] [Big One] people: Guard 12 (s_f_x_aa_securityguardbank_00) at -968.32, -1247.96, 48.72: there
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 1 reached point 1 after 2 s
+[INFO] [ZED_BankHeist] [Big One] keypad at D22 (0xEC5AB3AA45A75C61): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D11 (0x48A9767753BFA9F2): our reader is there
+[INFO] [ZED_BankHeist] [Big One] people: Guard 5: the game lets her talk to him: nil, voice: 0x0000001A8393D3C0, speech off: nil
+[INFO] [ZED_BankHeist] [Big One] keypad at D22 (0xEC5AB3AA45A75C61): our reader is there
+[INFO] [ZED_BankHeist] [Big One] vault money: piece size 0.073 x 0.154 x 0.045, lowest -0.021
+[INFO] [ZED_BankHeist] [Big One] vault money: table 7: 50 of 50 pieces ($200000), 10 rounds, 0 old and 0 late pieces removed
+[INFO] [ZED_BankHeist] [Big One] people: Walking guard 2: the game lets her talk to him: nil, voice: 0x0000001A8393D078, speech off: nil
+[INFO] script ticks: 584 in the last 10 s (58.4 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] [Big One] cards: snap gun in the inventory: true (inventory -1073741822, count 1)
+[INFO] [ZED_BankHeist] [Big One] vault money: check table 7: 50 pieces, 0 gone, 0 loose, 0 out of place, holder ok
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D22 (0xEC5AB3AA45A75C61) flags 0x01001FC1, snap_gun = false, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 277, dropped at most 0
+[INFO] radios: a radio object is gone
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 2829; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] script ticks: 572 in the last 10 s (57.2 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] [Big One] people: Guard 7: the game lets her talk to him: nil, voice: 0x0000001A8393D078, speech off: nil
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 2.9 s (waiting for music; position 4629502 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 2.9 s for music
+[INFO] [ZED_BankHeist] [Big One] vault money: table 7 put away (other floor), $200000 left on it
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
 [INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 198, dropped at most 0
 [INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
 [INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] [ZED_BankHeist] [Big One] map: the bank's marker removed
-[INFO] [ZED_BankHeist] [Big One] mission-owned NPCs, prompts, audio and map marker cleaned up
-[INFO] [ZED_BankHeist] debug ESP (debug_esp): off, log (logging): off
-[INFO] [ZED_BankHeist] BUILD 2026-12-30.107: with two bags in her hands the drill prompt is greyed out
-[INFO] [ZED_BankHeist] ZED_BankHeist v1.0.26 loaded (public build). 8 vault(s).
-[INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\lib\ui_kit_atlas.png' as 'vise_ui_kit_atlas' 2048x1024 key=0xBBA10EB7CA441936
-[WARN] game ui picture: decoded first=#FFFFFFFF checksum=0xA076A642 (8388608 bytes)
-[INFO] ui_kit: sprite native by name: 0x9F47B86CD5A28148; calling it by hash 0x9F47B86CD5A28148
-[INFO] ui_kit: atlas lib/ui_kit_atlas.png loaded as 0xBBA10EB7CA441936, in its dictionary: true
-[INFO] ui_kit: drawing with game (game sprites)
-[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\heli_spin.png' as 'ui_kit_ZED_Bank_images_heli_spin_png' 1024x1024 key=0xB80C93A34FB0225C
-[WARN] game ui picture: decoded first=#00000000 checksum=0x1674FCA1 (4194304 bytes)
-[WARN] perf hitch: severe 103132us top vise-luau 102855us, gta6-custom-radio 207us, vise-menu 42us
-[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Bank_images\arrow_spin.png' as 'ui_kit_ZED_Bank_images_arrow_spin_png' 1024x1024 key=0xBB60BCFCBAF6E920
-[WARN] game ui picture: decoded first=#00000000 checksum=0x55A6BE19 (4194304 bytes)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[WARN] perf hitch: severe 42668us top vise-luau 42388us, gta6-custom-radio 132us, vise-compat-vicehook 116us
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 51, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 254, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 275, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] doors: D14 id 0xE51D3E2AC63E1A06 LOCKED | opens with: NO KEY | mark -941.76, -1248.12, 4.92 heading 0.98 | door -942.22, -1248.30, 5.06 | offset -0.46, -0.18, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F LOCKED | opens with: NO KEY | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D19 id 0x9DD21EB3DF735384 LOCKED | opens with: NO KEY | mark -943.05, -1252.18, 4.92 heading 1.82 | door -943.74, -1252.47, 5.06 | offset -0.69, -0.29, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE LOCKED | opens with: NO KEY | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D13 id 0x3CD636624D9C8DF9 LOCKED | opens with: NO KEY | mark -941.18, -1246.11, 4.92 heading 1.49 | door -941.47, -1246.22, 5.06 | offset -0.29, -0.11, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D23 id 0x97D4948F31F54438 LOCKED | opens with: NO KEY | mark -956.52, -1217.94, 4.89 heading 2.12 | door -956.65, -1218.14, 5.06 | offset -0.14, -0.21, 0.16 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D12 id 0xE12AD4A2DF65331D LOCKED | opens with: NO KEY | mark -940.63, -1245.99, 4.92 heading 1.22 | door -941.13, -1245.28, 5.06 | offset -0.50, 0.71, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D17 id 0x998B059845224740 LOCKED | opens with: NO KEY | mark -943.14, -1251.52, 4.92 heading 0.82 | door -943.40, -1251.53, 5.06 | offset -0.26, -0.01, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D24 id 0xFF6A138D1BA5A908 LOCKED | opens with: NO KEY | mark -956.88, -1217.21, 4.89 heading 2.79 | door -957.60, -1217.80, 5.06 | offset -0.72, -0.59, 0.17 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D20 id 0x78BC048F40BFE264 LOCKED | opens with: NO KEY | mark -950.15, -1255.87, 4.90 heading 2.79 | door -950.48, -1256.51, 5.06 | offset -0.33, -0.64, 0.15 | object 0x6C67DA0C1DDA48AF
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 4 (-940.6, -1246.0): id 0xE12AD4A2DF65331D, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 5 (-941.2, -1246.1): id 0x3CD636624D9C8DF9, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 6 (-943.0, -1252.2): id 0x9DD21EB3DF735384, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 8 (-943.1, -1251.5): id 0x998B059845224740, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: true
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D14 id 0xE51D3E2AC63E1A06 UNLOCKED | opens with: FREE | mark -941.76, -1248.12, 4.92 heading 0.98 | door -942.22, -1248.30, 5.06 | offset -0.46, -0.18, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D15 id 0x4F87F04A02F6797F UNLOCKED | opens with: FREE | mark -942.39, -1249.43, 4.92 heading 1.26 | door -942.64, -1249.44, 5.06 | offset -0.26, -0.02, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D19 id 0x9DD21EB3DF735384 UNLOCKED | opens with: FREE | mark -943.05, -1252.18, 4.92 heading 1.82 | door -943.74, -1252.47, 5.06 | offset -0.69, -0.29, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D11 (0x48A9767753BFA9F2) flags 0x01001FC3, snap_gun = true, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] [ZED_BankHeist] [Big One] doors: D16 id 0xAFCA04AAA63095FE UNLOCKED | opens with: FREE | mark -942.06, -1250.12, 4.92 heading 1.37 | door -942.99, -1250.39, 5.06 | offset -0.92, -0.26, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D13 id 0x3CD636624D9C8DF9 UNLOCKED | opens with: FREE | mark -941.18, -1246.11, 4.92 heading 1.49 | door -941.47, -1246.22, 5.06 | offset -0.29, -0.11, 0.14 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D23 id 0x97D4948F31F54438 UNLOCKED | opens with: FREE | mark -956.52, -1217.94, 4.89 heading 2.12 | door -956.65, -1218.14, 5.06 | offset -0.14, -0.21, 0.16 | object 0x6A875A7B934CF8CB
+[INFO] [ZED_BankHeist] [Big One] doors: D12 id 0xE12AD4A2DF65331D UNLOCKED | opens with: FREE | mark -940.63, -1245.99, 4.92 heading 1.22 | door -941.13, -1245.28, 5.06 | offset -0.50, 0.71, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D17 id 0x998B059845224740 UNLOCKED | opens with: FREE | mark -943.14, -1251.52, 4.92 heading 0.82 | door -943.40, -1251.53, 5.06 | offset -0.26, -0.01, 0.14 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D24 id 0xFF6A138D1BA5A908 UNLOCKED | opens with: FREE | mark -956.88, -1217.21, 4.89 heading 2.79 | door -957.60, -1217.80, 5.06 | offset -0.72, -0.59, 0.17 | object 0x776FF18B7D8F42CA
+[INFO] [ZED_BankHeist] [Big One] doors: D20 id 0x78BC048F40BFE264 UNLOCKED | opens with: FREE | mark -950.15, -1255.87, 4.90 heading 2.79 | door -950.48, -1256.51, 5.06 | offset -0.33, -0.64, 0.15 | object 0x6C67DA0C1DDA48AF
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 1 (-942.1, -1250.1): id 0xAFCA04AAA63095FE, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 2 (-942.4, -1249.4): id 0x4F87F04A02F6797F, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 3 (-941.8, -1248.1): id 0xE51D3E2AC63E1A06, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 4 (-940.6, -1246.0): id 0xE12AD4A2DF65331D, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 5 (-941.2, -1246.1): id 0x3CD636624D9C8DF9, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 6 (-943.0, -1252.2): id 0x9DD21EB3DF735384, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 8 (-943.1, -1251.5): id 0x998B059845224740, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 11 (-950.2, -1255.9): id 0x78BC048F40BFE264, was locked: false
+[INFO] [ZED_BankHeist] [Big One] cards: D11 (0x48A9767753BFA9F2) was forced (locked false, ratio -0.0643310546875): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] eyes: ALARM, forced door, noticed by ?, alarm cut: false, highest stars allowed: 6
+[INFO] [ZED_BankHeist] Alarm: Alarm: You forced a door
+[INFO] [ZED_BankHeist] [Big One] Big One: the game's own bank alarm triggered, site 2175586847
+[INFO] [ZED_BankHeist] Big One dispatched through ZED red-zone lifecycle: id=99 centre=(-960.6, -1241.0) radius=45.0 lifetime=60.0
+[INFO] [ZED_BankHeist] [Big One] people: Guard 13 gets up from the chair (alarm)
+[INFO] [ZED_BankHeist] [Big One] doors: D11 id 0x48A9767753BFA9F2 OPEN KICKED | opens with: SEC CARD / SNAP / KICK | mark -983.45, -1238.36, -0.17 heading 3.12 | door -983.95, -1238.80, -0.02 | offset -0.50, -0.44, 0.15 | object 0xBDC525B136897A0E
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=1 model=0x4A107770FE63D53A spawn=(-1006.0,-1163.3,-0.2) target=(-960.6,-1241.0,-0.2)
+[INFO] [ZED_BankHeist] Buzzard async vehicle spawn requested for bank 99 at (-931.0, -1109.3, 29.8)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 331, dropped at most 0
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 hidden cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 14/14 native tuning calls accepted; armour parts queued for check
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=99
+[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=99, patrol height 18 m, at most 30 m
+[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=99
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=142.9m
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 0.0 s, speed 0.3 m/s, 140 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter paint: slot 0xFDB508CB gets 0x8C773885, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: slot 0x5A3D8325 gets 0x7D8D706C, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: slot 0x96853611 gets 0xFE99FBE0, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: 0 of 3 slots black, 3 fitted now (look 1); bank=99
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=1 radius=51.2m nearest_unit=infm
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=1 style=786740 node=(-912.6,-1258.6,2.4) bank_dist=51.2m parking_radius=7.0m separation=15.0m heading=2.8
+[INFO] [ZED_BankHeist] big bank: officer with the usual weapon on the way
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 99; road route started
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 visible cycle=1/2 cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] big bank: officer with the usual weapon on the way
+[INFO] [ZED_BankHeist] cruiser partner officer seated (backup); bank=99
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5875B5DC Klose K17
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 hidden cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] ui_kit: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=99 visible cycle=2/2 cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] red-zone arrival blink complete: bank=99 cycles=2; blip handle retained
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] perf hitch: severe 43460us top vise-luau 43125us, gta6-custom-radio 152us, vise-compat-vicehook 151us
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=99, patrol height 18 m, at most 30 m
+[INFO] [ZED_BankHeist] helicopter flight: it hung still, orbit ordered again (1); bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 1.0 s, speed 2.4 m/s, 142 m from her; bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] helicopter paint: 3 of 3 slots black, 0 fitted now (look 2); bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: weapon transition: (first read) -> 0x29EB8AE0 Kalinga .50
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to D6 (0x71EA9FE67FC66AB3) (list), origin -974.63, -1242.05, -1.12 heading 2.79, middle -974.62, -1242.03, 0.15
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] keypad at D6 (0x71EA9FE67FC66AB3): the game's reader placed (locked), keypad depth 0.043, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 2.0 s, speed 7.9 m/s, 140 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter paint: factory paint / premix slots hold 0x00000000 0x00000000 0x00000000 0x00000000; bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser armour check: bulletproof glass=refused, tyre armour=refused, body armour=refused
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [Big One] keypad at D6 (0x71EA9FE67FC66AB3): our reader is there
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 3.0 s, speed 11.5 m/s, 134 m from her; bank=99
 [INFO] radios: a radio object is gone
-[WARN] perf hitch: severe 42641us top vise-luau 42327us, gta6-custom-radio 154us, vise-compat-vicehook 130us
-[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 51, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 49, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 49, dropped at most 0
-[INFO] native radio: Custom's voice plays your music (song F8D, The Vault's, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3750; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 85, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 54.6 s (waiting for music; position 16170496 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 54.6 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice plays your music (song F8D, The Vault's, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 10239; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 15.2 s (waiting for music; position 29719040 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 15.2 s for music
-[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=riding: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] keypad at D21 (0x3795C6E77E92B97F): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D21#2 (0x3795C6E77E92B97F): the game's reader placed (locked), keypad depth 0.000, reader 0.08 x 0.02 x 0.12
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 4.0 s, speed 12.8 m/s, 124 m from her; bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] cards: D7 (0x1834F2DFE7389791) was forced (locked false, ratio -0.06683349609375): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] cards: D8 (0xC74907AC49F4933E) was forced (locked false, ratio -0.0023193359375): alarm, door stays open
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] doors: D7 id 0x1834F2DFE7389791 OPEN KICKED | opens with: SEC CARD / SNAP / KICK | mark -969.02, -1243.61, -0.18 heading 6.15 | door -968.92, -1243.34, -0.02 | offset 0.10, 0.27, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] doors: D8 id 0xC74907AC49F4933E UNLOCKED KICKED | opens with: SEC CARD / SNAP / KICK | mark -967.60, -1242.78, -0.18 heading 2.79 | door -967.97, -1243.68, -0.02 | offset -0.37, -0.90, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 13 sees her at 5 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 3 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 15 sees her at 7 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] helicopter height: ours flies 51 m above the ground (orbit); bank=99
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=6 model=0x4A107770FE63D53A spawn=(-1004.7,-1319.4,-0.2) target=(-960.6,-1241.0,-0.2)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 14/14 native tuning calls accepted; armour parts queued for check
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=2 radius=69.0m nearest_unit=44.2m
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=2 style=786740 node=(-895.6,-1217.8,2.2) bank_dist=69.0m parking_radius=7.0m separation=15.0m heading=-3.1
+[INFO] [ZED_BankHeist] big bank: officer with the Fairview FF-50 on the way, extra or for one who fell
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 99; road route started
+[INFO] [ZED_BankHeist] assigned officers: ZED_Bank_images/bounty.png is their map icon
+[INFO] [ZED_BankHeist] assigned officers: map icon 71944 with the picture, moved along with him
+[INFO] [ZED_BankHeist] big bank: officer with the usual weapon on the way, extra or for one who fell
+[INFO] [ZED_BankHeist] cruiser partner officer seated (backup); bank=99
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to D1 (0x297343510066462D) (list), origin -964.55, -1236.47, -1.12 heading 2.79, middle -964.54, -1236.45, 0.15
+[INFO] [ZED_BankHeist] [Big One] keypad at D1 (0x297343510066462D): the game's reader placed (locked), keypad depth 0.043, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to D2 (0xDCF99067DB82602A) (list), origin -966.96, -1235.91, -1.12 heading 5.93, middle -966.98, -1235.93, 0.15
+[INFO] [ZED_BankHeist] [Big One] keypad at D2 (0xDCF99067DB82602A): the game's reader placed (locked), keypad depth 0.043, reader 0.08 x 0.02 x 0.12
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] eyes: she shoots, weapon 0x29EB8AE0, silenced: false, counts as loud
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] keypad at D1 (0x297343510066462D): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D2 (0xDCF99067DB82602A): our reader is there
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#3 phase=driving: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser armour check: bulletproof glass=refused, tyre armour=refused, body armour=refused
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D2 (0xDCF99067DB82602A) flags 0x01001FC1, snap_gun = false, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] [ZED_BankHeist] [ZED_BankHeist] unit ESP active: 3 labels on screen
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#4 phase=riding: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 19 sees her at 14 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=9 model=0x4A107770FE63D53A spawn=(-870.6,-1239.5,-0.2) target=(-960.6,-1241.0,-0.2)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 14/14 native tuning calls accepted; armour parts queued for check
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 384, dropped at most 24
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=3 radius=65.8m nearest_unit=19.1m
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=3 style=786740 node=(-894.9,-1236.9,2.4) bank_dist=65.8m parking_radius=7.0m separation=15.0m heading=-2.2
+[INFO] [ZED_BankHeist] big bank: officer with the Fairview FF-50 on the way, extra or for one who fell
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 99; road route started
+[INFO] [ZED_BankHeist] big bank: officer with the usual weapon on the way, extra or for one who fell
+[INFO] [ZED_BankHeist] cruiser partner officer seated (backup); bank=99
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x9FCAD864 (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] assigned officers: map icon 167181 with the picture, moved along with him
+[WARN] perf hitch: severe 48421us top vise-luau 46955us, vise-compat-vicehook 1051us, gta6-custom-radio 385us
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [Big One] keypad at D21 (0x3795C6E77E92B97F): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad at D21#2 (0x3795C6E77E92B97F): our reader is there
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser armour check: bulletproof glass=refused, tyre armour=refused, body armour=refused
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=driving: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=riding: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] helicopter height: ours flies 58 m above the ground (orbit, low patrol); bank=99
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=12 model=0x4A107770FE63D53A spawn=(-1007.3,-1164.1,-0.2) target=(-960.6,-1241.0,-0.2)
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=4 radius=63.6m nearest_unit=34.9m
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=4 style=786740 node=(-922.7,-1292.0,2.4) bank_dist=63.6m parking_radius=7.0m separation=15.0m heading=2.8
+[INFO] [ZED_BankHeist] big bank: officer with the Fairview FF-50 on the way
+[INFO] [ZED_BankHeist] big bank: officer with the Fairview FF-50 on the way
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] assigned officers: map icon 168217 with the picture, moved along with him
+[INFO] [ZED_BankHeist] assigned officers: map icon 170244 with the picture, moved along with him
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D5 (0x5B4A4FB0F2B71D41) flags 0x01001FC3, snap_gun = true, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [Big One] cards: D6 (0x71EA9FE67FC66AB3) was forced (locked false, ratio -0.0631103515625): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] cards: D5 (0x5B4A4FB0F2B71D41) was forced (locked false, ratio -0.0631103515625): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] doors: D6 id 0x71EA9FE67FC66AB3 OPEN KICKED | opens with: SEC CARD / SNAP / KICK | mark -975.93, -1242.37, -0.18 heading 5.56 | door -975.33, -1241.96, -0.02 | offset 0.60, 0.41, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] doors: D5 id 0x5B4A4FB0F2B71D41 OPEN KICKED | opens with: SEC CARD / SNAP / KICK | mark -976.65, -1242.48, -0.18 heading 5.93 | door -976.27, -1241.61, -0.02 | offset 0.37, 0.88, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#8 phase=riding: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[INFO] [ZED_BankHeist] [Big One] cards: D4 (0x67EF44D47631B019) was forced (locked false, ratio 0.0631103515625): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 18 sees her at 5 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] doors: D4 id 0x67EF44D47631B019 OPEN KICKED | opens with: SEC CARD / SNAP / KICK | mark -972.67, -1233.88, -0.18 heading 0.15 | door -972.71, -1233.33, -0.02 | offset -0.04, 0.55, 0.15 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to D4 (0x67EF44D47631B019) (other side), origin -971.98, -1233.52, -1.12 heading 2.79, middle -971.96, -1233.50, 0.15
+[INFO] [ZED_BankHeist] [Big One] keypad at D4#2 (0x67EF44D47631B019): the game's reader placed (locked), keypad depth 0.043, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] [Big One] keypad at D4#2 (0x67EF44D47631B019): our reader is there
+[INFO] [ZED_BankHeist] [Big One] keypad: 0xB7CF00AA35C2846C next to D3 (0xD642DE00A0013BD6) (other side), origin -969.05, -1229.96, -1.12 heading 5.93, middle -969.06, -1229.98, 0.15
+[INFO] [ZED_BankHeist] [Big One] keypad at D3#2 (0xD642DE00A0013BD6): the game's reader placed (locked), keypad depth 0.043, reader 0.08 x 0.02 x 0.12
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=15 model=0x4A107770FE63D53A spawn=(-1003.4,-1320.2,-0.2) target=(-960.6,-1241.0,-0.2)
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=5 radius=74.1m nearest_unit=16.8m
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=5 style=786740 node=(-928.5,-1307.8,2.1) bank_dist=74.1m parking_radius=7.0m separation=15.0m heading=2.8
+[INFO] [ZED_BankHeist] big bank: officer with the Fairview FF-50 on the way
+[INFO] [ZED_BankHeist] Blank card needed: This computer writes the server card. Find the blank keycard first: 6 m, this floor.
+[INFO] [ZED_BankHeist] faded prompt "BLANK CARD NEEDED" drawn at -969.63, -1233.29, -0.03 (screen 0.08, 0.42), keyboard: with the key box
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] assigned officers: map icon 169489 with the picture, moved along with him
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] keypad at D3#2 (0xD642DE00A0013BD6): our reader is there
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 435, dropped at most 75
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] door ESP hud: frame 6000, 103 door(s) in range, 1 on screen
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] perf hitch: severe 45048us top vise-luau 44200us, vise-compat-vicehook 700us, gta6-custom-radio 112us
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=99 target=(-898.9,-1237.1,2.4)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#9 phase=driving: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D3 (0xD642DE00A0013BD6) flags 0x01001FC3, snap_gun = true, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] cruiser parked bank-side; dismount requested bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=exiting: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 18 m above the ground (orbit, low patrol); bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] backup officer on foot after cruiser dismount bank=99
+[INFO] [ZED_BankHeist] pursuit: backup officer handed to the game's police AI (wanted player, accepted=true); bank=99
+[INFO] [ZED_BankHeist] officer confirmed on foot after cruiser dismount bank=99
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (wanted player, accepted=true); bank=99
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=99 id=17 model=0x4A107770FE63D53A spawn=(-870.7,-1238.0,-0.2) target=(-960.6,-1241.0,-0.2)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] unique parking node selected bank=99 slot=6 radius=66.8m nearest_unit=18.2m
+[INFO] [ZED_BankHeist] dispatch road node bank=99 slot=6 style=786740 node=(-902.4,-1273.8,2.4) bank_dist=66.8m parking_radius=7.0m separation=15.0m heading=-0.3
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] assigned officers: map icon 169745 with the picture, moved along with him
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: FULL loadout strip pass 1 (13 native removals accepted, spread over frames); held before strip: 0x9FCAD864 (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: FULL loadout strip pass 2 (13 native removals accepted); held now: 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: give 0xF6F083A9 FF-50 requested (attempt 1, call ok=true, game accepted=1)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#5 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0xF6F083A9 FF-50
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#6 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 8 m, the game's police AI takes over again
+[INFO] [ZED_BankHeist] [Big One] cards: blank taken
+[INFO] [ZED_BankHeist] BLANK CARD: BLANK CARD taken.
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0xF6F083A9 FF-50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#10 phase=driving: armed: 0xF6F083A9 FF-50 acquired, equip requested (accepted=true), rounds read as 0, endless ammo asked for (accepted=true)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 19: pursuit over, sight lost, he checks where she was last seen
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 447, dropped at most 87
+[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] doors: D3 id 0xD642DE00A0013BD6 UNLOCKED | opens with: SEC CARD / SNAP / RAM | mark -968.26, -1229.88, -0.16 heading 3.27 | door -968.34, -1230.13, -0.02 | offset -0.09, -0.25, 0.14 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 16 sees her at 9 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 17 sees her at 5 m, the game's police AI takes over
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 11 m above the ground (orbit, low patrol); bank=99
+[INFO] [ZED_BankHeist] [Big One] doors: X2 (0x1E595BE4F4838117): locked prompt on the game's switch at -962.54, -1214.22, -0.87
+[INFO] [ZED_BankHeist] faded prompt "BANK CARD NEEDED" drawn at -962.54, -1214.22, -0.87 (screen 0.43, 0.44), keyboard: with the key box
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to X2 (0x1E595BE4F4838117)
+[INFO] [ZED_BankHeist] helicopter height: he touched something, back to the game's safe height; bank=99
+[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) needs card1, locked: true
+[INFO] [ZED_BankHeist] clean-up: the helicopter is down (it is wrecked), map icon and marker removed; bank=99
+[INFO] [ZED_BankHeist] [Big One] doors: D3 id 0xD642DE00A0013BD6 LOCKED | opens with: SEC CARD / SNAP / RAM | mark -968.26, -1229.88, -0.16 heading 3.27 | door -968.34, -1230.13, -0.02 | offset -0.09, -0.25, 0.14 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to X2 (0x1E595BE4F4838117)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 428, dropped at most 68
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 15: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 13: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=99 target=(-916.3,-1257.3,2.4)
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 18: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] cruiser parked bank-side; dismount requested bank=99
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=exiting: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=exiting: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] officer confirmed on foot after cruiser dismount bank=99
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (wanted player, accepted=true); bank=99
+[INFO] [ZED_BankHeist] backup officer on foot after cruiser dismount bank=99
+[INFO] [ZED_BankHeist] pursuit: backup officer handed to the game's police AI (wanted player, accepted=true); bank=99
+[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] doors: D3 id 0xD642DE00A0013BD6 OPEN | opens with: SEC CARD / SNAP / RAM | mark -968.26, -1229.88, -0.16 heading 3.27 | door -968.34, -1230.13, -0.02 | offset -0.09, -0.25, 0.14 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#1 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 13 sees her at 7 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 3 sees her at 6 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 13 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 15 sees her at 10 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 backup#2 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 2 sees her at 1 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] Buzzard async vehicle spawn requested for bank 99 at (-1082.6, -1183.3, 29.8)
+[INFO] [ZED_BankHeist] helicopter paint: 0 of 3 slots black, 3 fitted now (look 1); bank=99
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=99
+[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=99, patrol height 18 m, at most 30 m
+[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=99
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=121.9m
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 0.0 s, speed 0.3 m/s, 118 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter paint: 3 of 3 slots black, 0 fitted now (look 2); bank=99
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 1.0 s, speed 5.3 m/s, 116 m from her; bank=99
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): not found by mission door ray or by model yet (still streaming, retrying)
+[INFO] [ZED_BankHeist] [Big One] cards: D3 (0xD642DE00A0013BD6) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D3 id 0xD642DE00A0013BD6 LOCKED | opens with: SEC CARD / SNAP / RAM | mark -968.26, -1229.88, -0.16 heading 3.27 | door -968.34, -1230.13, -0.02 | offset -0.09, -0.25, 0.14 | object 0xDA9918279DEC0014
+[INFO] [ZED_BankHeist] helicopter paint: factory paint / premix slots hold 0x00000000 0x00000000 0x00000000 0x00000000; bank=99
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 2.0 s, speed 6.3 m/s, 117 m from her; bank=99
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 376, dropped at most 16
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 3.0 s, speed 4.5 m/s, 116 m from her; bank=99
+[INFO] [ZED_BankHeist] red-zone blink started: bank=99 remaining=3.98s
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 4.0 s, speed 8.0 m/s, 112 m from her; bank=99
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=3.64s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 13 is dead
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=3.30s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=2.94s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 27 m above the ground (orbit); bank=99
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 9 (-956.9, -1217.2): id 0xFF6A138D1BA5A908, was locked: false
+[INFO] [ZED_BankHeist] [Big One] mission doors: mark 10 (-956.5, -1217.9): id 0x97D4948F31F54438, was locked: false
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=2.60s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=2.25s cadence=0.35s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=1.98s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=1.96s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=1.88s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=1.76s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=1.64s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] [WEAPON] bank=99 lead#7 phase=driving: weapon transition: 0x5595784F (stock/unknown) -> 0xF6F083A9 FF-50
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=1.53s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=99 target=(-930.3,-1304.1,2.1)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=1.41s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=1.28s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=1.17s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=1.05s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 19 sees her at 8 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=0.93s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=0.81s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=0.69s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=0.56s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=0.44s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=0.33s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 visible remaining=0.21s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red-zone blink: bank=99 hidden remaining=0.09s cadence=0.12s (same blip)
+[INFO] [ZED_BankHeist] red zone expired: bank=99; she has 4 stars, the units stay in pursuit
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (the red zone is over, she is still wanted, accepted=true); bank=99
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (the red zone is over, she is still wanted, accepted=true); bank=99
+[INFO] [ZED_BankHeist] pursuit: backup officer handed to the game's police AI (the red zone is over, she is still wanted, accepted=true); bank=99
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (the red zone is over, she is still wanted, accepted=true); bank=99
+[INFO] [ZED_BankHeist] pursuit: backup officer handed to the game's police AI (the red zone is over, she is still wanted, accepted=true); bank=99
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 16: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0xC5A84FD817039CE9 size 1.01 x 0.20 x 2.21, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0xF364A8A2FFC31C95 size 1.01 x 0.20 x 2.21, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x9392DAEC2AB48D9E size 0.71 x 1.17 x 1.34, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x562F5B8EC7720F1E size 0.11 x 0.09 x 0.11, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x30951D502B07B4D2 size 0.26 x 0.03 x 0.36, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to D10 (0x0F8A961FBD25E117)
+[INFO] [ZED_BankHeist] [Big One] cards: D10 (0x0F8A961FBD25E117) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] cards: D9 (0xE40F84F197C16C80) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] doors: D10 id 0x0F8A961FBD25E117 OPEN | opens with: SERVER CARD / RAM | mark -974.13, -1252.38, -0.18 heading 1.34 | door -974.94, -1252.54, -0.02 | offset -0.80, -0.16, 0.15 | object 0xF364A8A2FFC31C95
+[INFO] [ZED_BankHeist] [Big One] doors: D9 id 0xE40F84F197C16C80 OPEN | opens with: SERVER CARD / RAM | mark -973.69, -1251.89, -0.18 heading 1.22 | door -974.59, -1251.59, -0.02 | offset -0.90, 0.30, 0.15 | object 0xC5A84FD817039CE9
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0xC5A84FD817039CE9 size 1.01 x 0.20 x 2.21, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0xF364A8A2FFC31C95 size 1.01 x 0.20 x 2.21, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x9392DAEC2AB48D9E size 0.71 x 1.17 x 1.34, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x562F5B8EC7720F1E size 0.11 x 0.09 x 0.11, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad search: 0x30951D502B07B4D2 size 0.26 x 0.03 x 0.36, interaction 0
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to D10 (0x0F8A961FBD25E117)
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D10 (0x0F8A961FBD25E117) flags 0x01001FC0, snap_gun = false, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 17: pursuit over, sight lost, he checks where she was last seen
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 349, dropped at most 0
+[INFO] [ZED_BankHeist] helicopter height: ours flies 18 m above the ground (orbit, low patrol); bank=99
+[INFO] [ZED_BankHeist] [Big One] cards: D9 (0xE40F84F197C16C80) needs card2, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D9 id 0xE40F84F197C16C80 LOCKED | opens with: SERVER CARD / RAM | mark -973.69, -1251.89, -0.18 heading 1.22 | door -974.59, -1251.59, -0.02 | offset -0.90, 0.30, 0.15 | object 0xC5A84FD817039CE9
+[INFO] [ZED_BankHeist] [Big One] cards: D10 (0x0F8A961FBD25E117) needs card2, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: D10 id 0x0F8A961FBD25E117 LOCKED | opens with: SERVER CARD / RAM | mark -974.13, -1252.38, -0.18 heading 1.34 | door -974.94, -1252.54, -0.02 | offset -0.80, -0.16, 0.15 | object 0xF364A8A2FFC31C95
+[INFO] [ZED_BankHeist] helicopter height: he touched something, back to the game's safe height; bank=99
+[INFO] [ZED_BankHeist] clean-up: the helicopter is down (it is wrecked), map icon and marker removed; bank=99
+[INFO] [ZED_BankHeist] [Big One] doors: D22 id 0xEC5AB3AA45A75C61 UNLOCKED | opens with: SEC CARD / KICK | mark -984.38, -1239.57, 5.62 heading 5.93 | door -983.95, -1238.80, 5.78 | offset 0.43, 0.77, 0.15 | object 0x05B9ED29B7CCAD3C
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 15: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] doors: D22 id 0xEC5AB3AA45A75C61 LOCKED | opens with: SEC CARD / KICK | mark -984.38, -1239.57, 5.62 heading 5.93 | door -983.95, -1238.80, 5.78 | offset 0.43, 0.77, 0.15 | object 0x05B9ED29B7CCAD3C
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 2: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 3: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] doors: X3 id 0xA8922091492D71AA LOCKED | opens with: SEC CARD / SNAP / RAM | mark -961.60, -1230.68, -0.02 heading 4.36 | door -961.60, -1230.68, -0.02 | offset -0.00, 0.00, 0.00 | object 0xB76C7DD62B6A327A
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 17 sees her at 4 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to X3 (0xA8922091492D71AA)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 359, dropped at most 0
+[INFO] [ZED_BankHeist] [Big One] keypad: none next to X3 (0xA8922091492D71AA)
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: X3 (0xA8922091492D71AA) flags 0x01001FC3, snap_gun = true, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[INFO] [ZED_BankHeist] [Big One] cards: X3 (0xA8922091492D71AA) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] doors: X3 id 0xA8922091492D71AA OPEN | opens with: SEC CARD / SNAP / RAM | mark -961.60, -1230.68, -0.02 heading 4.36 | door -961.60, -1230.68, -0.02 | offset -0.00, 0.00, 0.00 | object 0xB76C7DD62B6A327A
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 19: pursuit over, sight lost, he checks where she was last seen
+[INFO] [ZED_BankHeist] [Big One] cards: D1 (0x297343510066462D) was rammed (rammable = true): it closes in 1.0 s and is locked again once it is shut
+[INFO] [ZED_BankHeist] [Big One] cards: D2 (0xDCF99067DB82602A) was forced (locked false, ratio -0.0631103515625): alarm, door stays open
+[INFO] [ZED_BankHeist] [Big One] doors: D1 id 0x297343510066462D OPEN | opens with: SEC CARD / RAM | mark -965.64, -1237.00, -0.18 heading 5.93 | door -965.30, -1236.36, -0.02 | offset 0.34, 0.65, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] [Big One] doors: D2 id 0xDCF99067DB82602A OPEN KICKED | opens with: SEC CARD / KICK | mark -965.86, -1236.49, -0.18 heading 0.25 | door -966.24, -1236.01, -0.02 | offset -0.38, 0.47, 0.15 | object 0x274FC1187CE420DE
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 7 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 15 sees her at 3 m, the game's police AI takes over
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ZED_BankHeist] [Big One] doors: snap gun: D1 (0x297343510066462D) flags 0x01001FC0, snap_gun = false, she has one: true, breachable: true, prompt of the game: not seen in 1.5 s
+[WARN] perf hitch: severe 17267us top vise-luau 16763us, gta6-custom-radio 308us, vise-compat-vicehook 150us
+[INFO] [ZED_BankHeist] Buzzard async vehicle spawn requested for bank 99 at (-1043.6, -1347.5, 29.8)
+[INFO] [ZED_BankHeist] helicopter paint: 0 of 3 slots black, 3 fitted now (look 1); bank=99
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=99
+[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=99
+[INFO] [ZED_BankHeist] helicopter HUD cue LOS raw=false stable=false distance=139.1m
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 0.0 s, speed 0.0 m/s, 136 m from her; bank=99
+[INFO] [ZED_BankHeist] [Big One] cards: X3 (0xA8922091492D71AA) needs card1, locked: true
+[INFO] [ZED_BankHeist] [Big One] doors: X3 id 0xA8922091492D71AA LOCKED | opens with: SEC CARD / SNAP / RAM | mark -961.60, -1230.68, -0.02 heading 4.36 | door -961.60, -1230.68, -0.02 | offset -0.00, 0.00, 0.00 | object 0xB76C7DD62B6A327A
+[INFO] [ZED_BankHeist] helicopter paint: 3 of 3 slots black, 0 fitted now (look 2); bank=99
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 1.0 s, speed 4.8 m/s, 135 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 2.0 s, speed 3.0 m/s, 135 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter paint: factory paint / premix slots hold 0x00000000 0x00000000 0x00000000 0x00000000; bank=99
+[INFO] [ZED_BankHeist] [Big One] cards: D1 (0x297343510066462D) needs card1, locked: true
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 3.0 s, speed 1.8 m/s, 136 m from her; bank=99
+[INFO] [ZED_BankHeist] helicopter flight: it hung still, orbit ordered again (1); bank=99
+[INFO] [ZED_BankHeist] [Big One] doors: D1 id 0x297343510066462D LOCKED | opens with: SEC CARD / RAM | mark -965.64, -1237.00, -0.18 heading 5.93 | door -965.30, -1236.36, -0.02 | offset 0.34, 0.65, 0.15 | object 0xA33D245F64A18E91
+[INFO] [ZED_BankHeist] clean-up: helicopter wreck taken away; bank=99
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 10 sees her at 15 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] doors: D22 id 0xEC5AB3AA45A75C61 OPEN | opens with: SEC CARD / KICK | mark -984.38, -1239.57, 5.62 heading 5.93 | door -983.95, -1238.80, 5.78 | offset 0.43, 0.77, 0.15 | object 0x05B9ED29B7CCAD3C
+[INFO] [ZED_BankHeist] [Big One] doors: D22 id 0xEC5AB3AA45A75C61 OPEN | opens with: SEC CARD / KICK | mark -984.38, -1239.57, 5.62 heading 5.93 | door -983.95, -1238.80, 5.78 | offset 0.43, 0.77, 0.15 | object 0x05B9ED29B7CCAD3C
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 19 sees her at 12 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 6 sees her at 2 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 4.0 s, speed 0.7 m/s, 135 m from her; bank=99
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 7 sees her at 8 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 3 sees her at 5 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] helicopter height: ours flies 23 m above the ground (orbit); bank=99
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 373, dropped at most 13
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 1 sees her at 13 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 8 m, the game's police AI takes over again
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 2 sees her at 8 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 5 sees her at 8 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Walking guard 2 sees her at 7 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 14 sees her at 9 m, the game's police AI takes over again
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 2 sees her at 2 m, the game's police AI takes over again
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 8 sees her at 2 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 4 sees her at 1 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 9 sees her at 8 m, the game's police AI takes over
+[INFO] [ZED_BankHeist] helicopter height: ours flies 32 m above the ground (orbit); bank=99
+[INFO] [ZED_BankHeist] [Big One] eyes: Guard 17: pursuit over, sight lost, he checks where she was last seen
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 357, dropped at most 0
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[WARN] game ui: script sprites 360/400 (warn 360)
+[INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
+[INFO] [ViceHook] [Kerosene] banner.png loaded
+[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
