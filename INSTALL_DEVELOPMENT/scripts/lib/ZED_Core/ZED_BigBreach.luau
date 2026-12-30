@@ -8,6 +8,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 local ACQ = E.ACQ
 local CFG = E.CFG
@@ -214,7 +215,7 @@ function SLOW.bang_ghost(ped, m: any): ()
 		V.ent and "there" or V.loaded and "did not spawn" or "not loaded", how))
 	if not V.loaded and not V.told then
 		V.told = true
-		SLOW.say_dev(not V.look.own and "The game's charge did not load. Pick our own one in F9." or "The charge model is not loaded. Close the game completely and start it again.")
+		SLOW.say_dev(not V.look.own and "dev_charge_game" or "dev_charge_own")
 	end
 end
 function SLOW.bang_place(ped, m: any): ()
@@ -229,7 +230,7 @@ function SLOW.bang_place(ped, m: any): ()
 		V.t, V.busy = V.secs, nil
 		LOGN.n = 0
 		log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
-		ACQ.tell("Charge armed", "Get away from the door", true, "Charge armed. Get away from the door!")
+		Notice.show("charge_armed")
 		SLOW.place_end()
 	end, function() V.busy = nil end)
 end
@@ -243,11 +244,11 @@ function SLOW.bang_blow(ped): ()
 	LOGN.n = 0
 	log_("breach: explosion " .. (ok and "called" or "failed: " .. tostring(why)))
 	if C.alarm_cut then
-		ACQ.tell("Vault open", "The alarm stayed silent", false, "The vault is open. The alarm stayed silent.")
+		Notice.show("big_vault_silent")
 	else
 		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
 		V.loud, V.loud_t, V.loud_n = 12.0, 1.0, 0
-		ACQ.tell("Vault open", "The alarm went off", true, "The vault is open and the alarm went off!")
+		Notice.show("trouble")
 	end
 end
 function SLOW.bang_shut(ped): ()
@@ -269,7 +270,7 @@ function SLOW.bang_loud(ped, dt: number): ()
 	log_(string.format("breach: police check: stars %d, highest allowed %s, score %s, asked again %d times", w, tostring(cap), tostring(nat(N.WANTED_SCORE, ped)), V.loud_n))
 	if cap == 0 then
 		V.loud = nil
-		SLOW.say_dev("The wanted level is locked at 0. Is Never Wanted on in the VISE menu?")
+		SLOW.say_dev("dev_no_stars")
 	elseif w < CFG.wanted_on_alarm then
 		V.loud_n += 1
 		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)

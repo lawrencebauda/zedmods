@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -199,7 +200,7 @@ function SLOW.npc_sit_pose(n: any, L: any): ()
 			return
 		end
 	end
-	SLOW.say_dev(SLOW.npc_name(n) .. " does not sit yet. Written to vise.log.")
+	SLOW.say_dev("dev_not_sitting", SLOW.npc_name(n))
 end
 function SLOW.npc_sit_again(n: any, L: any, now: boolean?): ()
 	if not L.sit or not L.dh or not SLOW.npc_ok(L.e) then return end
@@ -299,7 +300,7 @@ function SLOW.npc_walk(n: any, L: any, dt: number): ()
 	if there or L.go > 45.0 or (L.go > 6.0 and L.go < 6.5 and math.sqrt((ex - L.sx) ^ 2 + (ey - L.sy) ^ 2) < 0.4) then
 		LOGN.n = 0
 		if L.said == nil or not there then L.said = true log_(string.format("people: %s %s point %d after %.0f s", SLOW.npc_name(n), there and "reached" or "did not get to", L.i, L.go)) end
-		if not there and not L.told then L.told = true SLOW.say_dev(SLOW.npc_name(n) .. " can't get to point " .. L.i .. ".") end
+		if not there and not L.told then L.told = true SLOW.say_dev("dev_no_way", SLOW.npc_name(n), L.i) end
 		L.i, L.go, L.wait = L.i % (#route + 1) + 1, nil, there and 3.0 or 1.0
 		if there and n.kind ~= "patrol" and n.kind ~= "guard" then
 			L.wait = 5.0 + math.random() * 9.0
@@ -540,7 +541,7 @@ function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	local cut = SLOW.cards.alarm_cut == true
 	LOGN.n = 0
 	log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and SLOW.npc_name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED))))
-	ACQ.tell(cut and "The guards are after you" or "Alarm", line, true, "Alarm: " .. line)
+	Notice.show("trouble") -- the game's own notice, the same as at the small banks; the reason stands in the log above
 	if not cut then SLOW.native_alarm() end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
@@ -586,7 +587,7 @@ function SLOW.eye_more(n: any, L: any): ()
 	if E.alarm or not L.fear then return end
 	for k, o in SLOW.NPC.live do
 		if k ~= n and o.fear and not o.out and not E.dead[k] and SLOW.npc_ok(o.e) then
-			ACQ.tell("Stop them", "Someone else noticed too", true, "Someone else noticed too.")
+			Notice.show("stop_them_too")
 			return
 		end
 	end
@@ -624,7 +625,7 @@ end
 -- She walks into a part of the bank where she may not be: two notices of the game, the second one when the first has faded out. Again after ten seconds
 -- outside; the second one only once per visit. Nothing while she is wanted or the alarm is on: she knows by then.
 SLOW.SIGN = { inside = false, out = 99.0, wait = nil, told = false } :: any
-SLOW.SIGN_SECONDS, SLOW.SIGN_GAP = 5.0, 1.0
+SLOW.SIGN_GAP = 1.0
 function SLOW.eye_sign(free: boolean, loud: boolean, step: number): ()
 	local G = SLOW.SIGN
 	if free then
@@ -638,13 +639,13 @@ function SLOW.eye_sign(free: boolean, loud: boolean, step: number): ()
 		G.inside, G.wait = true, nil
 	elseif not G.inside then
 		G.inside = true
-		G.wait = not G.told and SLOW.SIGN_SECONDS + SLOW.SIGN_GAP or nil
-		ACQ.native("You are now in a restricted area.", SLOW.SIGN_SECONDS)
+		G.wait = not G.told and (tonumber(Notice.LIST.restricted.seconds) or 5.0) + SLOW.SIGN_GAP or nil
+		Notice.show("restricted")
 	elseif G.wait then
 		G.wait -= step
 		if G.wait <= 0 then
 			G.wait, G.told = nil, true
-			ACQ.native("Anyone who sees you in here can report you and set off the alarm.", 7.0)
+			Notice.show("restricted_witness")
 		end
 	end
 end
@@ -766,7 +767,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				if not E.call then
 					E.call = n
 					SLOW.eye_say(n, bad == "gun")
-					ACQ.tell("Stop them", "They are calling it in", true, "Stop them before they call it in.")
+					Notice.show("stop_them")
 				end
 			end
 			if not L.busy and not guard then
@@ -808,7 +809,7 @@ function SLOW.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		SLOW.eye_say(seen, E.count > 1)
 		SLOW.SIGN.wait = nil -- she finds out right now what the second notice says
-		ACQ.tell("You were seen", "Get out of here", true, "Leave before they call it in.")
+		Notice.show("seen")
 		LOGN.n = 0
 		log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", SLOW.npc_name(seen), kind, E.count, E.grace))
 	elseif E.who then

@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.116: big bank: officers with the FF-50 aim better, their map icons move every frame") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.117: ZED_Notice.luau holds every notice; big bank: FF-50 one shot every 3 seconds, native alarm and blank card notices") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -109,6 +109,7 @@ local S = Core.S
 
 -- Screen: lib/ZED_Core/ZED_Hud.luau (words and layout to edit are at its top). After the key names above are in capitals, it binds one of them.
 local Hud = require("ZED_Core/ZED_Hud")
+local Notice = require("ZED_Core/ZED_Notice")
 local TEXT = Hud.TEXT
 local UI, STATUS, HACK, ACQ = Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ
 local toast, notice = Hud.toast, Hud.notice
@@ -221,11 +222,7 @@ function SLOW.dim(c: any, a: number): any
 	return { c[1], c[2], c[3], (c[4] or 1) * a }
 end
 function SLOW.cctv_notice()
-	if not CFG.cctv_notice then return end
-	local title, text, secs = CFG.cctv_notice_title, CFG.cctv_notice_text, CFG.cctv_notice_seconds
-	-- the game's own notice; the mod's text is the fallback
-	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", title, text, nil, secs) end)
-	if not (ok and type(id) == "number") then notice(title, text) end
+	if CFG.cctv_notice then Notice.show("police_called") end
 end
 function SLOW.fixed(name: string): boolean
 	return CFG.fix.enabled == true and CFG.fix[name] == true
@@ -495,7 +492,7 @@ vise.on_tick(function(dt: number)
 				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
 				if ok and (done == "retry" or done == "cancelled") then
 					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
-					if done == "retry" then toast("Get closer to the desk") end
+					if done == "retry" then Notice.show("desk_closer") end
 				end
 			end
 		elseif near_shop then
@@ -506,7 +503,7 @@ vise.on_tick(function(dt: number)
 						KIT.charges = KIT.charges + CFG.kit_gift_charges
 						KIT.texted = true
 						Shop.save_kit()
-						notice("Yasmani", "Here. The drill stays yours. Charges run out - come back for more.")
+						Notice.show("kit_given")
 					end
 				else
 					shop_line = string.format((string.gsub(TEXT.hint_buy, "%%s", Input.btn(CFG.key_interact, CFG.pad_interact), 1)),
@@ -514,9 +511,9 @@ vise.on_tick(function(dt: number)
 					if (SLOW.key_just(CFG.key_interact) or Input.pad_just(CFG.pad_interact)) then
 						local result = YAS.pay(CFG.charge_price)
 						if result == "bank_unread" then
-							toast(TEXT.bank_unread)
+							Notice.show("no_balance")
 						elseif result == "unread" then
-							toast(TEXT.no_cash_read_long)
+							Notice.show("no_cash_read")
 						elseif result == "poor" then
 							Hud.no_funds("$" .. tostring(CFG.charge_price))
 						elseif result == "ok" then
@@ -524,7 +521,7 @@ vise.on_tick(function(dt: number)
 							Shop.save_kit()
 							Hud.item(string.format("+%d %s", CFG.charges_per_pack, if CFG.charges_per_pack == 1 then TEXT.item_charge else TEXT.item_charges), true)
 						else
-							toast(TEXT.purchase_no)
+							Notice.show("purchase_failed")
 						end
 					end
 				end
@@ -597,7 +594,7 @@ vise.on_tick(function(dt: number)
 			S.alarm_off[vi] = true
 			if CFG.pc_wipes_cameras then
 				S.footage_off[vi] = true
-				ACQ.tell(TEXT.security_off, TEXT.security_off_sub, false, TEXT.security_off_long)
+				Notice.show("security_off")
 				log_("recordings: wiped at the security PC, vault " .. vi)
 			end
 			save_state()
@@ -619,7 +616,7 @@ vise.on_tick(function(dt: number)
 	elseif HACK.on then
 		HACK.on, HACK.t = false, 0.0
 		Sound.hack_stop()
-		ACQ.tell(TEXT.hack_stop, TEXT.hack_stop_sub, true, TEXT.hack_stop_long)
+		Notice.show("hack_stopped")
 	end
 
 	if S.mode == "idle" then
@@ -797,7 +794,7 @@ vise.on_tick(function(dt: number)
 			Drilling.shake_drill(MG.jam <= 0)
 			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
 				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
-				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
+				Notice.show("vault_alarm")
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
 		elseif (Input.key_name(CFG.key_drill) or Input.pad_down(CFG.pad_drill)) then
@@ -820,7 +817,7 @@ vise.on_tick(function(dt: number)
 			end
 			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
 				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
-				ACQ.tell(TEXT.vault_alarm, nil, true, TEXT.vault_alarm_long)
+				Notice.show("vault_alarm")
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
 		else
@@ -884,7 +881,7 @@ vise.on_tick(function(dt: number)
 			if ent and nat(N.DAMAGED_BY_PED, ent) == true then
 				S.footage_off[bvi] = true
 				save_state()
-				ACQ.tell(TEXT.rec_gone, TEXT.rec_gone_sub, false, TEXT.rec_gone_long)
+				Notice.show("recordings_gone")
 				log_("recordings: server entity damaged")
 			end
 		end
@@ -904,7 +901,7 @@ vise.on_tick(function(dt: number)
 			if is_rack then
 				S.footage_off[bvi] = true
 				save_state()
-				ACQ.tell(TEXT.rec_gone, TEXT.rec_gone_sub, false, TEXT.rec_gone_long)
+				Notice.show("recordings_gone")
 				log_("recordings: shot the server rack (" .. tostring(ms) .. ")")
 			end
 		end

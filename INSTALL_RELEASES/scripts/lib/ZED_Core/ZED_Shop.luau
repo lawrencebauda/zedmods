@@ -16,6 +16,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -158,9 +159,9 @@ local function yas_buy(i: number): ()
 	local n, price = pack[1], pack[2]
 	local result = YAS.pay(price)
 	if result == "bank_unread" then
-		ACQ.tell(TEXT.purchase_failed, TEXT.bank_unread, true, TEXT.bank_unread)
+		Notice.show("no_balance")
 	elseif result == "unread" then
-		ACQ.tell(TEXT.purchase_failed, TEXT.no_cash_read, true, TEXT.no_cash_read_long)
+		Notice.show("no_cash_read")
 	elseif result == "poor" then
 		Hud.no_funds(money(price))
 	elseif result == "ok" and breach then
@@ -173,7 +174,7 @@ local function yas_buy(i: number): ()
 		log_(string.format("Yasmani: %d drill charges bought for %s, she has %d", n, money(price), KIT.charges))
 		Hud.item(string.format("+%d %s", n, if n == 1 then TEXT.item_charge else TEXT.item_charges), price > 0)
 	else
-		ACQ.tell(TEXT.purchase_failed, nil, true, TEXT.purchase_no)
+		Notice.show("purchase_failed")
 	end
 end
 
@@ -232,7 +233,7 @@ local function yas_open_list(): ()
 	end)
 	if not ok then
 		log_("charges rows did not open: " .. tostring(err))
-		ACQ.tell("Yasmani's list did not open", nil, true, "Yasmani's charges did not open (" .. tostring(err) .. ").")
+		Notice.show("list_failed")
 		return
 	end
 	YAS.list, YAS.have, YAS.away, YAS.closest = "packs", KIT.charges, false, nil

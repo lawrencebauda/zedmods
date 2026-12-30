@@ -67,9 +67,6 @@ return {
 	zone_appear_blink_count = 2, -- number of complete hide/show blinks immediately when the red zone appears
 	zone_appear_blink_speed = 0.20, -- seconds between each hide/show transition; lower = faster arrival blink
 	native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
-	cctv_notice = true,            -- false = no notice
-	cctv_notice_title = "Security",
-	cctv_notice_text = "The police are on their way.",
-	cctv_notice_seconds = 5,
+	cctv_notice = true,            -- false = no notice when the police are called; its words: police_called in ZED_Notice.luau
 	wanted_on_alarm = 4,           -- wanted level when the vault opens with the alarm still armed
 }

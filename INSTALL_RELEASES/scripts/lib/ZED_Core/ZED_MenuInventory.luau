@@ -65,6 +65,7 @@
 -- ============================================================================
 -- ZED_BankHeist category: Inventory
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
 
@@ -72,7 +73,7 @@ return function(page: any): ()
 	page:add_action("give_kit", "Give me the vault kit now",
 		"Skips Yasmani: the drill and " .. Core.CFG.kit_gift_charges .. " charges, right now.", function()
 			if Shop.KIT.drill then
-				Hud.notice("Bank Heist Mod", "You already have the vault kit (" .. Shop.KIT.charges .. " charges).")
+				Notice.show("kit_there", Shop.KIT.charges)
 				return
 			end
 			Shop.YAS.at_counter = false
@@ -85,7 +86,7 @@ return function(page: any): ()
 				Hud.yasmani(Core.CFG.yasmani_words) -- it lies on his counter again, he says so
 				Core.log("settings: vault kit put back on the counter")
 			else
-				Hud.notice("Bank Heist Mod", "You do not have the vault kit.")
+				Notice.show("kit_missing")
 			end
 		end)
 end

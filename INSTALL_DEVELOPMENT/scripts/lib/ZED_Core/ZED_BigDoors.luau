@@ -9,6 +9,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
+local Notice = require("ZED_Core/ZED_Notice")
 
 return function(E: any): ()
 local ACQ = E.ACQ
@@ -245,7 +246,7 @@ function SLOW.hot_report(): ()
 	H.fresh = false
 	LOGN.n = 0
 	log_("settings reloaded, doors changed: " .. (#H.changed > 0 and table.concat(H.changed, ", ") or "none"))
-	if #H.changed > 0 then ACQ.tell("Doors updated", #H.changed <= 6 and table.concat(H.changed, ", ") or #H.changed .. " doors", false, "Doors updated: " .. table.concat(H.changed, ", ")) end
+	if #H.changed > 0 then Notice.show("doors_updated", table.concat(H.changed, ", ")) end
 end
 -- "D5 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D5 is its name in the settings list.
 function SLOW.door_name(key: string): string
@@ -573,7 +574,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			if SLOW.REG.ask and not SLOW.REG.list then
 				SLOW.REG.ask = nil
 				if not SLOW.door_reg_start(x, y, z, tonumber(CFG.door_scan_radius) or 25.0, true) then
-					ACQ.tell("Door scan", "Not available in this build", true, "The door scan is not available in this build.")
+					Notice.show("doors_no_scan")
 				end
 			end
 			SLOW.door_reg_step(ped, x, y, z)
@@ -637,7 +638,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				SLOW.card_drop(m.kind)
 				LOGN.n = 0
 				log_("cards: " .. role .. " taken")
-				ACQ.tell(SLOW.CARD_NAME[role], "Taken", true, SLOW.CARD_NAME[role] .. " taken.")
+				Notice.show("card_taken", SLOW.CARD_NAME[role])
 			end
 			return
 		end
@@ -661,7 +662,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					SLOW.big_wiped(true)
 					LOGN.n = 0
 					log_("cards: the recordings are wiped in the server room")
-					ACQ.tell("Recordings destroyed", "Cloud CCTV wiped", false, "Recordings destroyed.")
+					Notice.show("big_recordings_gone")
 				end)
 			end)
 		end
@@ -681,7 +682,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			for _, m in C.list do
 				if SLOW.CARD_KIND[m.kind] == "blank" then
 					local w = SLOW.where_text(x, y, z, m)
-					ACQ.tell("Blank card needed", "It lies " .. w, true, "This computer writes the server card. Find the blank keycard first: " .. w .. ".")
+					Notice.show("blank_needed", w)
 				end
 			end
 		end
@@ -693,7 +694,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					C.have.blank, C.have.card2 = nil, true
 					LOGN.n = 0
 					log_("cards: blank card written, server access")
-					ACQ.tell("SERVER CARD", "Level 2 access", true, "The blank card now has server access.")
+					Notice.show("server_card")
 				end)
 			end)
 		end
@@ -783,7 +784,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
 		if not C.open[best.door_id] then unlock() end
 		LOGN.n = 0
-		ACQ.tell("Door unlocked", snap and "With the snap gun" or best.role == "any" and "With a bank card" or best.role == "card2" and "With the server card" or "With the security card", false, "Door unlocked.")
+		Notice.show("door_unlocked")
 		C.t = 1
 		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", tostring(best.role), SLOW.door_name(best.door_id), tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
 	end

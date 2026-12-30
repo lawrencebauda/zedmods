@@ -11,6 +11,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
@@ -141,7 +142,7 @@ function SLOW.xyz_save(): ()
 	end
 	for k in SLOW.size_def do if CFG.logging ~= false then vise.log(string.format("[ZED_BankHeist] size: %s = %.2f", k, CFG[k])) end end
 	local ok = pcall(vise.storage.set, "xyz", out)
-	notice("ZED_BankHeist", ok and "Positions and sizes saved." or "Could not save.")
+	Notice.show(ok and "positions_saved" or "positions_failed")
 end
 -- back to the file's values for the selected bank and this page
 function SLOW.xyz_reset(pg: any): ()
@@ -271,8 +272,7 @@ function SLOW.capture_tick(dt: number): ()
 	if c.t <= 0 then
 		SLOW.cap = nil
 		SLOW.relabel()
-		notice("ZED_BankHeist", "No new key for " .. c.slot.name .. ": it stays " .. tostring(CFG["key_" .. c.slot.id]) .. " / "
-			.. tostring(CFG["pad_" .. c.slot.id]) .. ".")
+		Notice.show("key_kept", c.slot.name, tostring(CFG["key_" .. c.slot.id]), tostring(CFG["pad_" .. c.slot.id]))
 		return
 	end
 	local found, pad = nil :: string?, false
@@ -301,7 +301,7 @@ function SLOW.capture_tick(dt: number): ()
 		SLOW.relabel()
 		SLOW.save_settings()
 		log_("settings: " .. c.slot.name .. " = " .. found)
-		notice("ZED_BankHeist", c.slot.name .. " is now " .. found .. ".")
+		Notice.show("key_changed", c.slot.name, found)
 	end
 end
 function SLOW.menu_tick(dt: number): ()

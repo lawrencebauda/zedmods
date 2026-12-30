@@ -71,6 +71,7 @@ local PARTS = {
 }
 
 return function(E: any): ()
+local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -139,7 +140,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number): ()
 		local card = SLOW.cards.have.card1 == true or SLOW.cards.have.card2 == true
 		if inside then
 			if L.set ~= card then SLOW.lift_floors(card) end
-			if not card and not L.nag then L.nag = true ACQ.tell("Security card needed", "For the roof and the vault", true, "Roof and vault need the security card.") end
+			if not card and not L.nag then L.nag = true Notice.show("security_needed") end
 		elseif L.set == false and card then
 			SLOW.lift_floors(true)
 		end
@@ -151,7 +152,15 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number): ()
 	if lx and ly then SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", lx, ly, z + 0.85, 255, 214, 165, 0.5 * 1.9 ^ L.bright, 6.0) end
 end
 SLOW.SONG = { id = "0x2CBB0CADF6E3B17B", t = 0 } :: any
-function SLOW.say_dev(msg: string): () if RELEASE then log_(msg) else toast(msg) end end
+-- name = a notice of ZED_Notice.luau; in the release only in the log
+function SLOW.say_dev(name: string, ...: any): ()
+	if RELEASE then
+		local _, text = Notice.words(name, ...)
+		log_(text)
+	else
+		Notice.show(name, ...)
+	end
+end
 function SLOW.ear(): ()
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local _, _, hz = nat(N.CAM_ROT, 2)

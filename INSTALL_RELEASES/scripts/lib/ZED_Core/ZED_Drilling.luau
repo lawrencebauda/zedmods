@@ -14,6 +14,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
@@ -254,7 +255,7 @@ local function mg_tick(dt: number): string
 			MG.jam = CFG.mg_jam_seconds
 			MG.jammed_now = true
 			S.progress = math.max(0, S.progress - 0.10)
-			if not (UI and CFG.native_gauges) then toast(TEXT.drill_jam_toast) else log_("the drill jammed") end
+			if not (UI and CFG.native_gauges) then Notice.show("drill_jammed") else log_("the drill jammed") end
 		end
 	end
 	return string.format(TEXT.drill_progress, math.floor(S.progress * 100),
@@ -275,7 +276,7 @@ local function stop_drilling(ped, reason: string, graceful: boolean?): ()
 	S.vault = nil
 	if reason ~= "" then
 		local why = string.match(reason, " %- (.+)%.?$")
-		ACQ.tell(TEXT.drill_stopped, why and string.gsub(why, "%.$", "") or nil, false, reason)
+		Notice.show("drill_stopped", why and (string.gsub(why, "%.$", "")) or "")
 	end
 end
 
@@ -301,9 +302,9 @@ local function open_vault(ped, vi: number): ()
 	if not S.alarm_off[vi] and not SLOW.heist.rung[vi] then
 		-- Opening an armed vault starts the alarm/countdown only. Wanted stars
 		-- are granted exclusively by the active red-zone entry handler below.
-		ACQ.tell(TEXT.vault_open, TEXT.vault_alarm, true, TEXT.vault_alarm_long)
+		Notice.show("vault_open_alarm")
 	else
-		ACQ.tell(TEXT.vault_open, TEXT.vault_silent, false, TEXT.vault_silent_long)
+		Notice.show("vault_open_silent")
 	end
 	S.robbed[vi] = true
 	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after timer, officers and getaway, see ZED_BankState.luau

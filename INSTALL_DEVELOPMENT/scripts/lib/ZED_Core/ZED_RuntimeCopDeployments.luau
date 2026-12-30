@@ -969,6 +969,60 @@ local function marksman_aim(Z: any, step: number): ()
 		end
 	end
 end
+-- ONE SHOT EVERY 3 SECONDS for the officers with the FF-50 (zone_big_ff50_shot_seconds). Every frame, from ZED_BankState.luau. After a shot his magazine is
+-- empty; he may reload, but the rounds are taken out again until the time is up. Then he gets exactly one. He goes on moving and taking cover meanwhile.
+local function clip_guid(ped: any): any
+	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
+	local ok, got = pcall(vise.native.call, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
+	return ok and got == true and guid or nil
+end
+local function clip_read(ped: any, guid: any): number?
+	local out = buffer.create(4)
+	local ok, got = pcall(vise.native.call, "WEAPON::GET_AMMO_IN_CLIP_BY_INVENTORY_UID", "h,buf,buf->b", ped, out, guid)
+	return ok and got == true and buffer.readi32(out, 0) or nil
+end
+local function clip_set(ped: any, guid: any, n: number): boolean
+	local ok, got = pcall(vise.native.call, "WEAPON::SET_AMMO_IN_CLIP", "h,buf,i32->b", ped, guid, n)
+	return ok and got == true
+end
+function SLOW.marksman_fire(dt: number): ()
+	local gap = math.clamp(tonumber(CFG.zone_big_ff50_shot_seconds) or 3.0, 0.0, 30.0)
+	if gap <= 0 then return end -- 0 = the game decides
+	for _, k in { 99, 1099 } do
+		local Z = SLOW.heist.zones[k]
+		for _, O in ipairs(Z and Z.officers or {}) do
+			if O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped) then
+				local ff50 = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
+				O.shot_t = (O.shot_t or 99.0) + dt
+				local fires = nat(N.SHOOTING, O.ped) == true
+				if fires and not O.firing and (officer_current_weapon(O) or ff50) == ff50 then
+					local since = O.shot_t
+					O.shot_guid = clip_guid(O.ped)
+					local n = O.shot_guid and clip_read(O.ped, O.shot_guid)
+					local ok = O.shot_guid ~= nil and clip_set(O.ped, O.shot_guid, 0)
+					O.shot_t, O.shot_look, O.shot_n = 0.0, 0.0, (O.shot_n or 0) + 1
+					if O.shot_n <= 4 then
+						wlog(Z, O, string.format("shot %d, %s; %s in the magazine, emptied for %.1f s (accepted=%s)", O.shot_n,
+							since < 90 and string.format("%.1f s after the last", since) or "his first", tostring(n), gap, tostring(ok)))
+					end
+				elseif O.shot_guid and O.shot_t >= gap then
+					if (officer_current_weapon(O) or ff50) ~= ff50 then -- put away while it was empty: in his hands again
+						pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
+					end
+					clip_set(O.ped, O.shot_guid, 1)
+					O.shot_guid = nil
+				elseif O.shot_guid then
+					O.shot_look += dt
+					if O.shot_look >= 0.1 then
+						O.shot_look = 0.0
+						if clip_read(O.ped, O.shot_guid) ~= 0 then clip_set(O.ped, O.shot_guid, 0) end -- he has reloaded
+					end
+				end
+				O.firing = fires
+			end
+		end
+	end
+end
 local function marksman_ammo(O: any, weapon: number): string
 	local ok, kind = pcall(vise.native.call, "0xCD94608B80152C74", "h,u32->u32", O.ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
 	local ok2, n = pcall(vise.native.call, "0xAA86B93EC62DDFCE", "h,u32->i32", O.ped, ok and type(kind) == "number" and kind or 0) -- WEAPON::GET_PED_AMMO_BY_TYPE

@@ -316,6 +316,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | :--- | :--- |
 | **Customers** | Walk around the lobby |
 | **Tellers** | Stay at their posts |
+| **Notices** | All words and fonts in one file, `ZED_Notice.luau`: `bold` is the heading, `text` the line under it |
 | **Restricted areas** | The game's own notice when you walk in ("You are now in a restricted area."), then a second one that anyone who sees you can report you |
 | **Guards warn first** | In restricted rooms, with less time at every warning |
 | **Fair fights** | After the alarm they fight only **while they see you**, no more shooting at walls and floors |
@@ -439,6 +440,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
 | `zone_big_ff50_accuracy` | 70 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
+| `zone_big_ff50_shot_seconds` | 3 | Big One: seconds between two shots of an officer with the FF-50 (0 = the game decides) |
 | `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `shop_radius` | 1.5 | How close to Yasmani for his prompts |

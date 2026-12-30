@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -130,7 +131,7 @@ function SLOW.roof_cut(ped, b: any): ()
 			SLOW.roof_alarm(true)
 			LOGN.n = 0
 			log_("cards: the alarm is cut on the roof")
-			ACQ.tell("Alarm cut", "The vaults are silent now", false, "The alarm is cut. The vaults are silent now.")
+			Notice.show("alarm_cut")
 		end)
 	end)
 end

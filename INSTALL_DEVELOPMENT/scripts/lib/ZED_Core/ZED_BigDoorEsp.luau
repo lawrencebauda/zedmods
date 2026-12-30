@@ -7,6 +7,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -279,7 +280,7 @@ function SLOW.door_reg_step(ped, x: number, y: number, z: number): ()
 		LOGN.n = 0
 		log_(string.format("doors: SCAN of %.0f m around %.1f, %.1f, %.1f: %d door(s), %d new (the game knows %d on the map)", R.r, R.x, R.y, R.z, #R.hits, new, total))
 	end
-	if R.key then ACQ.tell("Door scan", string.format("%d doors within %d m, %d new", #R.hits, R.r, new), false, string.format("Door scan: %d doors, %d new. The list is in vise.log.", #R.hits, new)) end
+	if R.key then Notice.show("doors_scanned", #R.hits, R.r, new) end
 end
 function SLOW.door_reg_bind(rec: any): ()
 	local ok, e = pcall(vise.native.call, "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32->h", 2, rec.ox, rec.oy, rec.oz, 0.1)

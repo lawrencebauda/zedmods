@@ -18,6 +18,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
@@ -412,8 +413,7 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
 	if again and SLOW.killed.inside[vi] then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end
 	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end -- the notice: first bank only
-	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
-	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
+	Notice.show("trouble")
 	log_("first bank: told her to kill the assigned officers")
 end
 
@@ -795,7 +795,12 @@ vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
 		CFG.fix.enabled = not CFG.fix.enabled
-		notice("ZED_BankHeist", CFG.fix.enabled and "Fixes on" or "Fixes off")
+		Notice.show(CFG.fix.enabled and "fixes_on" or "fixes_off")
+	end
+	Notice.now += dt
+	if SLOW.marksman_fire and (SLOW.heist.zones[99] or SLOW.heist.zones[1099]) and vise.native.available() then
+		local ok, err = pcall(SLOW.marksman_fire, dt)
+		if not ok then log_("FF-50: " .. tostring(err)) end
 	end
 	if next(SLOW.assigned) ~= nil then
 		if vise.native.available() then assigned_follow(dt) end

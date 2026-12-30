@@ -271,10 +271,7 @@ return {
 		badge_dy = 0, -- move the badge row down (+) / up (-) in screen units
 		native_gauges = true, -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
 		timer_show_radius = 120.0, -- metres from the bank door where the timer is visible
-		cctv_notice = true, -- false = no notice
-		cctv_notice_title = "Security",
-		cctv_notice_text = "The police are on their way.",
-		cctv_notice_seconds = 5,
+		cctv_notice = true, -- false = no notice when the police are called; its words: police_called in ZED_Notice.luau
 		zone_helicopter_marker_radius = 1200.0,
 		zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 		zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
@@ -389,6 +386,7 @@ return {
 		zone_big_ff50_chance = 0.5, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
 		zone_big_ff50_weapon = 0xF6F083A9, -- Fairview FF-50
 		zone_big_ff50_accuracy = 70, -- BIG BANK only: how well they aim, 1 to 100 (100 = never misses, the game's own law enforcement has 10 to 45); 0 = the game decides
+		zone_big_ff50_shot_seconds = 3.0, -- BIG BANK only: seconds between two shots of an officer with the FF-50; 0 = the game decides
 		zone_big_again = 15.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},

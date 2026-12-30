@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local Input = require("ZED_Core/ZED_Input")
+local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 
 return function(E: any): ()
@@ -271,7 +272,7 @@ function SLOW.code_lost(ped): ()
 	if G.fail then G.fail() return end
 	do
 		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
-		ACQ.say("Alarm", "Too many failed tries", true)
+		Notice.show("trouble")
 	end
 end
 function SLOW.code_field(dt: number): ()
@@ -440,7 +441,7 @@ function SLOW.wire_cut(ped): ()
 	LOGN.n = 0
 	log_("wire game: third shock, the alarm goes off")
 	nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
-	ACQ.say("Alarm", "Wrong wire", true)
+	Notice.show("trouble")
 end
 function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.WIRE

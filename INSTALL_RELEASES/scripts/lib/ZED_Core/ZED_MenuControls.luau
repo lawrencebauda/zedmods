@@ -65,6 +65,7 @@
 -- ============================================================================
 -- ZED_BankHeist category: Controls
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 
 return function(page: any): ()
@@ -74,7 +75,7 @@ return function(page: any): ()
 			function()
 				Core.SLOW.cap = { slot = sl, t = 12.0, hold = 0.0, cand = nil, pad = false }
 				Core.SLOW.relabel()
-				Hud.notice("Bank Heist Mod", "Close the menu, then hold the new key or button for " .. sl.name .. " for 1 second.")
+				Notice.show("key_hold", sl.name)
 			end)
 	end
 	page:add_action("key_reset", "Reset keys and buttons", "Back to the keys in the settings file.", function()

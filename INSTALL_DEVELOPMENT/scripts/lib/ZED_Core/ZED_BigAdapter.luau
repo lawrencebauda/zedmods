@@ -63,6 +63,7 @@
 -- are driven by the Luau module.
 
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local Notice = require("ZED_Core/ZED_Notice")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -543,7 +544,7 @@ end
 	function ACQ.say(title: string, message: string?, warning: boolean?): ()
 		Hud.notice(title, (message or ""), warning == true)
 	end
-	function ACQ.native(text: string, seconds: number): () Hud.native_notice(TR.t(text), seconds) end
+	Notice.translate = function(text: string): string return TR.t(text) end
 	function ACQ.tell(title: string, subtitle: string?, warning: boolean?, plain: string): ()
 		Hud.notice(title, plain or subtitle or "", warning == true)
 	end
@@ -642,7 +643,8 @@ end
 		big_log(string.format("criminal profile: %.1f -> %s", old, tostring(new)))
 		if type(new) == "number" and new > old then
 			local gained = math.max(1, math.floor(new - old + 0.5))
-			Hud.notice(title, TR.f("Criminal profile +%d", gained))
+			Notice.LIST.profile.bold = title
+			Notice.show("profile", gained)
 			return true
 		end
 		return false
@@ -660,7 +662,7 @@ end
 		if (tonumber(Core.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or Core.nat(BIG_N.WITNESSES, ped) == true then return end
 		V.away = nil
 		if not V.clean then
-			Hud.notice("Getaway", "The cameras recorded the robbery")
+			Notice.show("getaway")
 			V.rewarded = true
 			BIG_SLOW.rest_save()
 			return
@@ -668,7 +670,7 @@ end
 		if type(ROOT_SLOW.clean_crimes) == "function" then pcall(ROOT_SLOW.clean_crimes, ped, "Big One clean getaway") end
 		ROOT_SLOW.clean_left = 15
 		if not BIG_SLOW.reward(BIG_CFG.pro_points_big, "Big One clean getaway") then
-			Hud.notice("Clean getaway", "The cameras have nothing on you")
+			Notice.show("clean_getaway")
 		end
 		V.rewarded = true
 		BIG_SLOW.rest_save()
@@ -808,7 +810,7 @@ end
 		local current = table.find(TR.order, TR.lang) or 1
 		TR.lang = TR.order[current % #TR.order + 1]
 		pcall(vise.storage.set, "zed_big_language", TR.lang)
-		Hud.notice("Big One language", TR.names[TR.lang])
+		Notice.show("language", TR.names[TR.lang])
 	end
 	local function restart_music(): ()
 		pcall(BIG_SLOW.song_stop)
@@ -818,14 +820,14 @@ end
 		BIG_CFG.vault_music = not BIG_CFG.vault_music
 		if BIG_CFG.vault_music then restart_music() else pcall(BIG_SLOW.song_stop) end
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
-		Hud.notice("Big One vault music", BIG_CFG.vault_music and "Enabled" or "Disabled")
+		Notice.show(BIG_CFG.vault_music and "music_on" or "music_off")
 	end
 	local function cycle_music(): ()
 		local current = table.find(BIG_CFG.music_choices, BIG_CFG.vault_music_path) or 1
 		BIG_CFG.vault_music_path = BIG_CFG.music_choices[current % #BIG_CFG.music_choices + 1]
 		restart_music()
 		pcall(vise.storage.set, "zed_big_music", { enabled = BIG_CFG.vault_music, path = BIG_CFG.vault_music_path })
-		Hud.notice("Big One vault music", "Selected: " .. BIG_CFG.vault_music_path)
+		Notice.show("music_picked", BIG_CFG.vault_music_path)
 	end
 	local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		dt = math.max(0, math.min(tonumber(dt) or 0, 0.25))

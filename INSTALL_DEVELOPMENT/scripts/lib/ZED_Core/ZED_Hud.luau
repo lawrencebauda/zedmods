@@ -3,6 +3,7 @@
 -- marker, boundary overlay. (Prompts: ZED_CustomPrompt.luau. Unit and door labels: ZED_RuntimeCopDeployments.luau.)
 --
 --   local Hud = require("ZED_Core/ZED_Hud")
+--   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
 --   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK)
@@ -18,6 +19,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
+local Notice = require("ZED_Core/ZED_Notice") -- the words and fonts of every notice
 local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Yasmani's speech bubble
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
@@ -116,43 +118,14 @@ local TEXT = {
 	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
-	breach_bought = "Breaching Charge on the counter",
-	-- Notices
-	got_kit = "Got the **vault drill** and **%d charges**.",
-	purchase_failed = "Purchase failed",
-	no_cash_read = "Could not read your cash",
-	no_cash_read_long = "Could not read your cash.",
-	no_funds = "Not enough funds",
-	trouble = "Someone's into trouble.",
+	-- (notices: ZED_Notice.luau)
 	officers = "%d/%d officers",
 	officer_name = "Assigned officer",
-	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
-	item_charges = "Drill Charges",
-	item_breach = "Breaching Charge",
-	drill_added = "Bank drill added.", -- the same message, when she has taken the drill
-	purchase_no = "The purchase did not go through.",
-	vault_open = "Vault",
-	vault_alarm = "Alarm has been activated",
-	vault_alarm_long = "Alarm has been activated",
-	vault_silent = "Make it rain.",
-	vault_silent_long = "Make it rain baby.",
-	security_off = "VAULT",
-	security_off_sub = "ACCESS STATUS: UNRESTRICTED",
-	security_off_long = "ACCESS STATUS: UNRESTRICTED",
-	hack_stop = "Hack interrupted",
-	hack_stop_sub = "Stay at the desk",
-	hack_stop_long = "Alarm hack interrupted.",
-	rec_gone = "Recordings destroyed",
-	rec_gone_sub = "Cloud CCTV wiped",
-	rec_gone_long = "Recordings destroyed.",
 	-- Drilling
-	drill_jam_toast = "The drill jammed!",
-	bank_unread = "BuckMe balance could not be read.",
 	cooldown = "This vault was just robbed. Come back in %d min.",
 	drill_jam_wait = "The drill jammed - wait for it to cool down.",
 	drill_progress = "Drilling %d%%   %s/%s   %s: stop",
 	drill_stop_hint = "Stop drilling",
-	drill_stopped = "Drilling stopped",
 	drill_moved = "Drilling stopped - you moved away.",
 	drill_stopped_long = "Drilling stopped.",
 	drill_prompt = "START DRILL",
@@ -175,7 +148,8 @@ local TEXT = {
 	row_unmapped = "Not mapped",
 	row_charges = "Drill charges",
 	zone_name = "Bank Alarm",
-}
+} :: any
+for name, line in Notice.LINES do TEXT[name] = line end -- the short lines at the right
 
 local UI: any = nil
 do
@@ -306,9 +280,9 @@ end
 
 local HACK = { on = false, t = 0.0, done = 0.0, code = "", code_t = 0.0 }
 local ACQ = { t = 0.0, len = 3.2, title = "", sub = "",
-	m = { t = 0.0, len = 3.0, title = "", sub = "", warn = false } }
+	m = { t = 0.0, len = 3.0, title = "", sub = "", warn = false, look = nil :: any } }
 function ACQ.say(title: string, sub: string?, warn: boolean?): ()
-	ACQ.m.title, ACQ.m.sub, ACQ.m.warn = string.upper(title), sub and string.upper(sub) or "", warn == true
+	ACQ.m.title, ACQ.m.sub, ACQ.m.warn, ACQ.m.look = title, sub or "", warn == true, nil
 	ACQ.m.len = 3.0
 	ACQ.m.t = ACQ.m.len
 end
@@ -332,10 +306,24 @@ function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): (
 	end
 end
 
--- one line in the game's own notice (vise.gameui, "tip"), without a title; where VISE has none, ours
-function Hud.native_notice(text: string, seconds: number): ()
-	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", text, nil, seconds) end)
-	if ok and type(id) == "number" then log_("notice: " .. text) else Hud.notice("", text) end
+-- a notice of ZED_Notice.luau in the mod's own look
+Notice.draw = function(bold: string, text: string, warn: boolean, seconds: number, look: any): ()
+	if UI then
+		ACQ.say(bold, text, warn)
+		ACQ.m.len, ACQ.m.t, ACQ.m.look = seconds, seconds, look
+	else
+		S.toast, S.toast_t = bold .. (bold ~= "" and text ~= "" and ": " or "") .. text, seconds
+	end
+end
+-- the font of one line: Notice.LOOK, and what the notice itself says
+local function face(which: string): any
+	local base, own = Notice.LOOK[which], ACQ.m.look and ACQ.m.look[which] or {}
+	local function v(k: string, else_: any): any
+		if own[k] ~= nil then return own[k] end
+		if base[k] ~= nil then return base[k] end
+		return else_
+	end
+	return { font = v("font", "condensed"), size = v("size", 16), color = v("color", { 249, 249, 249, 1 }), caps = v("caps", true), spacing = v("spacing", 1.0) }
 end
 local function notice(title: string, text: string): ()
 	local shown = false
@@ -648,25 +636,28 @@ if UI then
 			local fade = math.min(math.clamp(age / math.max(0.01, CFG.fade_in_seconds), 0, 1), math.clamp(M.t / math.max(0.01, CFG.fade_out_seconds), 0, 1))
 			local function fa(c: any): any return { c[1], c[2], c[3], (c[4] or 1) * fade } end
 			local cx, ty = Draw.width() / 2, 1080 * 0.76
-			local cap = 22
-			local size = Draw.cap_size and Draw.cap_size(cap, "condensed") or cap / 0.7
-			local o = { size = size, face = "condensed", align = "center", capline = true, tracking = 1.4, color = fa(WHITE) }
+			local F, G = face("bold"), face("text")
+			local cap = F.size
+			local title, words = F.caps and string.upper(M.title) or M.title, G.caps and string.upper(M.sub) or M.sub
+			local size = Draw.cap_size and Draw.cap_size(cap, F.font) or cap / 0.7
+			local o = { size = size, face = F.font, align = "center", capline = true, tracking = F.spacing, color = fa(F.color) }
 			local sh = table.clone(o)
 			sh.color = fa({ 0, 0, 0, 0.55 })
-			Draw.text(M.title, cx + 1.5, ty + 1.5, sh)
-			Draw.text(M.title, cx, ty, o)
+			if title ~= "" then
+				Draw.text(title, cx + 1.5, ty + 1.5, sh)
+				Draw.text(title, cx, ty, o)
+			end
 			local lw = 46
 			Draw.rect(cx - lw / 2, ty + cap + 10, lw, 3, fa(M.warn and { 226, 52, 52, 1 } or PINK))
 			if M.sub ~= "" then
-				local cap2 = 13
-				local size2 = Draw.cap_size and Draw.cap_size(cap2, "heavy") or cap2 / 0.7
-				local o2 = { size = size2, face = "heavy", align = "center", capline = true, tracking = 1.0,
-					color = fa({ 235, 235, 240, 0.92 }) }
+				local cap2 = G.size
+				local size2 = Draw.cap_size and Draw.cap_size(cap2, G.font) or cap2 / 0.7
+				local o2 = { size = size2, face = G.font, align = "center", capline = true, tracking = G.spacing, color = fa(G.color) }
 				local sh2 = table.clone(o2)
 				sh2.color = fa({ 0, 0, 0, 0.55 })
 				local lines, line = {}, ""
-				for word in string.gmatch(M.sub, "%S+") do
-					if line ~= "" and #line + #word + 1 > 64 then
+				for word in string.gmatch(words, "%S+") do
+					if line ~= "" and #line + #word + 1 > math.max(16, math.floor(64 * 13 / cap2)) then
 						table.insert(lines, line)
 						line = word
 					else

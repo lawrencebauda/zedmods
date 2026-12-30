@@ -13,6 +13,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S, VAULTS, ACQ = Core.SLOW, Core.S, Core.VAULTS, Hud.ACQ
@@ -287,7 +288,7 @@ local function open_door(ped, door, v): boolean
 		ent, model = find_door_by_model(door)
 	end
 	if not ent then
-		ACQ.tell("No vault door found", "In front of the door spot", true, "Could not find the vault door in front of the door spot.")
+		Notice.show("no_vault_door")
 		return false
 	end
 	local rx, ry, rz = nat(N.GET_ROT, ent, 2)
