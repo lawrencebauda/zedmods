@@ -79,6 +79,7 @@ local CFG = {
 	logging = true,                -- false = nothing but the start lines and mistakes in the settings go to vise.log, see ZED_Settings.luau
 	debug_esp = false,             -- master switch of every debug help on the screen, see ZED_Settings.luau
 	debug_overlay = false,         -- boundary visualization OFF by default; boundary geometry/logic remains active
+	esp_key = "ADD",               -- Numpad +: all debug ESP off / on, only with debug_esp = true
 	debug_key = "F10",             -- shows / hides the boundary debug overlay
 	protect_width = 4.27,          -- VAULT box (green) side to side, metres (14 ft)
 	protect_depth = 5.6,           -- VAULT box front to back, metres (about 18 ft, reaches the back wall)

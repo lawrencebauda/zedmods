@@ -404,6 +404,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **One file** | Sorted in groups, with explanations |
 | **Works at once** | Save the file, no restart. A mistake is refused, the old settings stay, and `vise.log` names the line |
 | **Two main switches** | `debug_esp` for all debug help, `logging` for the log |
+| **Debug help, all at once** | **Numpad +** switches every label, marker and debug icon off and on while you play (testing version only, `esp_key`) |
 | **Debug help** | Labels and icons on police units, bank borders (F10), helicopter route, the Big One's doors, rooms in colours, and markers for the cards |
 | **Mapping tools** | For vaults (F9) and for finding doors, both off |
 | **Menu** | Get the kit, put it back, skip the story check, change keys, drill and PC volume, show borders |
@@ -432,6 +433,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | Yasmani's list (hold) | 1, 2, 3 for charges, 4 breaching charge, Backspace to leave | A, X, Y, RB, B |
 | Stop drilling | X, Backspace, or move | B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
+| All debug labels off / on (testing version) | Numpad + | |
 
 Vault music is off, and no song is included: put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 

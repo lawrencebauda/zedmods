@@ -94,6 +94,8 @@ Notice.LIST = {
 	music_picked = { text = "Big One vault music: %s", seconds = 8, native = true },
 
 	-- Only for making the mod: door scan and faults
+	esp_on = { text = "All ESP on.", seconds = 3, native = true }, -- Numpad +
+	esp_off = { text = "All ESP off.", seconds = 3, native = true },
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
 	doors_scanned = { text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, native = true },
 	doors_no_scan = { text = "The door scan is not available in this build.", seconds = 8, native = true },

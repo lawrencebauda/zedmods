@@ -5,7 +5,7 @@
 --   local ESP = require("ZED_Core/ZED_ESP")
 --   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
---   ESP.mark(ped or car) / unmark(...)   its police icon on the map
+--   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off (esp_key, Numpad +)
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
 --   ESP.borders                  true = the borders of the small banks are shown
 --   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigHeist.luau. Then:
@@ -43,15 +43,11 @@ ESP.path = {} :: any
 
 function ESP.units_clear(): ()
 	for _, id in pairs(ESP.marks) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		DeathSquad.blip_away(id) -- asked again until it is gone
 	end
 	table.clear(ESP.marks)
 	for _, id in ipairs(ESP.old_marks or {}) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		DeathSquad.blip_away(id) -- asked again until it is gone
 	end
 	ESP.old_marks = {}
 end
@@ -78,9 +74,7 @@ function ESP.mark(ent: any): ()
 	if a_ok and type(attached) == "number" and attached > 0 then
 		ESP.marks[ent] = attached
 	else
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, bid)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		DeathSquad.blip_away(bid) -- asked again until it is gone
 		ESP.marks_failed[ent] = true
 		log_("[ZED_BankHeist] ESP blip attachment failed: " .. tostring(attached))
 	end
@@ -89,9 +83,7 @@ end
 function ESP.unmark(ent: any): ()
 	local id = ESP.marks[ent]
 	if not id then return end
-	local b = buffer.create(4)
-	buffer.writei32(b, 0, id)
-	pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	DeathSquad.blip_away(id) -- asked again until it is gone
 	ESP.marks[ent] = nil
 end
 DeathSquad.esp = ESP -- a new unit gets its mark at once, an officer with an icon of his own loses it
@@ -218,9 +210,7 @@ function ESP.frame(dt: number?): ()
 	for bank, R in pairs(SLOW.heist.responses) do add_group(bank, R, false) end
 	for ent, id in pairs(ESP.marks) do
 		if CFG.responding_unit_esp ~= true or not seen[ent] or not exists_once(ent) then
-			local b = buffer.create(4)
-			buffer.writei32(b, 0, id)
-			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+			DeathSquad.blip_away(id) -- asked again until it is gone
 			ESP.marks[ent] = nil
 		end
 	end
@@ -237,6 +227,36 @@ function ESP.frame(dt: number?): ()
 	ESP.path = heli_path_items
 end
 
+-- THE KEY FOR ALL OF IT (esp_key, Numpad +): everything in this file off, again: on, without touching the settings. Only where debug_esp = true, so only in
+-- INSTALL_DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
+-- What comes back is what was on before. After a restart everything is as the settings say.
+ESP.hidden = false
+local SWITCHES = { "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "redzone_esp" }
+local BIG_SWITCHES = { "door_esp", "card_esp", "room_esp" }
+local before = {} :: { [string]: any }
+local function turn(cfg: any, names: { string }, on: boolean): ()
+	for _, name in ipairs(names) do
+		if not on then
+			before[name], cfg[name] = cfg[name], false
+		elseif before[name] ~= nil then
+			cfg[name] = before[name]
+		end
+	end
+end
+function ESP.all(on: boolean): ()
+	if CFG.debug_esp ~= true or on == not ESP.hidden then return end
+	ESP.hidden = not on
+	turn(CFG, SWITCHES, on)
+	if ESP.big_cfg then turn(ESP.big_cfg, BIG_SWITCHES, on) end -- not loaded yet: ESP.big_one does it
+	if not on then
+		ESP.units_clear()
+		ESP.units_empty()
+		ESP.circles_clear()
+	end
+	log_("all ESP " .. (on and "on" or "off"))
+	Notice.show(on and "esp_on" or "esp_off")
+end
+
 -- ===== 2. ON THE SCREEN: units, doors, rooms, cards =====
 -- Its place in the order of the HUD callbacks is kept on purpose: what is registered last is dropped first.
 function ESP.start(): ()
@@ -249,6 +269,7 @@ function ESP.start(): ()
 				if (UI.busy and UI.busy()) then return end
 				local Draw = UI.draw
 				local okf, spent = pcall(CustomPrompt.draw, Draw)
+				if ESP.hidden then return end -- switched off with the key; the prompts above are part of the game
 				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
 				-- switches live in settings big_one (door_esp, ...).
 				local DD = ESP.DOORS
@@ -382,6 +403,7 @@ end
 -- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
 function ESP.overlay(nearest_vault: any): ()
 	vise.on_tick(function(_dt: number)
+		if CFG.debug_esp == true and SLOW.key_just(CFG.esp_key) then ESP.all(ESP.hidden) end
 		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
 			ESP.borders = not ESP.borders
 			log_("boundary overlay " .. (ESP.borders and "on" or "off"))
@@ -391,7 +413,7 @@ function ESP.overlay(nearest_vault: any): ()
 	end)
 	if UI then
 		UI.hud(function(dt: number)
-			local f = SLOW.ease("overlay", ESP.borders == true and CFG.debug_esp == true, dt)
+			local f = SLOW.ease("overlay", ESP.borders == true and CFG.debug_esp == true and not ESP.hidden, dt)
 			if f <= 0 then return end
 			local Draw = UI.draw
 			local cx, cy, cz = nat(N.CAM_COORD)
@@ -493,9 +515,7 @@ end
 function ESP.circles_clear()
 	if not ESP.circle_ids then return end
 	for idx, id in pairs(ESP.circle_ids) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		DeathSquad.blip_away(id) -- asked again until it is gone
 		ESP.circle_ids[idx] = nil
 	end
 end
@@ -521,6 +541,10 @@ end
 -- E = what ZED_BigAdapter.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
 function ESP.big_one(E: any): ()
 local CFG, LOGN, N, SLOW = E.CFG, E.LOGN, E.N, E.SLOW
+if not ESP.big_cfg then
+	ESP.big_cfg = CFG
+	if ESP.hidden then turn(CFG, BIG_SWITCHES, false) end
+end
 local dist, log_, nat = E.dist, E.log_, E.nat
 
 -- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
