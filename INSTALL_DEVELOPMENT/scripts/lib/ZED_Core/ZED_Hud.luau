@@ -283,6 +283,7 @@ local ACQ = { t = 0.0, len = 3.2, title = "", sub = "",
 	m = { t = 0.0, len = 3.0, title = "", sub = "", warn = false, look = nil :: any } }
 function ACQ.say(title: string, sub: string?, warn: boolean?): ()
 	ACQ.m.title, ACQ.m.sub, ACQ.m.warn, ACQ.m.look = title, sub or "", warn == true, nil
+	ACQ.m.fade_in, ACQ.m.fade_out = nil, nil
 	ACQ.m.len = 3.0
 	ACQ.m.t = ACQ.m.len
 end
@@ -307,10 +308,11 @@ function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): (
 end
 
 -- a notice of ZED_Notice.luau in the mod's own look
-Notice.draw = function(bold: string, text: string, warn: boolean, seconds: number, look: any): ()
+Notice.draw = function(bold: string, text: string, warn: boolean, seconds: number, look: any, fade_in: number?, fade_out: number?): ()
 	if UI then
 		ACQ.say(bold, text, warn)
 		ACQ.m.len, ACQ.m.t, ACQ.m.look = seconds, seconds, look
+		ACQ.m.fade_in, ACQ.m.fade_out = fade_in, fade_out
 	else
 		S.toast, S.toast_t = bold .. (bold ~= "" and text ~= "" and ": " or "") .. text, seconds
 	end
@@ -633,7 +635,7 @@ if UI then
 			end
 			M.t = math.max(0, M.t - (dt or 0))
 			local age = M.len - M.t
-			local fade = math.min(math.clamp(age / math.max(0.01, CFG.fade_in_seconds), 0, 1), math.clamp(M.t / math.max(0.01, CFG.fade_out_seconds), 0, 1))
+			local fade = math.min(math.clamp(age / math.max(0.01, M.fade_in or CFG.fade_in_seconds), 0, 1), math.clamp(M.t / math.max(0.01, M.fade_out or CFG.fade_out_seconds), 0, 1))
 			local function fa(c: any): any return { c[1], c[2], c[3], (c[4] or 1) * fade } end
 			local cx, ty = Draw.width() / 2, 1080 * 0.76
 			local F, G = face("bold"), face("text")

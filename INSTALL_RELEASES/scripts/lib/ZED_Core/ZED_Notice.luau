@@ -4,7 +4,9 @@
 --   One notice:   name = { bold = "HEADING", text = "The line under it.", seconds = 8 },
 --     bold     the heading (big line). Leave it out for a notice without a heading. native: the first word(s) of its only line, bold = "Tip:"
 --     text     the line under it. Leave it out for a notice that is only a heading
---     seconds  how long it stays (3 when left out)
+--     seconds  how long it stays, fading included (3 when left out)
+--     fade_in / fade_out   seconds until it is there / until it is gone, 0 = at once (left out: fade_in_seconds, fade_out_seconds in ZED_Settings.luau).
+--              Only the mod's own notices: the game fades its own ones itself. (They cannot be called "in" and "out": "in" is a word of the language)
 --     native   true = the GAME'S OWN notice (upper left), false or left out = the mod's own (lower middle, over the pink line)
 --     warn     true = a red line between the two instead of a pink one (the mod's own notices only)
 --     look     only for this notice, on top of Notice.LOOK: look = { bold = { size = 30 }, text = { font = "plain" } } (the mod's own notices only)
@@ -40,75 +42,75 @@ Notice.LIST = {
 	-- Alarm and police
 	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
 	police_called = { bold = "Security:", text = "The police are on their way.", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
-	vault_alarm = { bold = "Alarm has been activated", warn = true },
+	vault_alarm = { bold = "Alarm has been activated", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Big bank: where she may not be
 	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
 	restricted_witness = { bold = "Tip:", text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
 	seen = { bold = "Tip:", text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
-	stop_them = { bold = "Stop them", text = "Stop them before they call it in.", seconds = 8, warn = true },
-	stop_them_too = { bold = "Stop them", text = "Someone else noticed too.", seconds = 8, warn = true },
+	stop_them = { bold = "Stop them", text = "Stop them before they call it in.", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
+	stop_them_too = { bold = "Stop them", text = "Someone else noticed too.", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { bold = "Tip:", text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
 	security_needed = { bold = "Tip:", text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
-	card_taken = { bold = "%s", text = "%s taken.", seconds = 8, warn = true },
-	server_card = { bold = "Server card", text = "The blank card now has server access.", seconds = 8, warn = true },
-	door_unlocked = { bold = "Door unlocked", text = "Door unlocked.", seconds = 8 },
-	alarm_cut = { bold = "Alarm cut", text = "The alarm is cut. The vaults are silent now.", seconds = 8 },
-	big_recordings_gone = { bold = "Recordings destroyed", text = "Recordings destroyed.", seconds = 8 },
+	card_taken = { bold = "%s", text = "%s taken.", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
+	server_card = { bold = "Server card", text = "The blank card now has server access.", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
+	door_unlocked = { bold = "Door unlocked", text = "Door unlocked.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	alarm_cut = { bold = "Alarm cut", text = "The alarm is cut. The vaults are silent now.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	big_recordings_gone = { bold = "Recordings destroyed", text = "Recordings destroyed.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Big bank: vault door and getaway
-	charge_armed = { bold = "Charge armed", text = "Charge armed. Get away from the door!", seconds = 8, warn = true },
-	big_vault_silent = { bold = "Vault open", text = "The vault is open. The alarm stayed silent.", seconds = 8 },
-	getaway = { bold = "Getaway", text = "The cameras recorded the robbery", seconds = 8 },
-	clean_getaway = { bold = "Clean getaway", text = "The cameras have nothing on you", seconds = 8 },
-	profile = { bold = "%s", text = "Criminal profile +%d", seconds = 8 },
+	charge_armed = { bold = "Charge armed", text = "Charge armed. Get away from the door!", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
+	big_vault_silent = { bold = "Vault open", text = "The vault is open. The alarm stayed silent.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	getaway = { bold = "Getaway", text = "The cameras recorded the robbery", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	clean_getaway = { bold = "Clean getaway", text = "The cameras have nothing on you", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	profile = { bold = "%s", text = "Criminal profile +%d", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Small banks: vault, security PC, recordings
-	vault_open_alarm = { bold = "Vault", text = "Alarm has been activated", warn = true },
-	vault_open_silent = { bold = "Vault", text = "Make it rain." },
-	security_off = { bold = "Vault", text = "ACCESS STATUS: UNRESTRICTED" },
-	hack_stopped = { bold = "Hack interrupted", text = "Stay at the desk", warn = true },
-	recordings_gone = { bold = "Recordings destroyed", text = "Cloud CCTV wiped" },
-	no_vault_door = { bold = "No vault door found", text = "In front of the door spot", warn = true },
+	vault_open_alarm = { bold = "Vault", text = "Alarm has been activated", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	vault_open_silent = { bold = "Vault", text = "Make it rain.", seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	security_off = { bold = "Vault", text = "ACCESS STATUS: UNRESTRICTED", seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	hack_stopped = { bold = "Hack interrupted", text = "Stay at the desk", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	recordings_gone = { bold = "Recordings destroyed", text = "Cloud CCTV wiped", seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	no_vault_door = { bold = "No vault door found", text = "In front of the door spot", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Drilling
-	drill_jammed = { bold = "Bank Heist", text = "The drill jammed!", seconds = 5 },
-	drill_stopped = { bold = "Drilling stopped", text = "%s" },
+	drill_jammed = { bold = "Bank Heist", text = "The drill jammed!", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	drill_stopped = { bold = "Drilling stopped", text = "%s", seconds = 3, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Yasmani's shop
-	desk_closer = { bold = "Bank Heist", text = "Get closer to the desk", seconds = 5 },
-	kit_given = { bold = "Yasmani", text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8 },
-	no_balance = { bold = "Purchase failed", text = "BuckMe balance could not be read.", warn = true },
-	no_cash_read = { bold = "Purchase failed", text = "Could not read your cash", warn = true },
-	purchase_failed = { bold = "Purchase failed", text = "The purchase did not go through.", warn = true },
-	list_failed = { bold = "Yasmani's list did not open", warn = true },
+	desk_closer = { bold = "Bank Heist", text = "Get closer to the desk", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	kit_given = { bold = "Yasmani", text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	no_balance = { bold = "Purchase failed", text = "BuckMe balance could not be read.", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	no_cash_read = { bold = "Purchase failed", text = "Could not read your cash", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	purchase_failed = { bold = "Purchase failed", text = "The purchase did not go through.", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
+	list_failed = { bold = "Yasmani's list did not open", warn = true, seconds = 3, fade_in = 0.25, fade_out = 0.5 },
 
 	-- The mod's menu and keys
-	fixes_on = { bold = "ZED_BankHeist", text = "Fixes on", seconds = 8 },
-	fixes_off = { bold = "ZED_BankHeist", text = "Fixes off", seconds = 8 },
-	kit_there = { bold = "Bank Heist Mod", text = "You already have the vault kit (%d charges).", seconds = 8 },
-	kit_missing = { bold = "Bank Heist Mod", text = "You do not have the vault kit.", seconds = 8 },
-	key_hold = { bold = "Bank Heist Mod", text = "Close the menu, then hold the new key or button for %s for 1 second.", seconds = 8 },
-	key_kept = { bold = "ZED_BankHeist", text = "No new key for %s: it stays %s / %s.", seconds = 8 },
-	key_changed = { bold = "ZED_BankHeist", text = "%s is now %s.", seconds = 8 },
-	positions_saved = { bold = "ZED_BankHeist", text = "Positions and sizes saved.", seconds = 8 },
-	positions_failed = { bold = "ZED_BankHeist", text = "Could not save.", seconds = 8 },
-	language = { bold = "Big One language", text = "%s", seconds = 8 },
-	music_on = { bold = "Big One vault music", text = "Enabled", seconds = 8 },
-	music_off = { bold = "Big One vault music", text = "Disabled", seconds = 8 },
-	music_picked = { bold = "Big One vault music", text = "Selected: %s", seconds = 8 },
+	fixes_on = { bold = "ZED_BankHeist", text = "Fixes on", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	fixes_off = { bold = "ZED_BankHeist", text = "Fixes off", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	kit_there = { bold = "Bank Heist Mod", text = "You already have the vault kit (%d charges).", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	kit_missing = { bold = "Bank Heist Mod", text = "You do not have the vault kit.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	key_hold = { bold = "Bank Heist Mod", text = "Close the menu, then hold the new key or button for %s for 1 second.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	key_kept = { bold = "ZED_BankHeist", text = "No new key for %s: it stays %s / %s.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	key_changed = { bold = "ZED_BankHeist", text = "%s is now %s.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	positions_saved = { bold = "ZED_BankHeist", text = "Positions and sizes saved.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	positions_failed = { bold = "ZED_BankHeist", text = "Could not save.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	language = { bold = "Big One language", text = "%s", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	music_on = { bold = "Big One vault music", text = "Enabled", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	music_off = { bold = "Big One vault music", text = "Disabled", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	music_picked = { bold = "Big One vault music", text = "Selected: %s", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
 
 	-- Only for making the mod: door scan and faults
-	doors_updated = { bold = "Doors updated", text = "Doors updated: %s", seconds = 8 },
-	doors_scanned = { bold = "Door scan", text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8 },
-	doors_no_scan = { bold = "Door scan", text = "The door scan is not available in this build.", seconds = 8, warn = true },
-	dev_charge_game = { bold = "Bank Heist", text = "The game's charge did not load. Pick our own one in F9.", seconds = 5 },
-	dev_charge_own = { bold = "Bank Heist", text = "The charge model is not loaded. Close the game completely and start it again.", seconds = 5 },
-	dev_no_stars = { bold = "Bank Heist", text = "The wanted level is locked at 0. Is Never Wanted on in the VISE menu?", seconds = 5 },
-	dev_not_sitting = { bold = "Bank Heist", text = "%s does not sit yet. Written to vise.log.", seconds = 5 },
-	dev_no_way = { bold = "Bank Heist", text = "%s can't get to point %d.", seconds = 5 },
+	doors_updated = { bold = "Doors updated", text = "Doors updated: %s", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	doors_scanned = { bold = "Door scan", text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, fade_in = 0.25, fade_out = 0.5 },
+	doors_no_scan = { bold = "Door scan", text = "The door scan is not available in this build.", seconds = 8, warn = true, fade_in = 0.25, fade_out = 0.5 },
+	dev_charge_game = { bold = "Bank Heist", text = "The game's charge did not load. Pick our own one in F9.", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	dev_charge_own = { bold = "Bank Heist", text = "The charge model is not loaded. Close the game completely and start it again.", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	dev_no_stars = { bold = "Bank Heist", text = "The wanted level is locked at 0. Is Never Wanted on in the VISE menu?", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	dev_not_sitting = { bold = "Bank Heist", text = "%s does not sit yet. Written to vise.log.", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
+	dev_no_way = { bold = "Bank Heist", text = "%s can't get to point %d.", seconds = 5, fade_in = 0.25, fade_out = 0.5 },
 } :: { [string]: any }
 
 -- ===== EDIT HERE: the short lines at the right ("+1 Drill Charge") =====
@@ -122,7 +124,7 @@ Notice.LINES = {
 }
 
 -- ===== nothing to edit from here on =====
-Notice.draw = nil :: any -- function(bold, text, warn, seconds, look), from ZED_Hud.luau
+Notice.draw = nil :: any -- function(bold, text, warn, seconds, look, fade_in, fade_out), from ZED_Hud.luau
 Notice.translate = nil :: any -- function(text), from ZED_BigAdapter.luau
 Notice.now = 0.0 -- seconds, counted up in ZED_BankState.luau
 local shown_at = {} :: { [string]: number }
@@ -191,7 +193,7 @@ function Notice.show(name: string, ...: any): ()
 		end
 		log_("notice: the game did not take it (" .. tostring(ok and why or id) .. "), the mod's own instead")
 	end
-	if Notice.draw then Notice.draw(bold, text, e.warn == true, seconds, e.look) end
+	if Notice.draw then Notice.draw(bold, text, e.warn == true, seconds, e.look, tonumber(e.fade_in), tonumber(e.fade_out)) end
 end
 
 return Notice
