@@ -55,7 +55,11 @@ local LOOK = {
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
 	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
+	-- all of it, he and the bubble, stays within this corner of the screen: it is made smaller until it fits, whatever the words
+	card_max_width = 668,
+	card_max_height = 341,
 	card_man = "ZED_Images/yasmani_drill.png",
+	card_man_shape = 662 / 744,   -- width / height of the picture
 	card_man_right = 6,           -- from the right edge
 	card_man_top = 689,           -- his picture goes on below the screen: cut off at the belt
 	card_man_height = 472,
@@ -77,7 +81,7 @@ local LOOK = {
 	card_text_color = { 26, 26, 28, 1 },
 	card_seconds = 8.0,           -- at least; longer words stay longer
 	card_fade_in = 0.6,
-	card_fade_out = 0.6,
+	card_fade_out = 0.6,          -- he, the bubble and the words go together
 	card_pop_after = 0.35,        -- the bubble pops up this long after he starts to fade in
 	card_pop = 0.42,              -- how long the pop takes
 	card_pop_bounce = 1.7,        -- how far it swings over: 0 = not at all
@@ -704,12 +708,6 @@ if UI then
 			end
 			local age = CARD.len - CARD.t
 			CARD.t = math.max(0, CARD.t - (dt or 0))
-			-- he: a soft fade in and out
-			local a = math.min(math.clamp(age / LOOK.card_fade_in, 0, 1), math.clamp(CARD.t / LOOK.card_fade_out, 0, 1))
-			a = a * a * (3 - 2 * a)
-			local mh = LOOK.card_man_height
-			local mw = mh * 648 / 693 -- the picture's own shape
-			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right - mw, LOOK.card_man_top, mw, mh, { 255, 255, 255, a })
 			-- the words, broken into lines; the longest one makes the width of the bubble
 			local cap = LOOK.card_text_size
 			local size = Draw.cap_size and Draw.cap_size(cap, "plain") or cap / 0.7
@@ -751,7 +749,20 @@ if UI then
 				CARD.lines, CARD.wide = lines, 0.0
 				for _, line in ipairs(lines) do CARD.wide = math.max(CARD.wide, wide(line)) end
 			end
-			-- the bubble: pops out of the tip of its tail with a small swing, goes back into it at the end
+			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*
+			local gap, n = LOOK.card_line, #CARD.lines
+			local k = math.min(1,
+				LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + CARD.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
+				LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(n, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border)) -- at least two lines: he is not bigger with few words
+			-- he: a soft fade in and out
+			local out = math.clamp(CARD.t / LOOK.card_fade_out, 0, 1)
+			out = out * out * (3 - 2 * out)
+			local a = math.clamp(age / LOOK.card_fade_in, 0, 1)
+			a = math.min(a * a * (3 - 2 * a), out)
+			local mh = LOOK.card_man_height * k
+			local mw = mh * LOOK.card_man_shape
+			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right * k - mw, 1080 - (1080 - LOOK.card_man_top) * k, mw, mh, { 255, 255, 255, a })
+			-- the bubble: pops out of the tip of its tail with a small swing; at the end it stays as big as it is and fades with him
 			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
 			if p <= 0 then return end
 			if not CARD.heard then -- the chime belongs to the bubble, not to his fade
@@ -760,22 +771,22 @@ if UI then
 			end
 			local s, b = p - 1, LOOK.card_pop_bounce
 			local grow = 1 + (b + 1) * s * s * s + b * s * s
-			local leave = math.clamp((CARD.t - LOOK.card_fade_out * 0.5) / 0.2, 0, 1)
-			grow *= leave * leave * (3 - 2 * leave)
 			if grow <= 0.02 then return end
-			local gap, n = LOOK.card_line, #CARD.lines
+			grow *= k
 			local w, h = (CARD.wide + 2 * LOOK.card_pad_x) * grow, (cap + gap * (n - 1) + 2 * LOOK.card_pad_y) * grow
-			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border
-			local x, y = Draw.width() - LOOK.card_tip_right - tw - w, LOOK.card_tip_y - h
+			cap, size, gap = cap * k, size * k, gap * k
+			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border * k
+			local x, y = Draw.width() - LOOK.card_tip_right * k - tw - w, 1080 - (1080 - LOOK.card_tip_y) * k - h
 			local seen = math.min(1, p / 0.25) -- hardly a fade, the growing is the effect
+			if out < 1 then seen = 1 - math.sqrt(1 - out) end -- two layers on top of each other: together as see-through as he is
 			local function shade(c: any, k: number): any return { c[1], c[2], c[3], (c[4] or 1) * k } end
 			bubble(x - edge, y - edge, w + 2 * edge, h + 2 * edge, r + edge, tw + edge, th + edge, shade(LOOK.card_border_color, seen))
 			bubble(x, y, w, h, r, tw, th, shade(LOOK.card_back, seen))
 			-- the words come when there is room for them
-			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * leave
+			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * out
 			if ink > 0 then
 				for i, line in ipairs(CARD.lines) do
-					local lx = x + w / 2 - CARD.wide / 2 -- all lines start at the left, like in a message
+					local lx = x + w / 2 - CARD.wide * k / 2 -- all lines start at the left, like in a message
 					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
 					if own then
 						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))
