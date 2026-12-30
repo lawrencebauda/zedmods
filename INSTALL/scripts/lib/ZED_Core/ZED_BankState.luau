@@ -322,7 +322,13 @@ local FIRST_CALM = 5.0
 N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
 N.BEING_ARRESTED = { "0x9C3A7C8B37E7C516", "h,b->b" }
 SLOW.first = nil :: any
+-- one of the eight small banks. The big bank (Sinfrontera) has its own police and never takes part: no mission, no kills, no notice, no map icons.
+function SLOW.small_bank(vi: any): boolean
+	local d = VAULTS[vi] and VAULTS[vi].door
+	return d ~= nil and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 > 150 * 150
+end
 function SLOW.first_start(vi: number): ()
+	if not SLOW.small_bank(vi) then return end
 	local C = SLOW.charge_shop
 	if not C or not C.wanted() then return end
 	local rang = SLOW.heist.rung[vi] == true or CFG.heist_seconds <= 0
@@ -373,13 +379,14 @@ end
 -- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
 function SLOW.first_told(vi: number, x: number, y: number): boolean
 	local C = SLOW.charge_shop
-	return C ~= nil and C.wanted() and SLOW.first_need() > 0 and SLOW.in_zone(vi, x, y)
+	return C ~= nil and C.wanted() and SLOW.first_need() > 0 and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
 end
 function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
 end
 function SLOW.first_alarm(vi: number, x: number, y: number): ()
+	if not SLOW.small_bank(vi) then return end
 	local F = SLOW.first
 	if F and F.vi == vi and not F.rang then
 		F.rang = true
