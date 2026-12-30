@@ -478,7 +478,7 @@ COUNTER.pickup = function(ped): any
 	if CFG.kit_pickup_simple ~= false then
 		-- simple pickup: Lucia walks up, takes the drill off the counter and puts it away; no inspecting or flipping.
 		local natural = CFG.kit_pickup_reverse == false
-		HAND.custom = not natural and COUNTER.hold_take or nil -- the pick-up clips have their own hold: HAND.fits.look
+		HAND.custom = COUNTER.hold_take -- set by eye in the game, for both ways: do not change
 		HAND.bone = hand_bone(ped)
 		local function take()
 			local h = COUNTER.ent

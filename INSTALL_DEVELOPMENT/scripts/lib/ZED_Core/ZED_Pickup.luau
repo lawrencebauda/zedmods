@@ -56,10 +56,12 @@ return function(COUNTER, c)
 			buffer.writef32(p, 0x24, blend)
 			buffer.writef32(p, 0x50, blend)
 			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+			if last then COUNTER.switch_to_put(ped) end -- hold_take -> hold_put, halfway through the blend
 			local t0, seen, done, best, d = ANIM_STATE.clock or 0, false, st.fn == nil, math.huge, nil :: any
 			local p0, c0, phase = nil :: any, 0.0, 0.0
 			for f = 1, 900 do
 				vise.wait(0)
+				if ANIM_STATE.each then ANIM_STATE.each() end
 				local now = ANIM_STATE.clock or 0
 				if now - t0 > 8.0 then break end
 				if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
