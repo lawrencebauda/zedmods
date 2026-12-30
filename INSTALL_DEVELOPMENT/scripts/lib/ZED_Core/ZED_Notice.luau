@@ -176,7 +176,7 @@ function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
 	if not e then log_("notice: there is no notice called " .. tostring(name)) return end
 	local bold, text = Notice.words(name, ...)
-	log_("notice: " .. bold .. (bold ~= "" and text ~= "" and ": " or "") .. text)
+	log_("notice: " .. bold .. (bold ~= "" and text ~= "" and (string.sub(bold, -1) == ":" and " " or ": ") or "") .. text)
 	local seconds = math.clamp(tonumber(e.seconds) or 3.0, 0.5, 60.0)
 	if e.native then
 		if Notice.now - (shown_at[name] or -99.0) < seconds then return end -- it still stands there: an alarm can have two causes at once
