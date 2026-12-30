@@ -378,7 +378,18 @@ end
 function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius: number, px: number, py: number)
 	if CFG.red_zone_seconds <= 0 then return nil end
 	local existing = SLOW.heist.zones[i]
-	if existing then return existing end
+	if existing and existing.retreating then
+		for _, O in ipairs(existing.officers or {}) do
+			if O.pursuing == true and not O.down then return existing end -- they are after her: on the scene already, and the fallen are replaced
+		end
+		-- the units of the alarm before are on their way home: they go on doing that under another number, new ones come
+		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
+		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
+		existing.no_more = true
+		log_("Big One: a new alarm while the units of the last one leave, new ones are sent")
+	elseif existing then
+		return existing
+	end
 	local Z = {
 		i = i, x = cx, y = cy, z = cz, r = radius,
 		left = CFG.red_zone_seconds, armed = false, triggered = false,

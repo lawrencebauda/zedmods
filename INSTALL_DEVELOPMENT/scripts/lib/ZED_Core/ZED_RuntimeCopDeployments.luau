@@ -1680,7 +1680,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			end
 		end
 	end
-	if Z.i == 99 and px ~= nil and (Z.spawn_state or CFG.zone_player_engage and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
+	if Z.i == 99 and px ~= nil and (Z.spawn_state or not Z.no_more and CFG.zone_player_engage and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
 		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0) then
 		pending = true
 		SLOW.marksmen_late(Z, player_ped, math.max(0.0, tonumber(step) or 0.0), true)
@@ -1714,6 +1714,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	else
 		Z.mark_cars = Z.mark_cars or {} -- cars on top of the usual ones
 		places = big_units_tick(Z, math.max(0.0, step or 0.0))
+		if Z.no_more then places = 0 end -- a newer alarm has its own units
 		if (Z.usual_sent or 0) == 0 and late ~= true then places = 0 end -- the first car is a usual one
 		if not Z.spawn_state then
 			-- the cars of the fallen pile up: one that nobody uses goes when she does not look. Only with ten empty ones in her sight the next has to wait

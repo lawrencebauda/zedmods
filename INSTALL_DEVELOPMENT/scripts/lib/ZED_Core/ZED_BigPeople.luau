@@ -531,6 +531,7 @@ function SLOW.native_alarm(): ()
 end
 function SLOW.eye_alarm(ped, why: string, line: string, who: any): ()
 	local E, P = SLOW.EYE, SLOW.NPC
+	SLOW.alarm_units(why) -- every alarm, also the second one and also with the alarm box cut
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)

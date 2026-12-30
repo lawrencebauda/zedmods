@@ -1,5 +1,5 @@
 -- ============================================================================
--- ZED_Bank BIG ONE: DOORS - what the door list in the settings does: locked, keycard, card, snap_gun, kick, rammable, is_open, prompt, button, locked_prompt.
+-- ZED_Bank BIG ONE: DOORS - what the door list in the settings does: locked, keycard, card, snap_gun, kick, rammable, alarm, is_open, prompt, button, locked_prompt.
 --   SLOW.door_rule(id)  the line of a door        SLOW.door_name(id)  "D3 (0x...)"        SLOW.door_lock(m) / door_shut(id) / door_free(id)
 --   SLOW.door_forced(ped, m)  kicked or rammed        SLOW.door_switch_tick  the garage switch (X2)        SLOW.hot_keep / hot_take  saving the settings
 --   SLOW.card_tick(ped, x, y, z)  every tick: cards, doors and their prompts        SLOW.snap_have(ped)  a snap gun in the bag
@@ -141,7 +141,7 @@ end
 --   snap_gun = false, kick or rammable = true        0x1FC1 (only broken open)
 --   snap_gun = false, kick = false, rammable = false 0x0001 sealed: does not give way
 -- What happens once it gave way is decided in door_forced: rammable = true -> closes and is locked again as soon as it is shut;
--- kick = true -> alarm, and without rammable it stays open.
+-- kick = true -> without rammable it stays open. alarm = true -> the bank's alarm.
 -- rammable = true / false. A line without it (older settings file) counts as rammable when kick = false.
 function SLOW.door_rams(rule: any): boolean
 	if rule.rammable == nil then return rule.kick == false end
@@ -384,14 +384,17 @@ function SLOW.door_switch_tick(x: number, y: number, z: number): ()
 end
 -- A sticky bomb (tag 1) or breaching charge (tag 58) going off at a door with a wall button opens it too, as in the original
 -- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
-function SLOW.door_blast_tick(x: number, y: number, z: number): ()
+function SLOW.door_blast_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	if SLOW.FR.n % 3 ~= 0 then return end
 	for _, m in C.doors do
 		if SLOW.door_rule(m.door_id).button and not (C.drive and C.drive[m.door_id]) and dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 			for _, tag in { 1, 58 } do
 				if SLOW.gar_call("0x27D3446F29D227B9", "i32,v3,f32->b", tag, m.x, m.y, m.z - 0.8, 4.5) == true then
-					if math.abs(tonumber(nat(N.DOOR_GET_RATIO, m.door_id)) or 0.0) < 0.5 then SLOW.door_use(m, tag == 1 and "a sticky bomb" or "a breaching charge") end
+					if math.abs(tonumber(nat(N.DOOR_GET_RATIO, m.door_id)) or 0.0) < 0.5 then
+						SLOW.door_use(m, tag == 1 and "a sticky bomb" or "a breaching charge")
+						if SLOW.door_rings(SLOW.door_rule(m.door_id)) then SLOW.eye_alarm(ped, "blown door", "You forced a door", nil) end
+					end
 					break
 				end
 			end
@@ -440,6 +443,11 @@ function SLOW.door_offered(m: any): boolean
 end
 -- A locked door found unlocked or swung open without our card / snap gun flow was kicked. kick = false: shut and lock it
 -- again, no alarm. Otherwise it stays open and the alarm goes off. Returns true when the door is now open for good.
+-- alarm = true / false. A line without it (older settings file) counts as kick.
+function SLOW.door_rings(rule: any): boolean
+	if rule.alarm == nil then return rule.kick ~= false end
+	return rule.alarm == true
+end
 function SLOW.door_forced(ped, m: any): boolean
 	local C, id = SLOW.cards, m.door_id
 	local is_locked, ratio = nat(N.DOOR_IS_LOCKED, id), nat(N.DOOR_GET_RATIO, id)
@@ -469,15 +477,15 @@ function SLOW.door_forced(ped, m: any): boolean
 		C.shut[id] = nil
 		LOGN.n = 0
 		log_(string.format("cards: %s was %s: it closes in %.1f s and is locked again once it is shut%s", SLOW.door_name(id),
-			picked and "picked (snap_gun = false)" or rams and "rammed (rammable = true)" or "broken open (kick and rammable = false)", secs, not picked and rule.kick ~= false and ", alarm" or ""))
-		if not picked and rule.kick ~= false then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
+			picked and "picked (snap_gun = false)" or rams and "rammed (rammable = true)" or "broken open (kick and rammable = false)", secs, not picked and SLOW.door_rings(rule) and ", alarm" or ""))
+		if not picked and SLOW.door_rings(rule) then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
 		return false
 	end
 	C.forced = C.forced or {}
 	C.forced[id] = true
 	LOGN.n = 0
-	log_(string.format("cards: %s was forced (locked %s, ratio %s): alarm, door stays open", SLOW.door_name(id), tostring(is_locked), tostring(ratio)))
-	SLOW.eye_alarm(ped, "forced door", "You forced a door", nil)
+	log_(string.format("cards: %s was forced (locked %s, ratio %s): %s, door stays open", SLOW.door_name(id), tostring(is_locked), tostring(ratio), SLOW.door_rings(rule) and "alarm" or "no alarm (alarm = false)"))
+	if SLOW.door_rings(rule) then SLOW.eye_alarm(ped, "forced door", "You forced a door", nil) end
 	return true
 end
 SLOW.FR = { n = 0 } :: any
@@ -534,7 +542,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		SLOW.door_drive_tick()
 		SLOW.door_start_tick(x, y, z)
 		SLOW.door_switch_tick(x, y, z)
-		SLOW.door_blast_tick(x, y, z)
+		SLOW.door_blast_tick(ped, x, y, z)
 		SLOW.door_keys(ped, x, y, z)
 		-- Kick/ram check every frame for doors within 10 m (the 1 s door loop below was far too slow for the alarm).
 		if next(C.shut) ~= nil then

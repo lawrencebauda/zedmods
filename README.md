@@ -114,7 +114,7 @@ Do it quietly with cards and the Snap Gun, or kick the doors in and live with th
 | You lose the guards after the alarm | They check where they last saw you and later walk back to their posts |
 | Card door, right card | Opens quietly |
 | Card door, Snap Gun | The game's own Snap Gun mini-game, where the door allows it |
-| Door kicked in | It stays open and **the alarm goes off** |
+| Door kicked in | It stays open and, where the door has `alarm = true`, **the alarm goes off** |
 | Door that can only be rammed | Opens, closes and locks itself again |
 | Garage door | Uses the game's own wall button once you have one of the two cards |
 | Three failed tries at a puzzle | It locks, and at some of them the alarm goes off |
@@ -235,6 +235,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
 | **More at the Big One** | Four extra officers. Everyone sent there has a 50 % chance of a **Fairview FF-50**, a heavy sniper rifle |
+| **Every alarm counts** | At the Big One our units come at every alarm, also when you cut the alarm or used the PC first, already have stars, or set it off a second time |
 | **Reinforcements at the Big One** | Every officer who falls is replaced after 15 seconds, as long as you are wanted near the bank |
 
 ### POLICE CRUISERS
@@ -281,10 +282,11 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | What | How it works now |
 | :--- | :--- |
 | **102 doors** | All of them can be set up one by one: 25 heist doors (D) and 77 others (X), floor by floor |
-| **Switches per door** | `use`, `locked`, `is_open`, `keycard`, `card`, `snap_gun`, `kick`, `rammable`, `prompt`, `button`, `locked_prompt`, and where the prompt sits |
+| **Switches per door** | `use`, `locked`, `is_open`, `keycard`, `card`, `snap_gun`, `kick`, `rammable`, `alarm`, `prompt`, `button`, `locked_prompt`, and where the prompt sits |
 | **Card** | Tap it at the reader: security card, server card, or either one |
 | **Snap Gun** | The game's own mini-game. The door stays open without an alarm |
-| **Kicked in** | Stays open, and the bank's own alarm goes off |
+| **Alarm per door** | `alarm = true`: forcing that door sets off the bank's alarm. `false`: it stays silent. The right card and the Snap Gun are always silent |
+| **Kicked in** | Stays open. On most doors the bank's own alarm goes off |
 | **Rammed** | Closes and locks itself again after a second, every time |
 | **Sealed** | Cannot be broken open at all |
 | **Garage door** | The game's own wall button, with one of the two cards. A sticky bomb or breaching charge opens it as well |

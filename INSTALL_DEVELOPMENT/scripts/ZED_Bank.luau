@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.109: big bank: the debug labels are off while a puzzle is open") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.110: big bank: alarm = true/false on every door, our units come at every alarm") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1190,7 +1190,7 @@ vise.on_tick(function(dt: number)
 						Z.triggered = true
 						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
 						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
-						ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true)
+						if VAULTS[Z.i] then ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true) end -- 99 = the big bank, it has its own alarm
 					end
 					SLOW.zone_entered(Z.i)
 				end

@@ -184,6 +184,22 @@ return function(): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	-- Our units report to the scene at EVERY alarm of this bank, whatever she did to its alarm box, cameras or PC and however many stars she has already.
+	-- The stars are another matter: with the alarm cut the mod gives none, the units then search and the game decides.
+	function BIG_SLOW.alarm_units(why: string): ()
+		if type(last_x) ~= "number" then return end
+		local Z = Core.SLOW.heist.zones[99]
+		if Z and not Z.retreating then return end
+		local ok, zone = pcall(Core.SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2, type(Core.CFG.bank_radius) == "number" and Core.CFG.bank_radius or 75.0, last_x, last_y)
+		big_log("alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or zone == Z and "the units are still after her" or "our units are sent"))
+	end
+	-- the game's own alarm, without ours: her first stars while she is inside
+	function BIG_SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
+		local H = BIG_SLOW.HEIST
+		local w = tonumber(Core.nat(ROOT_N.GET_WANTED, ped)) or 0
+		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then BIG_SLOW.alarm_units("the game gave her stars in the bank") end
+		H.stars = w
+	end
 	-- Startup audit: every N.* key the Big One code uses must resolve (BIG_N falls back to the main script's N).
 	-- A missing one makes nat() return nil and logs "native entry is nil"; this names it instead.
 	do
@@ -858,6 +874,7 @@ end
 		-- The optional ASI bag bridge and upstream garage helper are intentionally
 		-- not called. They are not needed for the core Big One access progression.
 		run("cards", BIG_SLOW.card_tick, ped, x, y, z)
+		run("alarm", BIG_SLOW.alarm_stars, ped, x, y, z)
 		-- The main script only clears unused prompts near its own vaults, so at the Big One an old door prompt stayed registered after
 		-- she walked away and kept hiding the game's kick prompt.
 		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
