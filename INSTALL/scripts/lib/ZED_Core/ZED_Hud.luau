@@ -42,7 +42,8 @@ local LOOK = {
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
 	shop_width = 440,
-	shop_fade_speed = 5,          -- right mouse / LT held: 5 = gone in 0.2 s, 10 = in 0.1 s; coming back as well
+	shop_fade_speed = 5,          -- right mouse / LT: 5 = gone in 0.2 s, 10 = in 0.1 s; coming back as well
+	fade_away_least = 0.25,       -- after a short tap it stays gone this long (seconds) before it comes back
 	shop_row_height = 52,
 	shop_back = { 10, 10, 14, 0.86 },
 	shop_row_back = { 255, 255, 255, 0.07 },
@@ -782,15 +783,27 @@ end
 -- YAS = Yasmani's state, money(n) = "$1,000" (both ZED_Bank.luau)
 function Hud.timer(YAS: any, money: any): ()
 if UI then
-	local shade = 1.0
+	-- FADING OUT WHILE SHE LOOKS AT SOMEBODY (right mouse button / LT). Every press plays the whole fade, a short tap as well: out, a moment gone, back in.
+	-- It used to run only as long as the button was down, so a tap broke it off half way and it looked like a blink.
+	-- Returns how visible the thing is (0-1, soft at both ends) and whether it is away.
+	local function look_away(st: any, speed: number, dt: number): (number, boolean)
+		local focus = Input.focus()
+		if focus and not st.focus then st.since = 0.0 end
+		st.focus = focus
+		st.since = (st.since or 99.0) + dt
+		local away = focus or st.since < 1 / speed + LOOK.fade_away_least
+		st.v = math.clamp((st.v or 1.0) + (away and -dt or dt) * speed, 0, 1)
+		return st.v * st.v * (3 - 2 * st.v), away
+	end
+	local clock_away, list_away = {}, {}
 	UI.hud(function(dt: number)
 		local T = SLOW.heist
-		if UI.busy and UI.busy() then shade, SLOW.fades.timer = 1, 0 return end
+		if UI.busy and UI.busy() then clock_away, SLOW.fades.timer = {}, 0 return end
 		local shown = SLOW.ease("timer", T.vi ~= nil and (SLOW.timer_near == true or not SLOW.fixed("timer_distance")), dt)
-		if shown <= 0 then shade = 1 return end
+		if shown <= 0 then clock_away = {} return end
 		local Draw = UI.draw
 		-- fade out while right mouse (or LT) is held, clear of the game's prompts
-		shade = if Input.focus() then math.max(0, shade - (dt or 0) * LOOK.timer_fade_speed) else math.min(1, shade + (dt or 0) * LOOK.timer_fade_speed)
+		local shade = look_away(clock_away, LOOK.timer_fade_speed, dt or 0)
 		if shade <= 0 then return end
 		local ms = math.floor(math.max(0, T.left) * 1000)
 		local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
@@ -815,13 +828,14 @@ if UI then
 		end
 	end)
 	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
-	local shop_shade = 1.0
 	UI.hud(function(dt: number)
 		local open = YAS.list == "packs" and YAS.packs ~= nil
 		if YAS.packs then SLOW.shop_last = YAS.packs end
-		-- fades out at once while she looks at him (right mouse / LT) and comes back
-		local away = open and Input.focus()
-		shop_shade = math.clamp(shop_shade + (if away then -1 else 1) * (dt or 0) * LOOK.shop_fade_speed, 0, 1)
+		local shop_shade, away = 1.0, false
+		if open then shop_shade, away = look_away(list_away, LOOK.shop_fade_speed, dt or 0) else shop_shade = SLOW.shop_shade or 1.0 end
+		SLOW.shop_shade = shop_shade
+		if not open and (SLOW.fades.shop or 0) <= 0 then list_away, SLOW.shop_shade = {}, 1.0 end
+		YAS.looks = away -- ZED_Shop.luau: nothing in the list can be bought meanwhile
 		local card = SLOW.ease("shop", open, dt)
 		local f = card * shop_shade
 		local packs = SLOW.shop_last

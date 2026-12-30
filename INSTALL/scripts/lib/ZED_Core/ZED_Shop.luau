@@ -247,7 +247,7 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 		if want_buy then YAS.buy:show() else YAS.buy:hide() end
 		if not near and YAS.list == "packs" then yas_shop_close() end
 		-- the list is faded out while she looks at him (right mouse button / LT): then nothing in it can be bought or closed
-		if YAS.list == "packs" and YAS.packs and YAS.away ~= Input.focus() then
+		if YAS.list == "packs" and YAS.packs and YAS.away ~= (YAS.looks == true) then
 			YAS.away = not YAS.away
 			for _, h in ipairs(YAS.packs) do
 				if YAS.away then h:hide() else h:show() end
