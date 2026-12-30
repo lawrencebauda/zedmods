@@ -657,6 +657,12 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local off = C.office
 	if off and not C.have.card2 and math.abs(z - off.z) < 1.5 and math.sqrt((x - off.x) ^ 2 + (y - off.y) ^ 2) < 1.3 then
 		local fx, fy = -math.sin(off.h or 0), math.cos(off.h or 0)
+		local say = SLOW.try_locked("big_card") and "locked after three failed tries" or C.have.blank and "she has the blank card, it can be written" or "she has no blank card"
+		if C.said_pc ~= say then
+			C.said_pc = say
+			LOGN.n = 0
+			log_("cards: at the PC that writes the server card, " .. say)
+		end
 		if not C.have.blank and (C.told_blank or 0) <= SLOW.FR.n then -- once a minute: what is missing and where it lies
 			C.told_blank = SLOW.FR.n + 3600
 			for _, m in C.list do

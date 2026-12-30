@@ -846,7 +846,10 @@ end
 			end
 		end
 		if BIG_SLOW.NPC and BIG_SLOW.NPC.react then pcall(BIG_SLOW.eye_fell, ped, x, y) end
-		if H.calm <= 0 then return end
+		if H.calm <= 0 then
+			ROOT_SLOW.big_puzzle = false
+			return
+		end
 		local function run(label: string, fn: any, ...): boolean
 			local ok, err = pcall(fn, ...)
 			if not ok and H.err[label] ~= tostring(err) then H.err[label] = tostring(err) big_log(label .. ": " .. tostring(err)) end
@@ -864,6 +867,8 @@ end
 		if BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on then pcall(BIG_SLOW.dev_tick) end
 		if not run("code puzzle", BIG_SLOW.code_tick, ped, x, y, z, dt) then BIG_SLOW.CODE.on = false end
 		if not run("mirror puzzle", BIG_SLOW.mir_tick, ped, x, y, z, dt) then BIG_SLOW.MIR.on = false end
+		-- the debug labels wait meanwhile: with them the screen is over the game's 400 pictures and parts of the puzzle would be missing (log of build .108)
+		ROOT_SLOW.big_puzzle = BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on
 		pcall(BIG_SLOW.reader_lights, x, y, z)
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)
 		if not run("basement breach", BIG_SLOW.bang_tick, ped, x, y, z, dt) then BIG_SLOW.BANG.busy = nil end
