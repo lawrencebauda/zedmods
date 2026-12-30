@@ -440,6 +440,7 @@ return {
 		room_esp = true, -- true/false
 		room_esp_range = 25.0, -- metres: dots closer than this are shown
 		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
+		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle opens, in seconds; no time runs meanwhile; 0 = none
 		door_relock_seconds = 1.0, -- a rammed door (rammable = true) starts to close after this long; it is locked the moment it is shut (0 = at once)
 		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------

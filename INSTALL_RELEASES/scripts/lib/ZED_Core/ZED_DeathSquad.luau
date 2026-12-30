@@ -1454,11 +1454,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			or (overdue and H.retreat_task and unseen(H.vehicle, 100.0)) then
 			delete_entity(H.pilot)
 			delete_entity(H.vehicle)
-			if H.map_blip and H.map_blip > 0 then
-				local b = buffer.create(4)
-				buffer.writei32(b, 0, H.map_blip)
-				pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-			end
+			if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end
 			Z.helicopter = nil
 			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
@@ -1722,11 +1718,7 @@ Squad.marksmen_late = zone_spawn_cruiser -- zone_retreat_tick stands above it
 -- section and its matching spawn call; preserve the native sequence above.
 -- ============================================================================
 local function zone_helicopter_blip_remove(H: any): ()
-	if H.map_blip and H.map_blip > 0 then
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, H.map_blip)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
+	if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end -- asked again until it is gone
 	H.map_blip = nil
 end
 
@@ -2404,10 +2396,32 @@ Squad.heli_tick = zone_spawn_helicopter -- the pursuit after the red zone goes o
 Squad.assigned = {} :: { [any]: any } -- officer = { id, tied, t, tries }
 -- shot down once = no icon any more. The game's "incapacitated" goes on and off while he lies there, and every time he got a new icon (build .81).
 Squad.fallen = {} :: { [any]: boolean }
-local function blip_away(id: number): ()
+-- MAP::REMOVE_BLIP only takes a blip away for the game script that made it, and VISE's ticks run under more than one: it does nothing then, without a
+-- word (VISE, docs/game-ui-framework.md). Up to build .141 we asked once, so icons of fallen officers could stay. The game writes 0 into the cell when
+-- the blip is really gone: until then it is asked again every frame (Squad.blips_leave).
+Squad.going_blips = {} :: { [number]: number } -- blip = frames it is being asked for
+local function blip_try(id: number): boolean
 	local b = buffer.create(4)
 	buffer.writei32(b, 0, id)
-	pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	local ok = pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	return ok and buffer.readi32(b, 0) == 0
+end
+local function blip_away(id: number): ()
+	if not blip_try(id) then Squad.going_blips[id] = 0 end
+end
+Squad.blip_away = blip_away
+function Squad.blips_leave(): () -- every frame, from Squad.watch
+	for id, n in pairs(Squad.going_blips) do
+		if blip_try(id) then
+			Squad.going_blips[id] = nil
+			log_(string.format("map icon %d: gone, asked %d times", id, n + 2))
+		elseif n >= 1800 then
+			Squad.going_blips[id] = nil
+			log_(string.format("map icon %d: the game does not take it away", id))
+		else
+			Squad.going_blips[id] = n + 1
+		end
+	end
 end
 -- MAP::DOES_BLIP_EXIST does not answer for these (see the helicopter's icon): one that is gone has no place
 local function blip_there(id: number): boolean
@@ -2458,6 +2472,7 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 		local ok, id = pcall(vise.native.call, Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2], own, x, y, z)
 		if ok and type(id) == "number" and id > 0 then
 			B.id = id
+			Squad.going_blips[id] = nil -- the game gives numbers out again
 			blip_name(id)
 			log_("assigned officers: map icon " .. id .. " with the picture, moved along with him")
 			return
@@ -2486,13 +2501,33 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 	if B.id then blip_name(B.id) end
 	log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries))
 end
--- every frame (ten times a second they moved in steps): icons that are not tied are moved. Once a second: ones that the game took away are made again
+-- HE IS DOWN, for the icons: dead, knocked out, or so badly hurt that he is dying (PED::IS_PED_FATALLY_INJURED). Whoever or whatever did it does not matter.
+-- The last one only counts for somebody of whom the game did not say it from the start.
+local function icon_down(ped: any, B: any): boolean
+	if Squad.down(ped) then return true end
+	local ok, dying = pcall(vise.native.call, "PED::IS_PED_FATALLY_INJURED", "h->b", ped)
+	dying = ok and dying == true
+	if B.dying0 == nil then B.dying0 = dying end
+	return dying and not B.dying0
+end
+-- every frame (ten times a second they moved in steps): icons that are not tied are moved. Ten times a second: is he down, then his icon goes at once. Once a second: ones that the game took away are made again
 function Squad.icons_follow(dt: number): ()
 	for ped, B in pairs(Squad.assigned) do
 		if nat(N.ENTITY_EXISTS, ped) ~= true then -- taken away: his icon goes with him, it is not made again
 			if B.id then blip_away(B.id) end
 			Squad.assigned[ped] = nil
 			continue
+		end
+		B.look = (B.look or 0.1) + dt
+		if B.look >= 0.1 then
+			B.look = 0.0
+			if icon_down(ped, B) then
+				Squad.fallen[ped] = true
+				if B.id then blip_away(B.id) end
+				Squad.assigned[ped] = nil
+				log_("assigned officers: one is down, his map icon " .. tostring(B.id) .. " is taken away")
+				continue
+			end
 		end
 		B.t += dt
 		if B.id and not B.tied then
@@ -2668,6 +2703,7 @@ function Squad.watch(dt: number): ()
 		local ok, err = pcall(Squad.marksman_fire, dt)
 		if not ok then log_("FF-50: " .. tostring(err)) end
 	end
+	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
 	if next(Squad.assigned) ~= nil then Squad.icons_follow(dt) end
 end
 -- THE BIG BANK: our units report to the scene at EVERY alarm there, whatever she did to its alarm box, cameras or PC and however many stars she has.

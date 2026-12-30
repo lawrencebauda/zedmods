@@ -700,6 +700,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 					Notice.show("server_card")
 				end)
 			end)
+			SLOW.PLACE.code = true -- code_tick: a hit on the way there ends it too
 		end
 		return
 	end

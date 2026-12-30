@@ -138,7 +138,7 @@ function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
 end
 function SLOW.place_end(): ()
 	local s = SLOW.PLACE.scene
-	SLOW.PLACE.scene, SLOW.PLACE.on = nil, false
+	SLOW.PLACE.scene, SLOW.PLACE.on, SLOW.PLACE.code = nil, false, nil
 	if s then s:stop() end
 end
 -- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. Backspace ends the puzzle.
@@ -149,6 +149,22 @@ function SLOW.hold_still(): ()
 		"INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK" } do
 		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
 	end
+end
+-- SHE IS HURT: true in the frame in which she has lost health or armour since the look before. Asked every frame while a puzzle is on (code_tick).
+SLOW.HURT = { ped = nil, health = nil, armour = nil } :: any
+function SLOW.was_hurt(ped): (boolean, string?)
+	local U = SLOW.HURT
+	local ok1, health = pcall(vise.native.call, "ENTITY::GET_ENTITY_HEALTH", "h->i32", ped)
+	local ok2, armour = pcall(vise.native.call, "PED::_GET_PED_TOTAL_ARMOUR", "h->f32", ped) -- a vest takes the hit first: her health does not move then
+	health = ok1 and type(health) == "number" and health or nil
+	armour = ok2 and type(armour) == "number" and armour or nil
+	local why = nil
+	if U.ped == ped then
+		if health and U.health and health < U.health then why = string.format("health %d -> %d", U.health, health)
+		elseif armour and U.armour and armour < U.armour - 0.01 then why = string.format("armour %.1f -> %.1f", U.armour, armour) end
+	end
+	U.ped, U.health, U.armour = ped, health, armour
+	return why ~= nil, why
 end
 function SLOW.gun_away(ped): ()
 	local gun = nat(N.GET_SELECTED_WEAPON, ped)
@@ -236,6 +252,8 @@ function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
 	G.lost, G.left = e.n, e.left or G.time
 	SLOW.gun_away(ped)
 	G.on, G.at, G.done, G.wait, G.hold = true, at, done, 0.25, {}
+	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
+	G.intro = G.intro_len
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	log_("code game: started, rounds lost so far: " .. G.lost)
 end
@@ -306,10 +324,34 @@ function SLOW.code_field(dt: number): ()
 end
 function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.CODE
+	local comes = SLOW.PLACE.on and SLOW.PLACE.code == true -- she is on her way to the PC
+	if not G.on and not comes then SLOW.HURT.ped = nil return end
+	-- ANY DAMAGE ends it at once: the puzzle closes, the pose lets go quickly, her gun and all controls are back. The time she had left is kept.
+	local hurt, how = SLOW.was_hurt(ped)
+	if hurt then
+		LOGN.n = 0
+		log_("code game: she was hurt (" .. tostring(how) .. "), closed, she is free again")
+		if SLOW.PLACE.scene then SLOW.PLACE.scene.blend = 0.12 end
+		SLOW.HURT.ped = nil
+		if not G.on then SLOW.place_end() return end
+		local won, done = G.state == "win", G.done
+		G.alarm = nil
+		SLOW.code_stop(ped)
+		if won then -- solved already, only "ACCESS GRANTED" was still on the screen
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
+		return
+	end
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
 	SLOW.hold_still()
+	if G.intro > 0 then -- the glitch: no time runs, only leaving works
+		G.intro -= dt
+		if SLOW.leave_now() then SLOW.code_stop(ped) end
+		return
+	end
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
 		G.t -= dt
@@ -343,11 +385,85 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	G.left -= dt
 	if G.left <= 0 then G.left = 0 SLOW.code_lost(ped) end
 end
+-- THE GLITCH at the start (puzzle_glitch_seconds): the puzzle is drawn through this, so it falls into place by itself. The picture opens from a line in the
+-- middle, bands of it jump sideways, letters are scrambled, red and blue shadows, bits of noise. All of it gets less until the real picture stands still.
+-- q = 0 at the start, 1 at the end. Gives back what code_draw needs of Draw: width, rect, text.
+function SLOW.glitch(Draw: any, q: number, x0: number, y0: number, W: number, H: number): any
+	local tick = math.floor(q * SLOW.CODE.intro_len * 20) -- a new pattern 20 times a second
+	local function rnd(n: number): number
+		local v = math.sin(n * 12.9898 + tick * 78.233) * 43758.5453
+		return v - math.floor(v)
+	end
+	local open = math.clamp(q / 0.22, 0.012, 1)
+	open = open * open * (3 - 2 * open)
+	local top, low = y0 + H / 2 - H / 2 * open, y0 + H / 2 + H / 2 * open
+	local amp = (1 - math.clamp((q - 0.15) / 0.85, 0, 1)) ^ 1.3
+	local BAND = 40
+	local function shift(y: number): number
+		local b = math.floor((y - y0) / BAND)
+		return rnd(b) < 0.15 + 0.5 * amp and (rnd(b + 50) - 0.5) * 200 * amp or 0
+	end
+	local HEX = "0123456789ABCDEF"
+	local D = { width = Draw.width }
+	function D.rect(x: number, y: number, w: number, h: number, c: any): ()
+		local at = y
+		while at < y + h do -- cut where the bands meet
+			local to = math.min(y + h, y0 + (math.floor((at - y0) / BAND) + 1) * BAND)
+			local a, b = math.max(at, top), math.min(to, low)
+			if b > a then Draw.rect(x + shift(at + 0.5), a, w, b - a, c) end
+			at = to
+		end
+	end
+	function D.text(str: string, x: number, y: number, o: any): ()
+		if y < top or y + o.size * 0.7 > low then return end
+		local out = {}
+		for i = 1, #str do
+			local ch = string.sub(str, i, i)
+			if string.byte(ch) < 128 and ch ~= " " and rnd(i * 7 + x + y * 3) < amp * 0.8 then
+				local n = math.floor(rnd(i * 13 + x * 5 + y) * 16) % 16 + 1
+				ch = string.sub(HEX, n, n)
+			end
+			out[i] = ch
+		end
+		local s, sx = table.concat(out), x + shift(y)
+		local off = 9 * amp
+		if off > 0.8 and o.size > 27 and (y < y0 + 160 or rnd(x + y) < 0.2) then -- the headline, the code, some of the numbers
+			local g = table.clone(o)
+			g.color = { 255, 40, 70, 0.65 }
+			Draw.text(s, sx - off, y, g)
+			g.color = { 40, 220, 255, 0.65 }
+			Draw.text(s, sx + off, y, g)
+		end
+		Draw.text(s, sx, y, o)
+	end
+	-- noise and the bright line, over the picture
+	function D.over(): ()
+		for i = 1, math.floor(16 * amp) do
+			local y = y0 + rnd(i + 200) * H
+			local h = 2 + rnd(i + 300) * 9
+			local w = 20 + rnd(i + 400) * 180
+			local x = x0 + rnd(i + 500) * (W - w)
+			local c = i % 3 == 0 and { 255, 40, 70, 0.55 } or i % 3 == 1 and { 40, 220, 255, 0.55 } or { 240, 244, 248, 0.35 }
+			if y > top and y + h < low then Draw.rect(x, y, w, h, c) end
+		end
+		if q < 0.3 then
+			local a = 1 - q / 0.3
+			Draw.rect(x0 - 20 * a, top - 2, W + 40 * a, 3, { 170, 240, 248, a })
+			Draw.rect(x0 - 20 * a, low - 1, W + 40 * a, 3, { 170, 240, 248, a })
+		end
+	end
+	return D
+end
 function SLOW.code_draw(Draw: any): ()
 	local G = SLOW.CODE
 	if not G.on or not G.code then return end
 	local W, H = 760, 640
 	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
+	local glitch = nil
+	if (G.intro or 0) > 0 then
+		glitch = SLOW.glitch(Draw, math.clamp(1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
+		Draw = glitch
+	end
 	local GREEN, INK, DIM, RED = { 46, 160, 84, 1 }, { 240, 244, 248, 1 }, { 120, 134, 150, 1 }, { 206, 58, 54, 1 }
 	local LINE = { 90, 200, 210, 1 }
 	local function text(str: string, x: number, y: number, size: number, col: any, align: string?, face: string?): ()
@@ -387,6 +503,7 @@ function SLOW.code_draw(Draw: any): ()
 		end
 		text(string.format("%02d", v), cx + cw / 2, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
+	if glitch then glitch.over() return end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = "MOVE" }, { key = "ENTER", pad = "A", text = "LOCK IN" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any

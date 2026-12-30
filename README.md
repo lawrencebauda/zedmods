@@ -311,6 +311,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Help** | "BLANK CARD NEEDED" also tells you where it is |
 | **Three puzzles** | Find the code (server card), cut the wires (alarm), turn the mirrors (cameras). Three tries each, again after you left the area |
 | **Using the PC, the rack, the roof alarm and the vault door** | She walks up and turns, the game puts her weapon away and draws it again, and the animation blends in and out. No more jumping onto the spot. Walk on to cancel |
+| **Code puzzle** | Opens with a short glitch. Any damage closes it at once and gives you back full control; the time you had left is kept |
 | **Puzzle controls** | W A S D and Enter, Backspace to leave (controller: D-pad, A, B) |
 | **Caught at a puzzle** | You get less time to leave when somebody notices you there |
 | **Breaching charge** | On the vault door, with a 10 second countdown on the screen |
