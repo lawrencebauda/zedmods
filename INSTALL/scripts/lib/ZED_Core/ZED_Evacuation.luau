@@ -425,6 +425,22 @@ function SLOW.evac_tick(dt: number): ()
 			SLOW.evac[bank_index] = nil
 		else
 			local Z = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
+			-- THE END: the red zone is over (or there was none, one minute after the alarm). Whoever is still on the way out goes back to normal
+			-- life. Without this the bank counted as being evacuated for good, and the next robbery there sent nobody out.
+			E.age = (E.age or 0.0) + step
+			if E.scan_left <= 0 and (Z ~= nil and Z.retreating or (Z == nil and E.age >= 60.0)) then
+				local left = 0
+				for ped in pairs(E.peds) do
+					if evac_valid_ped(ped) then
+						left += 1
+						pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", ped, false)
+						pcall(NpcDirector.set_ambient_wander, ped)
+					end
+				end
+				SLOW.evac[bank_index] = nil
+				log_(string.format("clean-up: evacuation of bank %s is over, %d people go back to normal", tostring(bank_index), left))
+				continue
+			end
 			local redzone_active = Z ~= nil and not Z.retreating and CFG.civilian_redzone_reentry_block == true
 			E.scan_accum += step
 			local scan_interval = CFG.civilian_evacuation_scan_interval or 0.75

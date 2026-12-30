@@ -70,6 +70,7 @@ return {
 	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 	zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
 	zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
+	zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 	zone_cruiser_despawn_distance = 175.0, -- despawn each withdrawing cruiser and its driver at this distance
 	zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
 	zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)

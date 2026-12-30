@@ -188,6 +188,7 @@ end
 
 local function responding_unit_esp_sync(dt: number?): ()
 	FRAME += 1
+	if #SLOW.unit_orphans > 0 then SLOW.unit_orphans_tick(math.max(0.0, dt or 0.0)) end
 	-- ESP toggle: ONLY in lib/ZED_Core/ZED_CopDeployments.luau -> responding_unit_esp
 	-- (true/false). Never write to CFG here: VISE's config table is read-only and
 	-- a write aborts this function every tick.
@@ -304,7 +305,7 @@ local function responding_unit_esp_sync(dt: number?): ()
 		end
 		table.insert(status, line)
 	end
-	for bank, Z in pairs(SLOW.heist.zones) do add_group(bank, Z, true) end
+	for bank, Z in pairs(SLOW.heist.zones) do add_group(Z.i or bank, Z, true) end
 	for bank, R in pairs(SLOW.heist.responses) do add_group(bank, R, false) end
 	for ent, id in pairs(SLOW.responding_unit_blips) do
 		if CFG.responding_unit_esp ~= true or not seen[ent] or not exists_once(ent) then
@@ -590,6 +591,64 @@ local function tracked_poll(req: any): (string, any)
 	return "pending", nil
 end
 
+-- CLEAN-UP HELPERS ---------------------------------------------------------------------------------------------------------------------------------
+-- A spawn that is still under way when its zone ends: VISE finishes it anyway, and nobody would know about it. It is waited for and deleted.
+SLOW.unit_orphans = SLOW.unit_orphans or {}
+function SLOW.unit_adopt(req: any): ()
+	if type(req) == "number" and req ~= 0 then table.insert(SLOW.unit_orphans, { req = req, t = 0.0 }) end
+end
+function SLOW.unit_orphans_tick(dt: number): ()
+	for i = #SLOW.unit_orphans, 1, -1 do
+		local U = SLOW.unit_orphans[i]
+		U.t += dt
+		local state, ent = tracked_poll(U.req)
+		if state == "ready" then
+			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(ent))
+			log_("clean-up: a unit that was still being spawned when its zone ended is deleted")
+		elseif state == "pending" and U.t > 20.0 then
+			tracked_release(U.req)
+			state = "failed"
+		end
+		if state ~= "pending" then table.remove(SLOW.unit_orphans, i) end
+	end
+end
+SLOW.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
+SLOW.N_ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
+local function ped_down(ped: any): boolean
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
+	return (ok and dead == true) or nat(SLOW.N_INCAPACITATED, ped) == true
+end
+local function wrecked(vehicle: any): boolean
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", vehicle)
+	if ok and dead == true then return true end
+	local okh, health = pcall(vise.native.call, "VEHICLE::GET_VEHICLE_ENGINE_HEALTH", "h->f32", vehicle)
+	return okh and type(health) == "number" and health <= 0.0
+end
+local function metres_from_her(ent: any): number
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ent, true)
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, SLOW.ped, true)
+	if type(x) ~= "number" or type(px) ~= "number" then return 0.0 end
+	return dist(x, y, z, px, py, pz)
+end
+-- may be taken away without her seeing it vanish
+local function unseen(ent: any, metres: number): boolean
+	return metres_from_her(ent) >= metres and nat(SLOW.N_ON_SCREEN, ent) == false
+end
+-- an officer who is dead or knocked out: noticed once, no more orders for him
+local function officer_down(Z: any, O: any, dt: number): boolean
+	if O.down then
+		O.down_t += dt
+		return true
+	end
+	O.down_look = (O.down_look or 0.0) - dt
+	if O.down_look > 0.0 then return false end
+	O.down_look = 0.5
+	if not ped_down(O.ped) then return false end
+	O.down, O.down_t, O.phase = true, 0.0, "down"
+	log_(string.format("clean-up: %s is down, no more orders for him; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i)))
+	return true
+end
+
 -- Pursuit-grade cruiser: more torque / top speed, tougher body, bulletproof tyres.
 -- All natives are disasm-verified for GTA VI 1.0.2.1 in VISE's vehicle-physics docs.
 -- GTA VI has no integer mod indices; armour/engine shop items are catalogue hashes that
@@ -679,9 +738,9 @@ end
 local function zone_spawn_fail(Z: any, why: string): ()
 	local P = Z.spawn_state
 	if P then
-		tracked_release(P.vehicle_req)
-		tracked_release(P.ped_req)
-		tracked_release(P.partner_req)
+		SLOW.unit_adopt(P.vehicle_req)
+		SLOW.unit_adopt(P.ped_req)
+		SLOW.unit_adopt(P.partner_req)
 		-- If the cruiser exists but its officer could not be created, retain the
 		-- vehicle handle in the zone cap instead of spawning endless empty cars.
 		if P.vehicle and zone_entity_exists(P.vehicle) then
@@ -931,7 +990,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 		local O = Z.officers[idx]
 		if not zone_entity_exists(O.ped) then
 			table.remove(Z.officers, idx)
-		else
+		elseif not officer_down(Z, O, math.max(0.0, step or 0.0)) then
 			O.timer = (O.timer or 0.0) + math.max(0.0, step or 0.0)
 			O.patrol_timer = (O.patrol_timer or 0.0) + math.max(0.0, step or 0.0)
 			cop_arm_tick(Z, O, math.max(0.0, step or 0.0))
@@ -942,7 +1001,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				-- Backup officer: rides in the passenger seat, gets out when the lead
 				-- officer's cruiser has parked and the lead is on foot, then patrols/engages.
 				local lead_phase = O.leader and O.leader.phase
-				if O.phase == "riding" and (lead_phase == "exiting" or lead_phase == "patrol" or lead_phase == "combat") then
+				if O.phase == "riding" and (lead_phase == "exiting" or lead_phase == "patrol" or lead_phase == "combat" or lead_phase == "down") then
 					pcall(vise.native.call, SLOW.N_TASK_LEAVE_ANY_VEHICLE[1], SLOW.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
 					O.phase, O.timer = "exiting", 0.0
 				elseif O.phase == "exiting" then
@@ -1107,8 +1166,31 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		return true, free_ok and free == false
 	end
 	local pending = false
+	-- LAST RESORT: nobody has been after her for zone_leave_timeout seconds and somebody still has not got away (blocked, stuck, no way to the
+	-- car): he and his cruiser are taken away as soon as she does not look and is 40 m or more away.
+	local overdue = (Z.home_t or 0.0) >= math.max(20.0, tonumber(CFG.zone_leave_timeout) or 120.0)
+	local busy = false
 	for idx = #(Z.officers or {}), 1, -1 do
 		local O = Z.officers[idx]
+		if zone_entity_exists(O.ped) and officer_down(Z, O, math.max(0.0, tonumber(step) or 0.0)) then
+			O.pursuing = false
+			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
+			if distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0)) then
+				delete_entity(O.ped)
+				table.remove(Z.officers, idx)
+				log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i))
+			else
+				pending = true
+			end
+			continue
+		end
+		if overdue and O.pursuing ~= true and zone_entity_exists(O.ped) and unseen(O.ped, 40.0)
+			and (not zone_entity_exists(O.vehicle) or unseen(O.vehicle, 40.0)) then
+			delete_entity(O.ped)
+			table.remove(Z.officers, idx)
+			log_(string.format("clean-up: officer did not get away in %.0f s, taken away out of her sight; bank=%s", Z.home_t, tostring(Z.i)))
+			continue
+		end
 		local officer_exists = zone_entity_exists(O.ped)
 		local vehicle_exists = zone_entity_exists(O.vehicle)
 		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
@@ -1144,6 +1226,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			end
 		end
 		O.pursuing = pursuing
+		busy = busy or pursuing
 		-- Do not apply the 175m cleanup to a responder who has not boarded yet:
 		-- the player may be far from the bank, making the spawned cruiser appear
 		-- outside the cleanup radius before the natural enter-vehicle task finishes.
@@ -1447,7 +1530,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		local vehicle_distance = vehicle_exists and distance_from_player(vehicle) or math.huge
 		local boarding_in_progress = false
 		for _, O in ipairs(Z.officers or {}) do
-			if O.vehicle == vehicle and zone_entity_exists(O.ped)
+			if O.vehicle == vehicle and zone_entity_exists(O.ped) and not O.down
 				and (O.pursuing == true or (O.retreat_driving ~= true and O.retreat_walking ~= true)) then
 				boarding_in_progress = true
 				break
@@ -1455,7 +1538,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		end
 		-- A distant spawn is not an evacuated cruiser. Never delete its vehicle
 		-- while its assigned officer is still approaching/boarding it.
-		if not vehicle_exists or (vehicle_distance >= cruiser_threshold and not boarding_in_progress) then
+		if not vehicle_exists or (vehicle_distance >= cruiser_threshold and not boarding_in_progress)
+			or (overdue and not boarding_in_progress and unseen(vehicle, 40.0)) then
 			delete_entity(vehicle)
 			table.remove(Z.cruisers, idx)
 			log_(string.format("withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
@@ -1465,15 +1549,25 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	end
 	for idx = #(Z.cops or {}), 1, -1 do
 		local ped = Z.cops[idx]
-		if not zone_entity_exists(ped) or distance_from_player(ped) >= threshold then
+		local assigned = false
+		for _, O in ipairs(Z.officers or {}) do assigned = assigned or O.ped == ped end
+		if not zone_entity_exists(ped) or distance_from_player(ped) >= threshold
+			or (not assigned and (overdue or ped_down(ped)) and unseen(ped, 40.0)) then
 			delete_entity(ped); table.remove(Z.cops, idx)
 		else
 			pending = true
 		end
 	end
 	local H = Z.helicopter
+	if H and (not H.vehicle or not H.pilot) then
+		SLOW.heli_delete(H) -- it had not even taken off yet
+		Z.helicopter, H = nil, nil
+	end
 	if H then
-		if not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold then
+		if zone_entity_exists(H.vehicle) and SLOW.heli_down(Z, H, math.max(0.0, tonumber(step) or 0.0)) then
+			pending = true
+		elseif not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold
+			or (overdue and H.retreat_task and unseen(H.vehicle, 100.0)) then
 			delete_entity(H.pilot)
 			delete_entity(H.vehicle)
 			if H.map_blip and H.map_blip > 0 then
@@ -1490,6 +1584,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			local keep_chasing = H.pilot ~= nil and zone_entity_exists(H.pilot)
 				and (wanted_now > 0 or (H.spotted == true and (tonumber(H.wanted_lost_timer) or 0.0) < 8.0))
 			if keep_chasing then
+				busy = true
 				if H.retreat_task then H.retreat_task, H.flight_mode = nil, nil end -- was on the way home
 				SLOW.heli_tick(Z, player_ped, step)
 			else
@@ -1510,6 +1605,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			end
 		end
 	end
+	Z.home_t = busy and 0.0 or (Z.home_t or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 	return not pending
 end
 
@@ -1760,8 +1856,9 @@ end
 
 local function zone_helicopter_delete(H: any): ()
 	if not H then return end
-	tracked_release(H.vehicle_req)
-	tracked_release(H.pilot_req)
+	SLOW.unit_adopt(H.vehicle_req)
+	SLOW.unit_adopt(H.pilot_req)
+	H.vehicle_req, H.pilot_req = nil, nil
 	zone_helicopter_blip_remove(H)
 	if H.pilot and zone_entity_exists(H.pilot) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.pilot))
@@ -1769,6 +1866,51 @@ local function zone_helicopter_delete(H: any): ()
 	if H.vehicle and zone_entity_exists(H.vehicle) then
 		pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(H.vehicle))
 	end
+end
+
+-- THE HELICOPTER IS DOWN: shot down, crashed, pilot dead or out of it. Its map icon and marker go at once, nobody gives it orders any more; the
+-- wreck stays while she can see it and goes when she is zone_cruiser_despawn_distance away, or after 45 s once she does not look (40 m or more).
+-- true = it is down (looked after here), also at the tick it is taken away (Z.helicopter is nil then).
+function SLOW.heli_down(Z: any, H: any, dt: number): boolean
+	if not H.vehicle or not H.pilot then return false end
+	if not H.down then
+		H.down_look = (H.down_look or 0.0) - dt
+		if H.down_look > 0.0 then return false end
+		H.down_look = 0.5
+		local alive = zone_entity_exists(H.pilot) and not ped_down(H.pilot)
+		local ok, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", H.pilot, H.vehicle, false, false, false)
+		if ok and inside == true then H.was_seated, H.out_n = true, 0 end
+		if H.was_seated and ok and inside == false then H.out_n += 1 end -- three looks in a row, one wrong reading is not enough
+		local okv, speed = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
+		local height = nat(SLOW.N_ABOVE_GROUND, H.vehicle, false)
+		local sits = okv and type(speed) == "number" and speed < 1.0 and type(height) == "number" and height < 3.0
+		H.sits_t = sits and (H.sits_t or 0.0) + 0.5 or 0.0
+		local why = nil
+		if wrecked(H.vehicle) then why = "it is wrecked"
+		elseif not alive then why = "the pilot is dead or knocked out"
+		elseif H.was_seated and H.out_n >= 3 then why = "the pilot has left it"
+		elseif H.sits_t >= 10.0 then why = "it has been sitting on the ground for 10 s" end
+		if not why then return false end
+		H.down, H.down_t = true, 0.0
+		zone_helicopter_blip_remove(H)
+		H.mark, H.mark_alpha, H.blip_alpha = nil, 0.0, 0.0
+		if alive and H.was_seated and H.out_n >= 3 then
+			Z.cops = Z.cops or {}
+			table.insert(Z.cops, H.pilot) -- goes home with the others
+			H.pilot_out = true
+		end
+		log_("clean-up: the helicopter is down (" .. why .. "), map icon and marker removed; bank=" .. tostring(Z.i))
+	end
+	H.down_t += dt
+	if metres_from_her(H.vehicle) >= math.max(50.0, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0)
+		or (H.down_t >= 45.0 and unseen(H.vehicle, 40.0)) then
+		if H.pilot_out then H.pilot = nil end
+		zone_helicopter_delete(H)
+		Z.helicopter = nil
+		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+		log_("clean-up: helicopter wreck taken away; bank=" .. tostring(Z.i))
+	end
+	return true
 end
 
 -- Visual contact, not distance from the bank, controls helicopter pursuit.
@@ -2041,18 +2183,11 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
 	end
 	if H.flight_mode ~= "orbit" then
-		-- the game flies him now; the backup when he hangs still far away, and a note when he gets out
+		-- the game flies him now; the backup when he hangs still far away
 		H.still = v < 2.0 and away > 80.0 and (H.still or 0.0) + dt or 0.0
 		if H.still >= 4.0 and not H.backup then
 			H.still = 0.0
 			zone_helicopter_chase_backup(Z, H, player_ped, string.format("he hung still for 4 s, %.0f m from her", away))
-		end
-		if not H.left_note then
-			local okv, inside = pcall(vise.native.call, "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", H.pilot, H.vehicle, false, false, false)
-			if okv and inside == false then
-				H.left_note = true
-				log_("helicopter: the pilot has left his helicopter (the game's police AI); bank=" .. tostring(Z.i))
-			end
 		end
 		return
 	end
@@ -2070,7 +2205,6 @@ end
 -- every 5 s through the ped pool, 48 people per tick.
 SLOW.N_NO_ROOF_HEIGHT = { "VEHICLE::SET_VEHICLE_DISABLE_HEIGHT_MAP_AVOIDANCE", "h,b->" }
 SLOW.N_COLLIDED = { "0x38B06F0020E78AE1", "h->b" } -- ENTITY::HAS_ENTITY_COLLIDED_WITH_ANYTHING
-SLOW.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
 local PILOT_KEY = SLOW.evac_norm(PILOT_MODEL)
 local function native_heli_look(dt: number): ()
 	if NATIVE.at < 0 then
@@ -2204,6 +2338,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 		return
 	end
+	if SLOW.heli_down(Z, H, math.max(0.0, tonumber(step) or 0.0)) then return end
 	SLOW.heli_mark(Z, H, player_ped, step)
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
@@ -2300,6 +2435,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 end
 
  SLOW.heli_black = zone_helicopter_keep_black
+ SLOW.heli_delete = zone_helicopter_delete
  SLOW.heli_tick = zone_spawn_helicopter -- zone_retreat_tick keeps the chase going with it
  return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter, zone_retreat_tick=zone_retreat_tick }
 end

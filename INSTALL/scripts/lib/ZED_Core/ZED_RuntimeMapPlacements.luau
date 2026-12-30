@@ -71,16 +71,49 @@ return function(E)
  local CFG, log_ = Core.CFG, Core.log
  local LOOK, TEXT, VAULTS, SLOW = Hud.LOOK, Hud.TEXT, Core.VAULTS, Core.SLOW
  local debug_cop_esp_clear = E.COP.debug_cop_esp_clear
- local tracked_release = E.COP.tracked_release
  local zone_helicopter_delete = E.COP.zone_helicopter_delete
+-- Deletes everything a zone or response has out: finished units, a unit half spawned, the helicopter, the map marks.
+local function units_delete(Z: any): ()
+	local P = Z.spawn_state
+	Z.spawn_state = nil
+	if P then
+		for _, req in { P.vehicle_req or 0, P.ped_req or 0, P.partner_req or 0 } do SLOW.unit_adopt(req) end
+	end
+	zone_helicopter_delete(Z.helicopter)
+	Z.helicopter = nil
+	local deleted = {}
+	local function delete_entity(entity)
+		if entity and not deleted[entity] then
+			deleted[entity] = true
+			pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(entity))
+		end
+	end
+	if P then delete_entity(P.driver); delete_entity(P.vehicle) end
+	for _, O in ipairs(Z.officers or {}) do delete_entity(O.ped); delete_entity(O.vehicle) end
+	for _, entity in ipairs(Z.cops or {}) do delete_entity(entity) end
+	for _, entity in ipairs(Z.cruisers or {}) do delete_entity(entity) end
+	for _, id in ipairs(Z.blips or {}) do
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, id)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	Z.blips = {}
+end
 function SLOW.response_clear(i: number)
 	local R = SLOW.heist.responses[i]
 	if not R then return end
-	if R.spawn_state then
-		tracked_release(R.spawn_state.vehicle_req)
-		tracked_release(R.spawn_state.ped_req)
-	end
 	SLOW.heist.responses[i] = nil
+	units_delete(R)
+end
+-- Time is up for units that came without a red zone (an alarm without a countdown): they leave like the others, they used to be forgotten here.
+function SLOW.response_retire(i: number)
+	local R = SLOW.heist.responses[i]
+	if not R then return end
+	if SLOW.heist.zones[i] then SLOW.response_clear(i) return end
+	SLOW.heist.responses[i] = nil
+	R.blips = R.blips or {}
+	SLOW.heist.zones[i] = R
+	SLOW.zone_retire(i)
 end
 function SLOW.response_make(i: number)
 	if not VAULTS[i] then return end
@@ -101,8 +134,7 @@ function SLOW.zone_retire(i: number)
 	Z.retreat_elapsed = 0.0
 	if Z.spawn_state then
 		local P = Z.spawn_state
-		tracked_release(P.vehicle_req)
-		tracked_release(P.ped_req)
+		for _, req in { P.vehicle_req or 0, P.ped_req or 0, P.partner_req or 0 } do SLOW.unit_adopt(req) end
 		-- Keep any entity that completed its async spawn in the retirement tracker.
 		if P.vehicle then
 			Z.cruisers = Z.cruisers or {}
@@ -111,6 +143,11 @@ function SLOW.zone_retire(i: number)
 		if P.driver then
 			Z.cops = Z.cops or {}
 			table.insert(Z.cops, P.driver)
+			if P.vehicle and not P.officer_recorded then
+				-- he sits in his cruiser already: he drives home like the others
+				Z.officers = Z.officers or {}
+				table.insert(Z.officers, { ped = P.driver, vehicle = P.vehicle, vehicle_model = P.vehicle_model, phase = "driving", timer = 0.0, patrol_timer = 0.0 })
+			end
 		end
 		Z.spawn_state = nil
 	end
@@ -128,27 +165,7 @@ end
 function SLOW.zone_clear(only: number?)
 	for vi, Z in pairs(SLOW.heist.zones) do
 		if not only or vi == only then
-			if Z.spawn_state then
-				tracked_release(Z.spawn_state.vehicle_req)
-				tracked_release(Z.spawn_state.ped_req)
-			end
-			zone_helicopter_delete(Z.helicopter)
-			Z.helicopter = nil
-			local deleted = {}
-			local function delete_entity(entity)
-				if entity and not deleted[entity] then
-					deleted[entity] = true
-					pcall(vise.native.call, SLOW.N_DELETE_ENTITY[1], SLOW.N_DELETE_ENTITY[2], buffer.fromstring(entity))
-				end
-			end
-			for _, O in ipairs(Z.officers or {}) do delete_entity(O.ped); delete_entity(O.vehicle) end
-			for _, entity in ipairs(Z.cops or {}) do delete_entity(entity) end
-			for _, entity in ipairs(Z.cruisers or {}) do delete_entity(entity) end
-			for _, id in ipairs(Z.blips or {}) do
-				local b = buffer.create(4)
-				buffer.writei32(b, 0, id)
-				pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-			end
+			units_delete(Z)
 			SLOW.heist.zones[vi] = nil
 		end
 	end
@@ -284,7 +301,12 @@ function SLOW.zone_make(i: number)
 	-- Do not recreate an already-active zone: doing so resets its lifetime and
 	-- can keep the same red zone alive indefinitely when multiple events fire.
 	local existing = SLOW.heist.zones[i]
-	if existing then
+	if existing and existing.retreating then
+		-- the units of the robbery before are still on their way home (or after her): they go on doing that under another number
+		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
+		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
+		log_("clean-up: bank " .. i .. " is robbed again, the units of the time before leave on their own")
+	elseif existing then
 		return existing
 	end
 	-- Preserve a response that may already have an async cruiser/helicopter

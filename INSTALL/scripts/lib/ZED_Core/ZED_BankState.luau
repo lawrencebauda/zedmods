@@ -152,10 +152,28 @@ function SLOW.mission_pause(dt: number): boolean
 		log_("mission over: mod resumed")
 		return false
 	end
-	if not busy or SLOW.out or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
+	if not busy or S.mode ~= "idle" or S.pending_open or next(S.robbed) ~= nil or HACK.on then return false end
 	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
 	SLOW.paused = true
 	log_("mission active: mod paused")
+	-- nobody would look after them during the mission: police units, red zones and the evacuation of the small banks end here
+	local out = 0
+	for i, Z in pairs(SLOW.heist.zones) do
+		if not Z.big_one then
+			out += 1
+			SLOW.zone_clear(i)
+		end
+	end
+	for i in pairs(SLOW.heist.responses) do
+		out += 1
+		SLOW.response_clear(i)
+	end
+	SLOW.getaway_end("a story mission starts")
+	SLOW.witness = nil
+	table.clear(SLOW.evac)
+	pcall(Sound.timer_stop)
+	pcall(Sound.alarm_stop)
+	if out > 0 then log_("clean-up: a story mission starts, the police units of " .. out .. " bank(s) are taken away") end
 	if GUARD.hold then
 		GUARD.hold = false
 		nat(N.SET_MAX_WANTED, GUARD.max)
@@ -291,7 +309,7 @@ function SLOW.save_heat()
 	-- Persist the configured duration so a CFG edit can invalidate stale saved countdowns.
 	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, red_zone_duration = CFG.red_zone_seconds, zones = {}, timers = {}, timer_sound_played = Sound.TIMER.played, timer_sound_vi = Sound.TIMER.vi }
 	for i, Z in pairs(SLOW.heist.zones) do
-		if not Z.big_one then table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered }) end
+		if not Z.big_one and not Z.retreating then table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered, caught = Z.caught }) end
 	end
 	for i, left in pairs(SLOW.heist.timers) do
 		table.insert(out.timers, { i = i, left = left })
@@ -328,11 +346,12 @@ function SLOW.load_heat()
 	-- from persistent heat state; otherwise their saved old countdown wins.
 	local red_zone_duration_changed = tonumber(h.red_zone_duration) ~= tonumber(CFG.red_zone_seconds)
 	for _, e in h.zones or {} do
-		SLOW.zone_make(e.i)
-		local Z = SLOW.heist.zones[e.i]
+		local open = VAULTS[e.i] ~= nil and (tonumber(e.left) or 0) > 0
+		if open then SLOW.zone_make(e.i) end
+		local Z = open and SLOW.heist.zones[e.i] or nil
 		if Z then
 			Z.left = red_zone_duration_changed and math.max(1, tonumber(CFG.red_zone_seconds) or 600) or e.left
-			Z.triggered, Z.flips = e.triggered, 0
+			Z.triggered, Z.caught, Z.flips = e.triggered, e.caught, 0
 		end
 	end
 	if red_zone_duration_changed then
