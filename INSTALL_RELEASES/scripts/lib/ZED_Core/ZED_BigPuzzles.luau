@@ -140,7 +140,9 @@ function SLOW.place_end(): ()
 	SLOW.PLACE.scene, SLOW.PLACE.on = nil, false
 	if s then s:stop() end
 end
--- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. X ends the puzzle.
+-- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. Backspace ends the puzzle.
+-- (leave_now: Backspace or B on a controller; the key drawn on the screen stands in the three SLOW.hints lines)
+function SLOW.leave_now(): boolean return Input.key_just("BACKSPACE") or pad_just("B") end
 function SLOW.hold_still(): ()
 	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON",
 		"INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK" } do
@@ -325,7 +327,7 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
-	if kp("X", "B") then SLOW.code_stop(ped) return end
+	if SLOW.leave_now() then SLOW.code_stop(ped) return end
 	G.bad = math.max(0, G.bad - dt)
 	SLOW.code_field(dt)
 	local c, r = (G.at_i - 1) % G.cols, math.floor((G.at_i - 1) / G.cols)
@@ -384,7 +386,7 @@ function SLOW.code_draw(Draw: any): ()
 		end
 		text(string.format("%02d", v), cx + cw / 2, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = "MOVE" }, { key = "ENTER", pad = "A", text = "LOCK IN" }, { key = "X", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = "MOVE" }, { key = "ENTER", pad = "A", text = "LOCK IN" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any
 SLOW.WIRE_CLIP = "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct"
@@ -474,7 +476,7 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	G.flash = math.max(0, G.flash - dt)
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
-	if kp("X", "B") then SLOW.wire_stop(ped) return end
+	if SLOW.leave_now() then SLOW.wire_stop(ped) return end
 	local up, down = SLOW.nav(G, dt, 0.16)
 	if up then G.sel = (G.sel - 2) % 5 + 1 end
 	if down then G.sel = G.sel % 5 + 1 end
@@ -538,7 +540,7 @@ function SLOW.wire_draw(Draw: any): ()
 		end
 	end
 	end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = "WIRE" }, { key = "ENTER", pad = "A", text = "CUT" }, { key = "X", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = "WIRE" }, { key = "ENTER", pad = "A", text = "CUT" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
 end
 SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0, tries = 0 } :: any
 SLOW.MIR_DIR = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
@@ -705,7 +707,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
 	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
 	if G.state == "loading" then
-		if vise.input.just_pressed("X") == true or pad_just("B") then SLOW.mir_stop(ped) return end
+		if SLOW.leave_now() then SLOW.mir_stop(ped) return end
 		local ready = false
 		-- A tiny fixed budget per frame keeps generation from blocking input,
 		-- rendering, or the rest of the VISE script tick.
@@ -739,7 +741,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
-	if kp("X", "B") then SLOW.mir_stop(ped) return end
+	if SLOW.leave_now() then SLOW.mir_stop(ped) return end
 	local to = nil
 	local up, down, left, right = SLOW.nav(G, dt, 0.18)
 	if up then to = SLOW.mir_step(G.sel, 0, -1) end
@@ -910,6 +912,6 @@ function SLOW.mir_draw(Draw: any): ()
 		Draw.rect(x0 + 60, y0 + H / 2 - 44, W - 120, 88, { 9, 14, 22, 0.95 })
 		text(win and "RECORDINGS WIPED" or (G.lost or 0) >= 3 and "SYSTEM LOCKED" or "CAMERAS STILL ON", x0 + W / 2, y0 + H / 2 - 16, 32, win and GREEN or RED, "center")
 	end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = "MIRROR" }, { key = "ENTER", pad = "A", text = "TURN" }, { key = "X", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = "MIRROR" }, { key = "ENTER", pad = "A", text = "TURN" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
 end
 end
