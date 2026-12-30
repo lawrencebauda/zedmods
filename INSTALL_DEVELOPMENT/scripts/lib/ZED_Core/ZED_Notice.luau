@@ -45,7 +45,7 @@ Notice.LIST = {
 
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
-	security_needed = { bold = "Security card needed", text = "Roof and vault need the security card.", seconds = 8, warn = true },
+	security_needed = { text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
 	card_taken = { bold = "%s", text = "%s taken.", seconds = 8, warn = true },
 	server_card = { bold = "Server card", text = "The blank card now has server access.", seconds = 8, warn = true },
 	door_unlocked = { bold = "Door unlocked", text = "Door unlocked.", seconds = 8 },
