@@ -121,7 +121,7 @@ local function cruisers_max(Z: any): number
 	return (CFG.zone_cruisers_max or 3) + math.ceil(big_extra(Z) / 2)
 end
 local function marksman_roll(Z: any): boolean
-	return Z.i == 99 and math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.5)
+	return Z.i == 99 and math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.35)
 end
 local function marksman_model(): string return MARKSMAN_MODELS[math.random(#MARKSMAN_MODELS)] end
 local function next_cop_model(Z: any): string
@@ -654,6 +654,39 @@ local function marksman_aim(Z: any, step: number): ()
 					local ok2, now = pcall(vise.native.call, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
 					wlog(Z, O, string.format("aim: was %s, set to %d (accepted=%s), reads %s", tostring(has), want, tostring(set), ok2 and tostring(now) or "nothing"))
 				end
+			end
+		end
+	end
+end
+-- HOW FAR the officers with the FF-50 shoot (zone_big_ff50_range, metres): the game's own combat value MaxShootingDistance (eCombatFloats 30, VISE:
+-- docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md). Looked at once a second, only ever made longer, set again where the game has put its own back.
+Squad.MAX_SHOOTING_DISTANCE = 30
+local function marksman_range(Z: any, step: number): ()
+	Z.range_t = (Z.range_t or 0.0) + step
+	if Z.range_t < 1.0 then return end
+	Z.range_t = 0.0
+	local want = math.clamp(tonumber(CFG.zone_big_ff50_range) or 250.0, 0.0, 1000.0)
+	if want <= 0 then return end -- 0 = the game decides
+	for _, O in ipairs(Z.officers or {}) do
+		if O.marksman and not O.down and zone_entity_exists(O.ped) then
+			local function read(): number?
+				local ok, m = pcall(vise.native.call, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, Squad.MAX_SHOOTING_DISTANCE)
+				return ok and type(m) == "number" and m or nil
+			end
+			local has = read()
+			if has and has < want - 1.0 and (O.range_n or 0) < 200 then
+				local set = pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, Squad.MAX_SHOOTING_DISTANCE, want)
+				O.range_n = (O.range_n or 0) + 1
+				if O.range_n <= 2 then
+					local ok1, sees = pcall(vise.native.call, "PED::_GET_PED_SEEING_RANGE", "h->f32", O.ped)
+					local ok2, class = pcall(vise.native.call, "PED::GET_PED_COMBAT_RANGE", "h->i32", O.ped)
+					wlog(Z, O, string.format("firing range: was %.0f m, set to %.0f m (accepted=%s), reads %s; he sees %s m, combat range class %s", has, want,
+						tostring(set), tostring(read()), ok1 and tostring(sees) or "?", ok2 and tostring(class) or "?"))
+				end
+			elseif not O.range_said then
+				O.range_said = true
+				if not has then wlog(Z, O, "firing range: the game does not tell it, left alone")
+				elseif not O.range_n then wlog(Z, O, string.format("firing range: %.0f m already, left alone", has)) end
 			end
 		end
 	end
@@ -1467,7 +1500,10 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
 	Z.cops = Z.cops or {}
-	if Z.big_one then marksman_aim(Z, math.max(0.0, step or 0.0)) end
+	if Z.big_one then
+		marksman_aim(Z, math.max(0.0, step or 0.0))
+		marksman_range(Z, math.max(0.0, step or 0.0))
+	end
 	if late ~= true then
 		zone_update_officers(Z, player_ped, step)
 	else -- zone_retreat_tick gives the orders; it does not hand out weapons

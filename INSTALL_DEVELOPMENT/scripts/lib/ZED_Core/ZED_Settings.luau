@@ -384,9 +384,10 @@ return {
 		zone_cop_weapon_hash = 0x29EB8AE0, -- weapon item hash (Klose K17 would be 0x5875B5DC)
 		zone_recognize_range = 60.0, -- SMALL BANKS: metres within which an officer who sees you while you have stars recognizes you: then HE shows on the minimap, the others when they see you themselves; 0 = off
 		zone_big_extra = 4, -- BIG BANK only: this many officers more than at the small banks, two in a car
-		zone_big_ff50_chance = 0.5, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
+		zone_big_ff50_chance = 0.35, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
 		zone_big_ff50_weapon = 0xF6F083A9, -- Fairview FF-50
 		zone_big_ff50_accuracy = 70, -- BIG BANK only: how well they aim, 1 to 100 (100 = never misses, the game's characters have 10 to 45, ours read 45); 0 = the game decides
+		zone_big_ff50_range = 250.0, -- BIG BANK only: metres from which an officer with the FF-50 may shoot at you (up to 1000); never less than the game gives him; 0 = the game decides
 		zone_big_ff50_shot_seconds = 3.0, -- BIG BANK only: seconds between two shots of an officer with the FF-50; 0 = the game decides
 		zone_big_again = 15.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others

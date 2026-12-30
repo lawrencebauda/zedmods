@@ -244,7 +244,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Officer down** | Gets no more orders, his partner takes the wheel |
 | **Far away** | Beyond 600 m those who were after you are taken away. Stuck units after 2 minutes, when you are not looking |
 | **Map icons** | Officers sent to a small bank have their own, when the alarm caught you there or you walked into the zone. Until they are down or gone. At the Big One only officers with the FF-50 have one |
-| **More at the Big One** | Four extra officers. Everyone sent there has a 50 % chance of a **Fairview FF-50**, a heavy sniper rifle |
+| **More at the Big One** | Four extra officers. Everyone sent there has a 35 % chance of a **Fairview FF-50**, a heavy sniper rifle |
 | **Every alarm counts** | At the Big One our units come at every alarm, also when you cut the alarm or used the PC first, already have stars, or set it off a second time |
 | **Reinforcements at the Big One** | Every officer sent by the mod who falls is replaced after 15 seconds (never the bank's guards or the game's own police), as long as you are wanted near the bank |
 
@@ -449,8 +449,9 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_recognize_range` | 60 | Small banks: an officer who sees you within this many metres while you have stars recognizes you and shows on the minimap, the others only when they see you too (0 = off) |
 | `zone_big_hold` | true | Big One: the red zone stays while you are wanted near the bank |
 | `zone_big_extra` | 4 | Extra officers at the Big One |
-| `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
+| `zone_big_ff50_chance` | 0.35 | Big One: chance of an FF-50 per officer |
 | `zone_big_ff50_accuracy` | 70 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
+| `zone_big_ff50_range` | 250 | Big One: metres from which an officer with the FF-50 may shoot at you (0 = the game decides) |
 | `zone_big_ff50_shot_seconds` | 3 | Big One: seconds between two shots of an officer with the FF-50 (0 = the game decides) |
 | `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
