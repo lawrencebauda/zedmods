@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.61: switching character no longer ends the first getaway") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.62: first bank = timer out, 3 officers killed, clean getaway") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

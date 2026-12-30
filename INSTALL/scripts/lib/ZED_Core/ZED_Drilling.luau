@@ -297,8 +297,7 @@ local function open_vault(ped, vi: number): ()
 	SLOW.paid = nil
 	S.vault_progress[vi] = nil
 	Shop.save_kit()
-	local _now = (os and os.time and os.time()) or (os and os.clock and math.floor(os.clock())) or math.floor(SLOW.t or 0)
-	SLOW.cooldown[tostring(vi)] = _now + CFG.robbery_cooldown_seconds
+	SLOW.cooldown[tostring(vi)] = CFG.robbery_cooldown_seconds
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
 	if not S.alarm_off[vi] and not SLOW.heist.rung[vi] then
 		-- Opening an armed vault starts the alarm/countdown only. Wanted stars
@@ -308,7 +307,7 @@ local function open_vault(ped, vi: number): ()
 		ACQ.tell(TEXT.vault_open, TEXT.vault_silent, false, TEXT.vault_silent_long)
 	end
 	S.robbed[vi] = true
-	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after a successful getaway
+	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after timer, officers and getaway, see ZED_BankState.luau
 	S.pending_open = vi
 	S.mode = "idle"
 	S.vault = nil

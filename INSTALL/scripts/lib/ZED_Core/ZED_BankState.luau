@@ -37,15 +37,23 @@ do
 	local ok, t = pcall(vise.storage.get, "cooldown")
 	if ok and type(t) == "table" then SLOW.cooldown = t end
 end
-local function safe_now(): number
-	if os and type(os.time) == "function" then return os.time() end
-	if os and type(os.clock) == "function" then return math.floor(os.clock()) end
-	return math.floor((SLOW and SLOW.t) or 0)
-end
-
+-- seconds left for every robbed bank, counted down while the game runs (VISE has no os.time: with a point in time to compare against it never ended)
 function SLOW.cooling(vi: number): number
 	if not SLOW.fixed("cooldown") then return 0 end
-	return math.max(0, (SLOW.cooldown[tostring(vi)] or 0) - safe_now())
+	return math.clamp(tonumber(SLOW.cooldown[tostring(vi)]) or 0, 0, math.max(0, CFG.robbery_cooldown_seconds))
+end
+SLOW.cooldown_t = 0.0
+function SLOW.cooldown_tick(dt: number): ()
+	if next(SLOW.cooldown) == nil then return end
+	for k, left in pairs(SLOW.cooldown) do
+		left = math.min(tonumber(left) or 0, CFG.robbery_cooldown_seconds) - dt
+		SLOW.cooldown[k] = if left > 0 then left else nil
+	end
+	SLOW.cooldown_t += dt
+	if SLOW.cooldown_t >= 10.0 or next(SLOW.cooldown) == nil then
+		SLOW.cooldown_t = 0.0
+		pcall(vise.storage.set, "cooldown", SLOW.cooldown)
+	end
 end
 
 local function save_state(): ()
@@ -304,8 +312,11 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 	return true
 end
 
--- The very first bank: it unlocks the breaching charge for the big bank, and is saved, only after a successful getaway: out of the bank's red zone, and no
--- stars for FIRST_CALM seconds (lost, or never had any). Dying, being arrested or an older save: it does not count, the next bank can.
+-- The very first bank. It unlocks the breaching charge for the big bank, and is saved, only when all of this is done, with any of the eight banks:
+--   1. the vault is drilled open        2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
+--   3. CFG.first_bank_kills of OUR officers are dead, the helicopter's pilot counts as one (shot down = he is dead)
+--   4. a clean getaway: out of the bank's red zone with no stars for FIRST_CALM seconds
+-- Dying, being arrested, an older save, or the police going home before enough of them are dead: it does not count, the next robbery can.
 -- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
 local FIRST_CALM = 5.0
 N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
@@ -314,13 +325,52 @@ SLOW.first = nil :: any
 function SLOW.first_start(vi: number): ()
 	local C = SLOW.charge_shop
 	if not C or not C.wanted() then return end
-	SLOW.first = { vi = vi, calm = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false }
-	log_("first bank: vault " .. vi .. " is open, now she has to get away")
+	local rang = SLOW.heist.rung[vi] == true or CFG.heist_seconds <= 0
+	if not SLOW.heist.rung[vi] then SLOW.killed.n = 0 end -- the timer ran out while she was drilling: who she has killed since then counts
+	SLOW.first = { vi = vi, calm = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false, rang = rang, gone = 0.0 }
+	log_(string.format("first bank: vault %d is open; still to do: %s%d officers, getaway", vi, rang and "" or "the timer has to run out, ",
+		math.max(0, SLOW.first_need() - SLOW.killed.n)))
 end
 function SLOW.first_fail(why: string): ()
 	if not SLOW.first then return end
 	SLOW.first = nil
-	log_("first bank: no getaway (" .. why .. "), it does not count")
+	SLOW.killed.n = 0
+	log_("first bank: failed (" .. why .. "), it does not count")
+end
+-- our dead officers: n = since the alarm rang, who = every one is counted once
+SLOW.killed = { n = 0, who = {} :: { [any]: boolean }, t = 0.0 }
+function SLOW.first_need(): number
+	return if CFG.zone_patrol_enabled then math.max(0, math.floor(tonumber(CFG.first_bank_kills) or 3)) else 0
+end
+function SLOW.first_dead(ped: any): ()
+	local K = SLOW.killed
+	if ped == nil or K.who[ped] or not (SLOW.charge_shop and SLOW.charge_shop.wanted()) then return end
+	K.who[ped] = true
+	K.n += 1
+	if K.n <= SLOW.first_need() then log_(string.format("first bank: officer killed, %d of %d", K.n, SLOW.first_need())) end
+end
+local function dead(ent: any): boolean
+	if ent == nil then return false end
+	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ent)
+	return ok and yes == true
+end
+function SLOW.first_look(dt: number): ()
+	local C, K, T = SLOW.charge_shop, SLOW.killed, SLOW.heist
+	if not C or not C.wanted() then return end
+	if not SLOW.first and next(T.rung) == nil then K.n = 0 end
+	K.t += dt
+	if K.t < 0.5 then return end
+	K.t = 0.0
+	for _, list in { T.zones, T.responses } do
+		for _, Z in pairs(list) do
+			if not Z.big_one then
+				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and dead(O.ped) then SLOW.first_dead(O.ped) end end
+				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and dead(ped) then SLOW.first_dead(ped) end end
+				local H = Z.helicopter
+				if H and H.pilot and H.vehicle and not K.who[H.pilot] and (dead(H.pilot) or dead(H.vehicle)) then SLOW.first_dead(H.pilot) end
+			end
+		end
+	end
 end
 function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local F = SLOW.first
@@ -346,8 +396,7 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	F.new = 0.0
-	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-	if ok and dead == true then SLOW.first_fail("she died") return end
+	if dead(ped) then SLOW.first_fail("she died") return end
 	if nat(N.BEING_ARRESTED, ped, true) == true then SLOW.first_fail("arrested") return end
 	local stars = tonumber(nat(N.GET_WANTED, ped))
 	if not stars then return end
@@ -357,6 +406,15 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if stars > 0 and not F.chased then
 		F.chased = true
 		log_("first bank: wanted, she has to lose the stars")
+	end
+	if not F.rang then F.calm = 0.0 return end -- set by the alarm (ZED_RuntimeAlarms.luau)
+	if SLOW.killed.n < SLOW.first_need() then
+		F.calm = 0.0
+		-- are any of our police left for this bank? They go home some time after the red zone is over.
+		local here = SLOW.heist.zones[F.vi] ~= nil or SLOW.heist.responses[F.vi] ~= nil
+		F.gone = if here then 0.0 else F.gone + dt
+		if F.gone >= 15.0 then SLOW.first_fail(string.format("the police are gone, only %d of %d officers killed", SLOW.killed.n, SLOW.first_need())) end
+		return
 	end
 	local cx, cy, _, r = SLOW.redzone_coords(F.vi)
 	local out = SLOW.to(VAULTS[F.vi], "leave", x, y, z) > CFG.leave_radius and (x - cx) ^ 2 + (y - cy) ^ 2 > r * r
@@ -503,6 +561,8 @@ vise.on_tick(function(dt: number)
 	SLOW.switch_t = math.max(0, SLOW.switch_t - step)
 	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
 	SLOW.watch_ped = ped or SLOW.watch_ped
+	SLOW.cooldown_tick(step)
+	if not (SLOW.first and SLOW.first.away) then SLOW.first_look(step) end
 	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end
