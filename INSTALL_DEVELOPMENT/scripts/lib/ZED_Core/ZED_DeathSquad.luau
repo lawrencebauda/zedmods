@@ -691,9 +691,11 @@ local function marksman_range(Z: any, step: number): ()
 		end
 	end
 end
--- ONE SHOT EVERY 2 SECONDS for the officers with the FF-50 (zone_big_ff50_shot_seconds). Every frame (Squad.watch). He never has more than ONE round in the
--- magazine, and none until the time since his last shot is up, whatever he reloads. He goes on moving and taking cover meanwhile. Up to build .144 he
--- had a full magazine until a shot was noticed: shots that came while the game still said "shooting" were not noticed, he fired as fast as he liked.
+-- ONE ROUND AT A TIME for the officers with the FF-50. The loadout strip takes all their ammunition; they get exactly ONE round (WEAPON::SET_PED_AMMO_BY_TYPE)
+-- and no endless ammo, so every reload puts one round in. When it is fired (the game counts 0) they get the next one, and have to reload again.
+-- zone_big_ff50_shot_seconds: at least that long between two shots; the next round comes later when he reloads faster than that. 0 = endless ammo.
+-- Builds .117 to .145 set the magazine instead, with endless ammo on: his count was 0, so the game made 0 of every 1 we set (vise.log, build .145).
+-- The game books ammunition a few frames later: ask once, then wait for the count to change (VISE, scripts/examples/test_custom_weapon_mod.luau).
 local function clip_guid(ped: any): any
 	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
 	local ok, got = pcall(vise.native.call, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
@@ -708,78 +710,95 @@ local function clip_set(ped: any, guid: any, n: number): boolean
 	local ok, got = pcall(vise.native.call, "WEAPON::SET_AMMO_IN_CLIP", "h,buf,i32->b", ped, guid, n)
 	return ok and got == true
 end
+local AMMO_REASON = 0xE5191663 -- the same as VISE's example
+local function ammo_kind(ped: any, weapon: number): number?
+	local ok, k = pcall(vise.native.call, "0xCD94608B80152C74", "h,u32->u32", ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
+	if ok and type(k) == "number" and k ~= 0 then return k end
+	ok, k = pcall(vise.native.call, "WEAPON::_GET_DEFAULT_AMMO_TYPE_FOR_WEAPON", "u32->u32", weapon)
+	return ok and type(k) == "number" and k ~= 0 and k or nil
+end
+local function ammo_count(ped: any, kind: number): number?
+	local ok, n = pcall(vise.native.call, "0xAA86B93EC62DDFCE", "h,u32->i32", ped, kind) -- WEAPON::GET_PED_AMMO_BY_TYPE
+	return ok and type(n) == "number" and n or nil
+end
 function Squad.marksman_fire(dt: number): ()
 	local gap = math.clamp(tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0, 0.0, 30.0)
-	if gap <= 0 then return end -- 0 = the game decides
+	if gap <= 0 then return end -- endless ammo, see marksman_ammo
 	local ff50 = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
 	for _, k in { 99, 1099 } do
 		local Z = SLOW.heist.zones[k]
 		for _, O in ipairs(Z and Z.officers or {}) do
 			if O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped) then
-				O.shot_t = (O.shot_t or 99.0) + dt
-				O.lock = math.max(0.0, (O.lock or 0.0) - dt)
-				if not O.clip_off then -- some characters never use up their magazine (combat attribute 107): switched off, or emptying it means nothing
-					O.clip_off = true
-					local ok, was = pcall(vise.native.call, "WEAPON::_GET_PED_UNLIMITED_AMMO_CLIP", "h->b", O.ped)
-					local set = pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_CLIP", "h,b->", O.ped, false)
-					wlog(Z, O, string.format("one round at a time: bottomless magazine was %s, switched off (accepted=%s)", ok and tostring(was) or "not told", tostring(set)))
+				local A = O.ammo
+				if not A then
+					A = { kind = ammo_kind(O.ped, ff50), wait = 0.0, takes = gap, since = 99.0, load = 0.0, asked = 99.0, tries = 0, n = 0, had = false }
+					O.ammo = A
+					pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
+					pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_CLIP", "h,b->", O.ped, false)
 				end
-				local fires = nat(N.SHOOTING, O.ped) == true
-				local holds = officer_current_weapon(O)
-				if holds == nil or holds == ff50 then
-					local guid = clip_guid(O.ped)
-					local n = guid and clip_read(O.ped, guid)
-					-- a shot: the game says so, or the one round he had is gone
-					local shot = fires and not O.firing or O.ready == true and n == 0
-					if shot and O.shot_t > 0.15 then -- (both signs of the same shot can come a few frames apart)
-						local since = O.shot_t
-						local early = O.lock > 0
-						O.shot_t, O.lock, O.ready = 0.0, gap, false
-						O.shot_n = (O.shot_n or 0) + 1
-						if early then O.shot_early = (O.shot_early or 0) + 1 end
-						if O.shot_n <= 6 or early and O.shot_early <= 6 then
+				A.since += dt
+				A.asked += dt
+				A.load += dt
+				A.wait = math.max(0.0, A.wait - dt)
+				local total = A.kind and ammo_count(O.ped, A.kind)
+				-- what is in the magazine, only while he holds the FF-50: it reads the weapon in his hands
+				local guid = officer_current_weapon(O) == ff50 and clip_guid(O.ped) or nil
+				local loaded = guid and clip_read(O.ped, guid) or nil
+				if loaded and loaded > 1 then
+					clip_set(O.ped, guid, 1)
+					if not A.said_clip then
+						A.said_clip = true
+						wlog(Z, O, string.format("magazine: %d rounds, set to 1, reads %s, he owns %s", loaded, tostring(clip_read(O.ped, guid)), tostring(total)))
+					end
+				end
+				if total and total > 0 then
+					if not A.had then
+						A.had, A.tries, A.load = true, 0, 0.0
+						if not A.said_had then
+							A.said_had = true
+							wlog(Z, O, string.format("one round at a time: he owns %d", total))
+						end
+					end
+					if total > 1 and A.asked >= 2.0 then
+						A.asked = 0.0
+						pcall(vise.native.call, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, 1, AMMO_REASON)
+					end
+				elseif (loaded or 0) == 0 then
+					if A.had then -- his round is gone: a shot
+						A.had = false
+						A.n += 1
+						A.takes = math.min(A.takes, A.load)
+						A.wait = math.max(0.0, gap - A.takes) -- he reloads and aims for that long anyway
+						if A.n <= 6 or A.since < gap - 0.2 and A.n <= 40 then
 							local x1, y1, z1 = nat(N.GET_ENTITY_COORDS, O.ped, true)
 							local x2, y2, z2 = nat(N.GET_ENTITY_COORDS, player(), true)
-							local feet = type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1
-							wlog(Z, O, string.format("shot %d from %.0f ft, %s%s; %s in the magazine, none for %.1f s", O.shot_n, feet,
-								since < 90 and string.format("%.1f s after the last", since) or "his first", early and " TOO EARLY" or "", tostring(n), gap))
+							wlog(Z, O, string.format("shot %d from %.0f ft, %s", A.n,
+								type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1,
+								A.since < 90 and string.format("%.1f s after the last", A.since) or "his first"))
 						end
+						A.since, A.asked = 0.0, 99.0
 					end
-					if guid and n then
-						-- every frame: nothing in the magazine while he has to wait (he may have reloaded), after that one round, never more
-						local may = O.lock > 0 and 0 or 1
-						if n > may then
-							local ok = clip_set(O.ped, guid, may)
-							if not O.clip_said then
-								O.clip_said = true
-								wlog(Z, O, string.format("magazine: %d rounds, set to %d (accepted=%s), reads %s", n, may, tostring(ok), tostring(clip_read(O.ped, guid))))
-							end
-							O.ready = may == 1
-						elseif may == 1 and n == 0 and O.ready ~= true then
-							clip_set(O.ped, guid, 1)
-							O.ready = true
-						elseif may == 1 and n == 1 then
-							O.ready = true
+					if A.wait <= 0.0 and A.asked >= 2.0 then
+						if not A.kind or A.tries >= 4 then
+							-- never an FF-50 that fires as fast as it likes, never an officer without a shot: the weapon all the others carry
+							O.marksman, O.ammo = nil, nil
+							O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, false, 0, 0.0
+							O.arm_stripped, O.arm_stripped2, O.strip_i1, O.strip_i2 = nil, nil, nil, nil -- the FF-50 goes first
+							pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true)
+							wlog(Z, O, "the game does not give him a single round (kind " .. tostring(A.kind) .. "), he gets the usual weapon")
+						else
+							A.asked = 0.0
+							A.tries += 1
+							pcall(vise.native.call, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, 1, AMMO_REASON)
 						end
-					end
-				else
-					O.ready = nil
-					if fires and not O.firing and (O.other_n or 0) < 4 then
-						O.other_n = (O.other_n or 0) + 1
-						wlog(Z, O, "shoots, but with " .. weapon_name(holds))
-					end
-					if O.lock <= 0 and O.shot_t < 90 and (O.back_t or 0.0) <= 0.0 then -- put away while it was empty: in his hands again
-						O.back_t = 2.0
-						pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
 					end
 				end
-				O.back_t = math.max(0.0, (O.back_t or 0.0) - dt)
-				O.firing = fires
 			end
 		end
 	end
 end
 local function marksman_ammo(O: any, weapon: number): string
+	if (tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0) > 0 then return "" end -- one round at a time: Squad.marksman_fire
 	local ok, kind = pcall(vise.native.call, "0xCD94608B80152C74", "h,u32->u32", O.ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
 	local ok2, n = pcall(vise.native.call, "0xAA86B93EC62DDFCE", "h,u32->i32", O.ped, ok and type(kind) == "number" and kind or 0) -- WEAPON::GET_PED_AMMO_BY_TYPE
 	if ok and ok2 and type(n) == "number" and n > 0 then return ", " .. n .. " rounds" end
@@ -1811,7 +1830,7 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 end
 
 -- One non-combat Buzzard patrol per active red zone.
--- The custom HUD cue is LOS-gated; the map icon is attached to the helicopter entity.
+-- HUD cue and map icon only show while he sees her; the map icon is attached to the helicopter entity.
 
 local function zone_helicopter_delete(H: any): ()
 	if not H then return end
@@ -2048,21 +2067,7 @@ end
 -- HUD cue and map icon of the helicopter, for as long as it exists: while the red zone runs (zone_helicopter tick) AND while it withdraws or
 -- keeps chasing after the zone expired (zone_retreat_tick). Before, the cue froze at its last value when the zone ended.
 function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
-	-- Map icon: looked at once a second, made again when the game dropped it. MAP::DOES_BLIP_EXIST only answers for blips of the calling
-	-- script and VISE ticks run under several, so the coordinates are asked: 0, 0, 0 = gone (VISE docs, game-ui-framework.md).
-	H.blip_watch = (H.blip_watch or 0.0) + math.max(0.0, tonumber(step) or 0.0)
-	if H.blip_watch >= 1.0 and (H.blip_remade or 0) < 20 then
-		H.blip_watch = 0.0
-		local ok, bx, by = false, nil, nil
-		if H.map_blip and H.map_blip > 0 then ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", H.map_blip) end
-		if not H.map_blip or (ok and (type(bx) ~= "number" or (bx == 0 and by == 0))) then
-			H.blip_remade = (H.blip_remade or 0) + 1
-			zone_helicopter_blip_remove(H)
-			local made = zone_helicopter_blip_create(Z, H)
-			log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i)))
-		end
-	end
-	-- Show the helicopter icon regardless of wanted state. Fade its scale with
+	-- Both marks (map icon and HUD cue) only while the pilot SEES her, whatever her wanted level. Fade the cue's scale with
 	-- distance and fully remove it outside the HUD cue radius; recreate it if the
 	-- player comes back into range. The attached blip follows the aircraft itself.
 	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
@@ -2071,9 +2076,6 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 	if type(hx) == "number" and type(hy) == "number" and type(hz) == "number"
 		and type(px) == "number" and type(py) == "number" and type(pz) == "number" then
 		local marker_distance = dist(hx, hy, hz, px, py, pz)
-		-- LOS still drives the custom HUD cue and native police reports, but the
-		-- native map blip uses a one-way sighting latch: once a wanted player is
-		-- first seen, keep the aircraft visible for the complete chase/search.
 		local clear_los = zone_helicopter_has_visual(H, player_ped)
 		local los_step = math.max(0.0, tonumber(step) or 0.0)
 		if H.blip_los_candidate ~= clear_los then
@@ -2083,16 +2085,39 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 		if H.blip_los_stable == nil then H.blip_los_stable = false end
 		if H.blip_los_stable ~= H.blip_los_candidate then
 			H.blip_los_candidate_elapsed = math.max(0.0, tonumber(H.blip_los_candidate_elapsed) or 0.0) + los_step
-			if H.blip_los_candidate_elapsed >= 0.12 then
+			if H.blip_los_candidate_elapsed >= (H.blip_los_stable and 1.0 or 0.4) then -- a glimpse is not enough, and it does not flicker behind a pillar
 				H.blip_los_stable = H.blip_los_candidate
 				H.blip_los_candidate_elapsed = 0.0
 			end
 		else
 			H.blip_los_candidate_elapsed = 0.0
 		end
-		-- As the note above says: once the pilot has identified her, the cue stays for the whole chase / search. It used to follow every
-		-- lost line of sight, so it flickered inside the bank and vanished.
-		local blip_los = H.blip_los_stable == true or H.spotted == true
+		-- Up to build .145 both stayed for the whole chase once he had identified her, also deep under the bank.
+		local blip_los = H.blip_los_stable == true
+		if not blip_los then
+			if H.map_blip then zone_helicopter_blip_remove(H) end
+			H.blip_watch = 0.0
+		elseif not H.map_blip then
+			if (H.blip_wait or 0.0) <= 0.0 then
+				H.blip_wait = 1.0
+				zone_helicopter_blip_create(Z, H)
+			end
+		else
+			-- Looked at once a second, made again when the game dropped it. MAP::DOES_BLIP_EXIST only answers for blips of the calling
+			-- script and VISE ticks run under several, so the coordinates are asked: 0, 0, 0 = gone (VISE docs, game-ui-framework.md).
+			H.blip_watch = (H.blip_watch or 0.0) + los_step
+			if H.blip_watch >= 1.0 and (H.blip_remade or 0) < 20 then
+				H.blip_watch = 0.0
+				local ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", H.map_blip)
+				if ok and (type(bx) ~= "number" or (bx == 0 and by == 0)) then
+					H.blip_remade = (H.blip_remade or 0) + 1
+					zone_helicopter_blip_remove(H)
+					local made = zone_helicopter_blip_create(Z, H)
+					log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i)))
+				end
+			end
+		end
+		H.blip_wait = math.max(0.0, (H.blip_wait or 0.0) - los_step)
 		local fade_start = math.max(0.0, tonumber(CFG.zone_helicopter_marker_fade_start) or 250.0)
 		local fade_end = math.max(fade_start + 1.0, tonumber(CFG.zone_helicopter_marker_fade_end) or 450.0)
 		local far = math.clamp((marker_distance - fade_start) / math.max(1.0, fade_end - fade_start), 0.0, 1.0)
@@ -2133,7 +2158,7 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 		-- separate custom HUD cue; do not conflate the two marker systems.
 		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
 			H._marker_los, H._marker_raw_los = blip_los, clear_los
-			log_(string.format("helicopter HUD cue LOS raw=%s stable=%s distance=%.1fm",
+			log_(string.format("helicopter marks: sees her now=%s, shown=%s, %.0f m",
 				tostring(clear_los), tostring(blip_los), marker_distance))
 		end
 	end
@@ -2289,9 +2314,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.pilot, H.pilot_req = entity, nil
-		-- PROTECTED FEATURE CALL: this creates the actual GTA VI native map icon.
-		-- Do not remove, defer, or replace it when changing helicopter spawn logic.
-		zone_helicopter_blip_create(Z, H)
+		-- Since build .146 (asked for by the user) it only shows while the pilot sees her: made and taken away in Squad.heli_mark.
 		pcall(vise.native.call, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(vise.native.call, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
 		-- Shots, alarms and the like must not break his flight order: without one the helicopter hangs still in the air until the next order

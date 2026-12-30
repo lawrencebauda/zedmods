@@ -272,7 +272,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Always black** | Whatever colours the game puts on it |
 | **Shot down** | Icon and marker go at once, the wreck later when you are not looking |
 | **Next one** | After 12 seconds, and one more after the red zone while you have stars and are near the bank |
-| **Marker** | Shrinks with distance. Marker and map icon no longer vanish while it is there |
+| **Marker** | Marker and map icon only show while the pilot sees you, for example not deep under the Big One. The marker shrinks with distance |
 | **Pilot stays** | The evacuation of the bank no longer orders him to get out and run |
 
 ### PEOPLE IN THE BANK
@@ -453,7 +453,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_ff50_chance` | 0.35 | Big One: chance of an FF-50 per officer |
 | `zone_big_ff50_accuracy` | 80 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
 | `zone_big_ff50_range_feet` | 350 | Big One: feet from which an officer with the FF-50 shoots at most (0 = the game decides) |
-| `zone_big_ff50_shot_seconds` | 2 | Big One: seconds between two shots of an officer with the FF-50 (0 = the game decides) |
+| `zone_big_ff50_shot_seconds` | 2 | Big One: officers with the FF-50 load one round at a time, at least this many seconds between two shots (0 = full magazines) |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `shop_radius` | 1.5 | How close to Yasmani for his prompts |
