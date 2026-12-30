@@ -315,10 +315,10 @@ end
 -- The very first bank. It unlocks the breaching charge for the big bank, and is saved, only when all of this is done, with any of the eight banks:
 --   1. the vault is drilled open        2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
 --   3. CFG.first_bank_kills of OUR officers are dead, the helicopter's pilot counts as one (shot down = he is dead)
---   4. a clean getaway: out of the bank's red zone with no stars for FIRST_CALM seconds
+--   4. the getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars (as wished, 2026-12-30)
 -- Dying, being arrested, an older save, or the police going home before enough of them are dead: it does not count, the next robbery can.
 -- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
-local FIRST_CALM = 5.0
+local FIRST_CALM = 3.0
 N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
 N.BEING_ARRESTED = { "0x9C3A7C8B37E7C516", "h,b->b" }
 SLOW.first = nil :: any
@@ -615,10 +615,6 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	-- stars gone and somewhere else from one look to the next: she woke up at the police or in a hospital
 	if F.x and F.stars > 0 and stars == 0 and (x - F.x) ^ 2 + (y - F.y) ^ 2 > 150 * 150 then SLOW.first_fail("caught") return end
 	F.x, F.y, F.stars = x, y, stars
-	if stars > 0 and not F.chased then
-		F.chased = true
-		log_("first bank: wanted, she has to lose the stars")
-	end
 	if not F.rang then F.calm = 0.0 return end -- set by the alarm (ZED_RuntimeAlarms.luau)
 	if SLOW.killed.n < SLOW.first_need() then
 		F.calm = 0.0
@@ -628,12 +624,15 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if F.gone >= 15.0 then SLOW.first_fail(string.format("the police are gone, only %d of %d officers killed", SLOW.killed.n, SLOW.first_need())) end
 		return
 	end
-	local cx, cy, _, r = SLOW.redzone_coords(F.vi)
-	local out = SLOW.to(VAULTS[F.vi], "leave", x, y, z) > CFG.leave_radius and (x - cx) ^ 2 + (y - cy) ^ 2 > r * r
-	F.calm = if out and stars == 0 then F.calm + dt else 0.0
+	local far, need = SLOW.to(VAULTS[F.vi], "leave", x, y, z), math.max(CFG.bank_radius, tonumber(CFG.first_bank_getaway_metres) or 300.0)
+	if not F.run then
+		F.run = true
+		log_(string.format("first bank: enough officers killed, now she has to get %.0f m away from the bank (%.0f m so far)", need, far))
+	end
+	F.calm = if far > need then F.calm + dt else 0.0
 	if F.calm < FIRST_CALM then return end
 	SLOW.first = nil
-	log_("first bank: successful getaway (" .. (if F.chased then "lost the stars" else "never wanted") .. ")")
+	log_(string.format("first bank: successful getaway (%.0f m away, %d stars)", far, stars))
 	pcall(SLOW.charge_shop.earned)
 end
 

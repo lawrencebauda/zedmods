@@ -57,8 +57,8 @@ function SLOW.breach_wait(dt: number): ()
 	SLOW.soon_n += dt
 	if SLOW.soon_n < 1.0 then return end
 	local ped = player()
-	-- his message waits until she has left the bank and has no stars
-	if ped and (tonumber(nat(N.GET_WANTED, ped)) or 0) == 0 and Core.S.mode == "idle" and next(Core.S.robbed) == nil then SLOW.soon_t -= SLOW.soon_n end
+	-- his message waits until she has left the bank; stars do not matter (they can stay for long)
+	if ped and Core.S.mode == "idle" and next(Core.S.robbed) == nil then SLOW.soon_t -= SLOW.soon_n end
 	SLOW.soon_n = 0.0
 	if SLOW.soon_t <= 0 then
 		SLOW.soon_t = 40.0
