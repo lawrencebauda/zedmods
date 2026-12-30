@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.62: first bank = timer out, 3 officers killed, clean getaway") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.63: notice, counter and red map icons for the assigned officers") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1048,7 +1048,7 @@ vise.on_tick(function(dt: number)
 				-- Previously the outside path made only a zone, while the inside
 				-- path made only a response record; neither path did both.
 				SLOW.zone_make(i)
-				SLOW.cctv_notice()
+				if not SLOW.first_told(i, x, y) then SLOW.cctv_notice() end -- else the notice about the officers comes with the alarm
 				local Z = T.zones[i]
 				if Z then
 					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
@@ -1249,6 +1249,7 @@ pcall(vise.storage.set, "alarm_guard", 0)
 Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
+	pcall(SLOW.assigned_clear)
 	if BIG and BIG.ready then pcall(BIG.unload) end
 	pcall(vise.storage.set, "alarm_guard", 0) -- the plugin lets the game's alarms ring again at once
 	pcall(Sound.stop)

@@ -93,11 +93,8 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 		end
 	end
 	local other = from_zone and SLOW.fixed("no_interference") and next(T.timers) ~= nil and not T.timers[vi]
+	if not T.rung[vi] then SLOW.first_alarm(vi, x, y) end
 	T.timers[vi], T.rung[vi] = nil, true
-	if SLOW.first and SLOW.first.vi == vi and not SLOW.first.rang then
-		SLOW.first.rang = true
-		log_("first bank: the time is up, the police are coming")
-	end
 	if not other then
 		T.focus = vi
 		T.fires[vi] = 1.2 -- wait for the alarm blocker to switch off

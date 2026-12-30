@@ -50,6 +50,14 @@ local LOOK = {
 	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
+	-- "1/3 officers" (first bank), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
+	count_from_right = 40,
+	count_y = 940,
+	count_size = 20,              -- height of its capital letters
+	count_color = { 255, 255, 255, 1 },
+	-- map icon of the officers she has to kill
+	officer_color = 0xFF2020,     -- red, 0xRRGGBB
+	officer_size = 1.0,           -- 0.5 to 2.0
 	-- Yasmani's list
 	shop_from_right = 48,
 	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
@@ -83,6 +91,8 @@ local TEXT = {
 	no_cash_read = "Could not read your cash",
 	no_cash_read_long = "Could not read your cash.",
 	no_funds = "Not enough funds",
+	trouble = "Someone's into trouble. Kill the assigned officers.",
+	officers = "%d/%d officers",
 	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
 	item_charges = "Drill Charges",
 	item_breach = "Breaching Charge",
@@ -849,6 +859,21 @@ if UI then
 		return st.v * st.v * (3 - 2 * st.v), away
 	end
 	local clock_away, list_away = {}, {}
+	local count_text = ""
+	UI.hud(function(dt: number)
+		if not SLOW.first_count or (UI.busy and UI.busy()) then return end
+		local n, need = SLOW.first_count()
+		if n then count_text = string.format(TEXT.officers, n, need) end
+		local shown = SLOW.ease("officers", n ~= nil, dt)
+		if shown <= 0 then return end
+		local Draw, c = UI.draw, LOOK.count_color
+		local x, y = Draw.width() - LOOK.count_from_right, LOOK.count_y
+		local o = { size = Draw.cap_size and Draw.cap_size(LOOK.count_size, "plain") or LOOK.count_size / 0.7, face = "plain", align = "right",
+			capline = true, color = { 0, 0, 0, 0.85 * shown } }
+		for _, d in ipairs({ { -1.5, -1.5 }, { 1.5, -1.5 }, { -1.5, 1.5 }, { 1.5, 1.5 } }) do Draw.text(count_text, x + d[1], y + d[2], o) end
+		o.color = { c[1], c[2], c[3], (c[4] or 1) * shown }
+		Draw.text(count_text, x, y, o)
+	end)
 	UI.hud(function(dt: number)
 		local T = SLOW.heist
 		if UI.busy and UI.busy() then clock_away, SLOW.fades.timer = {}, 0 return end

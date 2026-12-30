@@ -328,13 +328,14 @@ function SLOW.first_start(vi: number): ()
 	local rang = SLOW.heist.rung[vi] == true or CFG.heist_seconds <= 0
 	if not SLOW.heist.rung[vi] then SLOW.killed.n = 0 end -- the timer ran out while she was drilling: who she has killed since then counts
 	SLOW.first = { vi = vi, calm = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false, rang = rang, gone = 0.0 }
+	SLOW.killed.off = false
 	log_(string.format("first bank: vault %d is open; still to do: %s%d officers, getaway", vi, rang and "" or "the timer has to run out, ",
 		math.max(0, SLOW.first_need() - SLOW.killed.n)))
 end
 function SLOW.first_fail(why: string): ()
 	if not SLOW.first then return end
 	SLOW.first = nil
-	SLOW.killed.n = 0
+	SLOW.killed.n, SLOW.killed.off = 0, true
 	log_("first bank: failed (" .. why .. "), it does not count")
 end
 -- our dead officers: n = since the alarm rang, who = every one is counted once
@@ -347,6 +348,7 @@ function SLOW.first_dead(ped: any): ()
 	if ped == nil or K.who[ped] or not (SLOW.charge_shop and SLOW.charge_shop.wanted()) then return end
 	K.who[ped] = true
 	K.n += 1
+	if K.n == SLOW.first_need() then K.full = 4.0 end -- "3/3 officers" stays that long
 	if K.n <= SLOW.first_need() then log_(string.format("first bank: officer killed, %d of %d", K.n, SLOW.first_need())) end
 end
 local function dead(ent: any): boolean
@@ -354,9 +356,113 @@ local function dead(ent: any): boolean
 	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ent)
 	return ok and yes == true
 end
+-- the officers have to be killed now: the alarm has rung, and there are not enough dead ones yet
+function SLOW.first_hunt(): boolean
+	local C, K, F = SLOW.charge_shop, SLOW.killed, SLOW.first
+	if not C or not C.wanted() or K.off or SLOW.paused or K.n >= SLOW.first_need() then return false end
+	if F then return F.rang == true and not F.away end
+	return next(SLOW.heist.rung) ~= nil -- the time ran out while she is still drilling
+end
+-- for the line on the screen: killed, needed; nil = nothing to show
+function SLOW.first_count(): (number?, number?)
+	local K = SLOW.killed
+	if SLOW.first_hunt() then return K.n, SLOW.first_need() end
+	if (K.full or 0) > 0 then return SLOW.first_need(), SLOW.first_need() end
+	return nil, nil
+end
+-- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
+function SLOW.first_told(vi: number, x: number, y: number): boolean
+	local C = SLOW.charge_shop
+	if not C or not C.wanted() or SLOW.first_need() <= 0 then return false end
+	local cx, cy, _, r = SLOW.redzone_coords(vi)
+	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
+end
+function SLOW.first_alarm(vi: number, x: number, y: number): ()
+	local F = SLOW.first
+	if F and F.vi == vi and not F.rang then
+		F.rang = true
+		log_("first bank: the time is up, the police are coming")
+	end
+	if not F then SLOW.killed.off = false end
+	if not SLOW.first_told(vi, x, y) then return end
+	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
+	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
+	log_("first bank: told her to kill the assigned officers")
+end
+
+-- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon), only while they have to be killed. The police style that is proven
+-- to draw, in red through VISE's own map styles; without those the icon stays the normal police one. Attached to the officer like the helicopter's.
+SLOW.assigned = {} :: { [any]: number }
+local function blip_away(id: number): ()
+	local b = buffer.create(4)
+	buffer.writei32(b, 0, id)
+	pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+end
+function SLOW.assigned_clear(): ()
+	for _, id in pairs(SLOW.assigned) do if id > 0 then blip_away(id) end end
+	table.clear(SLOW.assigned)
+end
+local function red_style(): number
+	if not SLOW.assigned_style then
+		local ok, style, why = pcall(function()
+			return (vise :: any).gameui.map.style_add("zed_assigned_officer", { parent = 0xE793A75A, sprite_color = Hud.LOOK.officer_color, size = Hud.LOOK.officer_size })
+		end)
+		local good = ok and type(style) == "number" and style > 0
+		SLOW.assigned_style = if good then style else 0xE793A75A
+		log_("assigned officers: " .. (if good then "red map icon ready" else "no red map icon, the normal police one (" .. tostring(if ok then why else style) .. ")"))
+	end
+	return SLOW.assigned_style
+end
+local function assigned_add(ped: any): ()
+	SLOW.assigned[ped] = 0 -- looked at once, also when it fails
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(x) ~= "number" then SLOW.assigned[ped] = nil return end
+	local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], red_style(), x, y, z)
+	if not ok or type(id) ~= "number" or id <= 0 then log_("assigned officers: no map icon: " .. tostring(id)) return end
+	local oka, tied = pcall(vise.native.call, SLOW.N_BLIP_SET_ATTACHED_ENTITY[1], SLOW.N_BLIP_SET_ATTACHED_ENTITY[2], id, ped, 0x48C76438, 0, true)
+	if not oka or type(tied) ~= "number" or tied <= 0 then
+		blip_away(id)
+		log_("assigned officers: the map icon could not be tied to him: " .. tostring(tied))
+		return
+	end
+	SLOW.assigned[ped] = tied
+	local other = SLOW.responding_unit_blips and SLOW.responding_unit_blips[ped]
+	if other then blip_away(other) SLOW.responding_unit_blips[ped] = nil end -- the debug label's police icon
+end
+local function assigned_tick(): ()
+	if not SLOW.first_hunt() then
+		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
+		return
+	end
+	local here = {} :: { [any]: boolean }
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			if not Z.big_one then
+				local pilot = Z.helicopter and Z.helicopter.pilot
+				for _, O in ipairs(Z.officers or {}) do if O.ped then here[O.ped] = true end end
+				for _, ped in ipairs(Z.cops or {}) do here[ped] = true end
+				if pilot then here[pilot] = nil end
+			end
+		end
+	end
+	for ped in pairs(here) do
+		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true then here[ped] = nil end
+	end
+	for ped, id in pairs(SLOW.assigned) do
+		if not here[ped] then
+			if id > 0 then blip_away(id) end
+			SLOW.assigned[ped] = nil
+		end
+	end
+	for ped in pairs(here) do if not SLOW.assigned[ped] then assigned_add(ped) end end
+end
 function SLOW.first_look(dt: number): ()
 	local C, K, T = SLOW.charge_shop, SLOW.killed, SLOW.heist
-	if not C or not C.wanted() then return end
+	K.full = math.max(0, (K.full or 0) - dt)
+	if not C or not C.wanted() then
+		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
+		return
+	end
 	if not SLOW.first and next(T.rung) == nil then K.n = 0 end
 	K.t += dt
 	if K.t < 0.5 then return end
@@ -371,6 +477,7 @@ function SLOW.first_look(dt: number): ()
 			end
 		end
 	end
+	assigned_tick()
 end
 function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local F = SLOW.first
@@ -562,7 +669,7 @@ vise.on_tick(function(dt: number)
 	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
 	SLOW.watch_ped = ped or SLOW.watch_ped
 	SLOW.cooldown_tick(step)
-	if not (SLOW.first and SLOW.first.away) then SLOW.first_look(step) end
+	if SLOW.first and SLOW.first.away then SLOW.assigned_clear() else SLOW.first_look(step) end
 	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end
