@@ -658,14 +658,14 @@ local function marksman_aim(Z: any, step: number): ()
 		end
 	end
 end
--- HOW FAR the officers with the FF-50 shoot (zone_big_ff50_range, metres): the game's own combat value MaxShootingDistance (eCombatFloats 30, VISE:
--- docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md). Looked at once a second, only ever made longer, set again where the game has put its own back.
+-- HOW FAR the officers with the FF-50 shoot at most (zone_big_ff50_range_feet): the game's own combat value MaxShootingDistance (eCombatFloats 30, VISE:
+-- docs/re-deep/ped-flags-anims-tasks-1.0.2.1.md). Looked at once a second, set again where the game has put its own back.
 Squad.MAX_SHOOTING_DISTANCE = 30
 local function marksman_range(Z: any, step: number): ()
 	Z.range_t = (Z.range_t or 0.0) + step
 	if Z.range_t < 1.0 then return end
 	Z.range_t = 0.0
-	local want = math.clamp(tonumber(CFG.zone_big_ff50_range) or 250.0, 0.0, 1000.0)
+	local want = math.clamp(tonumber(CFG.zone_big_ff50_range_feet) or 350.0, 0.0, 3000.0) * 0.3048 -- the game counts in metres
 	if want <= 0 then return end -- 0 = the game decides
 	for _, O in ipairs(Z.officers or {}) do
 		if O.marksman and not O.down and zone_entity_exists(O.ped) then
@@ -674,13 +674,13 @@ local function marksman_range(Z: any, step: number): ()
 				return ok and type(m) == "number" and m or nil
 			end
 			local has = read()
-			if has and has < want - 1.0 and (O.range_n or 0) < 200 then
+			if has and math.abs(has - want) > 0.5 and (O.range_n or 0) < 200 then
 				local set = pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, Squad.MAX_SHOOTING_DISTANCE, want)
 				O.range_n = (O.range_n or 0) + 1
 				if O.range_n <= 2 then
 					local ok1, sees = pcall(vise.native.call, "PED::_GET_PED_SEEING_RANGE", "h->f32", O.ped)
 					local ok2, class = pcall(vise.native.call, "PED::GET_PED_COMBAT_RANGE", "h->i32", O.ped)
-					wlog(Z, O, string.format("firing range: was %.0f m, set to %.0f m (accepted=%s), reads %s; he sees %s m, combat range class %s", has, want,
+					wlog(Z, O, string.format("firing range: was %.1f m, set to %.1f m (accepted=%s), reads %s; he sees %s m, combat range class %s", has, want,
 						tostring(set), tostring(read()), ok1 and tostring(sees) or "?", ok2 and tostring(class) or "?"))
 				end
 			elseif not O.range_said then
@@ -721,10 +721,13 @@ function Squad.marksman_fire(dt: number): ()
 					local since = O.shot_t
 					O.shot_guid = clip_guid(O.ped)
 					local n = O.shot_guid and clip_read(O.ped, O.shot_guid)
+					local x1, y1, z1 = nat(N.GET_ENTITY_COORDS, O.ped, true)
+					local x2, y2, z2 = nat(N.GET_ENTITY_COORDS, player(), true)
+					local feet = type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1
 					local ok = O.shot_guid ~= nil and clip_set(O.ped, O.shot_guid, 0)
 					O.shot_t, O.shot_look, O.shot_n = 0.0, 0.0, (O.shot_n or 0) + 1
 					if O.shot_n <= 4 then
-						wlog(Z, O, string.format("shot %d, %s; %s in the magazine, emptied for %.1f s (accepted=%s)", O.shot_n,
+						wlog(Z, O, string.format("shot %d from %.0f ft, %s; %s in the magazine, emptied for %.1f s (accepted=%s)", O.shot_n, feet,
 							since < 90 and string.format("%.1f s after the last", since) or "his first", tostring(n), gap, tostring(ok)))
 					end
 				elseif O.shot_guid and O.shot_t >= gap then

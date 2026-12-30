@@ -451,7 +451,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.35 | Big One: chance of an FF-50 per officer |
 | `zone_big_ff50_accuracy` | 70 | Big One: how well officers with the FF-50 aim, 1 to 100 (0 = the game decides) |
-| `zone_big_ff50_range` | 250 | Big One: metres from which an officer with the FF-50 may shoot at you (0 = the game decides) |
+| `zone_big_ff50_range_feet` | 350 | Big One: feet from which an officer with the FF-50 shoots at most (0 = the game decides) |
 | `zone_big_ff50_shot_seconds` | 3 | Big One: seconds between two shots of an officer with the FF-50 (0 = the game decides) |
 | `zone_big_again` | 15 | Big One: seconds until a fallen officer is replaced |
 | `zone_helicopter_enabled` | true | Police helicopter |
