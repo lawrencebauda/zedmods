@@ -79,5 +79,7 @@ return function(page: any): ()
 	if Core.CFG.debug_esp == true then -- testing copy only
 		page:add_action("yasmani_loud", "Show Yasmani's message (first bank, loud)",
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_loud) end)
+		page:add_action("yasmani_banks", "Show Yasmani's message (three banks)",
+			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_banks) end)
 	end
 end

@@ -961,7 +961,18 @@ end
 	Core.SLOW.charge_shop = {
 		sells = function(): boolean return BIG_KIT.big == true end,
 		wanted = function(): boolean return BIG_KIT.big ~= true and BIG_KIT.soon ~= true end, -- not earned yet
-		earned = function(): () if BIG_KIT.big ~= true and BIG_KIT.soon ~= true then BIG_SLOW.breach_soon() end end,
+		earned = function(way: string?): () if BIG_KIT.big ~= true and BIG_KIT.soon ~= true then BIG_SLOW.breach_soon(way) end end,
+		-- she got away from small bank vi: how many different ones by now, and whether this one is new
+		robbed = function(vi: number): (number, boolean)
+			local banks = type(BIG_KIT.banks) == "table" and BIG_KIT.banks or {}
+			local new = banks["b" .. vi] ~= true
+			banks["b" .. vi] = true
+			BIG_KIT.banks = banks
+			if new then persist_kit() end
+			local n = 0
+			for _ in pairs(banks) do n += 1 end
+			return n, new
+		end,
 		waiting = function(): boolean return (tonumber(BIG_KIT.order) or 0) > 0 end,
 		order = function(): ()
 			BIG_KIT.order = (tonumber(BIG_KIT.order) or 0) + 1

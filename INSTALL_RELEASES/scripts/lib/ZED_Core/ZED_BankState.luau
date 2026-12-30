@@ -316,11 +316,13 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 	return true
 end
 
--- The very first bank. It unlocks the breaching charge for the big bank, and is saved, only when all of this is done, with any of the eight banks:
---   1. the vault is drilled open        2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
---   3. CFG.first_bank_kills of OUR officers are down BY HER (dead or shot down); the helicopter and its pilot do not count
---   4. the getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars (as wished, 2026-12-30)
--- Dying, being arrested, an older save, or the police going home before enough of them are dead: it does not count, the next robbery can.
+-- MISSION 1. It unlocks the breaching charge for the big bank. Two ways, whichever is done first (as wished by the user, 2026-12-30/31):
+-- LOUD, one bank:   1. the vault is drilled open   2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
+--                   3. CFG.first_bank_kills of OUR officers are down BY HER (dead or shot down); the helicopter and its pilot do not count   4. the getaway
+-- THREE BANKS:      1. the vault is drilled open   2. the getaway. That is one bank; CFG.first_banks different ones are needed, saved one by one.
+-- The getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars.
+-- SLOW.first = the robbery that runs now. .loud = false: the police went home before enough of them were down, only the getaway counts. .counted = this
+-- bank has been counted. Dying, being arrested, an older save: this robbery counts for nothing.
 -- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
 local FIRST_CALM = 3.0
 N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
@@ -337,9 +339,9 @@ function SLOW.first_start(vi: number): ()
 	if not C or not C.wanted() then return end
 	local rang = SLOW.heist.rung[vi] == true or CFG.heist_seconds <= 0
 	if not SLOW.heist.rung[vi] then SLOW.killed.n = 0 end -- the timer ran out while she was drilling: who she has killed since then counts
-	SLOW.first = { vi = vi, calm = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false, rang = rang, gone = 0.0 }
+	SLOW.first = { vi = vi, far = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false, rang = rang, gone = 0.0 }
 	SLOW.killed.off = false
-	log_(string.format("first bank: vault %d is open; still to do: %s%d officers, getaway", vi, rang and "" or "the timer has to run out, ",
+	log_(string.format("first bank: vault %d is open; the loud way: %s%d officers, getaway; or only the getaway for one of the banks", vi, rang and "" or "the timer has to run out, ",
 		math.max(0, SLOW.first_need() - SLOW.killed.n)))
 end
 function SLOW.first_fail(why: string): ()
@@ -470,7 +472,7 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 		F.new = if ped == F.ped then F.new + dt else 0.0
 		F.ped = ped
 		if F.new < 2.0 then return end
-		F.away, F.new, F.calm, F.x, F.stars = false, 0.0, 0.0, nil, 0
+		F.away, F.new, F.far, F.x, F.stars = false, 0.0, 0.0, nil, 0
 		log_("first bank: back with the one who robbed it, the getaway goes on")
 	elseif ped ~= F.ped then
 		-- the same character in a new body, without a switch: a save was loaded, or a hospital. A switch on its way looks like that too, for a moment.
@@ -486,25 +488,51 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	-- stars gone and somewhere else from one look to the next: she woke up at the police or in a hospital
 	if F.x and F.stars > 0 and stars == 0 and (x - F.x) ^ 2 + (y - F.y) ^ 2 > 150 * 150 then SLOW.first_fail("caught") return end
 	F.x, F.y, F.stars = x, y, stars
-	if not F.rang then F.calm = 0.0 return end -- set by the alarm (ZED_RuntimeAlarms.luau)
-	if SLOW.killed.n < SLOW.first_need() then
-		F.calm = 0.0
+	local far, need = SLOW.to(VAULTS[F.vi], "leave", x, y, z), math.max(CFG.bank_radius, tonumber(CFG.first_bank_getaway_metres) or 300.0)
+	F.far = if far > need then (F.far or 0.0) + dt else 0.0 -- seconds she has been far enough away
+	-- loud
+	if F.loud ~= false and F.rang then -- .rang is set by the alarm (ZED_RuntimeAlarms.luau)
+		if SLOW.killed.n >= SLOW.first_need() then
+			if not F.run then
+				F.run = true
+				log_(string.format("first bank: enough officers killed, now she has to get %.0f m away from the bank (%.0f m so far)", need, far))
+			end
+			if F.far >= FIRST_CALM then
+				SLOW.first = nil
+				log_(string.format("first bank: successful getaway, the loud way (%.0f m away, %d stars)", far, stars))
+				pcall(SLOW.charge_shop.earned, "loud")
+			end
+			return
+		end
 		-- are any of our police left for this bank? They go home some time after the red zone is over.
 		local here = SLOW.heist.zones[F.vi] ~= nil or SLOW.heist.responses[F.vi] ~= nil
 		F.gone = if here then 0.0 else F.gone + dt
-		if F.gone >= 15.0 then SLOW.first_fail(string.format("the police are gone, only %d of %d officers killed", SLOW.killed.n, SLOW.first_need())) end
-		return
+		if F.gone >= 15.0 then
+			F.loud = false
+			log_(string.format("first bank: the police are gone, only %d of %d officers killed: not the loud way", SLOW.killed.n, SLOW.first_need()))
+			SLOW.killed.n, SLOW.killed.off = 0, true
+			table.clear(SLOW.killed.inside)
+		end
 	end
-	local far, need = SLOW.to(VAULTS[F.vi], "leave", x, y, z), math.max(CFG.bank_radius, tonumber(CFG.first_bank_getaway_metres) or 300.0)
-	if not F.run then
-		F.run = true
-		log_(string.format("first bank: enough officers killed, now she has to get %.0f m away from the bank (%.0f m so far)", need, far))
+	-- one of three banks
+	if not F.counted and F.far >= FIRST_CALM then
+		F.counted = true
+		local ok, n, new = pcall(SLOW.charge_shop.robbed, F.vi)
+		if not ok then log_("first bank: counting it failed: " .. tostring(n)) return end
+		local all = math.max(1, math.floor(tonumber(CFG.first_banks) or 3))
+		log_(string.format("first bank: got away from bank %d (%.0f m, %d stars): %s, %d of %d different banks", F.vi, far, stars, new and "counted" or "was counted before", n, all))
+		if n >= all then
+			SLOW.first = nil
+			SLOW.killed.n, SLOW.killed.off = 0, true
+			pcall(SLOW.charge_shop.earned, "banks")
+			return
+		end
+		if new and n == 1 then
+			Notice.show("bank_first")
+			Notice.show_next("bank_first_2")
+		end
 	end
-	F.calm = if far > need then F.calm + dt else 0.0
-	if F.calm < FIRST_CALM then return end
-	SLOW.first = nil
-	log_(string.format("first bank: successful getaway (%.0f m away, %d stars)", far, stars))
-	pcall(SLOW.charge_shop.earned)
+	if F.counted and F.loud == false then SLOW.first = nil end -- nothing left to wait for
 end
 
 -- THE STARS ARE THE GAME'S (as wished, 2026-12-30): the mod gives her CFG.wanted_on_alarm stars when the time runs out with her inside and every time she

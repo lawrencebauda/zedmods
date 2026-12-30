@@ -58,6 +58,11 @@ return function(E: any): ()
 local TR = E.TR
 TR.words = {
 	["Got something for you to pick up at the store."] = { "Hab was für dich. Komm im Laden vorbei.", "J'ai un truc pour toi. Passe à la boutique.", "Tengo algo para ti. Pásate por la tienda." },
+	["I know you are the one hitting those banks"] = { "Ich weiß, dass du die Banken ausräumst", "Je sais que c'est toi qui braques ces banques", "Sé que eres tú quien atraca esos bancos" },
+	["Come to my spot"] = { "Komm zu mir", "Passe me voir", "Pásate por mi local" },
+	["I have something better for you"] = { "Ich hab was Besseres für dich", "J'ai quelque chose de mieux pour toi", "Tengo algo mejor para ti" },
+	["Robbing banks may trigger unwanted attention."] = { "Banküberfälle können unerwünschte Aufmerksamkeit erregen.", "Braquer des banques peut attirer une attention indésirable.", "Atracar bancos puede atraer una atención no deseada." },
+	["Some may try to catch you, some may even help you."] = { "Manche wollen dich fassen, manche helfen dir vielleicht sogar.", "Certains voudront t'attraper, d'autres pourraient même t'aider.", "Algunos querrán atraparte, otros incluso podrían ayudarte." },
 	["I heard you love going loud"] = { "Ich hab gehört, du magst es laut", "J'ai entendu dire que tu aimes faire du bruit", "Me han dicho que te gusta ir a lo grande" },
 	["I've got something bigger you might like"] = { "Ich hab was Größeres, das dir gefallen könnte", "J'ai quelque chose de plus gros qui pourrait te plaire", "Tengo algo más grande que te puede gustar" },
 	["Come to my spot, I'll hand it over to you"] = { "Komm zu mir, ich geb's dir", "Passe me voir, je te le donnerai", "Pásate por mi local y te lo doy" },

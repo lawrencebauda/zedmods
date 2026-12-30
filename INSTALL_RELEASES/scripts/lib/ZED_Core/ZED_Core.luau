@@ -132,12 +132,14 @@ local CFG = {
 	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
 	show_officer_count = false, -- debugging only: "1/3 officers" on the screen
 	first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
+	first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 	first_bank_kills = 3, -- the first bank counts only after this many of the police sent there are dead (the helicopter does not count)
 	breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 	yasmani_text_after = 20.0,     -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
 	phone_text = false,            -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 	yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
 	yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
+	yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
 	shop_walk_away = 1.0, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 	kit_pickup_simple = true,      -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations

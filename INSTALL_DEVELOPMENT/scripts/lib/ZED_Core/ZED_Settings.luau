@@ -219,6 +219,7 @@ return {
 		charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
 		show_officer_count = true, -- DEBUG (true/false): "1/3 officers" on the screen during the first bank. Set false when you are done testing
 		first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
+		first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 		first_bank_kills = 3, -- your first bank counts only after you killed this many of the police sent there (the helicopter does not count), then got away
 		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
@@ -226,6 +227,8 @@ return {
 		yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
 		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
+		-- the same when you did it by robbing three different banks
+		yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 		shop_radius = 1.5, -- how close to Yasmani's counter for his prompts
 		shop_walk_away = 0.5, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 		-- taking the drill from the counter (ZED_Pickup.luau)

@@ -39,18 +39,18 @@ function SLOW.breach_ready(quiet: boolean?): ()
 	if not K.gift then K.gift, K.order = true, (K.order or 0) + 1 end
 	save_kit()
 	YAS.packs = nil
-	if not quiet then SLOW.yas_loud() end
+	if not quiet then SLOW.yas_after() end
 	log_("breach: Yasmani sells the breaching charge now" .. (if quiet then " (she came before his message)" else ""))
 end
-function SLOW.breach_soon(): ()
+function SLOW.breach_soon(way: string?): () -- way = how she did it: "loud" or "banks", for his words
 	local K = KIT :: any
 	if K.big or K.soon or not KIT.drill then
 		log_("breach: no second message now (" .. (K.big and "he already sells the charge" or K.soon and "it is on its way" or "she has no drill") .. ")")
 		return
 	end
-	K.soon = true
+	K.soon, K.way = true, way
 	save_kit()
-	log_("breach: first bank done and saved, Yasmani writes soon")
+	log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes soon")
 end
 local WAIT = 3.0 -- seconds after the getaway until he writes
 SLOW.soon_t, SLOW.soon_n = WAIT, 0.0
@@ -97,21 +97,6 @@ function SLOW.yas_chat(n: number, words: string): boolean
 	pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", h)
 	return false
 end
-function SLOW.yas_text(words: string): ()
-	local n = words == SLOW.BIG_WORDS and 2 or 1
-	local okc, chat = pcall(vise.storage.get, "phone_real_chat")
-	if okc and chat == true then SLOW.yas_chat(n, words) end
-	local function z(t: string): buffer
-		local b = buffer.create(#t + 1)
-		buffer.writestring(b, 0, t)
-		return b
-	end
-	local ok, id = pcall(vise.native.call, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
-		vise.joaat("bhm_yasmani"), z("Yasmani"), z("Yasmani"), z(TR.t(words)), 1, 0, 8000)
-	local shown = ok and type(id) == "number" and id > 0
-	log_("phone: banner " .. (shown and "shown" or "not shown (" .. tostring(id) .. "), card notice instead"))
-	if not shown then notice("Yasmani", words) end
-end
 function SLOW.phone_words(): ()
 	local ok, had = pcall(vise.storage.get, "phone_chat")
 	if not ok or type(had) ~= "table" then return end
@@ -119,18 +104,23 @@ function SLOW.phone_words(): ()
 		if had["m" .. n] then pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", SLOW.PH.msg[n], TR.t(w)) end
 	end
 end
--- his message after the first bank, done the loud way (yasmani_loud in ZED_Settings.luau): his picture and one bubble, text after text
-local LOUD = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" }
-local function loud_texts(): { string }
-	local own, out = Core.CFG.yasmani_loud, {}
-	for _, text in ipairs(type(own) == "table" and #own > 0 and own or LOUD) do if type(text) == "string" and text ~= "" then out[#out + 1] = TR.t(text) end end
-	return #out > 0 and out or LOUD
+-- his message after mission 1 (yasmani_loud, yasmani_banks in ZED_Settings.luau): his picture and one bubble, text after text
+local TEXTS = {
+	loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
+	banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
+}
+local function his_texts(): { string }
+	local way = (KIT :: any).way == "banks" and "banks" or "loud"
+	local own, out = (Core.CFG :: any)["yasmani_" .. way], {}
+	for _, text in ipairs(type(own) == "table" and #own > 0 and own or TEXTS[way]) do if type(text) == "string" and text ~= "" then out[#out + 1] = TR.t(text) end end
+	return #out > 0 and out or TEXTS[way]
 end
-SLOW.BIG_WORDS = table.concat(loud_texts(), ". ") .. "." -- the same in one piece, for his chat in the phone (phone_real_chat)
-function SLOW.yas_loud(): ()
+SLOW.BIG_WORDS = table.concat(his_texts(), ". ") .. "." -- the same in one piece, for his chat in the phone (phone_real_chat)
+function SLOW.yas_after(): ()
+	SLOW.BIG_WORDS = table.concat(his_texts(), ". ") .. "."
 	local okc, chat = pcall(vise.storage.get, "phone_real_chat")
 	if okc and chat == true then SLOW.yas_chat(2, SLOW.BIG_WORDS) end
-	Hud.yasmani(loud_texts())
+	Hud.yasmani(his_texts())
 end
 function SLOW.bang_ratio(): number
 	return math.abs(tonumber(nat(N.DOOR_GET_RATIO, SLOW.BANG.id)) or 0)

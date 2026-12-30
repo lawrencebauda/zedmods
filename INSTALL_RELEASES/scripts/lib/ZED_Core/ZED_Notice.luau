@@ -12,7 +12,8 @@
 --
 --   The game's own notices always have the game's own font. The fonts below are for the mod's own look (bold = a heading, e.g. a name; text = the words).
 --
---   In another file:   local Notice = require("ZED_Core/ZED_Notice")      Notice.show("recordings_gone")      Notice.show("doors_scanned", 12, 40, 3)
+--   In another file:   local Notice = require("ZED_Core/ZED_Notice")      Notice.show("recordings_gone")      Notice.show_next("name") = after the one on the screen
+--                           Notice.show("doors_scanned", 12, 40, 3)
 --   Not here: Yasmani's speech and phone messages (yasmani_words in ZED_Settings.luau), prompts (ZED_CustomPrompt.luau), other languages of the big
 --   bank (ZED_BigWords.luau: the English line is the key there, so change it in both files).
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
@@ -35,6 +36,10 @@ Notice.LIST = {
 	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
 	police_called = { text = "The police are on their way.", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
+
+	-- Mission 1: after the first of the three banks, one after the other
+	bank_first = { text = "Robbing banks may trigger unwanted attention.", seconds = 6, native = true },
+	bank_first_2 = { text = "Some may try to catch you, some may even help you.", seconds = 6, native = true },
 
 	-- Big bank: where she may not be
 	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
@@ -135,7 +140,13 @@ function Notice.words(name: string, ...: any): string
 	local e = Notice.LIST[name]
 	return e and fill(e.text, ...) or ""
 end
-function Notice.tick(dt: number): () Notice.now += dt end -- every frame, from ZED_BankState.luau
+-- the one that comes as soon as the game's notice on the screen now has gone
+local later = {} :: { string }
+function Notice.show_next(name: string): () later[#later + 1] = name end
+function Notice.tick(dt: number): () -- every frame, from ZED_BankState.luau
+	Notice.now += dt
+	if #later > 0 and Notice.now >= last.ends + 0.3 then Notice.show(table.remove(later, 1) :: string) end
+end
 function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
 	if not e then log_("notice: there is no notice called " .. tostring(name)) return end
