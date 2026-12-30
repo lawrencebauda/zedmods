@@ -119,6 +119,7 @@ local CFG = {
 	alarm_sound_volume = 0.70,      -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 	timer_sound_volume = 0.25,      -- timer.wav volume, 0 to 1 (plays once countdown hits timer_sound_at seconds)
 	timer_sound_at = 10.0,         -- seconds left when timer.wav plays
+	typing_sound_volume = 0.8,      -- typing.wav volume, 0 to 1 (while Yasmani's message is typed)
 	success_sound_volume = 0.25,    -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
 	error_sound_volume = 0.5,       -- ERROR.wav volume, 0 to 1 (plays with "Not enough funds"; 0 = off)
 	sound_switch_delay = 0.6,      -- seconds in / out of the pink zone before the drill sound changes

@@ -383,6 +383,7 @@ function Hud.yasmani(words: any): ()
 	end
 	CARD.font = nil
 	CARD.words, CARD.ready, CARD.t, CARD.heard = all, false, CARD.len, false
+	Sound.typing(false)
 end
 -- the first n bytes of a text, never half a letter
 local function typed(text: string, n: number): string
@@ -717,8 +718,8 @@ if UI then
 			end
 		end
 		local function card(dt: number): ()
-			if CARD.t <= 0 then return end
-			if (UI.busy and UI.busy()) or not Hud.visible() then return end -- a menu, the pause page, a black or loading screen: he waits
+			if CARD.t <= 0 then Sound.typing(false) return end
+			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end -- a menu, the pause page, a black or loading screen: he waits
 			if not CARD.man then -- read at the first message, in a frame of its own
 				local ok, pic = pcall(Draw.picture, LOOK.card_man)
 				if ok and pic then
@@ -783,6 +784,7 @@ if UI then
 				if age >= one.from then page, before = one, CARD.pages[i - 1] end
 			end
 			local since, n = age - page.from, #page.lines
+			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing)
 			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*. The biggest
 			-- text of the message counts, so he does not change his size from one to the next.
 			local k = 1

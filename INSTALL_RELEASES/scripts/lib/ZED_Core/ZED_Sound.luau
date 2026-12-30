@@ -5,7 +5,7 @@
 --   Sound.alarm(x, y, z)      / Sound.alarm_stop()    bank alarm            Sound.hack(x, y, z) / Sound.hack_stop()   security PC
 --   Sound.timer(vault, x,y,z) / Sound.timer_stop()    last seconds          Sound.success(x, y, z)                    done, played at the next tick
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
---   Sound.error()             she cannot pay (ERROR.wav)
+--   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
 -- Volumes and switches: drill_sound, *_volume in ZED_Settings.luau. The vault music of the Big One is in ZED_BigHeist.luau.
@@ -126,9 +126,18 @@ function Sound.loop(name: string): ()
 	end
 end
 -- she cannot pay: ERROR.wav, heard in the middle (played where the camera is)
+-- where the camera is, for VISE. Without it VISE keeps the last place it was told: while drilling. A sound that is played at the camera far away from
+-- there is not heard, so everything below tells it first.
+function Sound.listener(): ()
+	if type(vise.audio) ~= "table" or type(vise.audio.listener) ~= "function" then return end
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local _, _, hz = nat(N.CAM_ROT, 2)
+	if type(cx) == "number" and type(hz) == "number" then pcall(vise.audio.listener, cx, cy, cz, hz) end
+end
 -- a sound for something on the screen: played where the camera is
 local function play_here(path: string, vol: number): ()
 	if vol <= 0 or type(vise.audio) ~= "table" then return end
+	Sound.listener()
 	local ok, id = false, nil
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) == "number" and type(y) == "number" and type(z) == "number" and type(vise.audio.play_at) == "function" then
@@ -144,11 +153,21 @@ end
 function Sound.message(): () -- Yasmani's message
 	play_here("ZED_Sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
 end
-function Sound.listener(): ()
-	if not Sound.ok() then return end
-	local cx, cy, cz = nat(N.CAM_COORD)
-	local _, _, hz = nat(N.CAM_ROT, 2)
-	if type(cx) == "number" and type(hz) == "number" then pcall(vise.audio.listener, cx, cy, cz, hz) end
+-- typing.wav while the letters of his message appear (true), stopped with the last one (false). Asked every frame. Only with a handle: the file is
+-- longer than any text, a sound that cannot be stopped would go on after it. near is large, she may be driving: it must not stay behind her.
+local TYPING = { on = false, id = nil :: any }
+function Sound.typing(on: boolean): ()
+	if on then Sound.listener() end
+	if on == TYPING.on then return end
+	TYPING.on = on
+	audio_stop_handle(TYPING.id)
+	TYPING.id = nil
+	local vol = math.clamp(tonumber(CFG.typing_sound_volume) or 0.8, 0.0, 1.0)
+	if not on or vol <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" or type(vise.audio.stop) ~= "function" then return end
+	local x, y, z = nat(N.CAM_COORD)
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
+	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/typing.wav", x, y, z, { near = 500, far = 1000, volume = vol })
+	if ok and audio_has_handle(id) then TYPING.id = id else log_("sound failed: ZED_Sounds/typing.wav (" .. tostring(id) .. ")") end
 end
 
 local ALARM_SND = { id = nil :: any }
