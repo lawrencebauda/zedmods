@@ -1,7 +1,25 @@
 -- ============================================================================
--- ZED_Bank ANIMATION - props in a person's hand that turn smoothly from one hold to the next, for every file of the mod.
+-- ZED_Bank ANIMATION - walking somebody to the place where an animation starts, and props in a hand that turn smoothly, for every file of the mod.
 --
 --   local Animation = require("ZED_Core/ZED_Animation")
+--
+-- 1. WALK TO WHERE THE ANIMATION STARTS (the game's own walk and turn: no teleport, no gliding, no pushing against furniture)
+--   spot = { x, y, z, h }            where to stand, h = the direction to face, in RADIANS
+--   Animation.stand_back(spot, metres)   a new spot that much further back, same direction. Use it at every desk, wall or shelf: a spot too close to one
+--                                    makes the person walk against it and pause before the animation. 0.25 m is what Yasmani's desk needed.
+--   local ok, info = Animation.walk_to(ped, spot, { clock = f, frame = f })   walks there, stops, faces h; waits until the person stands still, so call it
+--                                    in a coroutine and play the animation right after it. clock = REQUIRED, returns seconds that only go up; frame =
+--                                    called every frame while walking (may be left out). ok = false: did not get there (furniture, or the player walked
+--                                    away) and the order is taken back, so do not play the animation.
+--                                    info, for the log: start, walked, away, gap (metres), orders, off, turn (degrees), and where the spot was when the
+--                                    person stopped: ahead, side (metres, side > 0 = to the right). Always ahead > 0.05: stand further back.
+--   Animation.walk_straight(ped, spot, pace, slide)   only the order, without waiting; slide = metres before the end from which the game eases onto the spot
+--   Proven on the player. On other people it is the same native, but nobody has tried it yet.
+--   Example:
+--       local place = Animation.stand_back({ x = 10.0, y = 20.0, z = 1.0, h = math.rad(90) }, 0.25)
+--       if Animation.walk_to(ped, place, { clock = function() return seconds end }) then --[[ play the animation ]] end
+--
+-- 2. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
 --                                    a few frames). bone = index of the hand point (PH_R_Hand), model = key of any LOADED model, x, y, z = a place nobody
 --                                    sees (under the floor). nil = did not work: attach the prop yourself then.
@@ -15,9 +33,9 @@
 --
 --   Turns, for own use (quaternions { w, x, y, z }):  Animation.mul, .inv, .turn(q, { x, y, z }), .between(a, b) in degrees, .slerp(a, b, 0..1),
 --   .from_angles(order, x, y, z), .to_angles(order, q), .ORDERS   (angles in radians)
--- Example: ZED_Pickup.luau (the vault drill at Yasmani's).
+-- Example for both: ZED_Pickup.luau (the vault drill at Yasmani's).
 --
--- How: attached with another hold, a prop flips within one frame. Here it turns the short way, seen from the outside, whatever the hand does meanwhile, and its
+-- How the props work: attached with another hold, a prop flips within one frame. Here it turns the short way, seen from the outside, whatever the hand does meanwhile, and its
 -- place goes along with the hand. For that the direction of the hand is needed; asking the game for a bone's rotation is not proven (a similar call,
 -- PED::GET_PED_BONE_COORDS, crashed the game), so an invisible helper hangs at the hand without any offset: its position and rotation are the hand's.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
@@ -208,6 +226,103 @@ function Animation.hand(ped: any, bone: number, model: string, hidden: any): any
 	end
 	log_("animation: no helper at the hand, props change their hold at once")
 	return nil
+end
+
+-- ===== walking to where an animation starts =====
+
+function Animation.stand_back(spot: any, metres: number): any
+	return { x = spot.x + math.sin(spot.h) * metres, y = spot.y - math.cos(spot.h) * metres, z = spot.z, h = spot.h }
+end
+
+-- TASK::TASK_GO_STRAIGHT_TO_COORD: any distance, and the person ends facing spot.h. It takes one packed 80-byte struct
+-- (VISE docs, ped-flags-anims-tasks 5.3), handed over as ten 8-byte cells.
+function Animation.walk_straight(ped: any, spot: any, pace: number?, slide: number?): boolean
+	local s = buffer.create(80)
+	buffer.writef32(s, 0x00, spot.x)
+	buffer.writef32(s, 0x04, spot.y)
+	buffer.writef32(s, 0x08, spot.z)
+	buffer.writef32(s, 0x10, pace or 1.0) -- 1 = normal walk
+	buffer.writei32(s, 0x14, 8000) -- ms; 0 would cancel it silently
+	buffer.writeu8(s, 0x18, 1) -- stop at the end
+	buffer.writef32(s, 0x1C, slide or 0) -- metres before the end from which the game eases the person onto the exact spot
+	buffer.writef32(s, 0x20, spot.h)
+	local cells = {}
+	for i = 0, 9 do
+		cells[i + 1] = string.format("0x%08X%08X", buffer.readu32(s, i * 8 + 4), buffer.readu32(s, i * 8))
+	end
+	local ok, err = pcall(vise.native.call, "0xB0E190742894A84B", "h,u64,u64,u64,u64,u64,u64,u64,u64,u64,u64->", ped, table.unpack(cells))
+	if not ok then log_("animation: straight walk refused: " .. tostring(err)) end
+	return ok
+end
+
+-- One order: walk there, stop, face the direction (the native does all three). Nothing here touches the speed, position or direction, and an order is never
+-- cut off or given again while the person moves: a slowed walk looked like gliding, putting them onto the spot afterwards made the body jump in one frame
+-- (the user's recording, 2026-12-30, build .92), and so did cutting off the turn (build .95).
+function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
+	local clock, frame = o.clock, o.frame
+	local walked = 0.0
+	local function away(): number
+		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+		return type(x) == "number" and math.sqrt((x - spot.x) ^ 2 + (y - spot.y) ^ 2) or math.huge
+	end
+	local function turn_left(): number -- radians still to turn, -pi to pi
+		local d = spot.h - (nat(N.GET_ENTITY_HEADING, ped) or spot.h)
+		return math.atan2(math.sin(d), math.cos(d))
+	end
+	-- around furniture, for the long way; it ignores targets that are only a step away
+	local function walk_nav(): ()
+		nat(N.GO_TO_COORD, ped, spot.x, spot.y, spot.z, 1.0, string.rep("\0", 16), 0, 786603, 0.0)
+	end
+	local function settle(limit: number): () -- until the person stands still, turning included
+		local t0, still, going = clock(), 0.0, false
+		local lx, ly = nat(N.GET_ENTITY_COORDS, ped, true)
+		local lh, lc = turn_left(), clock()
+		while clock() - t0 < limit do
+			vise.wait(0)
+			if frame then frame() end
+			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+			local h, c = turn_left(), clock()
+			local dt = c - lc
+			if dt > 0 and type(x) == "number" and type(lx) == "number" then
+				local move = math.sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+				if move / dt > 0.04 or math.abs(math.atan2(math.sin(h - lh), math.cos(h - lh))) / dt > 0.08 then
+					still, going = 0.0, true
+					walked += move
+				else
+					still += dt
+				end
+				if still >= (going and 0.25 or 1.0) then return end
+				lx, ly, lh, lc = x, y, h, c
+			end
+		end
+	end
+	local start = away()
+	if start > 2.5 then -- the long way round the furniture first; the last stretch takes over while the person walks
+		walk_nav()
+		local t0 = clock()
+		while clock() - t0 < 10.0 and away() > 1.6 do vise.wait(0) end
+	end
+	local tries = 0
+	repeat
+		tries += 1
+		if tries == 2 then walk_nav() settle(8.0) end -- something is in the way
+		Animation.walk_straight(ped, spot, 1.0, 0.25)
+		settle(8.0)
+	until away() <= 0.35 or tries >= 2
+	local gap, off = away(), math.deg(turn_left())
+	local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
+	local dx, dy = spot.x - (tonumber(px) or spot.x), spot.y - (tonumber(py) or spot.y)
+	local ahead, side = dy * math.cos(spot.h) - dx * math.sin(spot.h), dx * math.cos(spot.h) + dy * math.sin(spot.h)
+	if gap <= 0.6 and math.abs(off) > 12.0 then
+		-- did not turn all the way: the person's own turn, to its end
+		pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
+			spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
+		settle(3.0)
+	end
+	local left = away()
+	local ok = left <= 0.6
+	if not ok then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end
+	return ok, { start = start, walked = walked, orders = tries, gap = gap, off = off, away = left, turn = math.deg(turn_left()), ahead = ahead, side = side }
 end
 
 return Animation
