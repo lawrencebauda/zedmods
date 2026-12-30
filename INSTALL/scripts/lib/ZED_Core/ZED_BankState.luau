@@ -341,11 +341,12 @@ end
 function SLOW.first_fail(why: string): ()
 	if not SLOW.first then return end
 	SLOW.first = nil
-	SLOW.killed.n, SLOW.killed.off, SLOW.killed.inside = 0, true, false
+	SLOW.killed.n, SLOW.killed.off = 0, true
+	table.clear(SLOW.killed.inside)
 	log_("first bank: failed (" .. why .. "), it does not count")
 end
 -- our dead officers: n = since the alarm rang, who = every one is counted once
-SLOW.killed = { n = 0, who = {} :: { [any]: boolean }, t = 0.0 }
+SLOW.killed = { n = 0, who = {} :: { [any]: boolean }, t = 0.0, inside = {} :: { [number]: boolean } } -- inside[bank] = its officers have map icons
 function SLOW.first_need(): number
 	return if CFG.zone_patrol_enabled then math.max(0, math.floor(tonumber(CFG.first_bank_kills) or 3)) else 0
 end
@@ -380,7 +381,7 @@ end
 -- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
 function SLOW.first_told(vi: number, x: number, y: number): boolean
 	local C = SLOW.charge_shop
-	return C ~= nil and C.wanted() and SLOW.first_need() > 0 and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
+	return C ~= nil and C.wanted() and SLOW.killed.n < SLOW.first_need() and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
 end
 function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
@@ -388,8 +389,8 @@ function SLOW.in_zone(vi: number, x: number, y: number): boolean
 end
 -- she steps into the red zone of a small bank, with or without a new alarm: the officers' map icons show from this moment
 function SLOW.zone_entered(vi: number): ()
-	if SLOW.killed.inside or not SLOW.small_bank(vi) then return end
-	SLOW.killed.inside, SLOW.killed.t = true, 1.0
+	if SLOW.killed.inside[vi] or not SLOW.small_bank(vi) then return end
+	SLOW.killed.inside[vi], SLOW.killed.t = true, 1.0
 	log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on")
 end
 -- again = it rang before and she walks back into the red zone now: she was outside when the time ran out, from here on it is the same as inside
@@ -400,19 +401,19 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 		F.rang = true
 		log_("first bank: the time is up, the police are coming")
 	end
-	if again and SLOW.killed.inside then return end -- she knows already
+	if again and SLOW.killed.inside[vi] then return end -- she knows already
 	if not F and not again then SLOW.killed.off = false end
 	SLOW.killed.t = 1.0 -- the icons at the next look, not half a second later
-	SLOW.killed.inside = SLOW.in_zone(vi, x, y) -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
-	if again and SLOW.killed.inside then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end
-	if not SLOW.first_told(vi, x, y) or SLOW.killed.off or SLOW.killed.n >= SLOW.first_need() then return end -- the notice: first bank only
+	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
+	if again and SLOW.killed.inside[vi] then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end
+	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end -- the notice: first bank only
 	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
 	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
 	log_("first bank: told her to kill the assigned officers")
 end
 
 -- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon): on every one of them until he is dead or gone,
--- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside).
+-- also after enough of them are dead and after the getaway, when the time ran out with her in the bank's zone (SLOW.killed.inside[bank]).
 -- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add, a blip at his place that is moved
 --    along with him. Its parent style decides WHERE the game draws it: VISE's default one (safehouse) also put it into the picture of the world near her
 --    (build .66), so it is the police style of the helicopter's icon, which is only on the map.
@@ -521,16 +522,17 @@ local function assigned_follow(dt: number): ()
 	end
 end
 local function assigned_tick(): ()
-	if not SLOW.killed.inside or SLOW.paused then
+	local inside = SLOW.killed.inside
+	if next(inside) == nil or SLOW.paused then
 		if next(SLOW.assigned) ~= nil then SLOW.assigned_clear() end
 		return
 	end
-	local units = false
+	local units = {} :: { [number]: boolean }
 	local here = {} :: { [any]: boolean }
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
-			if not Z.big_one then
-				units = true
+			if not Z.big_one and inside[Z.i] then
+				units[Z.i] = true
 				local pilot = Z.helicopter and Z.helicopter.pilot
 				for _, O in ipairs(Z.officers or {}) do if O.ped then here[O.ped] = true end end
 				for _, ped in ipairs(Z.cops or {}) do here[ped] = true end
@@ -541,7 +543,7 @@ local function assigned_tick(): ()
 	for ped in pairs(here) do
 		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true or dead(ped) then here[ped] = nil end
 	end
-	if not units then SLOW.killed.inside = false end -- all of them have gone home
+	for vi in pairs(inside) do if not units[vi] then inside[vi] = nil end end -- all of them have gone home
 	for ped, B in pairs(SLOW.assigned) do
 		if not here[ped] then
 			if B.id then blip_away(B.id) end
@@ -562,7 +564,7 @@ function SLOW.first_look(dt: number): ()
 		K.t += dt
 		if K.t >= 0.5 then
 			K.t = 0.0
-			if K.inside then assigned_tick() end
+			assigned_tick()
 		end
 		return
 	end
