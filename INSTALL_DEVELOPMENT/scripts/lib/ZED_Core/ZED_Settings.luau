@@ -382,6 +382,7 @@ return {
 		zone_foot_patrol_move_rate = 1.15, -- jog pace for officers patrolling an active alarm scene
 		zone_cop_weapon = true, -- officers carry the Fairview Kalinga .50 instead of the stock pistol
 		zone_cop_weapon_hash = 0x29EB8AE0, -- weapon item hash (Klose K17 would be 0x5875B5DC)
+		zone_recognize_range = 60.0, -- SMALL BANKS: metres within which an officer who sees you while you have stars recognizes you: then all of them show on the minimap; 0 = off
 		zone_big_extra = 4, -- BIG BANK only: this many officers more than at the small banks, two in a car
 		zone_big_ff50_chance = 0.5, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
 		zone_big_ff50_weapon = 0xF6F083A9, -- Fairview FF-50

@@ -446,6 +446,7 @@ Vault music is off, and no song is included: put your own `vault_song.wav` into 
 | `red_zone_seconds` | 60 | How long the red zone lasts |
 | `robbery_cooldown_seconds` | 300 | Until the same vault can be drilled again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
+| `zone_recognize_range` | 60 | Small banks: an officer who sees you within this many metres while you have stars recognizes you, then his squad shows on the minimap (0 = off) |
 | `zone_big_hold` | true | Big One: the red zone stays while you are wanted near the bank |
 | `zone_big_extra` | 4 | Extra officers at the Big One |
 | `zone_big_ff50_chance` | 0.5 | Big One: chance of an FF-50 per officer |
