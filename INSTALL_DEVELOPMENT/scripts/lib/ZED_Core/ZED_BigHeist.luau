@@ -64,7 +64,7 @@ local PARTS = {
 	require("ZED_Core/ZED_BigCards"),
 	require("ZED_Core/ZED_BigPuzzles"),
 	require("ZED_Core/ZED_BigDoors"),
-	require("ZED_Core/ZED_BigDoorEsp"),
+	require("ZED_Core/ZED_ESP").big_one,
 	require("ZED_Core/ZED_BigRooms"),
 	require("ZED_Core/ZED_BigPeople"),
 	require("ZED_Core/ZED_BigBreach"),

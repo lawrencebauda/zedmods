@@ -1,22 +1,21 @@
 -- ============================================================================
 -- ZED_Bank DEATH SQUAD - our own police units, all of their code: officers, cruisers, the helicopter, their weapons, the FF-50 marksmen of the big bank,
--- replacements, map icons, name labels, the pursuit, the drive home and the clean-up.
+-- replacements, map icons, the pursuit, the drive home and the clean-up.
 --
 --   local DeathSquad = require("ZED_Core/ZED_DeathSquad")       every other file calls it directly; nothing of it stands on the shared table Core.SLOW
---   DeathSquad.start()                      once, in ZED_Bank.luau: the labels and the helicopter's flight path on the screen
+--   DeathSquad.start()                      once, in ZED_Bank.luau: the helicopter's marker on the screen
 --   DeathSquad.update(zone, ped, step)      sends and leads the units of an active red zone (cruisers, officers, helicopter)
 --   DeathSquad.leaving(zone, ped, step)     the time is up: they go home, or stay after her while she is wanted. true = the last one is gone
 --   DeathSquad.withdraw(zone)               the moment the time is up: what is still being spawned is kept or cleaned up
 --   DeathSquad.delete(zone)                 all of them gone at once
 --   DeathSquad.after_her(zone)              true while one of them is in pursuit
 --   DeathSquad.big_alarm("why")             the big bank's alarm: our units report to the scene
---   DeathSquad.frame(dt)                    every frame of the main tick: labels, half spawned units      DeathSquad.watch(dt)  every frame: icons, FF-50
+--   DeathSquad.frame(dt)                    every frame of the main tick: half spawned units      DeathSquad.watch(dt)  every frame: icons, FF-50
 --   DeathSquad.icons() / icons_clear()      the map icons of the officers, twice a second / none
---   DeathSquad.labels_empty() / labels_clear()      no labels on the screen / the labels' map marks away too
 --   DeathSquad.down(ped)                    dead or shot down        DeathSquad.is_ours(model)   one of our models        DeathSquad.waiting()  spawns to clean up
 --
 -- What a zone holds (Core.SLOW.heist.zones[bank], 99 = the big bank): .officers .cruisers .cops .helicopter .spawn_state .marks
--- Settings: zone_* in ZED_Settings.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_Bank.luau.
+-- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_Bank.luau.
 -- GTA VI + VISE only (no GTA V / FiveM): read AI_MODDING_CONTEXT.md before changing a native. "reference/BANK HEIST MOD (ORIGINAL)/" is only to compare.
 -- Hashes: Kerosene's lists (https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/: peds, vehicles, weapons, vehicle_parts .txt), then checked in game.
 -- Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin of parts of this mod, changed for ZED_BankHeist.
@@ -29,6 +28,7 @@ local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Co
 local SLOW = Core.SLOW -- only to read what the bank itself knows: zones, stars, the first robbery
 local UI: any = Hud.UI -- nil without VISE's ui_kit: no labels then
 local Squad = {} :: any
+Squad.esp = { mark = function() end, unmark = function() end } :: any -- ZED_ESP.luau puts itself here: the map marks of the labels
 
 -- VISE v1.2.0 tracked creation: request IDs are NOT entity handles.
 -- _CREATE_RESULT returns the exact 16-byte entity handle once the async spawn is ready.
@@ -137,7 +137,7 @@ local function next_cop_model(Z: any): string
 	Z.cop_model_last = model
 	return model
 end
--- Frame counter (advanced once per frame by responding_unit_esp_sync). Line-of-sight raycasts are the
+-- Frame counter (advanced once per frame by Squad.frame). Line-of-sight raycasts are the
 -- costliest per-frame native here and only start running once the player is wanted, so each entity's
 -- result is cached for LOS_CACHE_FRAMES frames (~0.2 s at 60 fps) instead of being cast every frame.
 local FRAME = 0
@@ -148,57 +148,6 @@ local function cached_los(holder: any, ped: any, target: any): boolean
 	holder.los_frame, holder.los_value = FRAME, ok_los and clear == true
 	return holder.los_value
 end
--- Responding-unit ESP is independent from the boundary debug overlay.
-Squad.responding_unit_blips = Squad.responding_unit_blips or {}
-Squad.responding_esp_items = Squad.responding_esp_items or {}
-Squad.responding_esp_status = Squad.responding_esp_status or {}
-Squad.helicopter_path_esp_items = Squad.helicopter_path_esp_items or {}
-
-function Squad.labels_clear(): ()
-	for _, id in pairs(Squad.responding_unit_blips) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
-	table.clear(Squad.responding_unit_blips)
-	for _, id in ipairs(Squad.debug_cop_blips or {}) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
-	Squad.debug_cop_blips = {}
-end
-
-local function debug_cop_esp_add(ent: any, colour: number): ()
-	-- Fault-isolated: an ESP blip failure must never abort the tick handler.
-	-- BLIP_ADD_FOR_ENTITY returns 0 from plugin calls, so use the same verified
-	-- sequence as the helicopter blip: coord blip (persistent cop style) + attach.
-	if CFG.responding_unit_esp ~= true or ent == nil then return end
-	if Squad.responding_unit_blips[ent] or (Squad.assigned and Squad.assigned[ent]) then return end -- a red one is there already
-	if Squad.responding_unit_blip_failed and Squad.responding_unit_blip_failed[ent] then return end
-	Squad.responding_unit_blip_failed = Squad.responding_unit_blip_failed or {}
-	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
-	if type(ex) ~= "number" then return end
-	local ok, bid = pcall(vise.native.call, Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2],
-		0xE793A75A, ex, ey, ez) -- blip_style_cop_persistent
-	if not ok or type(bid) ~= "number" or bid <= 0 then
-		Squad.responding_unit_blip_failed[ent] = true
-		log_("[ZED_BankHeist] ESP blip creation failed: " .. tostring(bid))
-		return
-	end
-	local a_ok, attached = pcall(vise.native.call, Squad.N_BLIP_SET_ATTACHED_ENTITY[1], Squad.N_BLIP_SET_ATTACHED_ENTITY[2],
-		bid, ent, 0x48C76438, 0, true)
-	if a_ok and type(attached) == "number" and attached > 0 then
-		Squad.responding_unit_blips[ent] = attached
-	else
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, bid)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-		Squad.responding_unit_blip_failed[ent] = true
-		log_("[ZED_BankHeist] ESP blip attachment failed: " .. tostring(attached))
-	end
-end
-
 local function zone_entity_exists(ent: any): boolean
 	if ent == nil then return false end
 	local ok, exists = pcall(nat, N.ENTITY_EXISTS, ent)
@@ -208,149 +157,11 @@ end
 function Squad.frame(dt: number?): ()
 	FRAME += 1
 	if #Squad.unit_orphans > 0 then Squad.unit_orphans_tick(math.max(0.0, dt or 0.0)) end
-	-- ESP toggle: ONLY in lib/ZED_Core/ZED_Settings.luau -> responding_unit_esp
-	-- (true/false). Never write to CFG here: VISE's config table is read-only and
-	-- a write aborts this function every tick.
-	if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then
-		-- One-time cleanup only. With every diagnostic ESP disabled, do no
-		-- per-tick entity scans, allocations, native calls, or projection work.
-		if not Squad.debug_esp_cleared then
-			Squad.labels_clear()
-			table.clear(Squad.responding_esp_items)
-			table.clear(Squad.responding_esp_status)
-			table.clear(Squad.helicopter_path_esp_items)
-			Squad.debug_esp_cleared = true
-		end
-		return
-	end
-	Squad.debug_esp_cleared = false
-	if CFG.responding_unit_esp ~= true then
-		Squad.labels_clear()
-	else
-		-- Entity labels/blips are populated only when the unit ESP toggle is enabled.
-	end
-	-- ESP is diagnostic UI, not gameplay logic. Rebuild at 10 Hz instead of
-	-- allocating lists and projecting every tracked entity on every game frame.
-	Squad.responding_esp_sync_accum = (Squad.responding_esp_sync_accum or 0.0) + math.max(0.0, dt or 0.0)
-	if Squad.responding_esp_sync_accum < 0.10 then return end
-	Squad.responding_esp_sync_accum %= 0.10
-	local seen: { [any]: boolean } = {}
-	local exists_cache: { [any]: boolean } = {}
-	local function exists_once(ent: any): boolean
-		if ent == nil then return false end
-		local cached = exists_cache[ent]
-		if cached ~= nil then return cached end
-		local valid = zone_entity_exists(ent)
-		exists_cache[ent] = valid
-		return valid
-	end
-	local items, status, heli_path_items = {}, {}, {}
-	local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
-	local function add_world_dot(wx: number, wy: number, wz: number, kind: string)
-		local ok, visible = pcall(vise.native.call, Squad.N_ESP_WORLD_TO_SCREEN[1], Squad.N_ESP_WORLD_TO_SCREEN[2],
-			wx, wy, wz, sx_buf, sy_buf)
-		if ok and visible == true then
-			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
-			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-				table.insert(heli_path_items, { x = px, y = py, kind = kind })
-			end
-		end
-	end
-	local function add_entity(ent: any, label: string, colour: number, kind: string, no_blip: boolean?)
-		if CFG.responding_unit_esp ~= true then return end
-		if ent == nil or seen[ent] or not exists_once(ent) then return end
-		seen[ent] = true
-		if #items >= math.clamp(math.floor(tonumber(CFG.zone_esp_max_labels) or 12), 1, 60) then return end
-		if not no_blip then debug_cop_esp_add(ent, colour) end
-		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
-		if type(ex) ~= "number" then return end
-		local ok, visible = pcall(vise.native.call, Squad.N_ESP_WORLD_TO_SCREEN[1], Squad.N_ESP_WORLD_TO_SCREEN[2],
-			ex, ey, ez + (kind == "ped" and 1.15 or 1.8), sx_buf, sy_buf)
-		if ok and visible == true then
-			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
-			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-				table.insert(items, { x = px, y = py, text = label, colour = colour })
-			end
-		end
-	end
-	local function add_group(bank: number, R: any, is_zone: boolean)
-			local cruisers, officers = R.cruisers or {}, R.cops or {}
-			local off_map = bank == 99 -- the big bank: only the marksmen have a map icon (ZED_BankState.luau), the labels stay
-		local P = R.spawn_state
-		if CFG.responding_unit_esp == true then
-			for n, vehicle in ipairs(cruisers) do
-				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle", off_map)
-			end
-			for n, officer in ipairs(officers) do
-				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped", off_map)
-			end
-			if P then
-				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle", off_map) end
-				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped", off_map) end
-			end
-		end
-		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
-			elseif P and P.vehicle then "SPAWNED (OFFICER PENDING)"
-			elseif P then "SPAWNING" else "NONE YET"
-		local officer_state = if #officers > 0 then tostring(#officers) .. " SPAWNED"
-			elseif P and P.driver then "SPAWNED"
-			elseif P and P.ped_req then "SPAWNING" else "NONE YET"
-		local line = string.format("BANK %d  |  CRUISERS: %s  |  OFFICERS: %s", bank, cruiser_state, officer_state)
-		if is_zone then
-			local H = R.helicopter
-			if CFG.zone_helicopter_path_esp == true then
-				local multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
-				local orbit_radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * multiplier)
-				local altitude = Squad.heli_altitude()
-				local segments = math.clamp(math.floor(tonumber(CFG.zone_helicopter_path_segments) or 36), 8, 72)
-				local two_pi = math.pi * 2.0
-				for dot = 0, segments - 1 do
-					local angle = two_pi * dot / segments
-					add_world_dot(R.x + math.cos(angle) * orbit_radius, R.y + math.sin(angle) * orbit_radius, R.z + altitude, "orbit")
-				end
-				-- Vertical dotted guide marks the configured altitude above the bank centre.
-				local vertical_dots = math.clamp(math.floor(altitude / 5.0), 2, 18)
-				for dot = 1, vertical_dots do
-					add_world_dot(R.x, R.y, R.z + altitude * dot / vertical_dots, "altitude")
-				end
-				table.insert(status, string.format("BANK %d  |  HELI PATH: R %.0fm  ALT %.0fm", bank, orbit_radius, altitude))
-			end
-			local heli_state = if H and H.vehicle and exists_once(H.vehicle) then "SPAWNED"
-				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
-			line ..= "  |  POLICE HELI: " .. heli_state
-			if H then
-				if H.vehicle then add_entity(H.vehicle, string.format("B%d HELI", bank), 3, "vehicle", true) end
-				if H.pilot then add_entity(H.pilot, string.format("B%d PILOT", bank), 1, "ped", true) end
-			end
-		end
-		table.insert(status, line)
-	end
-	for bank, Z in pairs(SLOW.heist.zones) do add_group(Z.i or bank, Z, true) end
-	for bank, R in pairs(SLOW.heist.responses) do add_group(bank, R, false) end
-	for ent, id in pairs(Squad.responding_unit_blips) do
-		if CFG.responding_unit_esp ~= true or not seen[ent] or not exists_once(ent) then
-			local b = buffer.create(4)
-			buffer.writei32(b, 0, id)
-			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-			Squad.responding_unit_blips[ent] = nil
-		end
-	end
-	if Squad.responding_unit_blip_failed then
-		for ent in pairs(Squad.responding_unit_blip_failed) do
-			if not exists_once(ent) then Squad.responding_unit_blip_failed[ent] = nil end
-		end
-	end
-	if CFG.responding_unit_esp == true and not Squad.esp_logged and #items > 0 then
-		Squad.esp_logged = true
-		log_(string.format("[ZED_BankHeist] unit ESP active: %d labels on screen", #items))
-	end
-	Squad.responding_esp_items, Squad.responding_esp_status = items, status
-	Squad.helicopter_path_esp_items = heli_path_items
 end
 
 -- Custom police helicopter HUD marker: fades with clear LOS, points toward off-screen aircraft,
 -- and places a compact rotor marker over the aircraft when it is on screen.
--- The labels on the screen. Their place in the order of the HUD callbacks is kept on purpose (400 sprites a frame, the last ones are dropped first).
+-- The helicopter's marker. Its place in the order of the HUD callbacks is kept on purpose (400 sprites a frame, the last ones are dropped first).
 function Squad.start(): ()
 	if UI then
 		pcall(function()
@@ -455,142 +266,6 @@ function Squad.start(): ()
 		end)
 	end
 
-	if UI then
-		pcall(function()
-			local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- its faded prompts are drawn first, so they always get their sprites
-			UI.hud(function(_dt: number)
-				if SLOW.big_puzzle then return end -- a puzzle of the big bank is open: it needs the room (400 pictures on the screen at most)
-				-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
-				if (UI.busy and UI.busy()) then return end
-				local Draw = UI.draw
-				local okf, spent = pcall(CustomPrompt.draw, Draw)
-				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from
-				-- lib/ZED_Core/ZED_BigDoorEsp.luau (SLOW.door_esp_data); switches live in settings big_one (door_esp, ...).
-				local DD = SLOW.door_esp_data
-				if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
-					local bx, by = buffer.create(4), buffer.create(4)
-					-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
-					local left = #Squad.responding_esp_items > 0 and 150 or 230
-					if SLOW.room_esp_data and SLOW.room_esp_data.on then left = #Squad.responding_esp_items > 0 and 60 or 90 end -- leaves room for the boundary dots
-					if okf then left = math.max(30, left - spent) end
-					local function put(text: string, sx: number, sy: number, colour: any): boolean
-						local cost = #string.gsub(text, " ", "")
-						if cost > left then return false end
-						left -= cost
-						UI.text(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
-						return true
-					end
-					local shown, full = 0, 0
-					for _, d in ipairs(DD.list) do -- nearest first
-						local okp, vis = pcall(vise.native.call, Squad.N_ESP_WORLD_TO_SCREEN[1], Squad.N_ESP_WORLD_TO_SCREEN[2], d.x, d.y, d.z, bx, by)
-						if okp and vis == true then
-							local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
-							if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-								local sx, sy = px * Draw.width(), py * Draw.height()
-								local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
-								-- far doors show only their name (the colour tells the state), so every door fits into the sprite budget
-								if not put(d.d <= 15.0 and string.format("%s %dm", d.text, math.floor(d.d + 0.5)) or d.name, sx, sy, colour) then break end
-								shown += 1
-								-- the two nearest doors on screen also show how they open, where they are and their offset
-								if full < 2 and d.d <= DD.detail then
-									full += 1
-									put(d.line2, sx, sy + 18, colour)
-									put(d.line3, sx, sy + 36, { 205, 225, 255, 1 })
-									put(d.line4, sx, sy + 54, { 205, 225, 255, 1 })
-								end
-							end
-						end
-					end
-					DD.frames = (DD.frames or 0) + 1
-					if DD.frames == 1 or DD.frames == 600 or DD.frames == 6000 then
-						pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
-					end
-				end
-				-- Big One boundary ESP: dots in the colour of the room kind (list: SLOW.room_esp_fill in lib/ZED_Core/ZED_BigRooms.luau).
-				local RE = SLOW.room_esp_data
-				if SLOW.big_ui == true and RE and (#RE.list > 0 or (RE.items and #RE.items > 0)) then
-					local COL = {
-						public = { 60, 255, 90, 1 }, stairs = { 170, 255, 60, 1 }, staff = { 255, 225, 40, 1 }, backstairs = { 255, 140, 30, 1 },
-						office = { 70, 140, 255, 1 }, security = { 200, 90, 255, 1 }, server = { 40, 225, 255, 1 }, vault = { 255, 50, 50, 1 },
-						garage = { 200, 140, 80, 1 }, roof = { 255, 255, 255, 1 }, outside = { 150, 150, 150, 1 }, redzone = { 255, 70, 170, 1 },
-					}
-					local cx, cy, cz = nat(N.CAM_COORD)
-					local rx, _, rz = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }, 2)
-					local fov = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" })
-					if type(cx) == "number" and type(rx) == "number" and type(rz) == "number" and type(fov) == "number" and fov > 1 then
-						local W, HH = Draw.width(), Draw.height()
-						local focal = HH / 2 / math.tan(math.rad(fov) / 2)
-						local sp, cp, sy, cyw = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
-						local function spot(px: number, py: number, pz: number): (number?, number?)
-							local dx, dy, dz = px - cx, py - cy, pz - cz
-							local depth = -dx * sy * cp + dy * cyw * cp + dz * sp
-							if depth < 0.3 then return nil, nil end
-							local u = W / 2 + (dx * cyw + dy * sy) / depth * focal
-							local v = HH / 2 - (dx * sy * sp - dy * cyw * sp + dz * cp) / depth * focal
-							if u < 0 or u > W or v < 0 or v > HH then return nil, nil end
-							return u, v
-						end
-						-- The game allows 400 sprites a frame for all scripts together and VISE warns at 360 (reached with 130 dots, log 2026-12-30).
-						-- So the dots take what this frame has left: pieces drawn so far, plus 90 kept free for our own texts and what comes after.
-						local budget = #Squad.responding_esp_items > 0 and 45 or 80
-						local okd, drawn = pcall(function() return (Draw :: any).count() end)
-						if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
-						for _, d in RE.list do -- nearest first
-							if budget <= 0 then break end
-							local u, v = spot(d.x, d.y, d.z)
-							if u and v then
-								budget -= 1
-								local size = math.clamp(34 / math.max(1.0, d.d), 4, 9)
-								Draw.shape("circle", u - size / 2, v - size / 2, size, size, COL[d.kind] or COL.outside)
-							end
-						end
-						if RE.labels then
-							local shown, used = 0, {}
-							for _, l in RE.labels do
-								if shown >= 4 then break end
-								local u, v = spot(l.x, l.y, l.z)
-								if u and v and not used[l.kind] then
-									used[l.kind] = true
-									UI.text(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
-									shown += 1
-								end
-							end
-						end
-						-- card finder: the name on the spot itself, and a line at the bottom that also helps when it is behind her or on another floor
-						for i, it in ipairs(RE.items or {}) do
-							if i > 3 then break end
-							local gold = { 255, 200, 60, 1 }
-							local u, v = spot(it.x, it.y, it.z)
-							if u and v then
-								Draw.shape("circle", u - 5, v - 5, 10, 10, gold)
-								UI.text(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
-							end
-							UI.text(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
-						end
-						if RE.on then UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
-							{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
-					end
-				end
-				if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
-				for _, item in ipairs(Squad.responding_esp_items) do
-					local x, y = item.x * Draw.width(), item.y * Draw.height()
-					local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
-					local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
-					-- No shadow copy: ui_kit draws one sprite per glyph, so it doubled the HUD cost per label.
-					UI.text(item.text, x, y, opts)
-				end
-				for _, dot in ipairs(Squad.helicopter_path_esp_items) do
-					local x, y = dot.x * Draw.width(), dot.y * Draw.height()
-					local colour = if dot.kind == "altitude" then { 255, 205, 90, 1 } else { 100, 205, 255, 1 }
-					Draw.rect(x - 2.0, y - 2.0, 4.0, 4.0, colour)
-				end
-				for n, line in ipairs(Squad.responding_esp_status) do
-					UI.text(line, 26, 132 + (n - 1) * 23,
-						{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
-				end
-			end)
-		end)
-	end
 	log_("death squad: ready")
 end
 
@@ -1891,8 +1566,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 					end
 				end
 				if CFG.responding_unit_esp == true and Z.i ~= 99 then
-					debug_cop_esp_add(P.vehicle, 3)
-					debug_cop_esp_add(P.driver, 1)
+					Squad.esp.mark(P.vehicle)
+					Squad.esp.mark(P.driver)
 				end
 				log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending"))
 				if P.route_started and not P.partner_roll then
@@ -1928,7 +1603,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 					if Z.i == 99 then big_unit_new(Z, pent, P.partner_ff50, P.extra) end
 					table.insert(Z.officers, rec)
 					if leader then leader.partner_rec = rec end
-					if CFG.responding_unit_esp == true and Z.i ~= 99 then debug_cop_esp_add(pent, 1) end
+					if CFG.responding_unit_esp == true and Z.i ~= 99 then Squad.esp.mark(pent) end
 					log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i))
 				elseif pst == "failed" then
 					P.partner_req, P.partner_done = nil, true
@@ -2731,8 +2406,7 @@ local function blip_name(id: number): ()
 end
 local function assigned_make(ped: any, B: any, tie: boolean): ()
 	-- first take away the debug label's police icon: two on one officer, and removing one took both
-	local other = Squad.responding_unit_blips and Squad.responding_unit_blips[ped]
-	if other then blip_away(other) Squad.responding_unit_blips[ped] = nil end
+	Squad.esp.unmark(ped)
 	B.id, B.tied, B.t = nil, false, 0.0
 	B.tries += 1
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
@@ -2908,7 +2582,6 @@ function Squad.delete(Z: any): ()
 	Z.blips = {}
 end
 function Squad.waiting(): boolean return #Squad.unit_orphans > 0 end
-function Squad.labels_empty(): () Squad.responding_esp_items, Squad.responding_esp_status, Squad.helicopter_path_esp_items = {}, {}, {} end
 -- every frame, also while the main tick waits for a model
 function Squad.watch(dt: number): ()
 	if not vise.native.available() then return end

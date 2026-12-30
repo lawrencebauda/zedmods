@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.118: ZED_DeathSquad.luau holds everything about our units") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.119: ZED_ESP.luau holds every label, border and dot") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -229,6 +229,8 @@ function SLOW.fixed(name: string): boolean
 end
 local DeathSquad = require("ZED_Core/ZED_DeathSquad") -- officers, cruisers, helicopter
 DeathSquad.start()
+local ESP = require("ZED_Core/ZED_ESP") -- every label, border and dot for testing
+ESP.start()
 local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
 MapPlacements()
 local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
@@ -236,7 +238,7 @@ AlarmModule({ save_state=function() save_state() end })
 
 Hud.timer(YAS, Shop.money) -- countdown, Yasmani's list
 Hud.helicopter() -- marker at the edge of the screen
-Hud.overlay(nearest_vault) -- boundaries, CFG.debug_key
+ESP.overlay(nearest_vault) -- borders, CFG.debug_key
 
 local FREED_ON_LOAD = false
 local shop_line: string? = nil
@@ -244,7 +246,7 @@ local shop_line: string? = nil
 local FAR = { on = false, t = 1.0, r = 75.0 }
 local EMPTY_LINES = {}
 local function quiet_here(x: number, y: number, z: number): boolean
-	if SLOW.debug then return false end
+	if ESP.borders then return false end
 	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
 	if next(SLOW.evac) ~= nil or DeathSquad.waiting() then return false end
 	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on or CFG.dev_keys then return false end
@@ -369,7 +371,7 @@ vise.on_tick(function(dt: number)
 			CustomPrompt.drop_all()
 			pcall(yas_tick, false, false, false)
 			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
-			DeathSquad.labels_empty()
+			ESP.units_empty()
 			UI_KEEP = math.max(UI_KEEP, 1.0)
 		end
 	end
@@ -953,7 +955,7 @@ vise.on_tick(function(dt: number)
 		-- wanted: nothing may be cleared, now or after the stars are lost
 		if w > 0 then S.job_wanted = true; SLOW.absolve_wait, SLOW.clean_left, S.job = false, 0, nil end
 		-- Diagnostic all-bank ESP is disabled by default; skip its sync entirely.
-		if CFG.redzone_esp == true then SLOW.zone_esp_sync() end
+		if CFG.redzone_esp == true then ESP.circles() end
 
 		for i in pairs(T.seen) do
 			if not S.alarm_off[i] and not T.rung[i] and not T.timers[i] then T.seen[i] = nil end
@@ -1170,6 +1172,7 @@ vise.on_tick(function(dt: number)
 	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
 	local perf_phase = ZED_Bank_perf_clock()
 	DeathSquad.frame(dt)
+	ESP.frame(dt)
 	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
 	SLOW.native_audit_tick(dt)
 	SLOW.at = { x = x, y = y, z = z }

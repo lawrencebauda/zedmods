@@ -67,6 +67,7 @@
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local Hud = require("ZED_Core/ZED_Hud")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local ESP = require("ZED_Core/ZED_ESP")
 
 return function()
  local CFG, log_ = Core.CFG, Core.log
@@ -125,7 +126,7 @@ function SLOW.zone_clear(only: number?)
 	end
 	if not only then
 		for i in pairs(SLOW.heist.responses) do SLOW.response_clear(i) end
-		DeathSquad.labels_clear()
+		ESP.units_clear()
 	end
 end
 function SLOW.redzone_coords(i: number)
@@ -141,35 +142,6 @@ function SLOW.redzone_coords(i: number)
 		cx = rz.x or cx; cy = rz.y or cy; cz = rz.z or cz; r = rz.r or r
 	end
 	return cx, cy, cz, r
-end
-function SLOW.zone_esp_clear()
-	if not SLOW.esp_blips then return end
-	for idx, id in pairs(SLOW.esp_blips) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-		SLOW.esp_blips[idx] = nil
-	end
-end
-function SLOW.zone_esp_sync()
-	-- Diagnostic all-bank circles are permanently disabled in the shipped
-	-- build. To change this, edit the Luau source; there is no VISE menu toggle.
-	CFG.redzone_esp = false
-	if not CFG.redzone_esp then
-		-- Once cleared, avoid even the cleanup call on every gameplay tick.
-		if SLOW.esp_blips and next(SLOW.esp_blips) ~= nil then SLOW.zone_esp_clear() end
-		return
-	end
-	SLOW.esp_blips = SLOW.esp_blips or {}
-	for i = 1, #VAULTS do
-		if not SLOW.esp_blips[i] then
-			local cx, cy, cz, r = SLOW.redzone_coords(i)
-			local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false)
-			if ok and type(id) == "number" and id ~= 0 then
-				SLOW.esp_blips[i] = id
-			end
-		end
-	end
 end
 -- PROTECTED RED-ZONE BLINK IMPLEMENTATION:
 -- Keep the original BLIP_ADD_FOR_RADIUS handle for the full zone lifetime.

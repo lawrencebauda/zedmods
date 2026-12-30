@@ -65,12 +65,13 @@
 -- ============================================================================
 -- ZED_BankHeist category: Debug & Visuals
 local Core = require("ZED_Core/ZED_Core")
+local ESP = require("ZED_Core/ZED_ESP")
 
 return function(page: any): ()
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
 		"Draws bank boundary diagnostics. Off by default; bank boundary logic remains active.",
-		Core.SLOW.debug == true, function(on)
-			Core.SLOW.debug = on
+		ESP.borders == true, function(on)
+			ESP.borders = on
 			Core.SLOW.save_settings()
 			Core.log("boundary overlay " .. (on and "on" or "off"))
 		end)

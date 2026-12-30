@@ -11,6 +11,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local ESP = require("ZED_Core/ZED_ESP")
 local Notice = require("ZED_Core/ZED_Notice")
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -66,7 +67,7 @@ function SLOW.save_settings(): ()
 		if CFG[k] ~= def then keys[k] = { v = CFG[k], file = def } end
 	end
 	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys,
-		debug_overlay = SLOW.debug == true })
+		debug_overlay = ESP.borders == true })
 end
 function SLOW.vol_label(): string
 	local v = CFG.drill_sound_volume
@@ -221,7 +222,7 @@ function SLOW.xyz_menu(bridge: any): ()
 	end
 end
 do
-	SLOW.debug = CFG.debug_overlay == true
+	ESP.borders = CFG.debug_overlay == true
 	local okd, saved = pcall(vise.storage.get, "settings")
 	if okd and type(saved) == "table" then
 		if saved.story_done == true then STORY.done = true end

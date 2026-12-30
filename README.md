@@ -458,7 +458,7 @@ Use `INSTALL_DEVELOPMENT`, do it again, and send `vise.log` from the VISE folder
 | `INSTALL_RELEASES/` | the same files with every debug ESP and the log off; made from `INSTALL_DEVELOPMENT/` by `dev/make_release.py`, never edited by hand |
 | `INSTALL_DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau` | every switch and adjustment, grouped by scene |
 | `extras/cards/` | optional custom keycard models for the Big One (`vicerpf.exe` + `bhm-cards.bin`) |
-| `docs/` | `INSTALL_TREE.md` (what the game needs), `ZED_Bank_BIG_ONE_SETUP.txt` (Big One notes) |
+| `docs/` | `LUAU_FILES.md` (**every Luau file: what it does and what it calls**), `INSTALL_TREE.md` (what the game needs), `ZED_Bank_BIG_ONE_SETUP.txt` (Big One notes) |
 | `dev/plugin-src/` | sources of the two plugins and `build.sh` (MinGW) |
 | `reference/` | upstream Bank Heist Mod v1.1.0, **reference only**, never ship or edit |
 | `backups/` | the stable pre-merge zip |

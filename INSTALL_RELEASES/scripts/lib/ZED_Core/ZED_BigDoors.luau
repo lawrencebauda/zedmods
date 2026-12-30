@@ -10,6 +10,7 @@
 -- ============================================================================
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Notice = require("ZED_Core/ZED_Notice")
+local ESP = require("ZED_Core/ZED_ESP") -- the list of all doors, their labels
 
 return function(E: any): ()
 local ACQ = E.ACQ
@@ -251,8 +252,8 @@ end
 -- "D5 (0x5B4A4FB0F2B71D41)": the long number is the game's own id of that one door; D5 is its name in the settings list.
 function SLOW.door_name(key: string): string
 	local id, rest = string.sub(key, 1, 18), string.sub(key, 19)
-	if not SLOW.DESP.all then SLOW.door_esp_build() end
-	local rec = SLOW.DESP.by[id]
+	if not ESP.DOORS.all then ESP.doors_build() end
+	local rec = ESP.DOORS.by[id]
 	return (rec and rec.name or "door") .. rest .. " (" .. id .. ")"
 end
 -- Doors the game lets her break open have the game's OWN prompts: USE SNAP GUN (F, with its mini-game) and BREAK OPEN (R). Which one opened
@@ -429,7 +430,7 @@ function SLOW.door_offered(m: any): boolean
 	local O = C.offer[id]
 	if not O then O = { n = 0, yes = false } C.offer[id] = O end
 	O.n += 1
-	local rec = SLOW.DESP.by and SLOW.DESP.by[id]
+	local rec = ESP.DOORS.by and ESP.DOORS.by[id]
 	if not O.yes and O.n % 10 == 0 and rec and rec.e then
 		local out = buffer.create(16)
 		local ok, hit = pcall(vise.native.call, "PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY", "i32,buf,b,b->b", 0, out, false, false)
@@ -520,7 +521,7 @@ end
 -- Doors from the scan are listed by the middle of the door only. Their object is what a short ray through that middle hits; it has to
 -- be as big as a door leaf and hang next to that spot.
 function SLOW.door_object(ped, m: any, x: number, y: number): ()
-	local rec = SLOW.DESP.by[m.door_id]
+	local rec = ESP.DOORS.by[m.door_id]
 	if not rec or rec.e or not m.center or (rec.ray_t or 0) > SLOW.FR.n then return end
 	rec.ray_t = SLOW.FR.n + 30
 	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
@@ -531,7 +532,7 @@ function SLOW.door_object(ped, m: any, x: number, y: number): ()
 	local w, d, h = SLOW.gar_size(model)
 	local ex, ey = nat(N.GET_ENTITY_COORDS, e, true)
 	if type(ex) == "number" and math.max(w, d) > 0.6 and math.max(w, d) < 2.6 and h > 1.7 and h < 3.6 and (ex - m.x) ^ 2 + (ey - m.y) ^ 2 < 2.0 then
-		SLOW.door_bind(rec, e, model)
+		ESP.door_bind(rec, e, model)
 	end
 end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
@@ -560,24 +561,24 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
-		if SLOW.FR.n % 15 == 7 then SLOW.room_esp_fill(x, y, z) end
-		if SLOW.FR.n - (SLOW.DESP.at or -100) >= 15 then SLOW.DESP.at = SLOW.FR.n SLOW.door_esp_fill(x, y, z) end
-		if SLOW.DESP.on and SLOW.DESP.all and SLOW.door_near(x, y) then
-			SLOW.door_esp_find(ped, x, y, z)
+		if SLOW.FR.n % 15 == 7 then ESP.rooms_fill(x, y, z) end
+		if SLOW.FR.n - (ESP.DOORS.at or -100) >= 15 then ESP.DOORS.at = SLOW.FR.n ESP.doors_fill(x, y, z) end
+		if ESP.DOORS.on and ESP.DOORS.all and ESP.door_near(x, y) then
+			ESP.doors_find(ped, x, y, z)
 		end
-		if SLOW.DESP.all then
+		if ESP.DOORS.all then
 			local key = CFG.door_scan_key
 			if type(key) == "string" and key ~= "" then
 				local okk, hit = pcall(vise.input.just_pressed, key)
-				if okk and hit == true then SLOW.REG.ask = true end
+				if okk and hit == true then ESP.SCAN.ask = true end
 			end
-			if SLOW.REG.ask and not SLOW.REG.list then
-				SLOW.REG.ask = nil
-				if not SLOW.door_reg_start(x, y, z, tonumber(CFG.door_scan_radius) or 25.0, true) then
+			if ESP.SCAN.ask and not ESP.SCAN.list then
+				ESP.SCAN.ask = nil
+				if not ESP.scan_start(x, y, z, tonumber(CFG.door_scan_radius) or 25.0, true) then
 					Notice.show("doors_no_scan")
 				end
 			end
-			SLOW.door_reg_step(ped, x, y, z)
+			ESP.scan_step(ped, x, y, z)
 		end
 	end
 	if C.t <= 0 then

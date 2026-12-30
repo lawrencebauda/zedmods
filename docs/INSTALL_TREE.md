@@ -41,13 +41,15 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_CopDeployments.luau          [repo]  fallback config (police)
     │   │   ├── ZED_RuntimeAlarms.luau           [repo]
     │   │   ├── ZED_RuntimeDrills.luau           [repo]
-    │   │   ├── ZED_DeathSquad.luau              [repo]  cruisers, officers, helicopter, ESP
+    │   │   ├── ZED_DeathSquad.luau              [repo]  REQUIRED our own units: officers, cruisers, helicopter
+    │   │   ├── ZED_ESP.luau                     [repo]  REQUIRED every debug help on the screen
+    │   │   ├── ZED_Notice.luau                  [repo]  REQUIRED every notice, words and fonts
     │   │   ├── ZED_RuntimeMapPlacements.luau    [repo]
     │   │   ├── ZED_MenuAudio / MenuControls / MenuDebug / MenuInventory / MenuMission.luau  [repo]  REQUIRED, the menu pages
     │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
     │   │   ├── ZED_BigAdapter.luau              [repo]  Big One (Sinfrontera) loader
-    │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its nine parts; lift, vault music, map marker
-    │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigDoorEsp / BigRooms / BigPeople / BigBreach.luau  [repo]  REQUIRED, the parts
+    │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its parts; lift, vault music, map marker
+    │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigPeople / BigBreach.luau  [repo]  REQUIRED, the parts
     │   │   ├── ZED_BigWords.luau                [repo]  Big One texts
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)
