@@ -1482,6 +1482,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				SLOW.heli_tick(Z, player_ped, step)
 			else
 				SLOW.heli_mark(Z, H, player_ped, step)
+				SLOW.heli_black(H, Z.i, math.max(0.0, tonumber(step) or 0.0))
 				H.spotted = false -- chase over: the HUD cue follows the line of sight again
 			end
 			if not keep_chasing and not H.retreat_task and zone_entity_exists(H.pilot) then
@@ -1773,12 +1774,56 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	return true
 end
 
--- Once recognized, keep the native helicopter chase task active through LOS loss.
--- LOS gates sighting reports only; it must not cancel the pilot's pursuit/search task.
+-- WHAT THE PILOT KNOWS. TASK_HELI_CHASE follows her wherever she is, seen or not, so it may only run while the police really see her:
+--   the pilot himself has a clear line of sight (the game's own test) within zone_helicopter_sight_range, or
+--   another unit has: LAW::_GET_TIME_SINCE_LAST_SEEN_BY_LAW, the clock of the game's own search. It counts here only after it has been seen
+--   running (over 2 s) while the pilot had no sight, so a value that always reads 0 cannot give her away.
+-- Unseen for zone_helicopter_lost_seconds: H.known = false, he circles the place where she was seen last. Seen again: the chase goes on.
+SLOW.N_LAST_SEEN = { "0xE206F7AA8E825DD7", "h,i32,b->f32" }
+local function zone_helicopter_senses(Z: any, H: any, player_ped: any, dt: number): ()
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(px) ~= "number" or type(hx) ~= "number" then return end
+	local own = dist(hx, hy, hz, px, py, pz) <= math.max(50.0, tonumber(CFG.zone_helicopter_sight_range) or 450.0)
+		and zone_helicopter_has_visual(H, player_ped)
+	local clock = nat(SLOW.N_LAST_SEEN, player_ped, 0, false)
+	if not own and type(clock) == "number" and clock > 2.0 and clock < 100000.0 then H.clock_ok = true end
+	local others = not own and H.clock_ok == true and type(clock) == "number" and clock >= 0.0 and clock < 0.5
+	if own or others or not H.last_x then
+		H.unseen = 0.0
+		H.last_x, H.last_y, H.last_z = px, py, pz
+		if H.known == false then
+			log_(string.format("helicopter: she is seen again (%s), the chase goes on; bank=%s", own and "by the pilot" or "by another unit", tostring(Z.i)))
+		end
+		H.known = true
+		return
+	end
+	H.unseen = (H.unseen or 0.0) + dt
+	if H.known ~= false and H.unseen >= math.max(0.2, tonumber(CFG.zone_helicopter_lost_seconds) or 1.5) then
+		H.known = false
+		log_(string.format("helicopter: out of sight for %.1f s, he searches where she was seen last (%.0f, %.0f), last seen by the police %s s ago; bank=%s",
+			H.unseen, H.last_x, H.last_y, type(clock) == "number" and string.format("%.1f", clock) or "?", tostring(Z.i)))
+	end
+end
+
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
 	local pursuing = H.spotted == true and player_valid
 		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
+	if pursuing and H.known == false and H.last_x then
+		if H.flight_mode == "search" then return true end
+		local nobody = string.rep(string.char(0), 16)
+		local height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
+		local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, nobody, nobody,
+			H.last_x, H.last_y, H.last_z + height, 4, CFG.zone_helicopter_speed or 20.0, math.max(10.0, tonumber(CFG.zone_helicopter_search_radius) or 45.0),
+			-1.0, math.max(20, math.floor(tonumber(CFG.zone_helicopter_max_height) or 85)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+		if not ok then
+			log_("helicopter search flight failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
+			return false
+		end
+		H.flight_mode, H.target_ped, H.patrol_timer = "search", nil, 0.0
+		return true
+	end
 	if pursuing then
 		if H.flight_mode == "native_chase" and H.target_ped == player_ped then return true end
 		-- TASK_HELI_CHASE's Vector3 is an OFFSET from the followed entity, NOT
@@ -1828,57 +1873,81 @@ local BUZZARD_PAINT_ITEMS = {
 	0xB248091C, 0xBA1CCE2D, 0xBE2AB100, 0xBF536A49, 0xC3A8A3FB, 0xC47597F9,
 	0xE2D87E86, 0xE8F50CF5, 0xFDCFC205, 0xFE99FBE0,
 }
-local BUZZARD_BLACK_PAINT_SCAN = {
-	index = 1, done = false, item = nil, luma = math.huge, red = nil, green = nil, blue = nil,
-}
-local function zone_helicopter_apply_black(H: any, bank_id: number): boolean
-	if not H or not zone_entity_exists(H.vehicle) then return false end
-	if H.black_paint_done then return H.black_paint_applied == true end
-	local scan = BUZZARD_BLACK_PAINT_SCAN
-	-- Spread the 34 catalog lookups over ticks to avoid a one-frame hitch.
-	if not scan.done then
-		H.black_paint_rbuf = H.black_paint_rbuf or buffer.create(4)
-		H.black_paint_gbuf = H.black_paint_gbuf or buffer.create(4)
-		H.black_paint_bbuf = H.black_paint_bbuf or buffer.create(4)
-		local last = math.min(#BUZZARD_PAINT_ITEMS, scan.index + 3)
-		for index = scan.index, last do
-			local item = BUZZARD_PAINT_ITEMS[index]
-			local ok, has_rgb = pcall(vise.native.call,
-				"VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b",
-				item, H.black_paint_rbuf, H.black_paint_gbuf, H.black_paint_bbuf)
-			if ok and has_rgb == true then
-				local red = math.clamp(buffer.readi32(H.black_paint_rbuf, 0), 0, 255)
-				local green = math.clamp(buffer.readi32(H.black_paint_gbuf, 0), 0, 255)
-				local blue = math.clamp(buffer.readi32(H.black_paint_bbuf, 0), 0, 255)
-				local luma = red * 0.2126 + green * 0.7152 + blue * 0.0722
-				if luma < scan.luma then
-					scan.item, scan.luma, scan.red, scan.green, scan.blue = item, luma, red, green, blue
-				end
+-- The darkest of them for every paint slot of the game (body, second and third colour, accent). A slot's paint is read back and fitted again when
+-- something else is in it: the game may put its own police colours on after ours. A livery (stripes, lettering) is taken off, it covers the paint.
+SLOW.N_ITEM_SLOT = { "0xAC7E989CA0303B7A", "u32->u32" } -- VEHICLE::_GET_VEHICLE_MOD_ITEM_SLOT
+SLOW.N_SLOT_ITEM = { "0x5F92584040AFFA8B", "h,u32->u32" } -- VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE
+SLOW.N_ITEM_REMOVE = { "0xBAF45734DD937C4E", "h,u32->" } -- VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE
+local LIVERY_SLOTS = { 0x805D8F10, 0x46268FEE } -- livery / wrap, livery layer 2
+local FACTORY_SLOTS = { 0x45080836, 0x6111A819, 0x0EE0D415, 0xAF7C31EC } -- factory paint, first to third premix: only written to vise.log
+local BLACK_MOST = 40 -- the brightest channel a "black" may have
+local BLACK = { at = 1, slots = {} :: { [number]: any }, n = 0 }
+-- a few items per tick, once per game start; true when it is through
+local function black_scan(): boolean
+	if BLACK.at > #BUZZARD_PAINT_ITEMS then return true end
+	local rb, gb, bb = buffer.create(4), buffer.create(4), buffer.create(4)
+	for _ = 1, 4 do
+		local item = BUZZARD_PAINT_ITEMS[BLACK.at]
+		if not item then break end
+		BLACK.at += 1
+		local ok, has_rgb = pcall(vise.native.call, "VEHICLE::_GET_PURCHASABLE_PAINT_RGB", "u32,buf,buf,buf->b", item, rb, gb, bb)
+		if ok and has_rgb == true then
+			local c = { math.clamp(buffer.readi32(rb, 0), 0, 255), math.clamp(buffer.readi32(gb, 0), 0, 255), math.clamp(buffer.readi32(bb, 0), 0, 255) }
+			local slot = nat(SLOW.N_ITEM_SLOT, item)
+			slot = type(slot) == "number" and slot > 0 and slot < 4294967295 and slot or 0 -- 0 = unknown: fitted, but cannot be read back
+			local luma = c[1] * 0.2126 + c[2] * 0.7152 + c[3] * 0.0722
+			local best = BLACK.slots[slot]
+			if math.max(c[1], c[2], c[3]) <= BLACK_MOST and (not best or luma < best.luma) then
+				if not best then BLACK.n += 1 end
+				BLACK.slots[slot] = { item = item, luma = luma, c = c }
 			end
 		end
-		scan.index = last + 1
-		if scan.index <= #BUZZARD_PAINT_ITEMS then return false end
-		scan.done = true
-		if not scan.item or math.max(scan.red or 255, scan.green or 255, scan.blue or 255) > 40 then
-			log_("helicopter black paint unavailable: Buzzard catalog scan found no near-black paint item; bank=" .. tostring(bank_id))
-			H.black_paint_done = true
-			return false
+	end
+	if BLACK.at <= #BUZZARD_PAINT_ITEMS then return false end
+	for slot, P in pairs(BLACK.slots) do
+		log_(string.format("helicopter paint: slot 0x%08X gets 0x%08X, rgb %d %d %d", slot, P.item, P.c[1], P.c[2], P.c[3]))
+	end
+	if BLACK.n == 0 then log_("helicopter paint: the game offers no near-black paint for this model") end
+	return true
+end
+-- every tick; looks at the paint once a second for 10 s, then every 5 s
+local function zone_helicopter_keep_black(H: any, bank_id: number, dt: number): ()
+	if not zone_entity_exists(H.vehicle) or not black_scan() or BLACK.n == 0 then return end
+	H.paint_t = (H.paint_t or 0.0) - dt
+	if H.paint_t > 0.0 then return end
+	H.paint_looks = (H.paint_looks or 0) + 1
+	H.paint_t = H.paint_looks <= 10 and 1.0 or 5.0
+	local wrong, fitted = 0, 0
+	for slot, P in pairs(BLACK.slots) do
+		local now = slot ~= 0 and nat(SLOW.N_SLOT_ITEM, H.vehicle, slot) or nil
+		if now == P.item then
+			fitted += 1
+		elseif slot ~= 0 or H.paint_looks <= 3 then
+			wrong += 1
+			pcall(vise.native.call, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", H.vehicle, P.item, false)
 		end
 	end
-	local best_item = scan.item
-	local add_ok, add_result = pcall(vise.native.call,
-		"VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", H.vehicle, best_item, false)
-	H.black_paint_done = true
-	if not add_ok then
-		log_("helicopter black paint fit failed: item=0x" .. string.format("%08X", best_item)
-			.. " error=" .. tostring(add_result) .. "; bank=" .. tostring(bank_id))
-		return false
+	for _, slot in ipairs(LIVERY_SLOTS) do
+		local livery = nat(SLOW.N_SLOT_ITEM, H.vehicle, slot)
+		if type(livery) == "number" and livery > 0 and livery < 4294967295 and (H.livery_n or 0) < 10 then
+			H.livery_n = (H.livery_n or 0) + 1
+			nat(SLOW.N_ITEM_REMOVE, H.vehicle, livery)
+			log_(string.format("helicopter paint: livery 0x%08X taken off; bank=%s", livery, tostring(bank_id)))
+		end
 	end
-	H.black_paint_applied, H.black_paint_item = true, best_item
-	log_("helicopter black paint item fitted: item=0x" .. string.format("%08X", best_item)
-		.. string.format(" rgb=(%d,%d,%d)", scan.red, scan.green, scan.blue)
-		.. "; bank=" .. tostring(bank_id) .. " (native accepted; visual read-back unavailable)")
-	return true
+	if H.paint_looks == 3 then
+		local t = {}
+		for _, slot in ipairs(FACTORY_SLOTS) do
+			local v = nat(SLOW.N_SLOT_ITEM, H.vehicle, slot)
+			t[#t + 1] = type(v) == "number" and string.format("0x%08X", v) or tostring(v)
+		end
+		log_("helicopter paint: factory paint / premix slots hold " .. table.concat(t, " ") .. "; bank=" .. tostring(bank_id))
+	end
+	local state = string.format("%d of %d slots black", fitted, BLACK.n)
+	if state ~= H.paint_state then
+		H.paint_state = state
+		log_(string.format("helicopter paint: %s, %d fitted now (look %d); bank=%s", state, wrong, H.paint_looks, tostring(bank_id)))
+	end
 end
 
 -- HUD cue and map icon of the helicopter, for as long as it exists: while the red zone runs (zone_helicopter tick) AND while it withdraws or
@@ -1990,15 +2059,17 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 	local ok, v = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], H.vehicle)
 	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
+	if H.flight_mode == "search" then px, py = H.last_x, H.last_y end
 	if not ok or type(v) ~= "number" or type(hx) ~= "number" or type(px) ~= "number" then return end
 	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
 	if H.watch <= 5.0 and H.watch >= H.watch_log then
 		H.watch_log += 1.0
-		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
+		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from %s; bank=%s", tostring(H.flight_mode), H.watch, v, away,
+			H.flight_mode == "search" and "the last sighting" or "her", tostring(Z.i)))
 	end
 	H.still = v < 2.0 and away > 60.0 and (H.still or 0.0) + dt or 0.0
 	-- a fresh chase order needs a moment to get him moving, the circle over the bank was running already
-	if H.still >= 0.6 and (H.flight_mode == "orbit" or H.watch >= 1.5) and H.again <= 0.0 and (H.again_n or 0) < 8 then
+	if H.still >= 0.6 and (H.flight_mode ~= "native_chase" or H.watch >= 1.5) and H.again <= 0.0 and (H.again_n or 0) < 8 then
 		H.again, H.again_n, H.still = 4.0, (H.again_n or 0) + 1, 0.0
 		local mode = H.flight_mode
 		H.flight_mode = nil
@@ -2034,6 +2105,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
 		return
 	end
+	if H.vehicle then zone_helicopter_keep_black(H, Z.i, math.max(0.0, step or 0.0)) end
 	if not H.vehicle then
 		local status, entity = tracked_poll(H.vehicle_req)
 		if status == "failed" then
@@ -2082,8 +2154,6 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		zone_helicopter_blip_create(Z, H)
 		pcall(vise.native.call, SLOW.N_SET_ENTITY_VISIBLE[1], SLOW.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(vise.native.call, SLOW.N_SET_PED_INTO_VEH[1], SLOW.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)
-		-- Reassert the all-black response livery after the pilot enters.
-		zone_helicopter_apply_black(H, Z.i)
 		-- Shots, alarms and the like must not break his flight order: without one the helicopter hangs still in the air until the next order
 		-- (vise.log 2026-12-30, build .41: still at 114.4 m from her shots until the chase order).
 		pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
@@ -2106,7 +2176,6 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 		return
 	end
-	if not H.black_paint_done then zone_helicopter_apply_black(H, Z.i) end
 	SLOW.heli_mark(Z, H, player_ped, step)
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
@@ -2167,6 +2236,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	-- Let GTA own the wanted-search area. Refresh its native sighting only
 	-- while the helicopter has clear LOS; stop immediately when LOS breaks.
 	-- A fresh LOS acquisition reports immediately, then at 4 Hz while visible.
+	if H.spotted and player_valid and wanted > 0 then zone_helicopter_senses(Z, H, player_ped, dt) end
+	if not H.spotted then H.known, H.last_x, H.unseen = nil, nil, 0.0 end
 	local has_visual = H.spotted and player_valid
 		and zone_helicopter_has_visual(H, player_ped)
 	if wanted > 0 and has_visual then
@@ -2191,13 +2262,13 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	end
 	-- No Lua search coordinates or wanted-star writes: GTA owns the last-sighting
 	-- area, dark-red search zone, search progression, and wanted level.
-	-- Keep the native chase/search task after LOS loss. Only reporting stops;
-	-- GTA's wanted system and other officers can continue updating the pursuit.
+	-- Out of sight the pilot searches the place where she was seen last (zone_helicopter_senses); GTA's wanted system and the other officers go
+	-- on with their own search.
 	-- Return to bank orbit only after the wanted state has genuinely cleared
 	-- for the existing 8-second grace period.
 	local chase_active = H.spotted and player_valid
 		and (wanted > 0 or H.wanted_lost_timer < 8.0)
-	local desired_mode = chase_active and "native_chase" or "orbit"
+	local desired_mode = chase_active and (H.known == false and "search" or "native_chase") or "orbit"
 	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
 	if H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
 		if not zone_helicopter_task(Z, H, player_ped, wanted) then
@@ -2209,6 +2280,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
 end
 
+ SLOW.heli_black = zone_helicopter_keep_black
  SLOW.heli_tick = zone_spawn_helicopter -- zone_retreat_tick keeps the chase going with it
  return { debug_cop_esp_clear=debug_cop_esp_clear, tracked_release=tracked_release, zone_helicopter_delete=zone_helicopter_delete, responding_unit_esp_sync=responding_unit_esp_sync, zone_spawn_cruiser=zone_spawn_cruiser, zone_spawn_helicopter=zone_spawn_helicopter, zone_retreat_tick=zone_retreat_tick }
 end

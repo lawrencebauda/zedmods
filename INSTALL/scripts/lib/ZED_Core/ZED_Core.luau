@@ -205,6 +205,7 @@ do
 		zone_helicopter_marker_fade_start = { 900.0, 50.0, 4975.0 },
 		zone_despawn_distance = { 450.0, 100.0, 3000.0 },
 		zone_helicopter_suspicion_seconds = { 1.5, 0.1, 30.0 },
+		zone_helicopter_lost_seconds = { 1.5, 0.2, 30.0 }, zone_helicopter_search_radius = { 45.0, 10.0, 200.0 },
 		robbery_cooldown_seconds = { 300, 0, 86400 }, red_zone_seconds = { 300, 1, 86400 },
 		leave_radius = { 120.0, 5.0, 2000.0 },
 	}

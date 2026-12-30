@@ -92,6 +92,8 @@ return {
 	zone_helicopter_pursuit_min_height = 35, -- minimum pursuit clearance
 	zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
 	zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
+	zone_helicopter_lost_seconds = 1.5, -- out of sight this long, he stops following and searches the place where the police saw her last
+	zone_helicopter_search_radius = 45.0, -- radius of that search circle (metres)
 	zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 	zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
 	zone_cruiser_spawn_dist = 45.0, -- distance outside the red zone to spawn responding cruisers
