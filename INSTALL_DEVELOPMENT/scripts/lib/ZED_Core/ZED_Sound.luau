@@ -126,10 +126,9 @@ function Sound.loop(name: string): ()
 	end
 end
 -- she cannot pay: ERROR.wav, heard in the middle (played where the camera is)
-function Sound.error(): ()
-	local vol = math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0)
+-- a sound for something on the screen: played where the camera is
+local function play_here(path: string, vol: number): ()
 	if vol <= 0 or type(vise.audio) ~= "table" then return end
-	local path = "ZED_Bank_sounds/ERROR.wav"
 	local ok, id = false, nil
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) == "number" and type(y) == "number" and type(z) == "number" and type(vise.audio.play_at) == "function" then
@@ -138,6 +137,12 @@ function Sound.error(): ()
 	if audio_has_handle(id) then audio_probe_add(path, id) return end
 	if type(vise.audio.play) == "function" then ok, id = pcall(vise.audio.play, path) end
 	if not audio_accepted(ok, id) then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
+end
+function Sound.error(): ()
+	play_here("ZED_Bank_sounds/ERROR.wav", math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0))
+end
+function Sound.message(): () -- Yasmani's message
+	play_here("ZED_Bank_sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
 end
 function Sound.listener(): ()
 	if not Sound.ok() then return end

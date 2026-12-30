@@ -82,7 +82,7 @@ return function(page: any): ()
 	page:add_action("return_kit", "Put the vault kit back on the counter",
 		"To take it from Yasmani again: you lose the drill and " .. Core.CFG.kit_gift_charges .. " charges.", function()
 			if Shop.YAS.take_back() then
-				Hud.notice("Bank Heist Mod", "The vault kit is back on Yasmani's counter.")
+				Hud.yasmani(Core.CFG.yasmani_words) -- it lies on his counter again, he says so
 				Core.log("settings: vault kit put back on the counter")
 			else
 				Hud.notice("Bank Heist Mod", "You do not have the vault kit.")

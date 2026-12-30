@@ -650,7 +650,7 @@ local function kit_text_tick(dt: number): ()
 			KIT.texted = true
 			Shop.save_kit()
 			if CFG.phone_text then phone_text() end
-			notice("Yasmani", CFG.yasmani_words)
+			Hud.yasmani(CFG.yasmani_words)
 		end
 	end
 end

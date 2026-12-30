@@ -5,6 +5,7 @@
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
+--   Hud.yasmani("words")          Yasmani with a speech bubble, bottom right, fades in with success.wav (look: card_* in LOOK)
 --   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
@@ -50,6 +51,20 @@ local LOOK = {
 	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
+	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
+	card_man = "ZED_Bank_images/yasmani.png",
+	card_bubble = "ZED_Bank_images/yasmani_bubble.png",
+	card_man_right = 6,           -- from the right edge
+	card_man_top = 745,           -- his picture goes on below the screen: cut off at the waist
+	card_man_height = 379,
+	card_bubble_right = 299,
+	card_bubble_y = 695,
+	card_bubble_width = 405,
+	card_text_size = 16,          -- height of its capital letters
+	card_text_color = { 24, 24, 28, 1 },
+	card_seconds = 8.0,
+	card_fade_in = 0.6,
+	card_fade_out = 0.6,
 	-- "1/3 officers" (first bank; only with show_officer_count = true in ZED_Settings.luau), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
 	count_from_right = 40,
 	count_y = 940,
@@ -324,6 +339,13 @@ local function notice(title: string, text: string): ()
 	log_(title .. ": " .. text)
 end
 
+-- Yasmani's message: his picture and the words in a speech bubble fade in, with ZED_Bank_sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
+local CARD = { t = 0.0, words = "", lines = nil :: any, man = nil :: any, bubble = nil :: any, step = 0 }
+function Hud.yasmani(words: string): ()
+	log_("Yasmani: " .. words)
+	if not UI or CARD.step < 0 then notice("Yasmani", words) return end -- the pictures did not load: the plain notice
+	CARD.words, CARD.lines, CARD.t, CARD.heard = words, nil, LOOK.card_seconds, false
+end
 local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
 -- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
 -- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
@@ -352,6 +374,7 @@ function Hud.no_funds(price: string): ()
 	FUNDS.t = LOOK.funds_seconds
 end
 
+Hud.CARD = CARD
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
 
 -- MG = the drill mini-game's values (ZED_Bank.luau)
@@ -626,6 +649,60 @@ if UI then
 					Draw.text(l, cx + 1.2, ly + 1.2, sh2)
 					Draw.text(l, cx, ly, o2)
 				end
+			end
+		end)
+		UI.hud(function(dt: number)
+			if CARD.t <= 0 then return end
+			if UI.busy and UI.busy() then return end -- a menu or the pause page: he waits
+			-- the pictures are read at the first message, one a frame
+			if CARD.step < 2 then
+				CARD.step += 1
+				local path = CARD.step == 1 and LOOK.card_man or LOOK.card_bubble
+				local ok, pic = pcall(Draw.picture, path)
+				if not ok or not pic then
+					log_("Yasmani's card: " .. path .. " did not load, plain notice instead")
+					CARD.step, CARD.t = -1, 0.0
+					notice("Yasmani", CARD.words)
+				elseif CARD.step == 1 then CARD.man = pic else CARD.bubble = pic end
+				return
+			end
+			if not CARD.heard then
+				CARD.heard = true
+				Sound.message()
+			end
+			local age = LOOK.card_seconds - CARD.t
+			CARD.t = math.max(0, CARD.t - (dt or 0))
+			local a = math.min(math.clamp(age / LOOK.card_fade_in, 0, 1), math.clamp(CARD.t / LOOK.card_fade_out, 0, 1))
+			a = a * a * (3 - 2 * a) -- soft at both ends
+			local tint = { 255, 255, 255, a }
+			local mh = LOOK.card_man_height
+			local mw = mh * 648 / 693 -- the pictures' own shapes
+			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right - mw, LOOK.card_man_top, mw, mh, tint)
+			local bw = LOOK.card_bubble_width
+			local bh = bw * 400 / 1130
+			local bx, by = Draw.width() - LOOK.card_bubble_right - bw, LOOK.card_bubble_y
+			Draw.image(CARD.bubble, bx, by, bw, bh, tint)
+			local cap = LOOK.card_text_size
+			local size = Draw.cap_size and Draw.cap_size(cap, "plain") or cap / 0.7
+			local body = bw * 0.97 -- without the tail
+			if not CARD.lines then
+				local lines, line = {}, ""
+				for word in string.gmatch(CARD.words, "%S+") do
+					local longer = line == "" and word or (line .. " " .. word)
+					if line ~= "" and (Draw.measure and Draw.measure(longer, size, "plain") or #longer * size * 0.5) > body - 52 then
+						table.insert(lines, line)
+						line = word
+					else
+						line = longer
+					end
+				end
+				table.insert(lines, line)
+				CARD.lines = lines
+			end
+			local c, gap = LOOK.card_text_color, cap * 1.9
+			local top = by + (bh - (cap + gap * (#CARD.lines - 1))) / 2
+			for i, line in ipairs(CARD.lines) do
+				Draw.text(line, bx + body / 2, top + gap * (i - 1), { size = size, face = "plain", align = "center", capline = true, color = { c[1], c[2], c[3], (c[4] or 1) * a } })
 			end
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
