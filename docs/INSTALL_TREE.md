@@ -28,6 +28,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Witness.luau                 [repo]  REQUIRED who may ring the bank's alarm while the countdown runs
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
     │   │   ├── ZED_BubbleFont.luau              [repo]  REQUIRED the letters of his speech bubble (made by dev/make_bubble_font.py)
+    │   │   ├── ZED_Animation.luau               [repo]  REQUIRED props that turn smoothly in a hand, for every file of the mod
     │   │   ├── ZED_Own.luau                     [repo]  REQUIRED the list of what the mod made itself; only that is ever deleted
     │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill
     │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors

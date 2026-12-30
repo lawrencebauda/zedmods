@@ -14,6 +14,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
 local CFG, N, nat, log_, dist = Core.CFG, Core.N, Core.nat, Core.log, Core.dist
+local Animation = require("ZED_Core/ZED_Animation")
 local j32, ANIM_STATE, anim_params = Drill.j32, Drill.ANIM_STATE, Drill.anim_params
 
 return function(COUNTER, c)
@@ -36,6 +37,12 @@ return function(COUNTER, c)
 			if d > 0.08 or a > 12 then log_(string.format("pickup: JUMP of %.2f m and %.0f degrees in one frame, %s", d, a, what)) end
 		end
 		jump.x, jump.y, jump.h, jump.t = x, y, h, now
+	end
+	-- The drill turns smoothly from the desk into hold_take and from there into hold_put (below, set by eye and unchanged), see ZED_Animation.luau.
+	local hand = nil :: any
+	COUNTER.hold_end = function(): ()
+		if hand then hand:stop() end
+		hand = nil
 	end
 	COUNTER.native_take = function(ped, take: () -> (), put: () -> ()): boolean
 		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
@@ -62,6 +69,8 @@ return function(COUNTER, c)
 			if not ok or type(bx) ~= "number" or type(dx) ~= "number" then return nil end
 			return dist(bx, by, bz, dx, dy, dz)
 		end
+		COUNTER.hold_end()
+		if PICK_SPOT then hand = Animation.hand(ped, HAND.bone, c.key, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 2.0 }) end
 		for i, st in ipairs(steps) do
 			local last = i == #steps
 			local dh, ch = j32(st.dict), j32(st.clip)
@@ -71,7 +80,13 @@ return function(COUNTER, c)
 			buffer.writef32(p, 0x24, blend)
 			buffer.writef32(p, 0x50, blend)
 			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
-			if last then COUNTER.switch_to_put(ped) end -- hold_take -> hold_put, halfway through the blend
+			if last then -- hold_take -> hold_put
+				if hand and hand:to(COUNTER.hold_put, blend, ANIM_STATE.clock or 0) then
+					HAND.custom = COUNTER.hold_put
+				else
+					COUNTER.switch_to_put(ped) -- the old way: at once, halfway through the blend
+				end
+			end
 			local t0, seen, done, best, d = ANIM_STATE.clock or 0, false, st.fn == nil, math.huge, nil :: any
 			local p0, c0, phase = nil :: any, 0.0, 0.0
 			for f = 1, 900 do
@@ -79,6 +94,7 @@ return function(COUNTER, c)
 				if ANIM_STATE.each then ANIM_STATE.each() end
 				watch(ped, string.format("%s at %.2f", st.clip, phase))
 				local now = ANIM_STATE.clock or 0
+				if hand then hand:tick(now) end
 				if now - t0 > 8.0 then break end
 				if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
 					seen = true
@@ -92,7 +108,9 @@ return function(COUNTER, c)
 					end
 					if not done and (leaving or phase >= st.at) then
 						done = true
+						local turns = st.fn == take and hand and COUNTER.ent and hand:take(COUNTER.ent, COUNTER.hold_take, 0.35, now)
 						st.fn()
+						if turns then hand:tick(now) end -- st.fn has put it into hold_take at once: back to where it still is, before anybody sees it
 						log_(string.format("pickup: %s at %.2f of %s%s", st.reach and "drill taken" or "drill put away", phase, st.clip,
 							d and string.format(", hand %.2f m away, closest %.2f m", d, best) or ""))
 					end
@@ -104,10 +122,11 @@ return function(COUNTER, c)
 					break
 				end
 			end
-			if not seen then log_("pickup: " .. st.clip .. " did not play") return false end
+			if not seen then log_("pickup: " .. st.clip .. " did not play") COUNTER.hold_end() return false end
 			if not done then st.fn() end
 			log_(string.format("pickup: %s played naturally, %.1f s, on to the next at %.2f", st.clip, (ANIM_STATE.clock or 0) - t0, phase))
 		end
+		COUNTER.hold_end()
 		return true
 	end
 

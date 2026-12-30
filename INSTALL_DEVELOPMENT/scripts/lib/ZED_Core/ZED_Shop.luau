@@ -471,7 +471,7 @@ COUNTER.spawn = function(ped): boolean
 	return false
 end
 -- COUNTER.walk_up, .reverse_take, .switch_to_put and .pace
-require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach })
+require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach, key = DRILL_PROP_KEY })
 -- true = she has it, false = it did not play through, "retry" = she could not get to the counter, the drill still lies there
 COUNTER.pickup = function(ped): any
 	if not COUNTER.ent then return false end

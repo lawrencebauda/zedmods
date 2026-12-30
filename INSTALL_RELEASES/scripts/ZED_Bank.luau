@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.93: the game walks her to the drill, no slowing, no putting into place") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.94: the drill turns smoothly in her hand") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -480,6 +480,7 @@ vise.on_tick(function(dt: number)
 				local ok, done = pcall(COUNTER.pickup, ped)
 				COUNTER.pace(ped, nil) -- also after an error: she must never stay slow
 				ANIM_STATE.each, HAND.custom = nil, nil
+				pcall(COUNTER.hold_end) -- also after an error
 				if not (ok and done) then
 					log_("pickup: did not play through (" .. tostring(done) .. ")")
 					pcall(Shop.hand_remove)
