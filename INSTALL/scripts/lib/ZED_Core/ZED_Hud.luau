@@ -56,6 +56,7 @@ local LOOK = {
 	count_size = 20,              -- height of its capital letters
 	count_color = { 255, 255, 255, 1 },
 	-- map icon of the officers she has to kill
+	officer_image = "ZED_Bank_images/bounty.png", -- "" = the game's own red person instead (the two lines below)
 	officer_style = 0xF31D9A7F,   -- blip_style_heat_vehicle: dark red
 	officer_icon = 0xD13F4C9C,    -- blip_npc: a person
 	officer_size = 1.0,           -- 1 = the game's size
@@ -94,6 +95,7 @@ local TEXT = {
 	no_funds = "Not enough funds",
 	trouble = "Someone's into trouble. Kill the assigned officers.",
 	officers = "%d/%d officers",
+	officer_name = "Assigned officer",
 	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
 	item_charges = "Drill Charges",
 	item_breach = "Breaching Charge",

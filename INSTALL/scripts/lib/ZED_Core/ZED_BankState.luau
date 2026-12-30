@@ -390,7 +390,10 @@ function SLOW.first_alarm(vi: number, x: number, y: number): ()
 	log_("first bank: told her to kill the assigned officers")
 end
 
--- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon), only while they have to be killed. The way Kerosene
+-- RED MAP ICONS for the assigned officers (not for the helicopter, it has its own icon), only while they have to be killed.
+-- 1. the picture Hud.LOOK.officer_image (bounty.png) as a map icon of our own: VISE's map.sprite_add + map.style_add on its default style, a blip at his
+--    place that is moved along with him.
+-- 2. when VISE or the game does not take that, the game's own red person. The way Kerosene
 -- (ACDevkit, visuals.cpp) makes them, seen on the screen there: blip_style_heat_vehicle (dark red, stays) + the person icon, made at his place, then tied
 -- to him. An own red map style of VISE on top of the police style was accepted by the game and never drew (build .64, vise.log 2026-12-30).
 SLOW.assigned = {} :: { [any]: any } -- officer = { id, tied, t, tries }
@@ -408,6 +411,34 @@ function SLOW.assigned_clear(): ()
 	for _, B in pairs(SLOW.assigned) do if B.id then blip_away(B.id) end end
 	table.clear(SLOW.assigned)
 end
+-- the style with our picture, nil = not to be had
+local function picture_style(): number?
+	local A = SLOW.assigned_look
+	if not A then A = { tries = 0 } SLOW.assigned_look = A end
+	if A.style or A.tries >= 3 or (Hud.LOOK.officer_image or "") == "" then return A.style end
+	A.tries += 1
+	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_officer", { image = Hud.LOOK.officer_image, frame = "none" }) end)
+	if not ok or type(sprite) ~= "number" or sprite <= 0 then
+		log_("assigned officers: " .. Hud.LOOK.officer_image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")")
+		return nil
+	end
+	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_officer", { sprite = sprite, size = Hud.LOOK.officer_size }) end)
+	if not ok2 or type(style) ~= "number" or style <= 0 then
+		log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")")
+		return nil
+	end
+	A.style = style
+	log_("assigned officers: " .. Hud.LOOK.officer_image .. " is their map icon")
+	return style
+end
+-- the name on the pause map
+local function blip_name(id: number): ()
+	if not SLOW.officer_key then
+		local ok, key = pcall(function() return (vise :: any).gameui.text_key(Hud.TEXT.officer_name) end)
+		SLOW.officer_key = if ok and type(key) == "number" then key else 0
+	end
+	if SLOW.officer_key ~= 0 then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.officer_key) end
+end
 local function assigned_make(ped: any, B: any, tie: boolean): ()
 	-- first take away the debug label's police icon: two on one officer, and removing one took both
 	local other = SLOW.responding_unit_blips and SLOW.responding_unit_blips[ped]
@@ -416,6 +447,17 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 	B.tries += 1
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return end
+	local own = if B.tries <= 1 then picture_style() else nil -- taken away once: the game's own icon the next time
+	if own then
+		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], own, x, y, z)
+		if ok and type(id) == "number" and id > 0 then
+			B.id = id
+			blip_name(id)
+			log_("assigned officers: map icon " .. id .. " with the picture, moved along with him")
+			return
+		end
+		log_("assigned officers: no map icon with the picture: " .. tostring(id))
+	end
 	local function make(): number?
 		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], Hud.LOOK.officer_style, x, y, z)
 		if not ok or type(id) ~= "number" or id <= 0 then
@@ -435,9 +477,10 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 			B.id = make() -- the failed tie took it along
 		end
 	end
+	if B.id then blip_name(B.id) end
 	log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries))
 end
--- every look (0.25 s): icons that are not tied are moved, tied ones that the game took away are made again as moved ones
+-- ten times a second: icons that are not tied are moved, ones that the game took away are made again
 local function assigned_follow(dt: number): ()
 	for ped, B in pairs(SLOW.assigned) do
 		B.t += dt
@@ -494,7 +537,6 @@ function SLOW.first_look(dt: number): ()
 		return
 	end
 	if not SLOW.first and next(T.rung) == nil then K.n = 0 end
-	if next(SLOW.assigned) ~= nil then assigned_follow(dt) end
 	K.t += dt
 	if K.t < 0.5 then return end
 	K.t = 0.0
@@ -683,6 +725,13 @@ vise.on_tick(function(dt: number)
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
 		CFG.fix.enabled = not CFG.fix.enabled
 		notice("ZED_BankHeist", CFG.fix.enabled and "Fixes on" or "Fixes off")
+	end
+	if next(SLOW.assigned) ~= nil then
+		SLOW.follow_t = (SLOW.follow_t or 0.0) + dt
+		if SLOW.follow_t >= 0.1 and vise.native.available() then
+			assigned_follow(SLOW.follow_t)
+			SLOW.follow_t = 0.0
+		end
 	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end

@@ -49,7 +49,7 @@ VODKA\                                   (VISE root)
     │   ├── ui_kit.luau, ui_kit_atlas.png, prompt_helpers.luau, npc_director.luau, ...   [VISE] REQUIRED libs
     ├── ZED_Bank_images\                  [repo]  REQUIRED (the HUD silently degrades without them)
     │   ├── ring_fill.png, ring_zone.png  circular countdown / zone ring
-    │   ├── drill.png, badges.png         drill + status badges
+    │   ├── drill.png, badges.png, bounty.png         drill + status badges
     │   ├── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     │   └── heli.png, arrow.png
     ├── ZED_Bank_sounds\                  [repo]
