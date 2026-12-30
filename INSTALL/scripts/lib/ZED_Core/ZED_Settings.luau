@@ -64,6 +64,12 @@ return {
 	-- Developer tools and global behaviour. Leave off for normal play.
 	-- ========================================================================
 	general = {
+		-- ================= ALL DEBUG ESP, ONE SWITCH =================
+		debug_esp = true, -- true = testing; false = EVERY debug help on the screen is off, whatever its own switch below says:
+		--                   police labels and their police icons (responding_unit_esp), kill counter (show_officer_count), helicopter route
+		--                   (zone_helicopter_path_esp), bank borders (debug_overlay, F10), and in the big bank: door_esp, card_esp, room_esp.
+		--                   The bounty.png map icons of the officers are part of the game and stay.
+		-- ==============================================================
 		dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
 		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
 		map_key = "F9", -- opens the mapping menu (F7 is the game's first-person switch)

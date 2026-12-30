@@ -101,6 +101,7 @@ return function(): any
 		if ok_set and type(settings) == "table" and type(settings.big_one) == "table" then
 			for key, value in pairs(settings.big_one) do BIG_CFG[key] = value end
 		end
+		if Core.CFG.debug_esp ~= true then BIG_CFG.door_esp, BIG_CFG.card_esp, BIG_CFG.room_esp = false, false, false end -- general.debug_esp, the one switch
 	end
 	local BIG_S = {
 		mode = "idle",

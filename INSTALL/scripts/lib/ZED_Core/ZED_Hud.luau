@@ -1118,7 +1118,7 @@ end
 -- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
 function Hud.overlay(nearest_vault: any): ()
 	vise.on_tick(function(_dt: number)
-		if SLOW.key_just(CFG.debug_key) then
+		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
 			SLOW.debug = not SLOW.debug
 			log_("boundary overlay " .. (SLOW.debug and "on" or "off"))
 			if SLOW.page then SLOW.page:set_toggle("debug_overlay", SLOW.debug) end
@@ -1127,7 +1127,7 @@ function Hud.overlay(nearest_vault: any): ()
 	end)
 	if UI then
 		UI.hud(function(dt: number)
-			local f = SLOW.ease("overlay", SLOW.debug == true, dt)
+			local f = SLOW.ease("overlay", SLOW.debug == true and CFG.debug_esp == true, dt)
 			if f <= 0 then return end
 			local Draw = UI.draw
 			local cx, cy, cz = nat(N.CAM_COORD)
