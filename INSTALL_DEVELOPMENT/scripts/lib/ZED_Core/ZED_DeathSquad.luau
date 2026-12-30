@@ -642,7 +642,7 @@ local function marksman_aim(Z: any, step: number): ()
 	Z.aim_t = (Z.aim_t or 0.0) + step
 	if Z.aim_t < 1.0 then return end
 	Z.aim_t = 0.0
-	local want = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 70, 0, 100))
+	local want = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100))
 	if want <= 0 then return end -- 0 = the game's own aim
 	for _, O in ipairs(Z.officers or {}) do
 		if O.marksman and not O.down and zone_entity_exists(O.ped) then
