@@ -158,6 +158,7 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Sharp on every screen** | Lettering made for 720p to 2160p. Words with letters it does not have use the game's font |
 | **Sound at the right moment** | It plays when the bubble pops up, not before |
 | **Good timing** | He waits while the screen is black, fading, loading, or changing to the other character |
+| **Longer messages** | Several texts one after the other in the same bubble, typed letter by letter |
 | **Never lost** | If the pictures cannot be loaded, the plain notice comes instead |
 | **Your own words** | He writes after about 20 seconds (`yasmani_text_after`), the text is `yasmani_words` |
 

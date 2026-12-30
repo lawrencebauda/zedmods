@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.152: Numpad + switches all ESP off and on (testing version only)") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.153: Yasmani's message after the first bank: three texts in one bubble, typed") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

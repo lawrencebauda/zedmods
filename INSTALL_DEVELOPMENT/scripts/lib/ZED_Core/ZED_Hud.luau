@@ -6,7 +6,8 @@
 --   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
---   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK)
+--   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK); { "a", "b" } = one
+--                                 after the other in the same bubble, typed from the second on
 --   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
@@ -85,6 +86,8 @@ local LOOK = {
 	card_pop_after = 0.35,        -- the bubble pops up this long after he starts to fade in
 	card_pop = 0.42,              -- how long the pop takes
 	card_pop_bounce = 1.7,        -- how far it swings over: 0 = not at all
+	card_type_speed = 26,         -- a message of several texts: letters a second from the second text on
+	card_next = 0.22,             -- seconds in which the bubble takes the size of the next text
 	-- "1/3 officers" (first bank; only with show_officer_count = true in ZED_Settings.luau), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
 	count_from_right = 40,
 	count_y = 940,
@@ -353,7 +356,8 @@ local function notice(title: string, text: string): ()
 end
 
 -- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
-local CARD = { t = 0.0, len = 8.0, words = "", lines = nil :: any, wide = 0.0, man = nil :: any, step = 0 }
+-- Several texts, one after the other in the same bubble: Hud.yasmani({ "first", "second", "third" }). The first one pops up, the others are typed.
+local CARD = { t = 0.0, len = 8.0, words = "", pages = {} :: any, man = nil :: any, step = 0 }
 -- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
 function Hud.visible(): boolean
 	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
@@ -362,13 +366,33 @@ function Hud.visible(): boolean
 	end
 	return true
 end
-function Hud.yasmani(words: string): ()
-	log_("Yasmani: " .. words)
-	if not UI or CARD.step < 0 then notice("Yasmani", words) return end -- the pictures did not load: the plain notice
-	local _, count = string.gsub(words, "%S+", "")
+function Hud.yasmani(words: any): ()
+	local texts = type(words) == "table" and words or { words }
+	local all = table.concat(texts, " ")
+	log_("Yasmani: " .. all)
+	if not UI or CARD.step < 0 then notice("Yasmani", all) return end -- the pictures did not load: the plain notice
+	CARD.pages, CARD.len = {}, 0.0
+	for i, text in ipairs(texts) do
+		local _, count = string.gsub(text, "%S+", "")
+		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
+		-- alone: at least card_seconds. One of several: time to read it, the first one also pops up in it, the last one also fades in it
+		local long = #texts == 1 and math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
+			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop_after + LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
+		CARD.pages[i] = { text = text, from = CARD.len, typing = typing }
+		CARD.len += long
+	end
 	CARD.font = nil
-	CARD.len = math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
-	CARD.words, CARD.lines, CARD.t, CARD.heard = words, nil, CARD.len, false
+	CARD.words, CARD.ready, CARD.t, CARD.heard = all, false, CARD.len, false
+end
+-- the first n bytes of a text, never half a letter
+local function typed(text: string, n: number): string
+	if n >= #text then return text end
+	while n > 0 do
+		local next_ = string.byte(text, n + 1) or 0
+		if next_ < 0x80 or next_ >= 0xC0 then break end
+		n -= 1
+	end
+	return string.sub(text, 1, n)
 end
 local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
 -- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
@@ -723,10 +747,10 @@ if UI then
 				if own then return BubbleFont.measure(s, cap) end
 				return Draw.measure and Draw.measure(s, size, "plain") or #s * size * 0.5
 			end
-			if not CARD.lines then
-				local function broken(limit: number): any
+			if not CARD.ready then
+				local function broken(text: string, limit: number): any
 					local lines, line = {}, ""
-					for word in string.gmatch(CARD.words, "%S+") do
+					for word in string.gmatch(text, "%S+") do
 						local longer = line == "" and word or (line .. " " .. word)
 						if line ~= "" and wide(longer) > limit then
 							table.insert(lines, line)
@@ -738,22 +762,35 @@ if UI then
 					table.insert(lines, line)
 					return lines
 				end
-				-- as few lines as possible, then as narrow as that allows: no single word left alone in the last line
-				local lines = broken(LOOK.card_text_width)
-				local limit = LOOK.card_text_width
-				while limit > 80 do
-					local tighter = broken(limit - 10)
-					if #tighter > #lines then break end
-					lines, limit = tighter, limit - 10
+				for _, page in ipairs(CARD.pages) do
+					-- as few lines as possible, then as narrow as that allows: no single word left alone in the last line
+					local lines = broken(page.text, LOOK.card_text_width)
+					local limit = LOOK.card_text_width
+					while limit > 80 do
+						local tighter = broken(page.text, limit - 10)
+						if #tighter > #lines then break end
+						lines, limit = tighter, limit - 10
+					end
+					page.lines, page.wide = lines, 0.0
+					for _, line in ipairs(lines) do page.wide = math.max(page.wide, wide(line)) end
 				end
-				CARD.lines, CARD.wide = lines, 0.0
-				for _, line in ipairs(lines) do CARD.wide = math.max(CARD.wide, wide(line)) end
+				CARD.ready = true
 			end
-			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*
-			local gap, n = LOOK.card_line, #CARD.lines
-			local k = math.min(1,
-				LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + CARD.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
-				LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(n, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border)) -- at least two lines: he is not bigger with few words
+			-- which text it is now, and the one before it
+			local gap = LOOK.card_line
+			local page, before = CARD.pages[1], nil
+			for i, one in ipairs(CARD.pages) do
+				if age >= one.from then page, before = one, CARD.pages[i - 1] end
+			end
+			local since, n = age - page.from, #page.lines
+			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*. The biggest
+			-- text of the message counts, so he does not change his size from one to the next.
+			local k = 1
+			for _, one in ipairs(CARD.pages) do
+				k = math.min(k,
+					LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + one.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
+					LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(#one.lines, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border)) -- at least two lines: he is not bigger with few words
+			end
 			-- he: a soft fade in and out
 			local out = math.clamp(CARD.t / LOOK.card_fade_out, 0, 1)
 			out = out * out * (3 - 2 * out)
@@ -773,7 +810,13 @@ if UI then
 			local grow = 1 + (b + 1) * s * s * s + b * s * s
 			if grow <= 0.02 then return end
 			grow *= k
-			local w, h = (CARD.wide + 2 * LOOK.card_pad_x) * grow, (cap + gap * (n - 1) + 2 * LOOK.card_pad_y) * grow
+			local wide_now, rows = page.wide, n - 1
+			if before then -- from the size of the text before to its own
+				local m = math.clamp(since / math.max(0.01, LOOK.card_next), 0, 1)
+				m = m * m * (3 - 2 * m)
+				wide_now, rows = before.wide + (page.wide - before.wide) * m, #before.lines - 1 + (n - #before.lines) * m
+			end
+			local w, h = (wide_now + 2 * LOOK.card_pad_x) * grow, (cap + gap * rows + 2 * LOOK.card_pad_y) * grow
 			cap, size, gap = cap * k, size * k, gap * k
 			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border * k
 			local x, y = Draw.width() - LOOK.card_tip_right * k - tw - w, 1080 - (1080 - LOOK.card_tip_y) * k - h
@@ -785,8 +828,13 @@ if UI then
 			-- the words come when there is room for them
 			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * out
 			if ink > 0 then
-				for i, line in ipairs(CARD.lines) do
-					local lx = x + w / 2 - CARD.wide * k / 2 -- all lines start at the left, like in a message
+				local left = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge -- letters typed so far
+				for i, line in ipairs(page.lines) do
+					if left <= 0 then break end
+					local whole = #line
+					line = typed(line, left)
+					left -= whole
+					local lx = x + w / 2 - page.wide * k / 2 -- all lines start at the left, like in a message
 					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
 					if own then
 						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))

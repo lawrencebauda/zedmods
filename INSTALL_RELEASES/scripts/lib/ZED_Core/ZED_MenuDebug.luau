@@ -66,6 +66,7 @@
 -- ZED_BankHeist category: Debug & Visuals
 local Core = require("ZED_Core/ZED_Core")
 local ESP = require("ZED_Core/ZED_ESP")
+local Hud = require("ZED_Core/ZED_Hud")
 
 return function(page: any): ()
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
@@ -75,4 +76,8 @@ return function(page: any): ()
 			Core.SLOW.save_settings()
 			Core.log("boundary overlay " .. (on and "on" or "off"))
 		end)
+	if Core.CFG.debug_esp == true then -- testing copy only
+		page:add_action("yasmani_loud", "Show Yasmani's message (first bank, loud)",
+			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_loud) end)
+	end
 end

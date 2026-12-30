@@ -58,7 +58,9 @@ return function(E: any): ()
 local TR = E.TR
 TR.words = {
 	["Got something for you to pick up at the store."] = { "Hab was für dich. Komm im Laden vorbei.", "J'ai un truc pour toi. Passe à la boutique.", "Tengo algo para ti. Pásate por la tienda." },
-	["Heard about the vault. Nice work. I got something bigger for you now, come by."] = { "Hab von dem Tresor gehört. Gute Arbeit. Jetzt hab ich was Größeres für dich, komm vorbei.", "J'ai entendu parler du coffre. Beau boulot. J'ai plus gros pour toi maintenant, passe me voir.", "Me enteré de lo de la bóveda. Buen trabajo. Ahora tengo algo más grande para ti, pásate." },
+	["I heard you love going loud"] = { "Ich hab gehört, du magst es laut", "J'ai entendu dire que tu aimes faire du bruit", "Me han dicho que te gusta ir a lo grande" },
+	["I've got something bigger you might like"] = { "Ich hab was Größeres, das dir gefallen könnte", "J'ai quelque chose de plus gros qui pourrait te plaire", "Tengo algo más grande que te puede gustar" },
+	["Come to my spot, I'll hand it over to you"] = { "Komm zu mir, ich geb's dir", "Passe me voir, je te le donnerai", "Pásate por mi local y te lo doy" },
 	["Here. Drill's yours to keep. The charges run out - you come back to me for more."] = { "Hier. Der Bohrer gehört dir. Die Ladungen gehen aus - dann kommst du wieder zu mir.", "Tiens. La perceuse est à toi. Les charges s'épuisent - tu reviens me voir pour en avoir.", "Toma. El taladro es tuyo. Las cargas se acaban - cuando no te queden, vuelves conmigo." },
 	["Drill's yours to keep. The charges run out - you come back to me for more."] = { "Der Bohrer gehört dir. Die Ladungen gehen aus - dann kommst du wieder zu mir.", "La perceuse est à toi. Les charges s'épuisent - tu reviens me voir pour en avoir.", "El taladro es tuyo. Las cargas se acaban - cuando no te queden, vuelves conmigo." },
 	["Here. The drill stays yours. Charges run out - come back for more."] = { "Hier. Der Bohrer bleibt deiner. Die Ladungen gehen aus - dann komm wieder.", "Tiens. La perceuse reste à toi. Les charges s'épuisent - reviens en chercher.", "Toma. El taladro es tuyo. Las cargas se acaban - vuelve por más." },

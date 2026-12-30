@@ -26,7 +26,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_CustomPrompt` | Every prompt of the mod, also the greyed ones | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BigAdapter, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, DLC, Drilling, Hud, RuntimeAlarms |
-| `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
+| `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Own` | The list of what the mod made itself; only that is ever deleted | - | - | Animation, BigAdapter, Drilling, Shop |
 
@@ -78,7 +78,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_MenuMission` | Page: mission | Shop | Menu | Menu |
 | `ZED_MenuInventory` | Page: vault kit | Hud, Notice, Shop | - | Menu |
 | `ZED_MenuAudio` | Page: volumes | - | Menu | Menu |
-| `ZED_MenuDebug` | Page: borders on the screen | ESP | Menu | Menu |
+| `ZED_MenuDebug` | Page: borders on the screen | ESP, Hud | Menu | Menu |
 | `ZED_MenuControls` | Page: keys and buttons | Hud, Notice | Menu | Menu |
 
 ## Fallback values (only used when a line is missing in ZED_Settings)

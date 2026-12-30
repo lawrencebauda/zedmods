@@ -39,7 +39,7 @@ function SLOW.breach_ready(quiet: boolean?): ()
 	if not K.gift then K.gift, K.order = true, (K.order or 0) + 1 end
 	save_kit()
 	YAS.packs = nil
-	if not quiet then SLOW.yas_text(SLOW.BIG_WORDS) end
+	if not quiet then SLOW.yas_loud() end
 	log_("breach: Yasmani sells the breaching charge now" .. (if quiet then " (she came before his message)" else ""))
 end
 function SLOW.breach_soon(): ()
@@ -52,7 +52,8 @@ function SLOW.breach_soon(): ()
 	save_kit()
 	log_("breach: first bank done and saved, Yasmani writes soon")
 end
-SLOW.soon_t, SLOW.soon_n = 40.0, 0.0
+local WAIT = 3.0 -- seconds after the getaway until he writes
+SLOW.soon_t, SLOW.soon_n = WAIT, 0.0
 function SLOW.breach_wait(dt: number): ()
 	local K = KIT :: any
 	if not K.soon or K.big then return end
@@ -63,7 +64,7 @@ function SLOW.breach_wait(dt: number): ()
 	if ped and Core.S.mode == "idle" and next(Core.S.robbed) == nil then SLOW.soon_t -= SLOW.soon_n end
 	SLOW.soon_n = 0.0
 	if SLOW.soon_t <= 0 then
-		SLOW.soon_t = 40.0
+		SLOW.soon_t = WAIT
 		K.soon = false
 		SLOW.breach_ready()
 	end
@@ -118,7 +119,19 @@ function SLOW.phone_words(): ()
 		if had["m" .. n] then pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", SLOW.PH.msg[n], TR.t(w)) end
 	end
 end
-SLOW.BIG_WORDS = "Heard about the vault. Nice work. I got something bigger for you now, come by."
+-- his message after the first bank, done the loud way (yasmani_loud in ZED_Settings.luau): his picture and one bubble, text after text
+local LOUD = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" }
+local function loud_texts(): { string }
+	local own, out = Core.CFG.yasmani_loud, {}
+	for _, text in ipairs(type(own) == "table" and #own > 0 and own or LOUD) do if type(text) == "string" and text ~= "" then out[#out + 1] = TR.t(text) end end
+	return #out > 0 and out or LOUD
+end
+SLOW.BIG_WORDS = table.concat(loud_texts(), ". ") .. "." -- the same in one piece, for his chat in the phone (phone_real_chat)
+function SLOW.yas_loud(): ()
+	local okc, chat = pcall(vise.storage.get, "phone_real_chat")
+	if okc and chat == true then SLOW.yas_chat(2, SLOW.BIG_WORDS) end
+	Hud.yasmani(loud_texts())
+end
 function SLOW.bang_ratio(): number
 	return math.abs(tonumber(nat(N.DOOR_GET_RATIO, SLOW.BANG.id)) or 0)
 end

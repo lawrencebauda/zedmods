@@ -224,6 +224,8 @@ return {
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 		yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
+		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
+		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 		shop_radius = 1.5, -- how close to Yasmani's counter for his prompts
 		shop_walk_away = 0.5, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 		-- taking the drill from the counter (ZED_Pickup.luau)
