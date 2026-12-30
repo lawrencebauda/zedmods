@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.103: the settings tuned in game for Yasmani and the pickup") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.104: Yasmani's prompt does not flicker at the edge of its distance") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -442,8 +442,10 @@ vise.on_tick(function(dt: number)
 	Shop.phone_relabel()
 	if CFG.kit_required then
 		Shop.kit_text_tick(dt or 0)
+		-- once near she stays near for another 0.3 m: on the edge the game's prompt would be made and removed again and again
 		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
-			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius)
+			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
+		YAS.near = near_shop
 		if UI then
 			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil
 				and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 40.0
