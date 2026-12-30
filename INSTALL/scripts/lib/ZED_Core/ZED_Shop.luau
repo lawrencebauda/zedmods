@@ -164,12 +164,12 @@ local function yas_buy(i: number): ()
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 		log_("Yasmani: a breaching charge bought for " .. money(price))
-		ACQ.tell(TEXT.breach_title, TEXT.breach_sub, false, TEXT.breach_long .. money(price) .. ".")
+		Hud.item(TEXT.breach_bought, price > 0)
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()
-		ACQ.tell(string.format(TEXT.bought_title, n), string.format(TEXT.bought_sub, KIT.charges), false,
-			string.format(TEXT.bought_long, n, KIT.charges))
+		log_(string.format("Yasmani: %d drill charges bought for %s, she has %d", n, money(price), KIT.charges))
+		Hud.item(string.format("+%d %s", n, if n == 1 then TEXT.item_charge else TEXT.item_charges), price > 0)
 	else
 		ACQ.tell(TEXT.purchase_failed, nil, true, TEXT.purchase_no)
 	end

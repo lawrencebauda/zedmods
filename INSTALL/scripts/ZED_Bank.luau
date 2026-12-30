@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.54: Yasmani's list fades out one step away") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.55: bought charges show as the game's own +N message with a sound") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -513,7 +513,7 @@ vise.on_tick(function(dt: number)
 						elseif result == "ok" then
 							KIT.charges = KIT.charges + CFG.charges_per_pack
 							Shop.save_kit()
-							toast(string.format(TEXT.bought_long, CFG.charges_per_pack, KIT.charges))
+							Hud.item(string.format("+%d %s", CFG.charges_per_pack, if CFG.charges_per_pack == 1 then TEXT.item_charge else TEXT.item_charges), true)
 						else
 							toast(TEXT.purchase_no)
 						end

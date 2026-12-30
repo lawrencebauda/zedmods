@@ -7,6 +7,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Hud = require("ZED_Core/ZED_Hud")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local KIT = E.KIT
@@ -71,7 +72,7 @@ function SLOW.breach_take(): ()
 	if YAS.at_counter then YAS.pick = true else SLOW.breach_taken() end
 end
 function SLOW.breach_taken(): ()
-	ACQ.tell("BREACHING CHARGE ACQUIRED", TR.f("YOU HAVE %d", (KIT :: any).breach or 0), false, "You have the breaching charge.")
+	Hud.item("+1 " .. Hud.TEXT.item_breach)
 end
 SLOW.PH = { msg = { 0x7F8BA80D, 0x86F5101F } } :: any
 function SLOW.yas_chat(n: number, words: string): boolean

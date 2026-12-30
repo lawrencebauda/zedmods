@@ -4,6 +4,7 @@
 --
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
+--   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
 --   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
 --   Hud.UI                        VISE's ui_kit, nil when it is missing
@@ -64,9 +65,7 @@ local TEXT = {
 	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
-	breach_title = "BREACHING CHARGE BOUGHT",
-	breach_sub = "IT'S ON HIS COUNTER",
-	breach_long = "The breaching charge is on Yasmani's counter. Paid: ",
+	breach_bought = "Breaching Charge on the counter",
 	-- Notices
 	got_kit = "Got the **vault drill** and **%d charges**.",
 	purchase_failed = "Purchase failed",
@@ -76,9 +75,9 @@ local TEXT = {
 	needed = " needed",
 	not_enough_long = "Not enough money: ",
 	needed_long = " needed.",
-	bought_title = "%d drill charges bought",
-	bought_sub = "You have %d",
-	bought_long = "Bought %d charges. You have %d.",
+	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
+	item_charges = "Drill Charges",
+	item_breach = "Breaching Charge",
 	purchase_no = "The purchase did not go through.",
 	vault_open = "Vault",
 	vault_alarm = "Alarm has been activated",
@@ -300,6 +299,20 @@ local function notice(title: string, text: string): ()
 		S.toast_t = 8.0
 	end
 	log_(title .. ": " .. text)
+end
+
+-- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
+-- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
+function Hud.item(text: string, paid: boolean?): ()
+	local ok, id, why = false, nil, "vise.gameui is missing"
+	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
+	local shown = ok and type(id) == "number"
+	log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")"))
+	if not shown then ACQ.say(text) end
+	if paid then
+		local ok2, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
+		if not ok2 or played == false or played == 0 then log_("payment sound: not played (" .. tostring(played) .. ")") end
+	end
 end
 
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
