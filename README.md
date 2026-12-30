@@ -337,7 +337,6 @@ The complete list, down to the small things: compared with the Bank Heist Mod by
 | **Guard at the desk** | Can stand up now, he used to sit frozen |
 | **Punched guards** | Fight back instead of crossing their arms again |
 | **Guard on the floor** | Cannot call the alarm any more |
-| **Second witness** | You get a message when another one has noticed you |
 | **Voices** | **Their own game voices.** Made-up lines and subtitles are gone, greeting and provoking is left to the game |
 | **Fresh start** | After you die or load an older save, everybody starts over |
 | **Faster** | People appear sooner when you walk in |

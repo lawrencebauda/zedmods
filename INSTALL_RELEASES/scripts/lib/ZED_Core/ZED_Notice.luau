@@ -40,7 +40,6 @@ Notice.LIST = {
 	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
 	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
 	seen = { text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
-	stop_them_too = { text = "Someone else noticed too.", seconds = 8, native = true },
 
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },

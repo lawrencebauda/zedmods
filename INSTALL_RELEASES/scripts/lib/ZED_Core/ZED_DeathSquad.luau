@@ -728,7 +728,7 @@ end
 -- zone_big_ff50_shot_seconds: at least that long between two shots; who reloads faster gets his round when the time is up. 0 = full magazines, endless ammo.
 -- The magazine never holds more than he owns (vise.log, build .145), and the game books ammunition a few frames later: ask once, then wait
 -- (VISE, scripts/examples/test_custom_weapon_mod.luau).
--- Lost the rifle all the same: he goes on with his secondary weapon, the Kalinga .50 all the others carry (as wished by the user), and loses his map icon.
+-- Dropping, holstering and picking up are the game's business, nothing here touches them. Lost the rifle while he still stands: he goes on with his secondary weapon, the Kalinga .50 all the others carry (as wished by the user), and loses his map icon.
 local function clip_guid(ped: any): any
 	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
 	local ok, got = pcall(ncall, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
@@ -767,14 +767,19 @@ function Squad.marksman_fire(dt: number): ()
 			if gap <= 0 or not (O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped)) then continue end
 			local A = O.ammo
 			if not A then
-				A = { kind = ammo_kind(O.ped, ff50), since = 99.0, asked = 99.0, tries = 0, n = 0, look = 0.0, away = 0.0 }
+				A = { kind = ammo_kind(O.ped, ff50), since = 99.0, asked = 99.0, tries = 0, n = 0, look = 0.0 }
 				O.ammo = A
 				pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_CLIP", "h,b->", O.ped, false)
-				pcall(ncall, "WEAPON::SET_ALLOW_ANY_WEAPON_DROP", "h,b->", O.ped, false)
 			end
 			A.since += dt
 			A.asked += dt
 			A.look += dt
+			-- down: from here on the game alone decides what happens to his rifle, he drops it and she can take it. (Build .149 forbade him to drop anything,
+			-- so some kept it in their hands and it could not be looted; reported by the user.)
+			if Squad.down(O.ped) then
+				Squad.ff50[O.ped] = nil
+				continue
+			end
 			local total = A.kind and ammo_count(O.ped, A.kind) or nil
 			local holds = officer_current_weapon(O) == ff50
 			local guid = holds and clip_guid(O.ped) or nil
@@ -793,11 +798,6 @@ function Squad.marksman_fire(dt: number): ()
 					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, true, 1, 1.0 -- cop_arm_tick looks half a second later whether he has it
 					wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he switches to %s (given: %s)", tostring(total), weapon_name(second), tostring(ok2 and took)))
 					continue
-				end
-				A.away = not holds and O.phase == "combat" and A.away + 0.5 or 0.0
-				if A.away >= 3.0 then
-					A.away = 0.0
-					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
 				end
 			end
 			if not A.ready_to_go then

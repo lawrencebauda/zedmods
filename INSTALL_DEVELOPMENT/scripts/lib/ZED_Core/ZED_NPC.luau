@@ -1327,18 +1327,7 @@ function NPC.eye_quiet(ped): boolean
 	end
 	return quiet
 end
--- The next four are adapted from Bank Heist Mod v1.1.5 by SIEMIPIER.
--- one is stopped and somebody else is about to call as well: tell her
-function NPC.eye_more(n: any, L: any): ()
-	local E = NPC.EYE
-	if E.alarm or not L.fear then return end
-	for k, o in NPC.CROWD.live do
-		if k ~= n and o.fear and not o.out and not E.dead[k] and NPC.ok(o.e) then
-			Notice.show("stop_them_too")
-			return
-		end
-	end
-end
+-- The next three are adapted from Bank Heist Mod v1.1.5 by SIEMIPIER.
 -- on the floor through her but not dead: he does not call anybody. Incapacitated or ragdoll. (IS_PED_IN_WRITHE, 0xD91829BF21492ADE, crashes inside the game, see NPC.evac_fallen.)
 function NPC.eye_down(ped, L: any): boolean
 	if not L.hit then
@@ -1438,7 +1427,6 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if E.call == n then E.call = nil end
 			for _, o in P.live do if o.fear and o.full and o.bad ~= "noise" then o.fear = o.full end end
 			if E.who == n then E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0 end
-			NPC.eye_more(n, L)
 			continue
 		end
 		if SLOW.gar_call("0x4BEC7117B045331C", "h,i32->b", L.e, 0) == true or NPC.eye_down(ped, L) then
@@ -1446,7 +1434,6 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if not L.out then
 				L.out = true
 				for _, o in P.live do if o.fear and o.full and o.bad ~= "noise" then o.fear = o.full end end
-				NPC.eye_more(n, L)
 			end
 			continue
 		end
