@@ -2,7 +2,7 @@
 -- ZED_Bank NOTICES - every message of the mod stands here, with its look. Change a text here, save the file and reload the script.
 --
 --   One notice:   name = { bold = "HEADING", text = "The line under it.", seconds = 8 },
---     bold     the heading (big line). Leave it out for a notice without a heading
+--     bold     the heading (big line). Leave it out for a notice without a heading. native: the first word(s) of its only line, bold = "Tip:"
 --     text     the line under it. Leave it out for a notice that is only a heading
 --     seconds  how long it stays (3 when left out)
 --     native   true = the GAME'S OWN notice (upper left), false or left out = the mod's own (lower middle, over the pink line)
@@ -10,7 +10,7 @@
 --     look     only for this notice, on top of Notice.LOOK: look = { bold = { size = 30 }, text = { font = "plain" } } (the mod's own notices only)
 --   %s and %d in a text are filled in by the mod (a name, a number): keep them, in the same order. %% shows a % sign.
 --
---   The game's own notices always have the game's own font: there is no known way to change it. The fonts below are for the mod's own notices.
+--   The game's own notices always have the game's own font. The fonts below are for the mod's own notices. Notice.NATIVE_BOLD makes "Tip:" bold.
 --
 --   In another file:   local Notice = require("ZED_Core/ZED_Notice")      Notice.show("recordings_gone")      Notice.show("doors_scanned", 12, 40, 3)
 --   Not here: Yasmani's speech and phone messages (yasmani_words in ZED_Settings.luau), prompts (ZED_CustomPrompt.luau), other languages of the big
@@ -29,23 +29,29 @@ Notice.LOOK = {
 	text = { font = "heavy", size = 13, color = { 235, 235, 240, 0.92 }, caps = true, spacing = 1.0 },
 }
 
+-- ===== EDIT HERE: bold words in the game's own notices =====
+-- What the game wants to read before and after bold words. Its codes are not documented: { "", "" } = not bold. To find them: VISE menu, ZED_BankHeist:
+-- Debug & Visuals, "Try bold notices"; then put the pair of the number that was bold in here. (Only with debug_esp = true.)
+Notice.NATIVE_BOLD = { "", "" }
+Notice.NATIVE_BOLD_TRY = { { "~h~", "~s~" }, { "~b~", "~s~" }, { "~bold~", "~s~" }, { "<b>", "</b>" }, { "<strong>", "</strong>" }, { "**", "**" } }
+
 -- ===== EDIT HERE: the notices =====
 Notice.LIST = {
 	-- Alarm and police
 	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
-	police_called = { bold = "Security", text = "The police are on their way.", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
+	police_called = { bold = "Security:", text = "The police are on their way.", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
 	vault_alarm = { bold = "Alarm has been activated", warn = true },
 
 	-- Big bank: where she may not be
 	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
-	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
-	seen = { text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
+	restricted_witness = { bold = "Tip:", text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
+	seen = { bold = "Tip:", text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
 	stop_them = { bold = "Stop them", text = "Stop them before they call it in.", seconds = 8, warn = true },
 	stop_them_too = { bold = "Stop them", text = "Someone else noticed too.", seconds = 8, warn = true },
 
 	-- Big bank: cards, doors, puzzles
-	blank_needed = { text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
-	security_needed = { text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
+	blank_needed = { bold = "Tip:", text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
+	security_needed = { bold = "Tip:", text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
 	card_taken = { bold = "%s", text = "%s taken.", seconds = 8, warn = true },
 	server_card = { bold = "Server card", text = "The blank card now has server access.", seconds = 8, warn = true },
 	door_unlocked = { bold = "Door unlocked", text = "Door unlocked.", seconds = 8 },
@@ -134,6 +140,36 @@ function Notice.words(name: string, ...: any): (string, string)
 	if not e then return "", "" end
 	return fill(e.bold, ...), fill(e.text, ...)
 end
+-- the game's notice has one line only, VISE drops a heading beside a text
+local function one_line(bold: string, text: string, code: any): string
+	if bold == "" then return text end
+	return code[1] .. bold .. code[2] .. (text ~= "" and " " .. text or "")
+end
+-- the bold test: every code of NATIVE_BOLD_TRY with its number, 6 seconds each, then the game's hint box, which has a heading of its own
+local try = nil :: any
+function Notice.try_bold(): () try = { n = 0, t = 3.0 } log_("bold test: started") end
+function Notice.tick(dt: number): () -- every frame, from ZED_BankState.luau
+	Notice.now += dt
+	if not try then return end
+	try.t -= dt
+	if try.t > 0 then return end
+	try.n += 1
+	try.t = 6.0
+	local code = Notice.NATIVE_BOLD_TRY[try.n]
+	local ok, id
+	if code then
+		ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", one_line("Tip:", "this is number " .. try.n .. ".", code), nil, 5) end)
+	else
+		local function z(s: string): buffer
+			local b = buffer.create(#s + 1)
+			buffer.writestring(b, 0, s .. "\0")
+			return b
+		end
+		ok, id = pcall(vise.native.call, "VISE::_SHOW_HINT", "buf,buf,f32,u32,u32,u32,u32->i32", z("Tip"), z("This is number " .. try.n .. ", the hint box."), 5.0, 0, 0, 0, 0)
+	end
+	log_(string.format("bold test: number %d, %s, shown: %s (%s)", try.n, code and code[1] or "hint box", tostring(ok), tostring(id)))
+	if not code then try = nil end
+end
 function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
 	if not e then log_("notice: there is no notice called " .. tostring(name)) return end
@@ -147,7 +183,7 @@ function Notice.show(name: string, ...: any): ()
 			shown_at[last.name] = nil
 		end
 		last.id = nil
-		local ok, id, why = pcall(function() return (vise :: any).gameui.notice("tip", bold, text, nil, seconds) end)
+		local ok, id, why = pcall(function() return (vise :: any).gameui.notice("tip", "", one_line(bold, text, Notice.NATIVE_BOLD), nil, seconds) end)
 		if ok and type(id) == "number" then
 			shown_at[name] = Notice.now
 			last.name, last.id, last.ends = name, id, Notice.now + seconds

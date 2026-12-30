@@ -629,7 +629,7 @@ vise.on_tick(function(dt: number)
 		CFG.fix.enabled = not CFG.fix.enabled
 		Notice.show(CFG.fix.enabled and "fixes_on" or "fixes_off")
 	end
-	Notice.now += dt
+	Notice.tick(dt)
 	DeathSquad.watch(dt)
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end

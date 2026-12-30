@@ -20,7 +20,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_Bank.luau` is in `scripts/
 |---|---|---|---|---|
 | `ZED_Core` | Settings, natives, log and small helpers for every file; the shared table `Core.SLOW` | Alarms, CopDeployments, Drills, Settings | - | all |
 | `ZED_Settings` | **The file to edit:** every switch and number, and the door list of the big bank | - | - | BigAdapter, Core |
-| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | Bank, BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPeople, BigPuzzles, Drilling, ESP, Hud, Menu, MenuControls, MenuInventory, Shop, Vaults |
+| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | Bank, BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPeople, BigPuzzles, Drilling, ESP, Hud, Menu, MenuControls, MenuDebug, MenuInventory, Shop, Vaults |
 | `ZED_ESP` | **Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank | CustomPrompt, DeathSquad, Hud, Notice | Bank, BigData, BigDoors, BigLoot, BigPeople, BigRooms, Menu, RuntimeMapPlacements, Vaults | Bank, BigDoors, BigHeist, Menu, MenuDebug, RuntimeMapPlacements |
 | `ZED_Animation` | Walking to a spot, blending into and out of animations, props in a hand, full hands | Input, Own | - | BigPuzzles, Pickup, Shop |
 | `ZED_CustomPrompt` | Every prompt of the mod, also the greyed ones | Input, prompt_helpers | - | Bank, BankState, BigAdapter, BigDoors, ESP |
@@ -80,7 +80,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_Bank.luau` is in `scripts/
 | `ZED_MenuMission` | Page: mission | Shop | Menu | Menu |
 | `ZED_MenuInventory` | Page: vault kit | Hud, Notice, Shop | - | Menu |
 | `ZED_MenuAudio` | Page: volumes | - | Menu | Menu |
-| `ZED_MenuDebug` | Page: borders on the screen | ESP | Menu | Menu |
+| `ZED_MenuDebug` | Page: borders on the screen | ESP, Notice | Menu | Menu |
 | `ZED_MenuControls` | Page: keys and buttons | Hud, Notice | Menu | Menu |
 
 ## Fallback values (only used when a line is missing in ZED_Settings)
