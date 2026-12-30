@@ -476,7 +476,7 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 	B.tries += 1
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return end
-	local own = if B.tries <= 1 then picture_style() else nil -- taken away once: the game's own icon the next time
+	local own = if B.tries <= 3 then picture_style() else nil -- taken away: the picture again, only the last try is the game's own red icon
 	if own then
 		local ok, id = pcall(vise.native.call, SLOW.N_BLIP_ADD_FOR_COORDS[1], SLOW.N_BLIP_ADD_FOR_COORDS[2], own, x, y, z)
 		if ok and type(id) == "number" and id > 0 then
