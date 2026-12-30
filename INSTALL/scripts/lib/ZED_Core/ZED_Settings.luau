@@ -121,7 +121,6 @@ return {
 			drill_cost = true,       -- the charge is taken when drilling starts
 			cooldown = true,         -- a robbed vault cannot be drilled again for a while
 			multi_zone = true,       -- every bank keeps its own red zone
-			zone_repeat = true,      -- going back into a red zone with no stars trips the alarm again (not if she was in the bank zone at zero)
 			keep_heat = true,        -- switching character keeps countdowns and red zones
 			save_heat = false,       -- countdowns and red zones are dropped on a script reload
 			multi_timer = true,      -- every robbed bank counts down; only the nearest is shown
@@ -283,7 +282,6 @@ return {
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
 		heist_seconds = 13, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
-		wanted_cold_seconds = 45, -- stars from a small bank go when no police has been after you for this many seconds (away from the bank); 0 = never
 		reported_stars = 4, -- not used: the game decides the stars for a witness call
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
 		bank_radius = 45.0, -- only for vaults with no area points: "in the bank" within this distance of the door

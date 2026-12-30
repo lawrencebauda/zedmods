@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.73: stars of a bank robbery go when nobody is after her any more") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.74: four stars on every walk into the active red zone, the game decides when they go") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1055,7 +1055,7 @@ vise.on_tick(function(dt: number)
 						i, Z.x, Z.y, Z.r))
 					-- in the bank zone = in the building or in the circle around it
 					local within_zone = not outside or math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
-					Z.caught = within_zone -- she got her stars at zero: walking back into this zone does nothing more
+					Z.caught = within_zone -- she was in the zone at zero and gets her stars now
 					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
 					Z.armed = not within_zone
 					if not within_zone then
@@ -1176,10 +1176,10 @@ vise.on_tick(function(dt: number)
 					Z.armed = true -- someone already inside the circle at zero has to leave it first
 				elseif Z.armed then
 					Z.armed = false
-					-- first entry or re-entry with wanted level below target raises wanted level
-					if not Z.triggered or (not Z.caught and SLOW.fixed("zone_repeat") and w < CFG.wanted_on_alarm) then
+					-- every time she walks in while the zone is active: the stars of a bank alarm, and the alarm again. Not while she still has them.
+					if not Z.triggered or w < CFG.wanted_on_alarm then
 						Z.triggered = true
-						nat(N.SET_WANTED, ped, math.max(w, CFG.wanted_on_alarm))
+						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
 						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
 						ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true)
 					end

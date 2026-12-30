@@ -75,8 +75,8 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 	-- One authoritative transition per vault; duplicate callers cannot restart
 	-- evacuation, sounds, dispatch, or persistence.
 	if type(vi) ~= "number" or vi % 1 ~= 0 or not VAULTS[vi] then return end
-	-- A red-zone re-entry is an intentional repeat alarm when zone_repeat is
-	-- enabled; suppress only duplicate non-zone transitions after the vault rang.
+	-- Walking into the active red zone is an intentional repeat alarm;
+	-- suppress only duplicate non-zone transitions after the vault rang.
 	if T.rung[vi] and not from_zone then return end
 	-- Start evacuation on the first alarm only. Red-zone re-entry may
 	-- intentionally retrigger the alarm, but must not reset civilian tracking,

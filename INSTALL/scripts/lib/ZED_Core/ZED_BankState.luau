@@ -396,7 +396,6 @@ end
 -- again = it rang before and she walks back into the red zone now: she was outside when the time ran out, from here on it is the same as inside
 function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	if not SLOW.small_bank(vi) then return end
-	SLOW.cold_start(vi)
 	local F = SLOW.first
 	if F and F.vi == vi and not F.rang then
 		F.rang = true
@@ -638,54 +637,19 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	pcall(SLOW.charge_shop.earned)
 end
 
--- COLD TRAIL: stars that a bank robbery gave her can stay for good although nobody is after her any more (vise.log 2026-12-30, build .71: all our police
--- gone, over two minutes later still wanted; she had switched character in between). When none of our units is left, she is away from the bank and the
--- game counts no police after her (or none that know where she is) for CFG.wanted_cold_seconds, the stars go. Only for stars of the eight small banks.
--- What GTA VI calls heat (the search area and red stars after the wanted stars) is the game's own; no native ends it.
+-- THE STARS ARE THE GAME'S (as wished, 2026-12-30): the mod gives her CFG.wanted_on_alarm stars when the time runs out with her inside and every time she
+-- walks into the active red zone (ZED_Bank.luau). It never takes them away, how long they stay is up to GTA VI. This only writes down what the game's police know while she is still wanted and none of our units is left
+-- (vise.log 2026-12-30, build .71: wanted for over two minutes with nobody around).
 N.LAW_PURSUERS = { "0x6CD3654A4EA32D06", "h->u32" }
 N.LAW_AWARE = { "0xCCDE4ED762A365A5", "h->b" }
-SLOW.cold = nil :: any
-function SLOW.cold_start(vi: number): () -- its alarm rings, stars from now on are this robbery's
-	SLOW.cold = { vi = vi, who = nat(N.WHO), t = 0.0, none = 0.0, say = 0.0, tries = 0 }
-end
-function SLOW.cold_tick(ped, x: number, y: number, z: number, dt: number): ()
-	local C = SLOW.cold
-	if not C or SLOW.paused or (tonumber(CFG.wanted_cold_seconds) or 0) <= 0 then return end
-	if C.who and nat(N.WHO) ~= C.who then return end -- the other one is played, these are not his or her stars
-	local stars = tonumber(nat(N.GET_WANTED, ped))
-	if not stars then return end
-	if stars == 0 then
-		C.none += dt
-		if C.none >= 60.0 then SLOW.cold = nil end
-		return
-	end
-	C.none = 0.0
-	local units = 0
-	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
-		for _, Z in pairs(list) do
-			if not Z.retreating and not Z.big_one then units += 1 end -- a red zone still running
-			for _, O in ipairs(Z.officers or {}) do if O.ped and not O.down and nat(N.ENTITY_EXISTS, O.ped) == true and not dead(O.ped) then units += 1 end end
-			if Z.helicopter and not Z.helicopter.down then units += 1 end
-		end
-	end
-	local far = SLOW.to(VAULTS[C.vi], "leave", x, y, z)
-	local pursuers, aware = tonumber(nat(N.LAW_PURSUERS, ped)), nat(N.LAW_AWARE, ped)
-	local cold = units == 0 and far > CFG.leave_radius and nat(N.SHOOTING, ped) ~= true and (pursuers == 0 or aware == false)
-	C.t = if cold then C.t + dt else 0.0
-	C.say -= dt
-	if C.say <= 0 and units == 0 then
-		C.say = 15.0
-		log_(string.format("cold trail: %d stars, police after her %s, somebody knows where she is %s, %.0f m from the bank, cold for %.0f of %.0f s", stars,
-			tostring(pursuers), tostring(aware), far, C.t, CFG.wanted_cold_seconds))
-	end
-	if C.t < CFG.wanted_cold_seconds then return end
-	C.t = CFG.wanted_cold_seconds - 5.0 -- should they stay: once more in 5 s
-	C.tries += 1
-	nat(N.CLEAR_WANTED, ped)
-	local left = tonumber(nat(N.GET_WANTED, ped)) or 0
-	log_(string.format("cold trail: nobody is after her any more, stars taken away: %d -> %d (try %d)", stars, left, C.tries))
-	if left == 0 then SLOW.clean_crimes(ped, "the trail is cold") end
-	if C.tries >= 6 then SLOW.cold = nil end
+SLOW.law_t = 0.0
+function SLOW.law_watch(ped, dt: number): ()
+	SLOW.law_t += dt
+	if SLOW.law_t < 15.0 then return end
+	SLOW.law_t = 0.0
+	local stars = tonumber(nat(N.GET_WANTED, ped)) or 0
+	if stars <= 0 or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then return end
+	log_(string.format("the game's police: %d stars, %s after her, somebody knows where she is: %s", stars, tostring(nat(N.LAW_PURSUERS, ped)), tostring(nat(N.LAW_AWARE, ped))))
 end
 
 -- fixes: on/off key, and rolling the kit back when an older save is loaded
@@ -754,7 +718,6 @@ function SLOW.clear_heat()
 	for _, t in { T.timers, T.fires, T.seen, T.rung, S.robbed, S.alarm_off, S.footage_off, S.vault_progress } do table.clear(t) end
 	T.vi, T.focus, T.guard_bank = nil, nil, nil
 	SLOW.first_fail("an older save was loaded")
-	SLOW.cold = nil
 	table.clear(SLOW.evac)
 	table.clear(SLOW.cooldown)
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
@@ -834,12 +797,10 @@ vise.on_tick(function(dt: number)
 	SLOW.watch_ped = ped or SLOW.watch_ped
 	SLOW.cooldown_tick(step)
 	if SLOW.first and SLOW.first.away then SLOW.assigned_clear() else SLOW.first_look(step) end
-	if ped and (SLOW.first or SLOW.cold) then -- here and not in the main tick: that one stands still while police models load
+	if ped then SLOW.law_watch(ped, step) end
+	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(px) == "number" then
-			SLOW.first_tick(ped, px, py, pz, step)
-			SLOW.cold_tick(ped, px, py, pz, step)
-		end
+		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end
 	end
 	if not SLOW.fixed("save_load") then SLOW.clock = nil return end
 	local now = SLOW.game_time()

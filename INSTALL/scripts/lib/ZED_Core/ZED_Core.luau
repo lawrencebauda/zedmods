@@ -44,7 +44,6 @@ local CFG = {
 		drill_cost = true,       -- the charge is taken when drilling starts
 		cooldown = true,         -- a robbed vault cannot be drilled again for a while
 		multi_zone = true,       -- every bank keeps its own red zone
-		zone_repeat = true,      -- going back into a red zone with no stars trips the alarm again (not if she was in the bank zone at zero)
 		keep_heat = true,        -- switching character keeps countdowns and red zones
 	save_heat = false,       -- countdowns and red zones are dropped on a script reload
 	multi_timer = true,      -- every robbed bank counts down; only the nearest is shown
@@ -131,7 +130,6 @@ local CFG = {
 	charges_per_pack = 2,          -- charges in one pack
 	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
 	show_officer_count = false, -- debugging only: "1/3 officers" on the screen
-	wanted_cold_seconds = 45, -- stars of a small bank go after this long without any police after her; 0 = never
 	first_bank_kills = 3, -- the first bank counts only after this many of the police sent there are dead (helicopter = 1)
 	breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 	yasmani_text_after = 20.0,     -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
