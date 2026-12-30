@@ -342,7 +342,7 @@ return {
 		zone_patrol_refresh = 5.0, -- seconds between police patrol/response dispatches in an active red zone
 		zone_player_engage = true, -- engage wanted players inside this active red zone
 		responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
-		zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
+		zone_despawn_distance = 1000.0, -- metres: officers and the helicopter who are after you are taken away when they are further from you than this
 		zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars are gone before the units end the pursuit (also after the red zone)
 		zone_los_cache_frames = 12, -- line-of-sight result reuse, in frames (performance; 1 = every frame)
