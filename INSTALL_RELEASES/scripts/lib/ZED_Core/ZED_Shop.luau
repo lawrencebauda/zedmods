@@ -322,6 +322,7 @@ local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -
 	local params = anim_params(dh, ch, { name = "once", dur = -1, flags = 0 })
 	if blend then
 		buffer.writef32(params, 0x20, blend)
+		buffer.writef32(params, 0x50, blend)
 	end
 	nat(N.PLAY_SCRIPTED_ANIM, ped, params)
 	local n, seen, done = 0, false, fn == nil
