@@ -81,6 +81,8 @@ local function units_delete(Z: any): ()
 	end
 	zone_helicopter_delete(Z.helicopter)
 	Z.helicopter = nil
+	for _, H in ipairs(Z.wrecks or {}) do zone_helicopter_delete(H) end
+	Z.wrecks = nil
 	local deleted = {}
 	local function delete_entity(entity)
 		if entity and not deleted[entity] then
@@ -325,6 +327,8 @@ function SLOW.zone_make(i: number)
 		spawn_cooldown = pending_response and pending_response.spawn_cooldown or 0.0,
 		spawn_angle = pending_response and pending_response.spawn_angle or 0.0,
 		helicopter = pending_response and pending_response.helicopter or nil,
+		wrecks = pending_response and pending_response.wrecks or nil,
+		wreck_seen = pending_response and pending_response.wreck_seen or nil,
 		helicopter_cooldown = pending_response and pending_response.helicopter_cooldown or 0.0 }
 	if pending_response then
 		log_(string.format("bank response transferred into red-zone state; bank=%d cruiser_spawn_in_flight=%s helicopter_active=%s",

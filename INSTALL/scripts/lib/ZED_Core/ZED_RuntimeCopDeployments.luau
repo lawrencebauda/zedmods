@@ -1559,6 +1559,20 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		end
 	end
 	local H = Z.helicopter
+	if SLOW.heli_wrecks(Z, math.max(0.0, tonumber(step) or 0.0)) then pending = true end
+	-- Shot down and she still has stars: ONE more comes after the red zone too, as long as she is near the bank.
+	local again = CFG.zone_helicopter_enabled and CFG.zone_player_engage and px ~= nil and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
+		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0
+	if not H and again and Z.wreck_seen and not Z.heli_again then
+		pending = true
+		SLOW.heli_tick(Z, player_ped, step) -- counts the seconds down, then asks for it
+		if Z.helicopter then Z.heli_again = true end
+		H = nil
+	elseif H and again and Z.heli_again and (not H.vehicle or not H.pilot) then
+		pending = true
+		SLOW.heli_tick(Z, player_ped, step) -- on its way in
+		H = nil
+	end
 	if H and (not H.vehicle or not H.pilot) then
 		SLOW.heli_delete(H) -- it had not even taken off yet
 		Z.helicopter, H = nil, nil
@@ -1868,9 +1882,23 @@ local function zone_helicopter_delete(H: any): ()
 	end
 end
 
+local HELI_AGAIN = 12.0 -- seconds after one is shot down until the next one is sent
+-- the wrecks of a zone; true = there are still some
+function SLOW.heli_wrecks(Z: any, dt: number): boolean
+	local list = Z.wrecks
+	if not list then return false end
+	for i = #list, 1, -1 do
+		if zone_entity_exists(list[i].vehicle) then SLOW.heli_down(Z, list[i], dt) else list[i].gone = true end
+		if list[i].gone then
+			zone_helicopter_delete(list[i])
+			table.remove(list, i)
+		end
+	end
+	return #list > 0
+end
 -- THE HELICOPTER IS DOWN: shot down, crashed, pilot dead or out of it. Its map icon and marker go at once, nobody gives it orders any more; the
 -- wreck stays while she can see it and goes when she is zone_cruiser_despawn_distance away, or after 45 s once she does not look (40 m or more).
--- true = it is down (looked after here), also at the tick it is taken away (Z.helicopter is nil then).
+-- true = it is down. From then on it stands in Z.wrecks and Z.helicopter is free for the next one.
 function SLOW.heli_down(Z: any, H: any, dt: number): boolean
 	if not H.vehicle or not H.pilot then return false end
 	if not H.down then
@@ -1901,14 +1929,19 @@ function SLOW.heli_down(Z: any, H: any, dt: number): boolean
 			H.pilot_out = true
 		end
 		log_("clean-up: the helicopter is down (" .. why .. "), map icon and marker removed; bank=" .. tostring(Z.i))
+		-- the wreck is looked after on its own, so the next helicopter does not have to wait until it is gone
+		Z.wrecks = Z.wrecks or {}
+		table.insert(Z.wrecks, H)
+		Z.helicopter = nil
+		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN, true
+		return true
 	end
 	H.down_t += dt
 	if metres_from_her(H.vehicle) >= math.max(50.0, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0)
 		or (H.down_t >= 45.0 and unseen(H.vehicle, 40.0)) then
 		if H.pilot_out then H.pilot = nil end
 		zone_helicopter_delete(H)
-		Z.helicopter = nil
-		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
+		H.gone = true
 		log_("clean-up: helicopter wreck taken away; bank=" .. tostring(Z.i))
 	end
 	return true
@@ -2244,6 +2277,7 @@ end
 
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
+	if not Z.retreating then SLOW.heli_wrecks(Z, math.max(0.0, step or 0.0)) end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
 	local H = Z.helicopter
 	if not H and Z.helicopter_cooldown > 0.0 then return end

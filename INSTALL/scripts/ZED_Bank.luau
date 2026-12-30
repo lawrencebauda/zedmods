@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.82: chase limit 600 m, no new icon for an officer who is down") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.83: people on the floor stay there at the alarm, the next helicopter comes sooner") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

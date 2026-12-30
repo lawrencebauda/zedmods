@@ -60,6 +60,32 @@ local function evac_valid_ped(ped: string): boolean
 	return ok_dead and dead ~= true
 end
 
+-- ON THE FLOOR: shot down, knocked out, fallen, or lying there in fear. He keeps lying: the alarm used to clear his tasks at once and he snapped back
+-- onto his feet. SLOW.evac_fallen = hurt, never touched again (the game's "incapacitated" goes on and off while he lies there).
+SLOW.evac_fallen = {} :: { [string]: boolean }
+-- incapacitated, downed, knocked out, dying, writhing
+local HURT = { "0x2BFDD4D201674F42", "0xD9AFB32292EBFD3B", "0x153112DE9E89808C", "0x8056C6514B649B62", "0xD91829BF21492ADE" }
+local LYING_HEAD = 0.30 -- metres: the head is this little above the middle of the body (standing or sitting: about 0.6)
+local function evac_on_floor(ped: string): boolean
+	if SLOW.evac_fallen[ped] then return true end
+	for _, hash in ipairs(HURT) do
+		local ok, is = pcall(vise.native.call, hash, "h->b", ped)
+		if ok and is == true then
+			SLOW.evac_fallen[ped] = true
+			return true
+		end
+	end
+	local okr, falls = pcall(vise.native.call, "0xA7E3A4AAB81B1688", "h->b", ped) -- PED::IS_PED_RAGDOLL
+	if okr and falls == true then return true end
+	-- PED::GET_PED_BONE_COORDS of the head (31086), as VISE's own menu uses it
+	local _, _, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	local okh, hx, hy, hz = pcall(vise.native.call, "0xBF1794B1E83F8039", "h,i32,v3->v3", ped, 31086, 0.0, 0.0, 0.0)
+	if okh and type(hz) == "number" and type(z) == "number" and (hx ~= 0 or hy ~= 0) and math.abs(hz - z) < 5.0 then
+		return hz - z < LYING_HEAD
+	end
+	return false
+end
+
 local function evac_is_exempt(ped: string): boolean
 	local model = nat(N.GET_ENTITY_MODEL, ped)
 	return model ~= nil and SECURITY_GUARD_MODEL_HASHES[SLOW.evac_norm(model)] == true
@@ -103,8 +129,14 @@ local function evac_order_flee(ped: string, v: any?): boolean
 	-- staff are often spawned ignoring non-temporary events: unblock first, then
 	-- clear scenario + tasks (h,b,b verified; true,true also drops the scenario).
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
-	local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
-	if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
+	-- The hard clear makes a person jump into the standing pose: only for those who sit or stand in a scenario, and for the counter staff.
+	local oks, scenario = pcall(vise.native.call, "0x7F07AEBCA854B5CF", "h->b", ped) -- PED::IS_PED_USING_ANY_SCENARIO
+	if (oks and scenario == true) or evac_is_teller(ped) then
+		local cleared = pcall(vise.native.call, "TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, true, true)
+		if not cleared then pcall(NpcDirector.clear_tasks, ped, true) end
+	else
+		pcall(NpcDirector.clear_tasks, ped, false)
+	end
 	SLOW.evac_last_nav = false
 	if v and v.door then
 		-- Anyone INSIDE the bank (tellers, seated customers, queue) is walked out through the
@@ -128,6 +160,7 @@ local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
 	E.guards = E.guards or {}
 	local G = E.guards[guard]
 	if G and G.t < 4.0 then return end
+	if evac_on_floor(guard) then return end
 	local gx, gy, gz = nat(N.GET_ENTITY_COORDS, guard, true)
 	if type(gx) ~= "number" then return end
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", guard, false)
@@ -180,6 +213,7 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
 		bank_index, SLOW.evac_norm(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside)))
 	if not inside then return end
+	if evac_on_floor(ped) then return end -- looked at again at the next scan: when he got up by himself he leaves like the others
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	if evac_order_flee(ped, v) then
@@ -353,7 +387,7 @@ function SLOW.guard_hostile_tick(player_ped: string, px: number, py: number, pz:
 	local seed = buffer.tostring(closest)
 	if not vise.native.handle_valid(seed) then return end
 	local function engage_guard(guard: string): ()
-		if H.engaged[guard] or not evac_valid_ped(guard) or not evac_is_exempt(guard) then return end
+		if H.engaged[guard] or not evac_valid_ped(guard) or not evac_is_exempt(guard) or evac_on_floor(guard) then return end
 		local gx, gy, gz = nat(N.GET_ENTITY_COORDS, guard, true)
 		if type(gx) ~= "number" or dist(px, py, pz, gx, gy, gz) > 35.0 then return end
 		if NpcDirector.set_combat_target(guard, player_ped) then
@@ -431,13 +465,14 @@ function SLOW.evac_tick(dt: number): ()
 			if E.scan_left <= 0 and (Z ~= nil and Z.retreating or (Z == nil and E.age >= 60.0)) then
 				local left = 0
 				for ped in pairs(E.peds) do
-					if evac_valid_ped(ped) then
+					if evac_valid_ped(ped) and not evac_on_floor(ped) then
 						left += 1
 						pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", ped, false)
 						pcall(NpcDirector.set_ambient_wander, ped)
 					end
 				end
 				SLOW.evac[bank_index] = nil
+				for ped in pairs(SLOW.evac_fallen) do if not evac_valid_ped(ped) then SLOW.evac_fallen[ped] = nil end end
 				log_(string.format("clean-up: evacuation of bank %s is over, %d people go back to normal", tostring(bank_index), left))
 				continue
 			end
@@ -494,6 +529,8 @@ function SLOW.evac_tick(dt: number): ()
 					if not evac_valid_ped(ped) then
 						E.peds[ped] = nil
 						E.count = math.max(0, E.count - 1)
+					elseif evac_on_floor(ped) then
+						state.still, state.reissue = 0.0, 0.0 -- shot or fell on the way out: he stays where he lies
 					else
 						local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 						if type(px) == "number" then
