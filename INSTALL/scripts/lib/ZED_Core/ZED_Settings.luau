@@ -387,8 +387,9 @@ return {
 		zone_helicopter_patrol_radius = 48.0, -- legacy radius; use zone_helicopter_orbit_radius for the exact flight path
 		zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 		zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
-		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres), used until the game's own police helicopters have been measured; ESP uses the same
-		zone_helicopter_match_native = true, -- patrol as high as the game's own police helicopters (measured while you are wanted); false = always zone_helicopter_altitude
+		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres); ESP uses the same
+		zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
+		zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
 		zone_helicopter_min_height = 35, -- native minimum clearance above terrain
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
@@ -402,6 +403,8 @@ return {
 		zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
 		zone_helicopter_lost_seconds = 1.5, -- out of sight this long, he stops following and searches the place where the police saw her last
 		zone_helicopter_search_radius = 45.0, -- radius of that search circle (metres)
+		zone_helicopter_circle_radius = 45.0, -- while you are seen and stand still or go on foot he circles around you at this distance instead of hovering over you
+		zone_helicopter_circle_speed = 14.0, -- speed on that circle and on the search circle (m/s)
 	},
 
 	-- ========================================================================

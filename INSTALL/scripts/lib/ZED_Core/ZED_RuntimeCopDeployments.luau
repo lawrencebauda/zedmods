@@ -83,16 +83,18 @@ local COP_PED_MODELS = {
 	"0x6DBEA7E6647E3173", -- s_m_x_mc_tacticallight_00
 }
 -- our own units by model: the evacuation of the bank leaves them alone (it once told the pilot to run, in mid-air)
--- PATROL HEIGHT of our helicopter: the height the game's own police helicopters were measured at (zone_helicopter_match_native, 3 readings or more,
--- kept in the save file), else zone_helicopter_altitude.
+-- PATROL HEIGHT of our helicopter: zone_helicopter_altitude. With zone_helicopter_match_native the height the game's own police helicopters were
+-- measured at (3 readings or more, kept in the save file), if that is lower.
+-- Measured 2026-12-30 while she was wanted: 18 to 73 m above the ground, 42 m on average.
 local NATIVE = { n = 0, h = 0.0, t = 0.0, at = -1, count = 0 }
 do
 	local ok, v = pcall(vise.storage.get, "native_heli_height")
 	if ok and type(v) == "table" and type(v.n) == "number" and type(v.h) == "number" then NATIVE.n, NATIVE.h = v.n, v.h end
 end
 function SLOW.heli_altitude(): number
-	if CFG.zone_helicopter_match_native ~= false and NATIVE.n >= 3 then return math.clamp(NATIVE.h, 12.0, 40.0) end
-	return math.max(10.0, tonumber(CFG.zone_helicopter_altitude) or 18.0)
+	local most = math.max(12.0, tonumber(CFG.zone_helicopter_altitude) or 18.0)
+	if CFG.zone_helicopter_match_native == true and NATIVE.n >= 3 then return math.clamp(NATIVE.h, 12.0, most) end
+	return most
 end
 local PILOT_MODEL = "0xE666670D0D0827CF" -- s_m_x_vd_policehelicopter_00 (exact VISE Menu ped model key)
 SLOW.unit_models = { [SLOW.evac_norm(PILOT_MODEL)] = true }
@@ -1817,23 +1819,62 @@ local function zone_helicopter_senses(Z: any, H: any, player_ped: any, dt: numbe
 	end
 end
 
+-- CIRCLING. The chase order means "stay at this offset from her", so over somebody who stands still it just hovers. Here he flies from point to
+-- point on a circle; the next order comes before he reaches a point, so he never stops. Called every tick; the centre may move along.
+local function zone_helicopter_circle(Z: any, H: any, cx: number, cy: number, cz: number, radius: number, mode: string, dt: number): boolean
+	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(hx) ~= "number" then return true end
+	if H.flight_mode ~= mode then
+		-- from circling to searching and back: the same flight goes on
+		if H.flight_mode ~= "circle" and H.flight_mode ~= "search" then H.way_x = nil end
+		H.flight_mode, H.target_ped, H.patrol_timer = mode, nil, 0.0
+	end
+	H.way_t = (H.way_t or 0.0) + dt
+	if H.way_x and H.way_t < 9.0 and math.sqrt((hx - H.way_x) ^ 2 + (hy - H.way_y) ^ 2) > radius * 0.9 then return true end
+	-- 75 degrees further round from where he is now; the points lie outside the circle, because he cuts the corners
+	local angle = math.atan2(hy - cy, hx - cx) + math.rad(75.0)
+	H.way_x, H.way_y, H.way_t = cx + math.cos(angle) * radius * 1.4, cy + math.sin(angle) * radius * 1.4, 0.0
+	local nobody = string.rep(string.char(0), 16)
+	local height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
+	local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, nobody, nobody,
+		H.way_x, H.way_y, cz + height, 4, math.max(5.0, tonumber(CFG.zone_helicopter_circle_speed) or 14.0), 5.0,
+		-1.0, math.max(20, math.floor(height)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	if not ok then
+		log_("helicopter circle flight failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
+		return false
+	end
+	return true
+end
+-- Is she (nearly) standing still under him? On foot yes, also while she runs; in a moving vehicle he follows with the native chase.
+-- Slower than 5 m/s for 1.5 s starts the circle, faster than 8 m/s for 1 s ends it.
+local function zone_helicopter_lingers(H: any, player_ped: any, dt: number): boolean
+	local px, py = nat(N.GET_ENTITY_COORDS, player_ped, true)
+	local hx, hy = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(px) ~= "number" or type(hx) ~= "number" then return H.linger == true end
+	H.pace_t = (H.pace_t or 0.0) + dt
+	if not H.pace_x then H.pace_x, H.pace_y, H.pace_t = px, py, 0.0 end
+	if H.pace_t >= 0.5 then
+		H.pace = math.sqrt((px - H.pace_x) ^ 2 + (py - H.pace_y) ^ 2) / H.pace_t
+		H.pace_x, H.pace_y, H.pace_t = px, py, 0.0
+	end
+	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
+	local pace, radius = H.pace or 99.0, math.max(15.0, tonumber(CFG.zone_helicopter_circle_radius) or 45.0)
+	if H.linger then
+		H.pace_n = (pace > 8.0 or away > radius * 2.5) and (H.pace_n or 0.0) + dt or 0.0
+		if H.pace_n >= 1.0 then H.linger, H.pace_n = false, 0.0 end
+	else
+		H.pace_n = pace < 5.0 and away < radius * 1.5 and (H.pace_n or 0.0) + dt or 0.0
+		if H.pace_n >= 1.5 then H.linger, H.pace_n = true, 0.0 end
+	end
+	return H.linger == true
+end
+
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
 	local pursuing = H.spotted == true and player_valid
 		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
 	if pursuing and H.known == false and H.last_x then
-		if H.flight_mode == "search" then return true end
-		local nobody = string.rep(string.char(0), 16)
-		local height = math.max(12.0, tonumber(CFG.zone_helicopter_pursuit_height) or 35.0)
-		local ok, err = pcall(vise.native.call, SLOW.N_TASK_HELI_MISSION[1], SLOW.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, nobody, nobody,
-			H.last_x, H.last_y, H.last_z + height, 4, CFG.zone_helicopter_speed or 20.0, math.max(10.0, tonumber(CFG.zone_helicopter_search_radius) or 45.0),
-			-1.0, math.max(60, math.floor(tonumber(CFG.zone_helicopter_max_height) or 60)), -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-		if not ok then
-			log_("helicopter search flight failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
-			return false
-		end
-		H.flight_mode, H.target_ped, H.patrol_timer = "search", nil, 0.0
-		return true
+		return zone_helicopter_circle(Z, H, H.last_x, H.last_y, H.last_z, math.max(15.0, tonumber(CFG.zone_helicopter_search_radius) or 45.0), "search", 0.0)
 	end
 	if pursuing then
 		if H.flight_mode == "native_chase" and H.target_ped == player_ped then return true end
@@ -2079,19 +2120,26 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from %s; bank=%s", tostring(H.flight_mode), H.watch, v, away,
 			H.flight_mode == "search" and "the last sighting" or "her", tostring(Z.i)))
 	end
-	H.still = v < 2.0 and away > 60.0 and (H.still or 0.0) + dt or 0.0
+	local round = H.flight_mode == "circle" or H.flight_mode == "search" -- there he must never stand still
+	H.still = v < 2.0 and (round or away > 60.0) and (H.still or 0.0) + dt or 0.0
 	-- a fresh chase order needs a moment to get him moving, the circle over the bank was running already
 	if H.still >= 0.6 and (H.flight_mode ~= "native_chase" or H.watch >= 1.5) and H.again <= 0.0 and (H.again_n or 0) < 8 then
 		H.again, H.again_n, H.still = 4.0, (H.again_n or 0) + 1, 0.0
 		local mode = H.flight_mode
-		H.flight_mode = nil
-		zone_helicopter_task(Z, H, player_ped, wanted)
+		if round then
+			H.way_x = nil -- the next point of the circle is ordered at the next tick
+		else
+			H.flight_mode = nil
+			zone_helicopter_task(Z, H, player_ped, wanted)
+		end
 		log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i)))
 	end
 end
 
 -- Looks for the game's own police helicopters while she is wanted (same pilot model, not one of ours) and measures their height above the ground:
 -- every 5 s through the ped pool, 48 people per tick.
+SLOW.N_NO_ROOF_HEIGHT = { "VEHICLE::SET_VEHICLE_DISABLE_HEIGHT_MAP_AVOIDANCE", "h,b->" }
+SLOW.N_COLLIDED = { "0x38B06F0020E78AE1", "h->b" } -- ENTITY::HAS_ENTITY_COLLIDED_WITH_ANYTHING
 SLOW.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
 local PILOT_KEY = SLOW.evac_norm(PILOT_MODEL)
 local function native_heli_look(dt: number): ()
@@ -2288,7 +2336,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	-- while the helicopter has clear LOS; stop immediately when LOS breaks.
 	-- A fresh LOS acquisition reports immediately, then at 4 Hz while visible.
 	if H.spotted and player_valid and wanted > 0 then zone_helicopter_senses(Z, H, player_ped, dt) end
-	if not H.spotted then H.known, H.last_x, H.unseen = nil, nil, 0.0 end
+	if not H.spotted then H.known, H.last_x, H.unseen, H.linger, H.pace_n = nil, nil, 0.0, false, 0.0 end
 	local has_visual = H.spotted and player_valid
 		and zone_helicopter_has_visual(H, player_ped)
 	if wanted > 0 and has_visual then
@@ -2319,9 +2367,18 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	-- for the existing 8-second grace period.
 	local chase_active = H.spotted and player_valid
 		and (wanted > 0 or H.wanted_lost_timer < 8.0)
-	local desired_mode = chase_active and (H.known == false and "search" or "native_chase") or "orbit"
+	local desired_mode = "orbit"
+	if chase_active then
+		local lingers = zone_helicopter_lingers(H, player_ped, dt)
+		desired_mode = H.known == false and "search" or (lingers and "circle" or "native_chase")
+	end
 	-- Issue native chase handoff once; do not overwrite the game's autonomous flight task each tick.
-	if H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
+	if desired_mode == "circle" or desired_mode == "search" then
+		local cx, cy, cz = H.last_x, H.last_y, H.last_z
+		if desired_mode == "circle" then cx, cy, cz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+		local radius = tonumber(desired_mode == "circle" and CFG.zone_helicopter_circle_radius or CFG.zone_helicopter_search_radius) or 45.0
+		if type(cx) == "number" then zone_helicopter_circle(Z, H, cx, cy, cz, math.max(15.0, radius), desired_mode, dt) end
+	elseif H.flight_mode ~= desired_mode or (desired_mode == "native_chase" and H.target_ped ~= player_ped) then
 		if not zone_helicopter_task(Z, H, player_ped, wanted) then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
@@ -2329,13 +2386,31 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		end
 	end
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
-	if wanted > 0 and CFG.zone_helicopter_match_native ~= false then native_heli_look(dt) end
-	-- how high he really flies over the bank, every 10 s
+	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
+	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
+	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
+	if CFG.zone_helicopter_low_patrol ~= false then
+		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		if type(bx) == "number" then
+			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0
+			if low and nat(SLOW.N_COLLIDED, H.vehicle) == true then
+				H.bumped, low = true, false
+				log_("helicopter height: he touched something, back to the game's safe height; bank=" .. tostring(Z.i))
+			end
+			if low ~= (H.low == true) then
+				H.low = low
+				nat(SLOW.N_NO_ROOF_HEIGHT, H.vehicle, low)
+			end
+		end
+	end
+	-- how high he really flies, every 10 s
 	H.height_t = (H.height_t or 5.0) - dt
 	if H.height_t <= 0.0 then
 		H.height_t = 10.0
 		local h = nat(SLOW.N_ABOVE_GROUND, H.vehicle, false)
-		if type(h) == "number" then log_(string.format("helicopter height: ours flies %.0f m above the ground (%s); bank=%s", h, tostring(H.flight_mode), tostring(Z.i))) end
+		if type(h) == "number" then 
+			log_(string.format("helicopter height: ours flies %.0f m above the ground (%s%s); bank=%s", h, tostring(H.flight_mode), H.low and ", low patrol" or "", tostring(Z.i)))
+		end
 	end
 end
 
