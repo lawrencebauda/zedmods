@@ -7,6 +7,8 @@
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
+local Input = require("ZED_Core/ZED_Input")
+
 return function(E: any): ()
 local ACQ = E.ACQ
 local ANIM_BLEND = E.ANIM_BLEND
@@ -32,15 +34,8 @@ function SLOW.gar_call(h: string, sig: string, ...): any
 	return ok and v or nil
 end
 SLOW.DEV = { pad = nil, force = nil } :: any
-SLOW.DEV_KEYS = { 0x57, 0x41, 0x53, 0x44, 0x25, 0x26, 0x27, 0x28, 0x45, 0x46, 0x51, 0x58, 0x20, 0x0D, 0x10, 0x01, 0x02 }
-SLOW.DEV_PADS = { "A", "B", "X", "Y", "LB", "RB", "LS", "RS", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
 function SLOW.dev_tick(): ()
-	local D = SLOW.DEV
-	if not pad_on() then D.pad = false return end
-	if D.pad == nil then D.pad = true end
-	for _, b in SLOW.DEV_PADS do if pad_down(b) then D.pad = true return end end
-	for _, a in { "LX", "LY", "RX", "RY", "LT", "RT" } do if math.abs(pad_axis(a)) > 0.4 then D.pad = true return end end
-	for _, k in SLOW.DEV_KEYS do if vise.input.is_key_down(k) == true then D.pad = false return end end
+	SLOW.DEV.pad = Input.device() == "pad" -- ZED_Input.luau; VISE's keyboard plugin looks like a controller
 end
 function SLOW.dev_kind(): string
 	local D = SLOW.DEV

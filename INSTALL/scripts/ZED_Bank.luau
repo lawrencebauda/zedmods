@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.49: Yasmani sells breaching charges") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.50: new list at Yasmani's, keyboard players see keyboard keys") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -357,6 +357,7 @@ end
 
 vise.on_tick(function(dt: number)
 	local main_perf_started = ZED_Bank_perf_clock()
+	Input.poll(dt or 0)
 	Sound.probe_tick(dt or 0)
 	Sound.success_flush()
 	WP.kit.want, WP.buy.want = false, false

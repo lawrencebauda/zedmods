@@ -231,7 +231,7 @@ local function mg_tick(dt: number): string
 	if rt > 0.02 and not right then MG.b = follow(MG.b, rt)
 	else MG.b = math.clamp(MG.b + (right and CFG.mg_rise or -CFG.mg_fall) * dt, 0, 1) end
 	MG.pressing = left or right or lt > 0.02 or rt > 0.02
-	if left or right then MG.pad = false elseif lt > 0.02 or rt > 0.02 then MG.pad = true end
+	if left or right then MG.pad = false elseif (lt > 0.02 or rt > 0.02) and Input.device() == "pad" then MG.pad = true end
 	MG.za = MG.za + MG.da * CFG.mg_drift * dt
 	MG.zb = MG.zb + MG.db * CFG.mg_drift * 1.3 * dt
 	if MG.za < half or MG.za > 1 - half or rnd() < 0.15 * dt then MG.da = -MG.da end

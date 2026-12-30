@@ -16,6 +16,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
 local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
@@ -203,15 +204,19 @@ local function yas_open_list(): ()
 	local ok, err = pcall(function()
 		local breach = sells_breach()
 		if YAS.packs and YAS.breach_row ~= breach then YAS.packs = nil end -- one row more or less than the last time
+		-- The controller's buttons only for somebody who really holds one: VISE's keyboard plugin turns Shift into A, Space into X, F into Y and Q into RB,
+		-- so on the keyboard those keys bought charges.
+		local with_pad = Input.device() == "pad"
+		if YAS.packs and YAS.packs_pad ~= with_pad then YAS.packs = nil end
 		if not YAS.packs then
-			YAS.breach_row = breach
+			YAS.breach_row, YAS.packs_pad = breach, with_pad
 			local keys, pads = { "1", "2", "3" }, { "A", "X", "Y" }
 			local n = math.min(3, #CFG.charge_packs)
 			YAS.packs = {}
 			for i = 1, n do
 				local act = "ZED_Bank_pack" .. i
-				UI.input.bind(act, { keys[i] }, { pads[i] }, keys[i], pads[i])
-				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE", "RMB" }, { "B" }, "BKSP", "B") end
+				UI.input.bind(act, { keys[i] }, with_pad and { pads[i] } or {}, keys[i], pads[i])
+				if i == 1 then UI.input.bind("ZED_Bank_leave", { "BACKSPACE", "RMB" }, with_pad and { "B" } or {}, "BKSP", "B") end
 				local pk = CFG.charge_packs[i]
 				YAS.packs[i] = UI.hold(act, string.format("%d Drill Charges   %s", pk[1], money(pk[2])), {
 					time = 0.5, block = true, cap_top = -2000,
@@ -222,7 +227,7 @@ local function yas_open_list(): ()
 				})
 			end
 			if breach then
-				UI.input.bind("ZED_Bank_pack_breach", { tostring(n + 1) }, { "RB" }, tostring(n + 1), "RB")
+				UI.input.bind("ZED_Bank_pack_breach", { tostring(n + 1) }, with_pad and { "RB" } or {}, tostring(n + 1), "RB")
 				YAS.packs[n + 1] = UI.hold("ZED_Bank_pack_breach", "Breaching Charge   " .. money(tonumber(CFG.breach_price) or 20000), {
 					time = 0.5, block = true, cap_top = -2000,
 					on_done = function()
@@ -243,7 +248,7 @@ local function yas_open_list(): ()
 		ACQ.tell("Yasmani's list did not open", nil, true, "Yasmani's charges did not open (" .. tostring(err) .. ").")
 		return
 	end
-	YAS.list = "packs"
+	YAS.list, YAS.have = "packs", KIT.charges
 	yas_say(string.format(TEXT.yas_menu_say, KIT.charges, KIT.charges == 1 and "" or "s"))
 end
 

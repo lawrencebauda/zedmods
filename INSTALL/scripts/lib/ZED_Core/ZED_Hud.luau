@@ -38,13 +38,16 @@ local LOOK = {
 	timer_digit_width = 25,       -- raise these two if you raise timer_size
 	timer_dot_width = 12,
 	timer_fade_speed = 5,         -- while right mouse / LT is held
-	-- Yasmani's panel
-	shop_from_right = 40,
-	shop_y = 800,                 -- top row
-	shop_row_gap = 46,
-	shop_text_size = 28,
-	shop_font = "condensed",
-	shop_color = { 249, 249, 249, 1 },
+	-- Yasmani's list
+	shop_from_right = 48,
+	shop_from_bottom = 64,
+	shop_width = 440,
+	shop_row_height = 52,
+	shop_back = { 10, 10, 14, 0.86 },
+	shop_row_back = { 255, 255, 255, 0.07 },
+	shop_accent = { 255, 92, 170, 1 },    -- hold progress, line under the title, prices
+	shop_text = { 249, 249, 249, 1 },
+	shop_dim = { 176, 178, 188, 1 },
 	-- red zone on the map
 	zone_style = 0x45757068,      -- blip_style_wanted_radius
 }
@@ -62,6 +65,9 @@ local TEXT = {
 	yas_menu_say = "What you need? You got %d charge%s left.",
 	btn_take_kit = "Take the Vault Kit",
 	btn_buy = "Buy Drill Charges",
+	shop_title = "YASMANI",
+	shop_have = "YOU HAVE %d CHARGES",
+	shop_hold = "HOLD TO BUY",
 	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
@@ -133,6 +139,8 @@ do
 	local ok, kit = pcall(require, "ui_kit")
 	if ok and type(kit) == "table" then
 		UI = kit
+		-- The kit only knows the menu keys: walking with W made it show Xbox buttons (see Input.device). With every key under one action it knows better.
+		pcall(UI.input.bind, "ZED_Bank_keys", Input.KEY_NAMES, {}, "", "")
 		pcall(UI.input.bind, "extra", { CFG.key_interact }, { CFG.pad_interact }, CFG.key_interact, CFG.pad_interact)
 	end
 end
@@ -440,7 +448,7 @@ if UI then
 				arc(cx, cy, D / 2 + th / 2 + 1.5, z0, z1, th, PINK, 0.6)
 			end
 			local use_pad = MG.pad
-			if use_pad == nil then use_pad = Input.pad_on() end
+			if use_pad == nil then use_pad = Input.device() == "pad" end
 			if use_pad and btn_name ~= "" then
 				local bw, bh = 34, 20
 				local wh = BTN_WH[btn_name]
@@ -745,7 +753,7 @@ if UI then
 				pcall(UI.hints, DG.hints)
 			end
 			local usep = MG.pad
-			if usep == nil then usep = Input.pad_on() end
+			if usep == nil then usep = Input.device() == "pad" end
 			local gl, gr = SLOW.GLYPH[CFG.pad_ring_left], SLOW.GLYPH[CFG.pad_ring_right]
 			gauge(cx - 78, cy, MG.a, MG.za, MG.ina, gl or "", (usep and not gl) and CFG.pad_ring_left or CFG.key_ring_left)
 			gauge(cx + 78, cy, MG.b, MG.zb, MG.inb, gr or "", (usep and not gr) and CFG.pad_ring_right or CFG.key_ring_right)
@@ -818,7 +826,7 @@ if UI then
 			x += w
 		end
 	end)
-	-- Yasmani's list: one panel, each row with its price, its key or button and the hold progress
+	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
 	UI.hud(function(dt: number)
 		local open = YAS.list == "packs" and YAS.packs ~= nil
 		if open then SLOW.shop_last = YAS.packs end
@@ -826,56 +834,68 @@ if UI then
 		local packs = SLOW.shop_last
 		if f <= 0 or not packs or (UI.busy and UI.busy()) then return end
 		local Draw = UI.draw
-		local pad = UI.input.device() == "pad"
-		local ink, white = { 20, 20, 20, f }, SLOW.dim(LOOK.shop_color, f)
+		local pad = Input.device() == "pad"
+		local function fa(c: any): any return { c[1], c[2], c[3], (c[4] or 1) * f } end
+		local white, dim, accent = fa(LOOK.shop_text), fa(LOOK.shop_dim), fa(LOOK.shop_accent)
 		local n = math.min(3, #CFG.charge_packs)
-		local breach = #packs > n + 1 -- the breaching charge has the row before "leave"
-		local rows = if breach then n + 2 else n + 1
-		local right = Draw.width() - LOOK.shop_from_right
-		local function word(text: string, x: number, y: number)
-			Draw.text(text, x + 2, y + 2, { size = LOOK.shop_text_size, face = LOOK.shop_font, color = ink, align = "right" })
-			Draw.text(text, x, y, { size = LOOK.shop_text_size, face = LOOK.shop_font, color = white, align = "right" })
+		local breach = #packs > n + 1 -- the breaching charge has the place after the drill charges
+		local rows = if breach then n + 1 else n
+		local w, rh, gap, edge = LOOK.shop_width, LOOK.shop_row_height, 6, 16
+		local head, foot = 66, 58
+		local h = head + rows * rh + (rows - 1) * gap + foot
+		local x = Draw.width() - LOOK.shop_from_right - w + (1 - f) * 24 -- slides in from the right
+		local y = 1080 - LOOK.shop_from_bottom - h
+		-- cap = height of the capitals; cy = the middle of the line
+		local function word(text: string, tx: number, cy: number, cap: number, face: string, color: any, align: string?, tracking: number?)
+			local size = Draw.cap_size and Draw.cap_size(cap, face) or cap / 0.7
+			Draw.text(text, tx, cy - cap / 2, { size = size, face = face, color = color, align = align or "left", capline = true, tracking = tracking or 0 })
 		end
-		local function cap(text: string, x: number, y: number, w: number)
-			Draw.round_rect(x, y, w, 30, 6, ink)
-			Draw.round_rect(x + 2, y + 2, w - 4, 26, 5, white)
-			Draw.text(text, x + w / 2, y + 4, { size = 22, face = "heavy", color = ink, align = "center" })
-		end
-		local buttons = { "btn_a", "btn_x", "btn_y" }
-		for row = 1, rows do
-			local leave = row == rows
-			local y = LOOK.shop_y + (row - 1 - (rows - n - 1)) * LOOK.shop_row_gap -- one row more starts one row higher
-			local edge = right
+		-- a key cap or the controller's button, left edge at bx; returns its width
+		local function button(key: string, icon: string, bx: number, cy: number): number
 			if pad then
-				local name = buttons[row]
-				if leave then name = "btn_b" elseif row > n then name = "btn_rb" end
-				Draw.icon(name, edge - 30, y, 30, 30, { 255, 255, 255, f })
-				edge -= 44
-			elseif leave then
-				-- right mouse button, right half filled
-				Draw.round_rect(edge - 22, y - 1, 22, 32, 10, white)
-				Draw.rect(edge - 10, y + 2, 8, 11, { 235, 120, 30, f })
-				Draw.rect(edge - 12, y + 1, 2, 13, ink)
-				cap("BKSP", edge - 92, y, 62)
-				edge -= 106
-			else
-				cap(tostring(row), edge - 30, y, 30)
-				edge -= 44
+				local bw, bh = 30, 30
+				if Draw.button_size then
+					local ok, iw, ih = pcall(Draw.button_size, icon, 30)
+					if ok and type(iw) == "number" and type(ih) == "number" then bw, bh = iw, ih end
+				end
+				Draw.icon(icon, bx, cy - bh / 2, bw, bh, { 255, 255, 255, f })
+				return bw
 			end
-			if leave then
-				word(TEXT.shop_leave, edge, y)
-			elseif row > n then
-				word(money(tonumber(CFG.breach_price) or 20000), edge, y)
-				word(TEXT.shop_breach, edge - 120, y)
-			else
-				local pk = CFG.charge_packs[row]
-				word(money(pk[2]), edge, y)
-				word(string.format(TEXT.shop_row, pk[1]), edge - (breach and 120 or 100), y)
-			end
+			local cap = 13
+			local size = Draw.cap_size and Draw.cap_size(cap, "heavy") or cap / 0.7
+			local kw = math.max(30, (Draw.measure and Draw.measure(key, size, "heavy") or #key * 11) + 18)
+			Draw.round_rect(bx, cy - 15, kw, 30, 6, fa({ 249, 249, 249, 1 }))
+			word(key, bx + kw / 2, cy, cap, "heavy", fa({ 22, 22, 28, 1 }), "center")
+			return kw
+		end
+		Draw.round_rect(x, y, w, h, 12, fa(LOOK.shop_back))
+		word(TEXT.shop_title, x + edge + 2, y + 33, 20, "condensed", white, "left", 1.4)
+		word(string.format(TEXT.shop_have, YAS.have or 0), x + w - edge - 2, y + 33, 12, "heavy", dim, "right", 0.8)
+		Draw.rect(x + edge, y + 54, w - edge * 2, 2, fa({ 255, 255, 255, 0.12 }))
+		Draw.rect(x + edge, y + 54, 46, 2, accent)
+		local icons = { "btn_a", "btn_x", "btn_y" }
+		for row = 1, rows do
+			local ry = y + head + (row - 1) * (rh + gap)
+			local cy = ry + rh / 2
+			local rx, rw = x + edge, w - edge * 2
+			Draw.round_rect(rx, ry, rw, rh, 8, fa(LOOK.shop_row_back))
 			local held = packs[row]
 			local done = math.clamp(tonumber(held and held.progress) or 0, 0, 1)
-			if done > 0 then Draw.rect(right - 390, y + 36, 390 * done, 4, white) end
+			if done > 0 then Draw.round_rect(rx, ry, math.max(16, rw * done), rh, 8, fa({ accent[1], accent[2], accent[3], 0.55 })) end
+			button(tostring(row), if row > n then "btn_rb" else icons[row], rx + 11, cy)
+			local pk = CFG.charge_packs[row]
+			local label = if row > n then TEXT.shop_breach else string.format(TEXT.shop_row, pk[1])
+			local price = if row > n then money(tonumber(CFG.breach_price) or 20000) else money(pk[2])
+			word(label, rx + 58, cy, 17, "condensed", white, "left", 0.6)
+			word(price, rx + rw - 14, cy, 17, "condensed", if done > 0 then white else accent, "right", 0.6)
 		end
+		local fy = y + h - foot / 2
+		local kw = button("BACKSPACE", "btn_b", x + edge, fy)
+		word(TEXT.shop_leave, x + edge + kw + 12, fy, 13, "condensed", white, "left", 0.8)
+		word(TEXT.shop_hold, x + w - edge - 2, fy, 11, "heavy", dim, "right", 0.8)
+		local out = packs[#packs]
+		local going = math.clamp(tonumber(out and out.progress) or 0, 0, 1)
+		if going > 0 then Draw.rect(x + edge, y + h - 5, (w - edge * 2) * going, 2, white) end
 	end)
 end
 end
