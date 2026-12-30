@@ -93,7 +93,7 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 		end
 	end
 	local other = from_zone and SLOW.fixed("no_interference") and next(T.timers) ~= nil and not T.timers[vi]
-	if not T.rung[vi] then SLOW.first_alarm(vi, x, y) end
+	if not T.rung[vi] or from_zone then SLOW.first_alarm(vi, x, y, from_zone == true) end -- also when she walks back into the zone later
 	T.timers[vi], T.rung[vi] = nil, true
 	if not other then
 		T.focus = vi

@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.69: officer icons only at the eight small banks, never at the big one") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.70: entering the red zone shows the officers on the map at once") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1183,6 +1183,7 @@ vise.on_tick(function(dt: number)
 						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
 						ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true)
 					end
+					SLOW.zone_entered(Z.i)
 				end
 			end
 			end

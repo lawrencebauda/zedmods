@@ -353,6 +353,7 @@ function SLOW.first_dead(ped: any): ()
 	local K = SLOW.killed
 	if ped == nil or K.who[ped] or not (SLOW.charge_shop and SLOW.charge_shop.wanted()) then return end
 	K.who[ped] = true
+	if K.off then return end -- that robbery has failed already
 	K.n += 1
 	if K.n == SLOW.first_need() then K.full = 4.0 end -- "3/3 officers" stays that long
 	if K.n <= SLOW.first_need() then log_(string.format("first bank: officer killed, %d of %d", K.n, SLOW.first_need())) end
@@ -385,16 +386,26 @@ function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
 end
-function SLOW.first_alarm(vi: number, x: number, y: number): ()
+-- she steps into the red zone of a small bank, with or without a new alarm: the officers' map icons show from this moment
+function SLOW.zone_entered(vi: number): ()
+	if SLOW.killed.inside or not SLOW.small_bank(vi) then return end
+	SLOW.killed.inside, SLOW.killed.t = true, 1.0
+	log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on")
+end
+-- again = it rang before and she walks back into the red zone now: she was outside when the time ran out, from here on it is the same as inside
+function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	if not SLOW.small_bank(vi) then return end
 	local F = SLOW.first
 	if F and F.vi == vi and not F.rang then
 		F.rang = true
 		log_("first bank: the time is up, the police are coming")
 	end
-	if not F then SLOW.killed.off = false end
+	if again and SLOW.killed.inside then return end -- she knows already
+	if not F and not again then SLOW.killed.off = false end
+	SLOW.killed.t = 1.0 -- the icons at the next look, not half a second later
 	SLOW.killed.inside = SLOW.in_zone(vi, x, y) -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
-	if not SLOW.first_told(vi, x, y) then return end -- the notice: first bank only
+	if again and SLOW.killed.inside then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end
+	if not SLOW.first_told(vi, x, y) or SLOW.killed.off or SLOW.killed.n >= SLOW.first_need() then return end -- the notice: first bank only
 	local ok, id = pcall(function() return (vise :: any).gameui.notice("tip", "", Hud.TEXT.trouble, nil, 8) end)
 	if not (ok and type(id) == "number") then notice("", Hud.TEXT.trouble) end
 	log_("first bank: told her to kill the assigned officers")
