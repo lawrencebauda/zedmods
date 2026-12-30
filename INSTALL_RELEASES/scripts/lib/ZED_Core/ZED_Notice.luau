@@ -39,7 +39,7 @@ Notice.LIST = {
 	-- Big bank: where she may not be
 	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
 	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
-	seen = { bold = "You were seen", text = "Leave before they call it in.", seconds = 8, warn = true },
+	seen = { text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
 	stop_them = { bold = "Stop them", text = "Stop them before they call it in.", seconds = 8, warn = true },
 	stop_them_too = { bold = "Stop them", text = "Someone else noticed too.", seconds = 8, warn = true },
 
@@ -120,6 +120,7 @@ Notice.draw = nil :: any -- function(bold, text, warn, seconds, look), from ZED_
 Notice.translate = nil :: any -- function(text), from ZED_BigAdapter.luau
 Notice.now = 0.0 -- seconds, counted up in ZED_BankState.luau
 local shown_at = {} :: { [string]: number }
+local last = { name = "", id = nil, ends = 0.0 } :: any -- the game's own notice that is on the screen now
 
 local function fill(line: string?, ...: any): string
 	if not line or line == "" then return "" end
@@ -141,9 +142,15 @@ function Notice.show(name: string, ...: any): ()
 	local seconds = math.clamp(tonumber(e.seconds) or 3.0, 0.5, 60.0)
 	if e.native then
 		if Notice.now - (shown_at[name] or -99.0) < seconds then return end -- it still stands there: an alarm can have two causes at once
+		if last.id and Notice.now < last.ends then -- the new one is the one that counts: it does not wait until the one before is over
+			pcall(function() (vise :: any).gameui.cancel(last.id) end)
+			shown_at[last.name] = nil
+		end
+		last.id = nil
 		local ok, id, why = pcall(function() return (vise :: any).gameui.notice("tip", bold, text, nil, seconds) end)
 		if ok and type(id) == "number" then
 			shown_at[name] = Notice.now
+			last.name, last.id, last.ends = name, id, Notice.now + seconds
 			return
 		end
 		log_("notice: the game did not take it (" .. tostring(ok and why or id) .. "), the mod's own instead")
