@@ -426,6 +426,8 @@ end
 -- (ACDevkit, visuals.cpp) makes them, seen on the screen there: blip_style_heat_vehicle (dark red, stays) + the person icon, made at his place, then tied
 -- to him. An own red map style of VISE on top of the police style was accepted by the game and never drew (build .64, vise.log 2026-12-30).
 SLOW.assigned = {} :: { [any]: any } -- officer = { id, tied, t, tries }
+-- shot down once = no icon any more. The game's "incapacitated" goes on and off while he lies there, and every time he got a new icon (build .81).
+SLOW.fallen = {} :: { [any]: boolean }
 local function blip_away(id: number): ()
 	local b = buffer.create(4)
 	buffer.writei32(b, 0, id)
@@ -512,6 +514,11 @@ end
 -- ten times a second: icons that are not tied are moved, ones that the game took away are made again
 local function assigned_follow(dt: number): ()
 	for ped, B in pairs(SLOW.assigned) do
+		if nat(N.ENTITY_EXISTS, ped) ~= true then -- taken away: his icon goes with him, it is not made again
+			if B.id then blip_away(B.id) end
+			SLOW.assigned[ped] = nil
+			continue
+		end
 		B.t += dt
 		if B.id and not B.tied then
 			local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
@@ -546,8 +553,13 @@ local function assigned_tick(): ()
 		end
 	end
 	for ped in pairs(here) do
-		if SLOW.killed.who[ped] or nat(N.ENTITY_EXISTS, ped) ~= true or down(ped) then here[ped] = nil end
+		if nat(N.ENTITY_EXISTS, ped) ~= true then
+			here[ped] = nil
+		elseif SLOW.killed.who[ped] or SLOW.fallen[ped] or down(ped) then
+			SLOW.fallen[ped], here[ped] = true, nil
+		end
 	end
+	for ped in pairs(SLOW.fallen) do if nat(N.ENTITY_EXISTS, ped) ~= true then SLOW.fallen[ped] = nil end end
 	for vi in pairs(inside) do if not units[vi] then inside[vi] = nil end end -- all of them have gone home
 	for ped, B in pairs(SLOW.assigned) do
 		if not here[ped] then
