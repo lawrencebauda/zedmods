@@ -542,12 +542,12 @@ end
 	local ok_module, module_or_error = pcall(require, "ZED_Core/ZED_BigHeist")
 	if not ok_module or type(module_or_error) ~= "function" then
 		big_log("module load failed: " .. tostring(module_or_error))
-		return { tick = function() end, breach_soon = function() end, unload = function() end, ready = false }
+		return { tick = function() end, unload = function() end, ready = false }
 	end
 	local ok_init, init_error = pcall(module_or_error, E_BIG)
 	if not ok_init then
 		big_log("module initialization failed: " .. tostring(init_error))
-		return { tick = function() end, breach_soon = function() end, unload = function() end, ready = false }
+		return { tick = function() end, unload = function() end, ready = false }
 	end
 	-- Hot reload: progress of the running heist and the door settings go over to the next version.
 	pcall(BIG_SLOW.hot_take, type(Core.CFG) == "table" and Core.CFG.hot_state or nil)
@@ -796,6 +796,9 @@ end
 		-- The breaching charge on Yasmani's counter. BEFORE the return below: his shop is more than a kilometre from the bank, further down this never
 		-- ran there and nobody could pick a charge up (up to build .48).
 		local shop = Shop.SHOP
+		if BIG_KIT.soon and BIG_KIT.big ~= true and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0 then
+			pcall(BIG_SLOW.breach_ready, true) -- she stands in front of him before his message came: he offers it right away
+		end
 		if (tonumber(BIG_KIT.order) or 0) > 0 and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 			and Shop.YAS.list == nil and not Shop.YAS.pick then
 			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
@@ -834,9 +837,6 @@ end
 			if not BIG_SLOW.vm_adj then run("basement loot", BIG_SLOW.vm_tick, ped, x, y, z) end
 		end
 	end
-	local function breach_soon(): ()
-		if BIG_KIT.drill == true then pcall(BIG_SLOW.breach_soon) end
-	end
 	local function unload(cleanup_ped: any?): ()
 		local current_ped = cleanup_ped or Core.player()
 		if current_ped then
@@ -873,6 +873,7 @@ end
 	-- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
 	Core.SLOW.charge_shop = {
 		sells = function(): boolean return BIG_KIT.big == true end,
+		earned = function(): () if BIG_KIT.big ~= true and BIG_KIT.soon ~= true then BIG_SLOW.breach_soon() end end,
 		waiting = function(): boolean return (tonumber(BIG_KIT.order) or 0) > 0 end,
 		order = function(): ()
 			BIG_KIT.order = (tonumber(BIG_KIT.order) or 0) + 1
@@ -883,7 +884,6 @@ end
 	return {
 		ready = true,
 		tick = tick,
-		breach_soon = breach_soon,
 		unload = unload,
 		player_changed = player_changed,
 		set_language = set_language,

@@ -7,6 +7,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Core = require("ZED_Core/ZED_Core")
 local Hud = require("ZED_Core/ZED_Hud")
 local ACQ = E.ACQ
 local CFG = E.CFG
@@ -30,14 +31,14 @@ local world_prompt = E.world_prompt
 local wp_drop = E.wp_drop
 
 SLOW.BANG = { id = "0x2CBB0CADF6E3B17B", key = "0xB2B62A11DCDF59C3", own = "0xB104056CCBBF555F", game = "0xB2B62A11DCDF59C3", secs = 10.0, chk = 0 } :: any
-function SLOW.breach_ready(): ()
+function SLOW.breach_ready(quiet: boolean?): ()
 	local K = KIT :: any
-	K.big = true
+	K.big, K.soon = true, false
 	if not K.gift then K.gift, K.order = true, (K.order or 0) + 1 end
 	save_kit()
 	YAS.packs = nil
-	SLOW.yas_text(SLOW.BIG_WORDS)
-	log_("breach: Yasmani sells the breaching charge now")
+	if not quiet then SLOW.yas_text(SLOW.BIG_WORDS) end
+	log_("breach: Yasmani sells the breaching charge now" .. (if quiet then " (she came before his message)" else ""))
 end
 function SLOW.breach_soon(): ()
 	local K = KIT :: any
@@ -56,7 +57,8 @@ function SLOW.breach_wait(dt: number): ()
 	SLOW.soon_n += dt
 	if SLOW.soon_n < 1.0 then return end
 	local ped = player()
-	if ped and (tonumber(nat(N.GET_WANTED, ped)) or 0) == 0 and S.mode == "idle" then SLOW.soon_t -= SLOW.soon_n end
+	-- his message waits until she has left the bank and has no stars
+	if ped and (tonumber(nat(N.GET_WANTED, ped)) or 0) == 0 and Core.S.mode == "idle" and next(Core.S.robbed) == nil then SLOW.soon_t -= SLOW.soon_n end
 	SLOW.soon_n = 0.0
 	if SLOW.soon_t <= 0 then
 		SLOW.soon_t = 40.0

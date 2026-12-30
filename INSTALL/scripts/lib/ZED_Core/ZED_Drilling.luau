@@ -308,6 +308,8 @@ local function open_vault(ped, vi: number): ()
 		ACQ.tell(TEXT.vault_open, TEXT.vault_silent, false, TEXT.vault_silent_long)
 	end
 	S.robbed[vi] = true
+	-- the first drilled vault: from now on Yasmani has the breaching charge for the big bank. Saved here, so nothing that happens on the way out loses it.
+	if SLOW.charge_shop then pcall(SLOW.charge_shop.earned) end
 	S.pending_open = vi
 	S.mode = "idle"
 	S.vault = nil

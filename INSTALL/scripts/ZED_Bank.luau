@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-log_("BUILD 2026-12-30.58: Not enough funds has a black outline") -- raise with every release, tells which files run
+log_("BUILD 2026-12-30.59: the first drilled vault always unlocks the breaching charge") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -962,7 +962,6 @@ vise.on_tick(function(dt: number)
 		local rv = VAULTS[i]
 		if done and rv and SLOW.to(rv, "leave", x, y, z) > CFG.leave_radius then
 			S.robbed[i] = nil
-			if BIG and BIG.ready then pcall(BIG.breach_soon) end
 			if not S.reported and not S.job_wanted then
 				SLOW.absolve_wait = true
 				if S.footage_off[i] then SLOW.close_bank(i) end
