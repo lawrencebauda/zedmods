@@ -38,6 +38,9 @@ return function(COUNTER, c)
 		end
 		jump.x, jump.y, jump.h, jump.t = x, y, h, now
 	end
+	local function stand_back(): number -- metres
+		return math.clamp(tonumber(CFG.kit_pickup_stand_back) or 0.25, 0.0, 0.4)
+	end
 	-- The drill turns smoothly from the desk into hold_take and from there into hold_put (below, set by eye and unchanged), see ZED_Animation.luau.
 	local hand = nil :: any
 	COUNTER.hold_end = function(): ()
@@ -104,7 +107,7 @@ return function(COUNTER, c)
 					if not done and st.reach then
 						d = reach()
 						if d and d < best then best = d end
-						leaving = d ~= nil and best < 0.30 and d > best + 0.02
+						leaving = d ~= nil and best < 0.30 + stand_back() and d > best + 0.02
 					end
 					if not done and (leaving or phase >= st.at) then
 						done = true
@@ -232,6 +235,12 @@ return function(COUNTER, c)
 	COUNTER.walk_up = function(ped): boolean
 		local spot = PICK_SPOT
 		if not spot then return true end
+		if CFG.kit_pickup_reverse == false then
+			-- She stands a little further back than the spot the drill is placed from: there she walked against the desk, stopped 0.06 to 0.24 m short of it in
+			-- every log and kept pushing. The drill itself stays where it is.
+			local back = stand_back()
+			spot = { x = PICK_SPOT.x + math.sin(PICK_SPOT.h) * back, y = PICK_SPOT.y - math.cos(PICK_SPOT.h) * back, z = PICK_SPOT.z, h = PICK_SPOT.h }
+		end
 		local function clock(): number return ANIM_STATE.clock or 0 end
 		local function away(): number
 			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
@@ -386,14 +395,17 @@ return function(COUNTER, c)
 				settle(8.0)
 			until away() <= 0.35 or tries >= 2
 			local gap, off = away(), math.deg(turn_left())
+			local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
+			local dx, dy = spot.x - (tonumber(px) or spot.x), spot.y - (tonumber(py) or spot.y)
+			local ahead, side = dy * math.cos(spot.h) - dx * math.sin(spot.h), dx * math.cos(spot.h) + dy * math.sin(spot.h) -- the log only
 			if gap <= 0.6 and math.abs(off) > 12.0 then
 				-- did not turn all the way: her own turn, to its end
 				pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped,
 					spot.x - math.sin(spot.h) * 5.0, spot.y + math.cos(spot.h) * 5.0, spot.z, 2500)
 				settle(3.0)
 			end
-			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees",
-				start, walked_n, tries, gap, off, away(), math.deg(turn_left())))
+			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk",
+				start, walked_n, tries, gap, off, away(), math.deg(turn_left()), ahead, side, stand_back()))
 			if away() > 0.6 then
 				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 				return false
