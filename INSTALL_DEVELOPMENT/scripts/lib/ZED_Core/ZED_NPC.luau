@@ -1511,7 +1511,6 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				if not E.call then
 					E.call = n
 					NPC.eye_say(n, bad == "gun")
-					Notice.show("stop_them")
 				end
 			end
 			if not L.busy and not guard then

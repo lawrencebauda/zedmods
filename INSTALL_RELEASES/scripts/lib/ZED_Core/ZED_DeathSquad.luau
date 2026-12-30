@@ -120,8 +120,16 @@ end
 local function cruisers_max(Z: any): number
 	return (CFG.zone_cruisers_max or 3) + math.ceil(big_extra(Z) / 2)
 end
+-- At most zone_big_ff50_max of them per scene, one after the other counted too: Z.ff50_sent. Those of the alarm before who are still there count as well.
 local function marksman_roll(Z: any): boolean
-	return Z.i == 99 and math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.35)
+	if Z.i ~= 99 then return false end
+	local n = Z.ff50_sent or 0
+	local before = SLOW.heist.zones[1099]
+	if before ~= Z then
+		for _, O in ipairs(before and before.officers or {}) do if O.marksman and not O.down then n += 1 end end
+	end
+	if n >= math.floor(tonumber(CFG.zone_big_ff50_max) or 3) then return false end
+	return math.random() < (tonumber(CFG.zone_big_ff50_chance) or 0.35)
 end
 local function marksman_model(): string return MARKSMAN_MODELS[math.random(#MARKSMAN_MODELS)] end
 local function next_cop_model(Z: any): string
@@ -374,8 +382,9 @@ end
 -- can only be enumerated at runtime, so the verified tuning natives are used instead.
 local ARMOR_CHECKS: { any } = {}
 local armor_checks_tick
-local function cruiser_upgrade(vehicle: any): ()
-	if CFG.zone_cruiser_upgrade == false then return end
+-- Everything but the armour parts. At once when the car appears, then again with every look at its parts (armor_checks_tick, 0.6 to 2.4 s later): the tyre
+-- protection is written on each wheel, and a wheel that is not loaded yet does not take it.
+local function cruiser_tune(vehicle: any): (number, number)
 	local ok_n, total = 0, 0
 	local function call(name: string, sig: string, ...: any): ()
 		total += 1
@@ -396,21 +405,24 @@ local function cruiser_upgrade(vehicle: any): ()
 		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", "h,b->", true)
 		call("VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", "h,b->", true)
 	end
+	return ok_n, total
+end
+local function cruiser_upgrade(vehicle: any): ()
+	if CFG.zone_cruiser_upgrade == false then return end
+	local ok_n, total = cruiser_tune(vehicle)
 	-- The game's own bulletproof parts (hashes from Kerosene 0.15.0-alpha vehshop.cpp, build 1.0.2.1;
 	-- fitted the way its mod shop does: empty the slot, add the part, read the slot back).
 	-- The game applies a fit a moment later (Kerosene checks 0.4 s after) and a part the fit native
 	-- accepts can still read 00000000 in its slot, so verification is delayed and uses
 	-- VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE (documented, h,u32->b) instead of a slot read-back.
 	local queued = {}
-	if CFG.zone_cruiser_armour_parts == false or Squad.armour_refused then -- refused once, refused always: 12 fits a car for nothing (every log so far)
-		log_("[ZED_BankHeist] pursuit cruiser upgraded: no armour parts, " .. (Squad.armour_refused and "the game refused them all before" or "disabled in settings"))
-		return
-	end
-	for _, part in ipairs({
+	-- Every car gets them, whatever the check says: build .147 stopped trying after the first "refused", and the cars were weaker (reported by the user).
+	local parts = CFG.zone_cruiser_armour_parts ~= false and {
 		{ "bulletproof glass", 0xBF7DCC43, 0xB8F23806 },
 		{ "tyre armour",       0xC496B855, 0x814A5969 },
 		{ "body armour",       0x76694229, 0x06F8B9A9 },
-	}) do
+	} or {}
+	for _, part in ipairs(parts) do
 		local slot, item = part[2], part[3]
 		local okc, cur = pcall(ncall, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", vehicle, slot)
 		if okc and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot and cur ~= item then
@@ -433,7 +445,9 @@ function armor_checks_tick(dt: number): ()
 			table.remove(ARMOR_CHECKS, i)
 		elseif C.t >= 0.6 then
 			C.t = 0.0
-			local pending, report = 0, {}
+			C.looks = (C.looks or 0) + 1
+			local pending, report = C.looks < 4 and 1 or 0, {}
+			local ok_n, total = cruiser_tune(C.vehicle)
 			for _, part in ipairs(C.parts) do
 				if part.state == nil then
 					local ok, inst = pcall(ncall, "VEHICLE::_IS_MOD_INSTALLED_ON_VEHICLE", "h,u32->b", C.vehicle, part.item)
@@ -450,10 +464,9 @@ function armor_checks_tick(dt: number): ()
 				table.insert(report, part.name .. "=" .. tostring(part.state or "pending"))
 			end
 			if pending == 0 then
-				log_("[ZED_BankHeist] cruiser armour check: " .. table.concat(report, ", "))
-				local fitted = false
-				for _, part in ipairs(C.parts) do if part.state == "on" then fitted = true end end
-				if not fitted then Squad.armour_refused = true end
+				local ok1, burst = pcall(ncall, "VEHICLE::GET_VEHICLE_TYRES_CAN_BURST", "h->b", C.vehicle)
+				log_(string.format("[ZED_BankHeist] cruiser check: %d/%d upgrades on again, tyres bulletproof: %s; parts: %s", ok_n, total,
+					ok1 and tostring(burst == false) or "not told", table.concat(report, ", ")))
 				table.remove(ARMOR_CHECKS, i)
 			end
 		end
@@ -477,7 +490,8 @@ local function zone_spawn_fail(Z: any, why: string): ()
 	log_("tracked bank dispatch failed for bank " .. tostring(Z.i) .. ": " .. why)
 end
 
-local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?, number?, number?)
+-- 288 road look-ups: one ring of 36 a frame instead of all of them at once. Fifth value true = not done yet, ask again next frame.
+local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?, number?, number?, boolean?)
 	-- Assign each unit its own approach sector and reject reused road nodes.
 	-- GET_CLOSEST_VEHICLE_NODE can return the same junction for many sample points;
 	-- a hard separation check plus wider fallback rings prevents shared endpoints.
@@ -488,11 +502,17 @@ local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?
 	local radii = { target_radius, target_radius + 10.0, target_radius + 20.0,
 		target_radius + 30.0, target_radius + 40.0, target_radius + 55.0,
 		target_radius + 70.0, target_radius + 85.0 }
-	local best_x, best_y, best_z, best_h = nil, nil, nil, nil
-	local best_score = math.huge
-	local best_separation = 0.0
+	local R = Z.road_search
+	if not R or R.slot ~= slot then
+		R = { slot = slot, ring = 0, score = math.huge, separation = 0.0 }
+		Z.road_search = R
+	end
+	R.ring += 1
+	local best_x, best_y, best_z, best_h = R.x, R.y, R.z, R.h
+	local best_score, best_separation = R.score, R.separation
 	Z.dispatch_destinations = Z.dispatch_destinations or {}
-	for _, radius in ipairs(radii) do
+	local radius = radii[R.ring]
+	do
 		for n = 1, 36 do
 			local a = (n - 1) * (2.0 * math.pi / 36.0)
 			local qx, qy = Z.x + math.cos(a) * radius, Z.y + math.sin(a) * radius
@@ -524,6 +544,11 @@ local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?
 			end
 		end
 	end
+	if R.ring < #radii then
+		R.x, R.y, R.z, R.h, R.score, R.separation = best_x, best_y, best_z, best_h, best_score, best_separation
+		return nil, nil, nil, nil, true
+	end
+	Z.road_search = nil
 	if best_x ~= nil then
 		log_(string.format("unique parking node selected bank=%d slot=%d radius=%.1fm nearest_unit=%.1fm",
 			Z.i, slot, dist(best_x, best_y, best_z, Z.x, Z.y, Z.z), best_separation))
@@ -534,7 +559,11 @@ end
 local function zone_start_bank_route(Z: any, P: any): boolean
 	if (P.route_retry_cooldown or 0.0) > 0.0 then return false end
 	local slot = #Z.cruisers + 1
-	local target_x, target_y, target_z, target_h = zone_find_bank_road_node(Z, slot)
+	local target_x, target_y, target_z, target_h, searching = zone_find_bank_road_node(Z, slot)
+	if searching then
+		P.route_started = false
+		return false
+	end
 	if target_x == nil then
 		P.route_started = false
 		P.route_retry = (P.route_retry or 0) + 1
@@ -610,16 +639,14 @@ local function cop_strip_step(O: any, pass: number): boolean
 	local ok
 	-- (PED::_REMOVE_PED_ALL_WEAPONS used to be step 1: VISE does not know that name, so it never did anything and the failed
 	-- lookup showed as a ~43 ms hitch per officer.)
-	if i <= 12 then
-		ok = pcall(ncall, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 1) % 4) + 1, 0)
-	else
-		ok = pcall(ncall, "WEAPON::_REMOVE_ALL_PED_AMMO", "h->", O.ped)
-	end
+	-- (Step 13 was WEAPON::_REMOVE_ALL_PED_AMMO up to build .148. Every ~43 ms stutter in the logs came right after it, and rounds without a weapon do nothing.)
+	ok = pcall(ncall, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, ((i - 1) % 4) + 1, 0)
 	if ok then O[acc] = (O[acc] or 0) + 1 end
-	return i >= 13
+	return i >= 12
 end
 local function big_unit_new(Z: any, ped: any, marksman: any, extra: any): ()
 	Z.marks[ped] = true
+	if marksman then Z.ff50_sent = (Z.ff50_sent or 0) + 1 end
 	if extra then Z.marks_free -= 1 end
 	log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or ""))
 end
@@ -710,11 +737,13 @@ local function marksman_range(Z: any, step: number): ()
 		end
 	end
 end
--- ONE ROUND AT A TIME for the officers with the FF-50. The loadout strip takes all their ammunition; they get exactly ONE round (WEAPON::SET_PED_AMMO_BY_TYPE)
--- and no endless ammo, so every reload puts one round in. When it is fired (the game counts 0) they get the next one, and have to reload again.
--- zone_big_ff50_shot_seconds: at least that long between two shots; the next round comes later when he reloads faster than that. 0 = endless ammo.
--- Builds .117 to .145 set the magazine instead, with endless ammo on: his count was 0, so the game made 0 of every 1 we set (vise.log, build .145).
--- The game books ammunition a few frames later: ask once, then wait for the count to change (VISE, scripts/examples/test_custom_weapon_mod.luau).
+-- ONE ROUND AT A TIME for the officers with the FF-50. They own TWO rounds, no endless ammo: one for the magazine and one in the pocket, so they never own
+-- none. (Builds .146 to .148 gave exactly one: after each shot they owned 0 for a moment, and some threw the empty rifle away, reported by the user.)
+-- Whatever a reload puts into the magazine is cut to ONE at the next look; the one that was fired is given back.
+-- zone_big_ff50_shot_seconds: at least that long between two shots; who reloads faster gets his round when the time is up. 0 = full magazines, endless ammo.
+-- The magazine never holds more than he owns (vise.log, build .145), and the game books ammunition a few frames later: ask once, then wait
+-- (VISE, scripts/examples/test_custom_weapon_mod.luau).
+-- Lost the rifle all the same: he gets a new one, three times at most. In a fight with something else in his hands: the rifle again.
 local function clip_guid(ped: any): any
 	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
 	local ok, got = pcall(ncall, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
@@ -740,84 +769,115 @@ local function ammo_count(ped: any, kind: number): number?
 	local ok, n = pcall(ncall, "0xAA86B93EC62DDFCE", "h,u32->i32", ped, kind) -- WEAPON::GET_PED_AMMO_BY_TYPE
 	return ok and type(n) == "number" and n or nil
 end
+Squad.FF50_OWNS = 2
+Squad.ff50 = {} :: { [any]: boolean } -- everybody who carries one: his map icon hangs on this, not on the red zone
 function Squad.marksman_fire(dt: number): ()
 	local gap = math.clamp(tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0, 0.0, 30.0)
-	if gap <= 0 then return end -- endless ammo, see marksman_ammo
 	local ff50 = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
+	Squad.ff50_waits = false
 	for _, k in { 99, 1099 } do
 		local Z = SLOW.heist.zones[k]
 		for _, O in ipairs(Z and Z.officers or {}) do
-			if O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped) then
-				local A = O.ammo
-				if not A then
-					A = { kind = ammo_kind(O.ped, ff50), wait = 0.0, takes = gap, since = 99.0, load = 0.0, asked = 99.0, tries = 0, n = 0, had = false }
-					O.ammo = A
-					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
-					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_CLIP", "h,b->", O.ped, false)
+			if O.marksman and O.ped and not O.down then Squad.ff50[O.ped] = true end
+			if gap <= 0 or not (O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped)) then continue end
+			local A = O.ammo
+			if not A then
+				A = { kind = ammo_kind(O.ped, ff50), since = 99.0, asked = 99.0, tries = 0, n = 0, look = 0.0, away = 0.0 }
+				O.ammo = A
+				pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_CLIP", "h,b->", O.ped, false)
+				pcall(ncall, "WEAPON::SET_ALLOW_ANY_WEAPON_DROP", "h,b->", O.ped, false)
+			end
+			A.since += dt
+			A.asked += dt
+			A.look += dt
+			local total = A.kind and ammo_count(O.ped, A.kind) or nil
+			local holds = officer_current_weapon(O) == ff50
+			local guid = holds and clip_guid(O.ped) or nil
+			local loaded = guid and clip_read(O.ped, guid) or nil
+			-- does he still have it?
+			if A.look >= 1.0 then
+				A.look = 0.0
+				local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, ff50, 0, false)
+				A.gone = ok and has ~= true and (A.gone or 0) + 1 or 0
+				if A.gone >= 2 then
+					O.ff50_lost = (O.ff50_lost or 0) + 1
+					O.ammo, O.arm_done, O.arm_given, O.arm_tries, O.arm_t = nil, false, false, 0, 0.0
+					if O.ff50_lost > 3 then O.marksman, Squad.ff50[O.ped] = nil, nil end
+					wlog(Z, O, string.format("his FF-50 is gone (time %d, he owned %s rounds), he gets %s", O.ff50_lost, tostring(total), O.marksman and "a new one" or "the usual weapon"))
+					continue
 				end
-				A.since += dt
-				A.asked += dt
-				A.load += dt
-				A.wait = math.max(0.0, A.wait - dt)
-				local total = A.kind and ammo_count(O.ped, A.kind)
-				-- what is in the magazine, only while he holds the FF-50: it reads the weapon in his hands
-				local guid = officer_current_weapon(O) == ff50 and clip_guid(O.ped) or nil
-				local loaded = guid and clip_read(O.ped, guid) or nil
-				if loaded and loaded > 1 then
+				A.away = not holds and O.phase == "combat" and A.away + 1.0 or 0.0
+				if A.away >= 3.0 then
+					A.away = 0.0
+					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
+				end
+			end
+			if not A.ready_to_go then
+				-- his rounds are on the way; until they are there he has endless ammo (marksman_ammo), but an empty magazine
+				if total and total > 0 then
+					A.ready_to_go, A.last, A.since = true, total, 0.0 -- the first wait starts now: he may have fired already
+					Squad.ff50_waits = true
+					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
+					wlog(Z, O, string.format("one round at a time: he owns %d", total))
+				elseif not A.kind or A.tries >= 4 and A.asked >= 2.0 then
+					-- never an FF-50 that fires as fast as it likes, never an officer without a shot: the weapon all the others carry
+					O.marksman, O.ammo, Squad.ff50[O.ped] = nil, nil, nil
+					Z.ff50_sent = math.max(0, (Z.ff50_sent or 1) - 1)
+					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, false, 0, 0.0
+					O.arm_stripped, O.arm_stripped2, O.strip_i1, O.strip_i2 = nil, nil, nil, nil -- the FF-50 goes first
+					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
+					wlog(Z, O, "the game does not give him rounds (kind " .. tostring(A.kind) .. "), he gets the usual weapon")
+				else
+					if A.asked >= 2.0 then
+						A.asked = 0.0
+						A.tries += 1
+						pcall(ncall, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, Squad.FF50_OWNS, AMMO_REASON)
+					end
+					if guid and (loaded or 0) > 0 then clip_set(O.ped, guid, 0) end
+				end
+				continue
+			end
+			-- a shot: the one round in his magazine is gone; or he owns one less and there is still one in it (he fired before it was cut to one)
+			if A.armed == true and loaded == 0 or A.armed ~= true and (loaded or 1) > 0 and total and A.last and total < A.last then
+				A.n += 1
+				if A.n <= 6 or A.since < gap - 0.2 and A.n <= 40 then
+					local x1, y1, z1 = nat(N.GET_ENTITY_COORDS, O.ped, true)
+					local x2, y2, z2 = nat(N.GET_ENTITY_COORDS, player(), true)
+					wlog(Z, O, string.format("shot %d from %.0f ft, %s, he owns %s", A.n,
+						type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1,
+						A.n > 1 and string.format("%.1f s after the last", A.since) or "his first", tostring(total)))
+				end
+				A.since, A.armed, A.owed = 0.0, false, false
+			end
+			A.last = total
+			if A.since < gap then Squad.ff50_waits = true end
+			if total and total ~= Squad.FF50_OWNS and A.asked >= 1.0 then
+				A.asked = 0.0
+				pcall(ncall, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, Squad.FF50_OWNS, AMMO_REASON)
+			end
+			if loaded then
+				if loaded > 0 and A.since < gap then -- reloaded already: his round waits
+					clip_set(O.ped, guid, 0)
+					A.armed, A.owed = false, true
+				elseif loaded > 1 or loaded == 0 and A.owed and A.since >= gap then
 					clip_set(O.ped, guid, 1)
+					A.armed, A.owed = true, false
 					if not A.said_clip then
 						A.said_clip = true
 						wlog(Z, O, string.format("magazine: %d rounds, set to 1, reads %s, he owns %s", loaded, tostring(clip_read(O.ped, guid)), tostring(total)))
 					end
-				end
-				if total and total > 0 then
-					if not A.had then
-						A.had, A.tries, A.load = true, 0, 0.0
-						if not A.said_had then
-							A.said_had = true
-							wlog(Z, O, string.format("one round at a time: he owns %d", total))
-						end
-					end
-					if total > 1 and A.asked >= 2.0 then
-						A.asked = 0.0
-						pcall(ncall, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, 1, AMMO_REASON)
-					end
-				elseif (loaded or 0) == 0 then
-					if A.had then -- his round is gone: a shot
-						A.had = false
-						A.n += 1
-						A.takes = math.min(A.takes, A.load)
-						A.wait = math.max(0.0, gap - A.takes) -- he reloads and aims for that long anyway
-						if A.n <= 6 or A.since < gap - 0.2 and A.n <= 40 then
-							local x1, y1, z1 = nat(N.GET_ENTITY_COORDS, O.ped, true)
-							local x2, y2, z2 = nat(N.GET_ENTITY_COORDS, player(), true)
-							wlog(Z, O, string.format("shot %d from %.0f ft, %s", A.n,
-								type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1,
-								A.since < 90 and string.format("%.1f s after the last", A.since) or "his first"))
-						end
-						A.since, A.asked = 0.0, 99.0
-					end
-					if A.wait <= 0.0 and A.asked >= 2.0 then
-						if not A.kind or A.tries >= 4 then
-							-- never an FF-50 that fires as fast as it likes, never an officer without a shot: the weapon all the others carry
-							O.marksman, O.ammo = nil, nil
-							O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, false, 0, 0.0
-							O.arm_stripped, O.arm_stripped2, O.strip_i1, O.strip_i2 = nil, nil, nil, nil -- the FF-50 goes first
-							pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true)
-							wlog(Z, O, "the game does not give him a single round (kind " .. tostring(A.kind) .. "), he gets the usual weapon")
-						else
-							A.asked = 0.0
-							A.tries += 1
-							pcall(ncall, "WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", O.ped, A.kind, 1, AMMO_REASON)
-						end
-					end
+				elseif loaded == 1 then
+					A.armed = true
 				end
 			end
 		end
 	end
 end
 local function marksman_ammo(O: any, weapon: number): string
-	if (tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0) > 0 then return "" end -- one round at a time: Squad.marksman_fire
+	if (tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0) > 0 then -- his rounds come from Squad.marksman_fire; endless until they are booked: never a rifle without ammo
+		pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true)
+		return ""
+	end
 	local ok, kind = pcall(ncall, "0xCD94608B80152C74", "h,u32->u32", O.ped, weapon) -- WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON
 	local ok2, n = pcall(ncall, "0xAA86B93EC62DDFCE", "h,u32->i32", O.ped, ok and type(kind) == "number" and kind or 0) -- WEAPON::GET_PED_AMMO_BY_TYPE
 	if ok and ok2 and type(n) == "number" and n > 0 then return ", " .. n .. " rounds" end
@@ -1564,6 +1624,55 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 end
 
 -- late = the red zone is over, she is still wanted near the big bank: only those who fell are replaced then
+-- NOBODY OF OURS APPEARS BEFORE HER EYES (as wished by the user): a car or the helicopter only comes to a place the camera does not show. First the usual
+-- ring around the bank, 16 directions, three distances; when all of it is in view (she looks at the bank from far away) a road behind the camera.
+-- CAMERA::IS_SPHERE_VISIBLE = is this ball inside the picture. Walls do not count: behind a house in front of her is "in view" too.
+Squad.N_SPHERE_VISIBLE = { "CAMERA::IS_SPHERE_VISIBLE", "v3,f32->b" }
+local function camera(): (number?, number, number, number, number)
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local ok, _, _, yaw = pcall(nat, N.CAM_ROT, 2)
+	if type(cx) ~= "number" or not ok or type(yaw) ~= "number" then return nil, 0, 0, 0, 0 end
+	if math.abs(yaw) > 6.3 then yaw = math.rad(yaw) end
+	return cx, cy, cz, -math.sin(yaw), math.cos(yaw) -- the last two: where it looks
+end
+function Squad.in_view(x: number, y: number, z: number, size: number): boolean
+	local seen = nat(Squad.N_SPHERE_VISIBLE, x, y, z, size)
+	if seen == true then return true end
+	local cx, cy, _, fx, fy = camera()
+	if not cx then return false end
+	-- a reserve around the picture: she may be turning, and the car takes a moment to load
+	local dx, dy = x - cx, y - cy
+	local d = math.sqrt(dx * dx + dy * dy)
+	return d < 1.0 or (dx * fx + dy * fy) / d > 0.5 -- less than 60 degrees from the middle of the picture
+end
+-- where: x, y, z and how it was found. nil = nowhere now, ask again
+function Squad.hidden_spot(Z: any, angle: number, radius: number, lift: number, size: number): (number?, number?, number?, string?)
+	local px, py = nat(N.GET_ENTITY_COORDS, player(), true)
+	for _, far in { 1.0, 1.3, 1.6 } do
+		for n = 0, 15 do
+			local a = angle + (n % 2 == 0 and 1 or -1) * math.ceil(n / 2) * math.pi / 8
+			local x, y, z = Z.x + math.cos(a) * radius * far, Z.y + math.sin(a) * radius * far, Z.z + lift
+			local near = type(px) == "number" and (x - px) ^ 2 + (y - py) ^ 2 < 35.0 * 35.0
+			if not near and not Squad.in_view(x, y, z, size) then return x, y, z, n == 0 and far == 1.0 and "usual place" or "out of her view" end
+		end
+	end
+	local cx, cy, cz, fx, fy = camera()
+	if not cx then return nil end
+	for _, back in { 70.0, 100.0, 140.0 } do
+		local qx, qy = cx - fx * back, cy - fy * back
+		if lift > 0 then
+			if not Squad.in_view(qx, qy, cz + lift, size) then return qx, qy, cz + lift, "behind her" end
+		else
+			local pos, heading = buffer.create(16), buffer.create(4)
+			local ok, found = pcall(ncall, Squad.N_GET_CLOSEST_VEHICLE_NODE[1], Squad.N_GET_CLOSEST_VEHICLE_NODE[2], qx, qy, cz, pos, heading, 1, 3.0, 0)
+			if ok and found == true then
+				local x, y, z = buffer.readf32(pos, 0), buffer.readf32(pos, 4), buffer.readf32(pos, 8)
+				if (x - cx) ^ 2 + (y - cy) ^ 2 >= 35.0 * 35.0 and not Squad.in_view(x, y, z, size) then return x, y, z, "a road behind her" end
+			end
+		end
+	end
+	return nil
+end
 local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, late: any): ()
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
@@ -1720,7 +1829,9 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 			if P.partner_t > 8.0 then P.partner_done = true end
 			return
 		end
-		if P.driver and P.route_started and P.partner_roll and P.partner_done then
+		-- (alone in his car as well: up to build .148 a car without a partner whose road was not found at once never counted as done, and one new car
+		-- after the other was sent)
+		if P.driver and P.route_started and (not P.partner_roll or P.partner_done) then
 			Z.spawn_state = nil
 			Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
 			return
@@ -1745,15 +1856,24 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		return
 	end
 
+	local spawn_x, spawn_y, spawn_z, spawn_how = Squad.hidden_spot(Z, (Z.spawn_angle or 0.0) + 2.1,
+		(Z.r or 25.0) + (CFG.zone_cruiser_spawn_dist or 45.0), 0.0, 6.0)
+	if not spawn_x then
+		Z.spawn_cooldown = 0.5 -- all of it is in her view: a moment later
+		if not Z.view_said then
+			Z.view_said = true
+			log_("units: every place is in her view, waiting; bank=" .. tostring(Z.i))
+		end
+		return
+	end
 	local vehicle_model = CRUISER_MODELS[1]
 	local lead_ff50 = marksman_roll(Z)
 	local cop_model = lead_ff50 and marksman_model() or next_cop_model(Z)
 	-- Spawn points are bank-relative and remain outside the red-zone radius.
 	local angle = (Z.spawn_angle or 0.0) + 2.1
 	Z.spawn_angle = angle
-	local spawn_distance = (Z.r or 25.0) + (CFG.zone_cruiser_spawn_dist or 45.0)
-	local sx, sy, sz = Z.x + math.cos(angle) * spawn_distance, Z.y + math.sin(angle) * spawn_distance, Z.z
-	local heading = angle + math.pi
+	local sx, sy, sz = spawn_x :: number, spawn_y :: number, spawn_z :: number
+	local heading = math.atan2(Z.y - sy, Z.x - sx)
 	local ok_req, req = pcall(ncall, Squad.N_CREATE_VEHICLE_TRACKED[1], Squad.N_CREATE_VEHICLE_TRACKED[2],
 		vehicle_model, sx, sy, sz, heading)
 	if not ok_req or type(req) ~= "number" or req == 0 then
@@ -1765,8 +1885,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		sx = sx, sy = sy, sz = sz, heading = heading,
 		lead_ff50 = lead_ff50, extra = places > 0,
 		partner_roll = places >= 2 or places == 0 and math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
-	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f) target=(%.1f,%.1f,%.1f)",
-		Z.i, req, tostring(vehicle_model), sx, sy, sz, Z.x, Z.y, Z.z))
+	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f), %s, target=(%.1f,%.1f,%.1f)",
+		Z.i, req, tostring(vehicle_model), sx, sy, sz, tostring(spawn_how), Z.x, Z.y, Z.z))
 end
 Squad.marksmen_late = zone_spawn_cruiser -- zone_retreat_tick stands above it
 
@@ -2273,20 +2393,23 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.heli_spawn_angle = angle
 		local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 		local radius = (Z.r or 25.0) + ((CFG.zone_helicopter_spawn_radius or 90.0) * range_multiplier)
-		local sx = Z.x + math.cos(angle) * radius
-		local sy = Z.y + math.sin(angle) * radius
-		local sz = Z.z + math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0)
+		local sx, sy, sz, how = Squad.hidden_spot(Z, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
+		if not sx then
+			Z.helicopter_cooldown = 0.5
+			return
+		end
+		local toward = math.atan2(Z.y - (sy :: number), Z.x - (sx :: number))
 		local req_ok, req = pcall(ncall, Squad.N_CREATE_VEHICLE_TRACKED[1], Squad.N_CREATE_VEHICLE_TRACKED[2],
-			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, angle + math.pi)
+			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, toward)
 		if not req_ok or type(req) ~= "number" or req == 0 then
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 			log_("Buzzard async vehicle spawn request failed for bank " .. tostring(Z.i) .. ": " .. tostring(req))
 			return
 		end
-		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = angle + math.pi,
+		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = toward,
 				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false,
 				report_cooldown = 0.0, wanted_lost_timer = 0.0 }
-		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f)", sx, sy, sz))
+		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f), %s", sx, sy, sz, tostring(how)))
 		return
 	end
 	if H.vehicle then zone_helicopter_keep_black(H, Z.i, math.max(0.0, step or 0.0)) end
@@ -2595,7 +2718,7 @@ function Squad.icons_follow(dt: number): ()
 		if B.look >= 0.1 then
 			B.look = 0.0
 			if icon_down(ped, B) then
-				Squad.fallen[ped] = true
+				Squad.fallen[ped], Squad.ff50[ped] = true, nil
 				if B.id then blip_away(B.id) end
 				Squad.assigned[ped] = nil
 				log_("assigned officers: one is down, his map icon " .. tostring(B.id) .. " is taken away")
@@ -2609,7 +2732,8 @@ function Squad.icons_follow(dt: number): ()
 		end
 		if B.t >= 1.0 then
 			B.t = 0.0
-			if (not B.id or not blip_there(B.id)) and B.tries < 4 then
+			if (not B.id or not blip_there(B.id)) and (B.tries < 4 or Squad.ff50[ped]) then -- an FF-50: as often as it takes
+				if Squad.ff50[ped] then B.tries = math.min(B.tries, 2) end
 				if B.id then log_("assigned officers: the game took map icon " .. B.id .. " away") end
 				assigned_make(ped, B, false)
 			end
@@ -2654,9 +2778,8 @@ function Squad.icons(): ()
 	local inside, seen = SLOW.killed.inside, Squad.seen
 	-- the big bank: only officers with the FF-50 have an icon there (zone_big_ff50_chance)
 	local marked = {}
-	for _, k in { 99, 1099 } do -- 1099 = the units of the alarm before, still on their way home
-		local Z = SLOW.heist.zones[k]
-		for _, O in ipairs(Z and Z.officers or {}) do if O.marksman and Z.marks and Z.marks[O.ped] then marked[O.ped] = true end end
+	for ped in pairs(Squad.ff50) do -- as long as he is there and not down, also long after the red zone (as wished by the user)
+		if nat(N.ENTITY_EXISTS, ped) == true then marked[ped] = true else Squad.ff50[ped] = nil end
 	end
 	if next(inside) == nil and next(seen) == nil and next(marked) == nil or SLOW.paused then
 		if next(Squad.assigned) ~= nil then Squad.icons_clear() end
@@ -2774,7 +2897,7 @@ function Squad.watch(dt: number): ()
 	table.clear(alive)
 	if not vise.native.available() then return end
 	Squad.ff50_t = (Squad.ff50_t or 0.0) + dt
-	if Squad.ff50_t >= 0.1 and (SLOW.heist.zones[99] or SLOW.heist.zones[1099]) then -- ten times a second is enough: he never owns more than one round
+	if (Squad.ff50_t >= 0.1 or Squad.ff50_waits) and (SLOW.heist.zones[99] or SLOW.heist.zones[1099]) then -- ten times a second, every frame while one of them has to wait for his next round
 		local step = Squad.ff50_t
 		Squad.ff50_t = 0.0
 		local ok, err = pcall(Squad.marksman_fire, step)
