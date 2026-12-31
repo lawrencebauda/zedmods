@@ -51,25 +51,45 @@ function NPC.let_go(e: any): () nat(N.CLEAR_TASKS_SOFT, e, false, false) end
 function NPC.go(e: any, x: number, y: number, z: number, pace: number): boolean -- TASK::TASK_GO_TO_COORD_ANY_MEANS
 	return (pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", e, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0))
 end
--- DOES HE SEE HER? The GAME's own answer (PED::_CAN_PED_SEE_TARGET_ENTITY, and CAN_PED_IN_COMBAT_SEE_TARGET for somebody who fights): his eyes, his range, what
--- stands in between. Up to build .169 it was ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY with an angle of our own, and guards noticed her through walls (reported
--- by the user; in vise.log they "saw" her at 4 m while the game said that they were not in a fight). Every new kind of answer is logged a few times.
-NPC.SEE = { told = {}, n = 0 } :: any
-function NPC.sees(e: any, her: any, name: string?): boolean
-	local ok1, a = pcall(vise.native.call, "0x421D6E6469061F64", "h,h->b", e, her)
-	local ok2, b = pcall(vise.native.call, "0x9EF2F8DE152BD21C", "h,h->b", e, her)
-	local yes = ok1 and a == true or ok2 and b == true
-	local S1 = NPC.SEE
-	if S1.n < 24 then
-		local ok3, line = pcall(vise.native.call, "ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY", "h,h,b,b->b", e, her, true, true)
-		local what = string.format("sees her %s, sees her in a fight %s, free line %s", tostring(ok1 and a), tostring(ok2 and b), tostring(ok3 and line))
-		S1.told[what] = (S1.told[what] or 0) + 1
-		if S1.told[what] <= 3 then
-			S1.n += 1
-			log_("guards: the game about " .. (name or "?") .. ": " .. what)
-		end
+-- DOES HE SEE HER? A free line from him to her (the game's own test) AND she is in front of him, or closer than 3 m. Both the lines the game offers for this
+-- were tried in build .170 and cannot carry it alone (vise.log 2026-12-31): PED::_CAN_PED_SEE_TARGET_ENTITY never said yes, not even at 3 m, and
+-- PED::CAN_PED_IN_COMBAT_SEE_TARGET said yes through a wall and no to a guard 5 m in front of her. (Up to build .169 a guard also "knew" that she was in the
+-- bank: that was the noticing through walls.)
+function NPC.sees(e: any, her: any): boolean
+	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(ex) ~= "number" or type(x) ~= "number" or math.abs(z - ez) > 3.0 then return false end
+	local dx, dy = x - ex, y - ey
+	local d, h = math.sqrt(dx * dx + dy * dy), tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
+	if d > 3.0 and (dx * -math.sin(h) + dy * math.cos(h)) / d < 0.3 then return false end
+	local ok, clear = pcall(vise.native.call, "ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY", "h,h,b,b->b", e, her, true, true)
+	return ok and clear == true
+end
+-- NO GUARD RUNS AWAY (reported by the user: the penthouse security). The game's guard models may be "overwhelmed" and flee when they are few (found by
+-- Kerosene, src/bodyguards.cpp; the numbers: src/builds/b1794606036.h). Only his own combat settings, once; how he fights stays the game's business.
+NPC.BRAVE_ON = { 7, 17, 23, 43, 48 } -- AlwaysFight, CanChaseTargetOnFoot, CanFightArmedPedsWhenNotArmed, DisableFleeFromCombat, DisablePinnedDown
+NPC.BRAVE_OFF = { 8, 15, 90, 145, 161 } -- AlwaysFlee, CanBeOverwhelmed, QuitWhenTargetFlees..., FleeIfAmbientAndInDifferentInterior..., IntimidatedWhenDisarmed
+function NPC.brave(e: any): ()
+	for _, a in NPC.BRAVE_ON do pcall(vise.native.call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", e, a, true) end
+	for _, a in NPC.BRAVE_OFF do pcall(vise.native.call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", e, a, false) end
+	pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", e, 8, 0.0) -- ChanceOfLastManFleeFromCombat
+	pcall(vise.native.call, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", e, 2) -- WillAdvance
+end
+-- has he nothing in his hands in a fight? Then he draws, or gets the officers' pistol when he owns nothing (not every model takes the guards' weapons)
+function NPC.guard_gun(G: any, name: string): ()
+	local w = tonumber(nat(N.GET_SELECTED_WEAPON, G.e)) or 1
+	if w ~= 0 and w ~= 0xA2719263 and w ~= 0x5595784F then
+		G.bare = 0.0
+		return
 	end
-	return yes
+	G.bare = (G.bare or 0.0) + 0.3
+	if G.bare < 1.5 or (G.bare_n or 0) >= 6 then return end
+	G.bare, G.bare_n = -1.5, (G.bare_n or 0) + 1
+	local gun = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+	local ok, took = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", G.e, gun, 1)
+	pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", G.e, true)
+	pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", G.e, gun, true, 0, false, false, 0)
+	log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(ok and took)))
 end
 -- A GUARD AFTER THE ALARM, the same in all banks: the game's own AI (as wished by the user, 2026-12-31). Four orders, each given once and all of them the game's:
 --   he sees her (NPC.sees)                      TASK_COMBAT_PED. From here on fighting, cover, searching is the game's business, with or without sight of her
@@ -90,11 +110,16 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		G.way = (G.way or 0) + 0.3
 		return
 	end
+	if not G.nature then
+		G.nature = true
+		NPC.brave(G.e)
+	end
 	local ok, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", G.e, ped)
 	local fights = ok and on == true
 	G.wait_t = math.max(0.0, (G.wait_t or 0.0) - 0.3)
-	local sees = not K.blind and dist(ex, ey, ez, x, y, z) < (tonumber(R.guard_sight_range) or 45.0) and NPC.sees(G.e, ped, K.name)
+	local sees = not K.blind and dist(ex, ey, ez, x, y, z) < (tonumber(R.guard_sight_range) or 45.0) and NPC.sees(G.e, ped)
 	if sees then G.last = { x = x, y = y, z = z } end
+	if fights or sees then NPC.guard_gun(G, K.name) end
 	if fights then
 		G.mode, G.lost = "engaged", 0.0
 		return
@@ -105,7 +130,9 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", G.e, 3)
 		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, true)
 		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 0, 0, 0)
-		log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over", K.name, dist(ex, ey, ez, x, y, z)) or "guards: fighting order failed: " .. tostring(why))
+		G.told_n = (G.told_n or 0) + 1
+		log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
+			G.told_n > 1 and string.format(" (order %d, he flees: %s)", G.told_n, tostring(NPC.fleeing(G.e))) or "") or "guards: fighting order failed: " .. tostring(why))
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end
@@ -1159,12 +1186,30 @@ function NPC.eye_zone(x: number, y: number, z: number): (boolean, string)
 	if r then return NPC.EYE_FREE[r.kind] == true, r.kind end
 	return z > 3.0 and z < 8.0, "no room"
 end
--- Lets a seated guard go. He sits frozen in a looping clip (that is what holds him on the chair), so nothing the game wants him
--- to do can start until the clip has blended out and he is unfrozen. The chair stops colliding, or he would stay wedged in it.
+-- Somebody who sits gets up, all of it through Animation.act: the clip blends out while he is lifted to standing height (he sat 0.94 m lower: up to build .171
+-- he stood in the floor after that and was stuck in place, reported by the user), then one step out of the chair, to the right, the left or the back,
+-- whichever works. The chair stops colliding meanwhile. L.rise = seconds he has been at it, nil = done; nobody gives him an order before that.
+NPC.OUT = { { 0.0, 0.8 }, { 0.0, -0.8 }, { -0.9, 0.0 } } -- metres ahead, to the right
+function NPC.rise_step(n: any, L: any, way: number): ()
+	local c, o = n.chair or n, NPC.OUT[way]
+	local fx, fy = -math.sin(c.h), math.cos(c.h)
+	local z = n.chair and c.z + 0.94 or n.z
+	Animation.act(L.e, { clip = way == 1 and { L.dh, L.ch, 0.9 } or nil, up = way == 1 and z or nil, wait = 1.4, pace = 1.0,
+		spot = { x = n.x + fx * o[1] + fy * o[2], y = n.y + fy * o[1] - fx * o[2], z = z },
+		order = function(e: any)
+			local x, y = nat(N.GET_ENTITY_COORDS, e, true)
+			local out = type(x) == "number" and (x - n.x) ^ 2 + (y - n.y) ^ 2 > 0.16
+			if not out and way < #NPC.OUT and L.rise then
+				return NPC.rise_step(n, L, way + 1)
+			end
+			LOGN.n = 0
+			log_(string.format("people: %s %s", NPC.name(n), out and "is out of the chair, way " .. way or "did not get away from the chair"))
+			L.risen = true
+		end })
+end
 function NPC.rise(n: any, L: any, why: string): boolean
 	if not L.sit or not NPC.ok(L.e) then return false end
-	L.sit, L.rise, L.up = nil, 0.9, true
-	Animation.free(L.e)
+	L.sit, L.rise, L.risen, L.up = nil, 0.0, nil, true
 	local c = n.chair
 	if c and c.m then
 		local seat = nat(N.CLOSEST_OBJ, c.x, c.y, c.z, 1.0, c.m, "0x0000000000000000", false)
@@ -1173,10 +1218,9 @@ function NPC.rise(n: any, L: any, why: string): boolean
 			nat(N.SET_COLLISION, seat, false, false, false)
 		end
 	end
-	nat(N.STOP_ANIM_TASK, L.e, L.dh, L.ch, 0.8)
-	nat(N.FREEZE, L.e, false)
 	LOGN.n = 0
 	log_("people: " .. NPC.name(n) .. " gets up from the chair (" .. why .. ")")
+	NPC.rise_step(n, L, 1)
 	return true
 end
 function NPC.eye_order(ped, n: any, L: any): ()
@@ -1185,8 +1229,12 @@ function NPC.eye_order(ped, n: any, L: any): ()
 	-- A guard still falling or on the floor after a punch is not ordered yet (the alarm loop asks again every 0.15 s):
 	-- clearing his tasks mid-fall made him snap upright. Once he is up, the combat task replaces his old one smoothly.
 	if guard and NPC.falls(L.e) then return end
-	if guard and (L.rise or NPC.rise(n, L, "alarm")) then return end -- ordered as soon as he stands
-	local calm = L.sit
+	local sat = L.sit
+	if L.rise or NPC.rise(n, L, "alarm") then -- ordered as soon as he stands
+		L.calm = L.calm or sat
+		return
+	end
+	local calm = L.calm
 	L.busy, L.sit, L.order_t = true, nil, 6.0
 	Animation.free(L.e)
 	if guard then
@@ -1200,8 +1248,8 @@ function NPC.eye_order(ped, n: any, L: any): ()
 		L.last = NPC.EYE.last -- where the alarm went off
 	else
 		local cower = calm or math.random() < 0.35
-		if not calm then nat(N.FREEZE, L.e, false) end
-		Animation.act(L.e, { wait = 0.9, clip = calm and { L.dh, L.ch, 0.6 } or nil, order = function(e: any)
+		nat(N.FREEZE, L.e, false)
+		Animation.act(L.e, { wait = 0.9, order = function(e: any)
 			if cower then pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
 			else pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", e, ped, 0, "0x0000000000000000") end
 		end })
@@ -1420,11 +1468,9 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		L.out = nil
 		if L.sit and hot and NPC.EYE_GUARD[n.kind] then NPC.rise(n, L, "police or vault alarm") end
 		if L.rise then
-			L.rise -= step
-			if L.rise <= 0 then
-				L.rise = nil
-				-- the clip should have blended out by now; if it did not, once more
-				if nat(N.IS_PLAYING_ANIM, L.e, L.dh, L.ch, 3) == true then nat(N.CLEAR_TASKS_SOFT, L.e, false, false) end
+			L.rise += step
+			if L.risen or L.rise > 12.0 then
+				L.rise, L.risen = nil, nil
 				if not E.alarm and NPC.EYE_GUARD[n.kind] then pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, 2000, 0.0, 0.0, 0.0) end
 			end
 		end
@@ -1441,7 +1487,9 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if L.sit and (shot and not E.quiet and d < 40.0 and math.abs(z - ez) < 6.0 or SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true) then
 			NPC.rise(n, L, "shots, or hurt")
 		end
-		if E.stir and not guard then
+		if L.rise then
+			-- getting up: left alone
+		elseif E.stir and not guard then
 			if NPC.fleeing(L.e) then
 				if not L.scared then
 					L.scared, L.busy, L.sit, L.go, L.off = true, true, nil, nil, nil
@@ -1452,7 +1500,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.scared, L.busy = nil, nil
 			if not (P.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
 		end
-		if not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped, NPC.name(n)) then
+		if not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped) then
 			if seen == nil or guard then seen = n end
 			if guard and L.sit then NPC.rise(n, L, "sees her") end
 		end

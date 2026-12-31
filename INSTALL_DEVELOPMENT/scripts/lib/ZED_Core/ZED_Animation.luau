@@ -49,6 +49,8 @@
 --                                    blends out) 2. he comes to a stop 3. he walks to o.spot 4. he turns 5. the new thing starts. What is not needed is left out:
 --                                    who already stands there doing it is not touched at all.
 --       o.clip = { dict, clip, blend }   the clip he is in now, hashes and seconds (frozen people are let go)      o.wait = seconds for step 1 at most (2.5)
+--       o.up = z                         he sits in a clip, frozen: his own point is lower than when he stands. While the clip blends out he is lifted to this height
+--                                        in the same time, so his feet stay on the floor; then he is let go. Without it he stands in the floor and is stuck
 --       o.settle = true                  he is just arriving somewhere: let him finish his last steps first
 --       o.spot = { x, y, z, h }          where to; h = direction in RADIANS, may be left out      o.pace = 1.0 walk, 2.0 run
 --       o.scenario = "stand_wait"        the game's scenario at the end      o.order = function(npc) ... end   or your own order (flee, turn to her ...)
@@ -610,11 +612,15 @@ local function off_by(e: any, s: any): (number, number) -- metres, radians
 	return d, math.abs(math.atan2(math.sin(t), math.cos(t)))
 end
 local function clip_on(e: any, c: any): boolean return c ~= nil and nat(N.IS_PLAYING_ANIM, e, c[1], c[2], 3) == true end
-function Animation.free(e: any): () if e ~= nil then acts[e] = nil end end
+function Animation.free(e: any): ()
+	if e == nil then return end
+	if acts[e] and acts[e].lift then nat(N.FREEZE, e, false) end
+	acts[e] = nil
+end
 function Animation.acting(e: any): boolean return e ~= nil and acts[e] ~= nil end
 function Animation.act(e: any, o: any): ()
 	if e == nil then return end
-	acts[e] = nil
+	Animation.free(e)
 	if o.spot and not o.clip and not o.settle and o.scenario and in_scenario(e) then
 		local d, t = off_by(e, o.spot)
 		if d <= NEAR and t <= STRAIGHT then return end -- he is there and at it already
@@ -622,7 +628,8 @@ function Animation.act(e: any, o: any): ()
 	local A = { o = o, step = "end", t = 0.0, all = 0.0, still = 0.0, walked = 0.0, turned = 0.0 } :: any
 	if clip_on(e, o.clip) then
 		nat(CARRY.stop, e, o.clip[1], o.clip[2], o.clip[3] or 0.8)
-		nat(N.FREEZE, e, false)
+		local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
+		if o.up and type(z) == "number" and o.up > z then A.lift = { x = x, y = y, z = z } else nat(N.FREEZE, e, false) end
 	elseif in_scenario(e) then
 		nat(N.CLEAR_TASKS_SOFT, e, false, false) -- the game plays the way out
 	else
@@ -634,12 +641,22 @@ end
 local function act_step(e: any, A: any, dt: number): boolean
 	if not vise.native.handle_valid(e) or nat(N.ENTITY_EXISTS, e) ~= true then return true end
 	local okd, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", e)
-	if okd and dead == true then return true end
+	if okd and dead == true then
+		if A.lift then nat(N.FREEZE, e, false) end
+		return true
+	end
 	A.all += dt
 	if A.all > 40.0 then return true end
 	if nat(FALLS, e) == true then return false end -- on the floor: go on when he is up again
 	local o = A.o
 	A.t += dt
+	if A.step == "end" and A.lift then
+		local p = math.min(1.0, A.t / (o.clip[3] or 0.8))
+		nat(N.SET_COORDS, e, A.lift.x, A.lift.y, A.lift.z + (o.up - A.lift.z) * p * p * (3 - 2 * p), false, false, false, 0.0)
+		if p < 1.0 then return false end
+		A.lift = nil
+		nat(N.FREEZE, e, false)
+	end
 	if A.step == "end" then
 		if A.t < (o.wait or 2.5) and (clip_on(e, o.clip) or in_scenario(e)) then return false end
 		A.left, A.step, A.t = A.t, "stop", 0.0
