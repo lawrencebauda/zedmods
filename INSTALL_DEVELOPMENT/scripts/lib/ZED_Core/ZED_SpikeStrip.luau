@@ -97,28 +97,52 @@ local function kill(list: any): ()
 	table.clear(list)
 end
 
--- the pieces of a strip that has just been dropped: made all at once, under the road, so nobody sees them before they are hidden. true = all there
+-- the pieces of a strip that has just been dropped: made all at once, under the road, so nobody sees them before they are hidden. true = all there.
+-- Each one at a spot of its own, six metres from the next, and looked for THERE: the game only ever tells the nearest one, so with all of them in one place it named the
+-- first again and again and the strip never got ready (vise.log, build .214: three times B, no strip). Not there after 0.6 s: once more, on the road.
 local function make(L: any, dt: number): boolean
 	local m = L.m
-	if not L.old then
-		L.old, L.wait = Props.before(L.x, L.y, L.z, 60.0, m.key), 0.0
+	local function ask(P: any, z: number): ()
+		P.z, P.old = z, Props.before(P.x, P.y, z, 2.8, m.key)
+		if Props.make(m.key, P.x, P.y, z) then P.asked = true else P.no = true end
+	end
+	if not L.spots then
+		L.spots, L.wait = {}, 0.0
 		for i = 1, m.n do
-			local off = (i - (m.n + 1) / 2) * m.len
-			if not Props.make(m.key, L.x + L.ax * off, L.y + L.ay * off, L.z - 6.0) then L.failed = true end
+			local off = (i - (m.n + 1) / 2) * 6.0
+			local P = { x = L.x + L.ax * off, y = L.y + L.ay * off } :: any
+			L.spots[i] = P
+			ask(P, L.z - 3.0)
 		end
 		return false
 	end
 	L.wait += dt
-	while #L.parts < m.n do
-		local e = Props.new(L.x, L.y, L.z, 60.0, m.key, L.old)
-		if not e then break end
-		L.old[e] = true
-		Props.ghost(e)
-		L.parts[#L.parts + 1] = e
+	local all = true
+	for _, P in ipairs(L.spots) do
+		if not P.e and P.asked then
+			local e = Props.new(P.x, P.y, P.z, 2.8, m.key, P.old)
+			if e then
+				P.e = e
+				Props.ghost(e)
+				L.parts[#L.parts + 1] = e
+			elseif L.wait > 0.6 and not P.second then
+				P.second = true
+				ask(P, L.z + 0.3)
+			end
+		end
+		all = all and P.e ~= nil
 	end
-	if #L.parts >= m.n then return true end
-	if L.wait > 1.5 then L.failed = true end
-	return false
+	if not all and L.wait > 2.0 then
+		local no = 0
+		for _, P in ipairs(L.spots) do if P.no then no += 1 end end
+		say(string.format("%d of %d pieces are there, %d refused by the game", #L.parts, m.n, no))
+		if #L.parts > 0 then -- better a short one than none
+			L.half = #L.parts * m.len / 2
+			return true
+		end
+		L.failed = true
+	end
+	return all
 end
 
 -- a piece where it belongs: q = 0 folded up behind the car, 1 = lies across the lane
@@ -171,7 +195,7 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		J.fx, J.fy = H.fx, H.fy
 		J.straight = turn < 0.35 and (J.straight or 0.0) + dt or 0.0
 	end
-	if M and M.bad or Spikes.fails >= 3 then return false end
+	if M and M.bad or Spikes.fails >= 6 then return false end
 	if J.car and J.car ~= car then
 		if there(J.car) then return false end
 		J.car = nil
@@ -312,7 +336,7 @@ end
 local function player_tick(dt: number): ()
 	local P = PLAYER
 	P.off, P.want, P.look = math.max(0.0, P.off - dt), math.max(0.0, P.want - dt), P.look - dt
-	if CFG.key_spikes == "" and CFG.pad_spikes == "" or SLOW.paused or M and M.bad or Spikes.fails >= 3 then return end
+	if CFG.key_spikes == "" and CFG.pad_spikes == "" or SLOW.paused or M and M.bad or Spikes.fails >= 6 then return end
 	if P.look <= 0.0 then -- twice a second
 		P.look = 0.5
 		dq_look()
@@ -357,6 +381,7 @@ function Spikes.tick(her: any, dt: number): ()
 			end
 			if not make(L, dt) then continue end
 			L.ready = true
+			Spikes.fails = 0
 			put(L, 0.0)
 			for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen, and heard
 			Sound.spikes(L.x, L.y, L.z)

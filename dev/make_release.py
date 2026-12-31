@@ -40,7 +40,7 @@ src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"
 # switch -> value in the release
 OFF = {key: "false" for key in ("debug_esp", "logging", "dev_keys", "mapping_menu", "native_call_audit", "responding_unit_esp", "show_officer_count",
-                                "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp", "door_esp", "card_esp", "room_esp")}
+                                "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp", "prop_esp", "door_esp", "card_esp", "room_esp")}
 
 # the times of the release, as the user wants them in every release (2026-12-30)
 TIMES = {"heist_seconds": "80", "red_zone_seconds": "300", "big_heist_seconds": "300"}
@@ -66,6 +66,9 @@ files = [p.relative_to(src) for p in src.rglob("*") if p.is_file()]
 other = [str(f) for f in files if not filecmp.cmp(src / f, out / f, shallow=False)]
 if other != [str(pathlib.Path(settings))]:
     sys.exit(f"more than the settings differs: {other}")
+
+# only for the prop ESP, which the release does not have
+(out / "scripts" / "lib" / "ZED_Core" / "ZED_PropNames.luau").unlink()
 
 # the release is published: its scripts cannot be read, and the licenses go with it (wished by the user, 2026-12-31)
 import obfuscate

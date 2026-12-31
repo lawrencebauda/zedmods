@@ -84,7 +84,9 @@ return {
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
 		esp_key = "ADD", -- Numpad +: ALL debug ESP off / on while you play. Only works with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
 		xyz_esp = true, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
-		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers to vise.log, ready to paste
+		prop_esp = true, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
+		prop_esp_range = 15.0, -- metres around you (1 to 100)
+		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers, and every prop, to vise.log, ready to paste
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version

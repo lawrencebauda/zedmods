@@ -26,6 +26,7 @@ WHAT = {
   "ZED_BubbleFont": "The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`)",
   "ZED_Props": "Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here",
   "ZED_SpikeStrip": "a police cruiser in front of the player drops a spike strip from its rear",
+  "ZED_PropNames": "names of the game's props, only for the prop ESP (not in INSTALL_RELEASES)",
  },
  "Police, people, alarm": {
   "ZED_DeathSquad": "**All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up",
