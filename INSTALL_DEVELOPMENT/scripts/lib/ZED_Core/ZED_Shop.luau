@@ -8,6 +8,7 @@
 --   Shop.SHOP                 where Yasmani is { x, y, z }, set by load_kit; read it as Shop.SHOP every time
 --   Shop.YAS                  her state: .list, .pick, .at_counter         Shop.yas_tick(near, at_spot, buy)   every tick
 --   Shop.money(2500) = "$2,500"        Shop.YAS.pay(price) = "ok" / "poor" / ...
+--   Shop.charge_on_desk(want, dt)   the breaching charge that waits for her lies on his desk (every tick)
 --   Shop.COUNTER, Shop.HAND   the drill on the counter / in her hand       Shop.anim_once(ped, dict, clip, at, fn, cut)   plays a clip once
 --   Shop.YAS.take_back()      the kit goes back on the counter (drill and gift charges)      ZED_Pickup.luau: how she takes it from there
 --   Shop.STORY.past(dt)       true once the story is far enough            Shop.kit_text_tick(dt)
@@ -489,6 +490,72 @@ COUNTER.spawn = function(ped): boolean
 	end
 	log_("pickup: counter drill not found after the spawn")
 	return false
+end
+-- THE BREACHING CHARGE ON HIS DESK, where the drill lay: there while one waits for her. Called every tick by ZED_BigAdapter.luau; one step a tick, no
+-- vise.wait in here. Model and pose from Bank Heist Mod v1.1.0 (COUNTER.fits.charge): it stands on the table top like the drill lies on it.
+local LIES = { key = "0xB2B62A11DCDF59C3", fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
+	old = nil :: any, step = "load" }
+function Shop.charge_on_desk(want: boolean, dt: number): ()
+	local L, p = LIES, PICK_SPOT
+	if L.ent and not (vise.native.handle_valid(L.ent) and nat(N.ENTITY_EXISTS, L.ent) == true) then L.ent, L.step = nil, "load" end
+	if not want or not p then
+		if L.ent then
+			SLOW.kill(L.ent)
+			L.ent = nil
+		end
+		if L.step ~= "find" then
+			L.step, L.t, L.fails = "load", 0.0, 0
+			return
+		end -- one is on its way: found first, or it would stay there for good
+	end
+	if L.ent or L.fails >= 5 or not p then return end
+	L.t += dt
+	if L.step == "load" then
+		nat(N.REQ_MODEL, L.key, false)
+		if nat(N.MODEL_LOADED, L.key) ~= true then return end
+		L.old = SLOW.closest_old(p.x, p.y, p.z + 1.0, 1.5, L.key)
+		L.t = 0.0
+		if nat(N.CREATE_OBJECT, L.key, p.x, p.y, p.z + 1.0, false) == 1 then
+			L.step = "find"
+		else
+			L.step, L.fails = "rest", L.fails + 1
+			if L.fails == 1 then log_("desk: the game refused the breaching charge, only the prompt is there") end
+		end
+	elseif L.step == "find" then
+		local h = SLOW.fresh_closest(p.x, p.y, p.z + 1.0, 1.5, L.key, L.old)
+		if not h then
+			if L.t > 3.0 then
+				L.step, L.t, L.fails = "rest", 0.0, L.fails + 1
+				log_("desk: the breaching charge was not found after it was made")
+			end
+			return
+		end
+		L.step = "load"
+		if not want then SLOW.kill(h) return end
+		nat(N.SET_COLLISION, h, false, false, false)
+		nat(N.FREEZE, h, true)
+		if not L.up then -- how high: the lowest point of the drill as it lies there, plus how far the charge reaches below its middle
+			local function dims(key: string): (number?, number?)
+				local a, b = buffer.create(32), buffer.create(32)
+				local ok = pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", key, a, b)
+				if not ok then return nil, nil end
+				return buffer.readf32(a, 4), buffer.readf32(b, 4)
+			end
+			local low = dims(DRILL_PROP_KEY)
+			local _, foot = dims(L.key)
+			local up = low and foot and COUNTER.fit.up + low + foot or COUNTER.fit.up
+			if up ~= up or math.abs(up - COUNTER.fit.up) > 0.3 then up = COUNTER.fit.up end
+			L.up = up
+			log_(string.format("desk: the breaching charge lies at up %.3f (drill low %s, charge foot %s)", up, tostring(low), tostring(foot)))
+		end
+		local fx, fy, rx, ry = -math.sin(p.h), math.cos(p.h), math.cos(p.h), math.sin(p.h)
+		nat(N.SET_COORDS, h, p.x + fx * L.fwd + rx * L.side, p.y + fy * L.fwd + ry * L.side, p.z + (L.up or 0.0), false, false, false, 0.0)
+		nat(N.SET_ROT, h, math.rad(L.pitch), 0.0, p.h, 2, false)
+		L.ent = h
+		log_("desk: the breaching charge is on Yasmani's desk")
+	elseif L.t > 2.0 then
+		L.step, L.t = "load", 0.0
+	end
 end
 -- COUNTER.walk_up, .reverse_take, .switch_to_put and .pace
 require("ZED_Core/ZED_Pickup")(COUNTER, { HAND = HAND, PICK_SPOT = PICK_SPOT, D_HD2 = D_HD2, hand_attach = hand_attach, key = DRILL_PROP_KEY })

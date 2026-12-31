@@ -848,9 +848,12 @@ end
 		if BIG_KIT.soon and BIG_KIT.big ~= true and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0 then
 			pcall(BIG_SLOW.breach_ready, true) -- she stands in front of him before his message came: he offers it right away
 		end
-		if (tonumber(BIG_KIT.order) or 0) > 0 and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
+		local waits, desk = (tonumber(BIG_KIT.order) or 0) > 0 and BIG_KIT.drill == true, Shop.PICK_SPOT
+		pcall(Shop.charge_on_desk, waits and dist(x, y, z, desk.x, desk.y, desk.z) <= 40.0, dt)
+		if waits and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 			and Shop.YAS.list == nil and not Shop.YAS.pick then
-			if big_world_prompt("charge", 1, shop, 0.7, 0.5, "TAKE BREACHING CHARGE", dt) then
+			-- PICK_SPOT and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
+			if big_world_prompt("charge", 1, desk, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, "TAKE BREACHING CHARGE", dt) then
 				big_wp_drop("charge")
 				local ok, err = pcall(BIG_SLOW.breach_take)
 				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
