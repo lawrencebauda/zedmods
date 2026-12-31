@@ -397,7 +397,7 @@ return {
 		zone_driver_grip = 1.0, -- how well their cars hold the road in a chase: 0 = like any car, 2 = as if on rails (0 to 3)
 		zone_far_corners = 2.2, -- far behind you and out of your sight they take corners this much faster than normal and hold the road as if on rails (1 to 4); 0 = off
 		zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
-		zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
+		zone_cruiser_catch_up = true, -- the further behind you, the faster they catch up, also where you can see them (then only on straights, with normal corners)
 		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
@@ -452,6 +452,7 @@ return {
 		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
 		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
+		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 		zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier

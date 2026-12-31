@@ -169,7 +169,7 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		-- is she driving straight on?
 		local turn = J.fx and math.abs(J.fx * H.fy - J.fy * H.fx) / dt or 0.0
 		J.fx, J.fy = H.fx, H.fy
-		J.straight = turn < 0.25 and (J.straight or 0.0) + dt or 0.0
+		J.straight = turn < 0.35 and (J.straight or 0.0) + dt or 0.0
 	end
 	if M and M.bad or Spikes.fails >= 3 then return false end
 	if J.car and J.car ~= car then
@@ -186,30 +186,46 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	-- how fast she drives does not matter (wished by the user), only that she does not reverse
 	local fits = H.v > -1.0 and fx * H.fx + fy * H.fy > 0.8 and math.abs(z - H.z) < 3.0 and math.abs(side) < 10.0 and along > -45.0 and along < 60.0
 	if not J.car then
-		if J.off > 0.0 or J.straight < 0.5 or not fits or v < H.v - 20.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
-		J.car, J.t, J.by = car, 0.0, side >= 0.0 and 1.0 or -1.0
+		if J.off > 0.0 or J.straight < 0.3 or not fits or v < H.v - 20.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
+		J.car, J.t = car, 0.0
+		J.by = (side >= 0.0 and 1.0 or -1.0) * (J.flip and -1.0 or 1.0) -- the last one did not get past on that side: the other one
+		J.v, J.s, J.best = math.max(v, 3.0), 0.0, along
 		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip", math.abs(along), along < 0 and "behind" or "in front of"))
 	end
 	J.t += dt
 	if J.t > 10.0 or not fits then -- it did not work out: another one tries it soon
-		J.car, J.off = nil, 5.0
+		say(string.format("he did not make it: %s after %.1f s, %.0f m %s her, %.1f m to the side, he %.0f and she %.0f km/h, strip %s", fits and "too long" or "lost her", J.t,
+			math.abs(along), along < 0 and "behind" or "in front of", side, v * 3.6, H.v * 3.6, M and M.ok and "ready" or "not loaded"))
+		J.car, J.off, J.flip = nil, 3.0, not J.flip
 		return false
 	end
 	local m = model(dt) -- the first time the game loads it while the cruiser is on its way
 	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
-	if m and along >= need and math.abs(side) < 1.8 and J.straight > 0.3 then
+	if m and along >= need and math.abs(side) < 1.8 and J.straight > 0.1 then
 		if drop(car, m) then say(string.format("a cruiser drops them %.0f m in front of her, she %.0f km/h, %.1f m of road", along, H.v * 3.6, m.n * m.len)) end
 		J.car, J.off = nil, math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
 		return true
 	end
-	if nat(ALL_WHEELS, car) ~= true then return true end
-	-- beside her until it is well in front, then into her lane
-	local want = along < 7.5 and J.by * 3.4 or 0.0
-	local go = H.v + (along < need + 4.0 and math.max(12.0, H.v * 0.3) or 0.0) -- the faster she is, the faster it has to be to get past her
-	local more = math.clamp(go - v, -8.0 * dt, math.max(15.0, H.v * 0.4) * dt)
-	local across = vx * H.fy - vy * H.fx
-	local shift = math.clamp(math.clamp((want - side) * 1.6, -5.0, 5.0) - across, -14.0 * dt, 14.0 * dt)
-	pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + H.fx * more + H.fy * shift, vy + H.fy * more - H.fx * shift, vz or 0.0)
+	-- The way there. It is told outright how fast it goes ahead and sideways, and its nose follows, like the cars on her line (Squad.rail). Pushing it a little sideways in
+	-- every frame, as in build .213, did nothing: its tyres held against that, and 17 of 17 cruisers stayed behind her (vise.log).
+	-- Behind her it first gets out to the side, only then it speeds up; past her nose it moves into her lane.
+	local real = math.sqrt(vx * vx + vy * vy)
+	if real < J.v - 12.0 then J.v = math.max(real, 3.0) end -- it has hit something
+	local out = math.abs(side) > 2.3 or along > 6.0
+	local want = along < 7.5 and J.by * 3.6 or 0.0
+	local go = H.v
+	if along < -7.5 and not out then go = H.v + 4.0 -- close up while it gets out
+	elseif not out then go = H.v - 1.0 -- right behind her bumper: not into her
+	elseif along < need + 4.0 then go = H.v + math.max(12.0, H.v * 0.3) end -- the faster she is, the faster it has to be to get past her
+	go = math.clamp(go, 3.0, 110.0)
+	J.v = if J.v < go then math.min(go, J.v + math.max(16.0, H.v * 0.4) * dt) else math.max(go, J.v - 20.0 * dt)
+	local s = math.clamp((want - side) * 2.0, -5.5, 5.5)
+	J.s = J.s + math.clamp(s - J.s, -20.0 * dt, 20.0 * dt)
+	local down = math.min(vz or 0.0, 1.0) -- not over the bumps at a jump
+	pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, H.fx * J.v + H.fy * J.s, H.fy * J.v - H.fx * J.s, down)
+	local tx, ty = H.fx * J.v + H.fy * J.s, H.fy * J.v - H.fx * J.s
+	local turn = math.atan2(tx * fy - ty * fx, tx * fx + ty * fy) -- plus = to the right of its nose
+	pcall(vise.native.call, "ENTITY::SET_ENTITY_ANGULAR_VELOCITY", "h,v3->", car, 0.0, 0.0, -math.clamp(turn * 8.0, -4.0, 4.0))
 	return true
 end
 

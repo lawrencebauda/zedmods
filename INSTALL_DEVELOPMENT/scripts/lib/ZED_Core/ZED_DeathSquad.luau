@@ -2176,10 +2176,10 @@ Squad.GEARS = { -- metres behind her from which it counts, power in percent (MOD
 	{ from = 45.0, name = "behind", power = 20.0, torque = 0.9, corner = 1.45 },
 	{ from = 120.0, name = "far behind", power = 40.0, torque = 1.6, corner = 1.55 },
 }
--- FAR BEHIND AND UNSEEN (wished by the user): to catch up they take corners as no player could. From 80 m when she does not have the car on her screen, from 160 m
--- always; as soon as she sees it nearer than that, or it is within 65 m, it drives like the others again. Their power, corner speed and grip (Squad.hold_road) all change together.
+-- FAR BEHIND AND UNSEEN (wished by the user): to catch up they take corners as no player could. From 80 m and only while she does not have the car
+-- on her screen (wished by the user: she must never see those corners); as soon as she sees it, or it is within 65 m, it drives like the others again. Their power, corner speed and grip (Squad.hold_road) all change together.
 --   down, hold = as in Squad.GRIP     full = m/s from which it is pressed down with all of it
-Squad.FAR = { from = 80.0, back = 65.0, always = 160.0, name = "far behind and unseen, on rails", power = 60.0, torque = 2.5, down = 3.0, hold = 25.0, full = 9.0 }
+Squad.FAR = { from = 80.0, back = 65.0, name = "far behind and unseen, on rails", power = 60.0, torque = 2.5, down = 3.0, hold = 25.0, full = 9.0 }
 function Squad.gear_of(G: any): any return G.far and Squad.FAR or Squad.GEARS[math.max(1, G.n)] or Squad.GEARS[1] end
 function Squad.set_gear(car: any, G: any): () -- its power, and how the driver takes corners
 	local g = Squad.gear_of(G)
@@ -2201,7 +2201,7 @@ function Squad.far_look(car: any, G: any, dt: number): () -- five times a second
 	local away, F = G.away_now or 0.0, Squad.FAR
 	G.hidden = away >= F.back and nat(Squad.N_ON_SCREEN, car) == false
 	local far = (tonumber(CFG.zone_far_corners) or 2.2) > 0.0 and CFG.zone_cruiser_catch_up ~= false
-		and (away >= F.always or G.hidden and away >= (G.far and F.back or F.from))
+		and G.hidden and away >= (G.far and F.back or F.from)
 	if far ~= (G.far == true) then
 		G.far = far
 		Squad.set_gear(car, G)
@@ -2555,7 +2555,7 @@ function Squad.trail(Z: any, H: any): () -- her line; T[n] = a point, n goes on 
 		Z.trail = T
 	end
 	T.last += 1
-	T[T.last] = { x = H.x, y = H.y, z = H.z }
+	T[T.last] = { x = H.x, y = H.y, z = H.z, v = H.v } -- v = how fast she was there
 	if T.last - T.first >= Squad.RAIL.keep then
 		T[T.first] = nil
 		T.first += 1
@@ -2633,6 +2633,65 @@ function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- tr
 	G.rail_top = math.max(G.rail_top or 0.0, v)
 	return true
 end
+-- WHERE SHE CAN SEE THEM they catch up as well (wished by the user), but like a car: more speed only on a straight, further behind = more. Before a corner it is slowed
+-- down to what a very good driver takes it with, or to the speed she had there. What comes is read from the line she has driven; away from it, only as long as it goes straight towards her.
+Squad.BAND = { from = 35.0, gain = 0.25, most = 28.0, pull = 11.0, brake = 14.0, grip = 18.0, look = 1.6 }
+function Squad.band(Z: any, car: any, G: any, H: any, dt: number): ()
+	local away = G.away_now or 0.0
+	if CFG.zone_cruiser_catch_up == false or away < Squad.BAND.from or G.no_pull or G.pit or H.v < 3.0 or nat(ALL_WHEELS, car) ~= true then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	local fx, fy = nat(FORWARD, car)
+	local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" then return end
+	local l, v = math.sqrt(fx * fx + fy * fy), math.sqrt(vx * vx + vy * vy)
+	if l < 0.5 or v < 4.0 or (vx * fx + vy * fy) / (v * l) < 0.97 then return end -- stands, slides or goes back
+	fx, fy = fx / l, fy / l
+	G.band_t = (G.band_t or 0.0) - dt
+	if G.band_t <= 0.0 then -- five times a second: what is ahead of it?
+		G.band_t = 0.2
+		G.corner_v, G.straight = 999.0, false
+		local T, best, at = Z.trail, 14.0, nil
+		if T then
+			for n = T.last - 1, T.first, -1 do
+				local a = T[n]
+				local d = math.sqrt((a.x - x) ^ 2 + (a.y - y) ^ 2)
+				if d < best - 1.0 and math.abs(a.z - z) < 3.0 then best, at = d, n end
+			end
+		end
+		if at then
+			local a, b = T[at], T[at + 1]
+			local h = math.atan2(b.y - a.y, b.x - a.x)
+			G.straight = math.abs(math.atan2(math.sin(h - math.atan2(fy, fx)), math.cos(h - math.atan2(fy, fx)))) < 0.35
+			local gone, reach = 0.0, 12.0 + v * Squad.BAND.look
+			local hs = {}
+			for n = math.max(T.first, at - 3), T.last - 1 do -- from a little behind it: it may be in the middle of the corner
+				local p, q = T[n], T[n + 1]
+				local step = math.max(0.1, math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2))
+				hs[#hs + 1] = math.atan2(q.y - p.y, q.x - p.x)
+				if n > at then gone += step end
+				if #hs > 3 then -- how much it turns over twelve metres = how tight the corner is
+					local d = hs[#hs] - hs[#hs - 3]
+					local turn = math.abs(math.atan2(math.sin(d), math.cos(d)))
+					if turn > 0.12 then
+						local take = math.max(math.sqrt(Squad.BAND.grip * 12.0 / turn), math.min(60.0, (p.v or 0.0) * 1.05)) -- as fast as she went through it: that is possible
+						if gone <= 12.0 then G.straight = false end
+						G.corner_v = math.min(G.corner_v, math.sqrt(take * take + 2.0 * 11.0 * math.max(0.0, gone - 12.0))) -- there is still room to brake
+					end
+				end
+				if gone > reach * 1.6 then break end
+			end
+		else
+			local dx, dy = H.x - x, H.y - y
+			local d = math.max(1.0, math.sqrt(dx * dx + dy * dy))
+			G.straight = (fx * dx + fy * dy) / d > 0.96 and H.fx * fx + H.fy * fy > 0.9
+		end
+	end
+	local go = math.min(83.0, H.v + math.clamp((away - 15.0) * Squad.BAND.gain, 5.0, Squad.BAND.most), G.corner_v)
+	local more = 0.0
+	if v > G.corner_v + 1.0 then more = -math.min(Squad.BAND.brake * dt, v - G.corner_v)
+	elseif G.straight and v < go then more = math.min(Squad.BAND.pull * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0) * dt, go - v) end
+	if more ~= 0.0 then pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + fx * more, vy + fy * more, vz or 0.0) end
+end
 function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 	if CFG.zone_ramming == false or SLOW.paused or dt <= 0.0 then return end
 	dt = math.min(dt, 0.1)
@@ -2667,6 +2726,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					end
 					Squad.hold_road(car, G, H.x, H.y, dt)
 					-- (she hardly moves: the game's own ramming is enough)
+					Squad.band(Z, car, G, H, dt)
 					if Spikes.lead(Z, car, G, H, dt) then
 						G.pit, G.lines = nil, true
 						continue
@@ -3537,12 +3597,112 @@ function Squad.room_for_more(what: string): boolean
 	log_(string.format("spawn %d: %s, the game holds %d of %d people and %d of %d vehicles%s", Squad.spawn_n, what, peds, peds_most, cars, cars_most, fine and "" or ": too full, waiting"))
 	return fine
 end
+-- THE GAME'S OWN POLICE HELICOPTER TAKES OVER (wished by the user): once it is on the scene and after her, ours flies away and is taken away out of her sight, and no
+-- new one of ours comes as long as the game's is there. On the scene = in the air, a police pilot at the stick (the same person model as ours, seen in the game),
+-- not one of ours, within 250 m of her for three seconds while she has stars. Gone = dead, down or 500 m away for ten seconds.
+-- All cars and helicopters of the game are looked through, 48 in a tick, a new round every 2 s; the one that is found is simply asked where it is.
+Squad.GAME_HELI = { car = nil :: any, near = 0.0, far = 0.0, on = false, at = -1, count = 0, wait = 0.0, models = {} :: { [any]: boolean }, stamp = -1 }
+function Squad.game_heli(her: any, dt: number): boolean
+	local G = Squad.GAME_HELI
+	if CFG.zone_helicopter_relief == false or not her or SLOW.paused then G.on = false return false end
+	if G.stamp == SLOW.frames then return G.on end -- once a frame, however many banks ask
+	G.stamp = SLOW.frames
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(px) ~= "number" then return G.on end
+	local wanted = (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
+	local away = nil :: number?
+	if G.car then
+		local pilot = zone_entity_exists(G.car) and not wrecked(G.car) and nat({ "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }, G.car, -1) or nil
+		local x, y, z = nat(N.GET_ENTITY_COORDS, G.car, true)
+		local up = nat(Squad.N_ABOVE_GROUND, G.car, false)
+		if pilot and zone_entity_exists(pilot) and not Squad.down(pilot) and type(x) == "number" and type(up) == "number" and up > 8.0 then away = dist(x, y, z, px, py, pz) end
+	end
+	G.near = wanted and away and away <= 250.0 and G.near + dt or 0.0
+	G.far = (not away or away > 500.0) and G.far + dt or 0.0
+	if not G.on and G.near >= 3.0 then
+		G.on = true
+		log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves", away or 0.0))
+	elseif G.far >= 10.0 or not wanted and G.on and G.near == 0.0 and G.far > 3.0 then
+		if G.on then log_("helicopter: the game's own police helicopter is gone") end
+		G.on, G.car, G.far = false, nil, 0.0
+	end
+	if G.car and away or not wanted then return G.on end
+	-- looks for one
+	if G.at < 0 then
+		G.wait -= dt
+		if G.wait > 0.0 then return G.on end
+		G.wait = 2.0
+		local ok, count = pcall(ncall, "VISE::_POOL_SNAPSHOT", "i32->i32", 1)
+		if not ok or type(count) ~= "number" or count < 1 then return G.on end
+		G.at, G.count = 0, count
+	end
+	for _ = 1, 48 do
+		if G.at >= G.count then G.at = -1 break end
+		local ok, v = pcall(ncall, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 1, G.at)
+		G.at += 1
+		if not ok or type(v) ~= "string" or not vise.native.handle_valid(v) then continue end
+		local model = nat(N.GET_ENTITY_MODEL, v)
+		if model == nil then continue end
+		if G.models[model] == nil then G.models[model] = nat({ "VEHICLE::IS_THIS_MODEL_A_HELI", "u64->b" }, model) == true end
+		if not G.models[model] then continue end
+		local pilot = nat({ "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }, v, -1)
+		if not pilot or not zone_entity_exists(pilot) or not Squad.is_pilot(pilot) then continue end
+		local ours = false
+		for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+			for _, Z in pairs(list) do
+				if Z.helicopter and Z.helicopter.vehicle == v then ours = true end
+				for _, W in ipairs(Z.wrecks or {}) do if W.vehicle == v then ours = true end end
+			end
+		end
+		if not ours and not Squad.our_helis[v] then
+			G.car, G.far, G.at = v, 0.0, -1
+			break
+		end
+	end
+	return G.on
+end
+Squad.our_helis = {} :: { [any]: boolean } -- every one that was ever ours, also while it leaves
+-- ours flies away from her; true = it is gone
+function Squad.heli_leaves(Z: any, H: any, her: any, dt: number): boolean
+	if not H.leaving then
+		H.leaving, H.leave_t = true, 0.0
+		H.spotted, H.suspicion, H.target_ped, H.flight_mode = false, 0.0, nil, "leaving"
+		zone_helicopter_blip_remove(H)
+		H.mark, H.mark_alpha, H.blip_alpha = nil, 0.0, 0.0
+		if H.low then
+			H.low = false
+			nat(Squad.N_NO_ROOF_HEIGHT, H.vehicle, false)
+		end
+	end
+	H.leave_t += dt
+	H.leave_again = (H.leave_again or 0.0) - dt
+	local x, y, z = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	local px, py = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) == "number" and type(px) == "number" and H.leave_again <= 0.0 then -- said again now and then: she may drive the same way
+		H.leave_again = 8.0
+		local dx, dy = x - px, y - py
+		local l = math.sqrt(dx * dx + dy * dy)
+		if l < 1.0 then dx, dy, l = 1.0, 0.0, 1.0 end
+		pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+		local none = string.rep(string.char(0), 16)
+		local ok = pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, x + dx / l * 900.0, y + dy / l * 900.0, z + 60.0, 4,
+			math.max(45.0, tonumber(CFG.zone_helicopter_speed) or 20.0), 40.0, -1.0, 120, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+		if H.leave_t <= dt then log_(string.format("helicopter: ours makes room for the game's own and flies away (accepted=%s); bank=%s", tostring(ok), tostring(Z.i))) end
+	end
+	local far = metres_from_her(H.vehicle)
+	if far < 600.0 and not (H.leave_t > 5.0 and unseen(H.vehicle, 150.0)) then return false end
+	log_(string.format("helicopter: ours is gone, %.0f m from her; bank=%s", far, tostring(Z.i)))
+	zone_helicopter_delete(H)
+	Z.helicopter, Z.helicopter_cooldown = nil, HELI_AGAIN
+	return true
+end
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
+	local game_has = Squad.game_heli(player_ped, math.max(0.0, step or 0.0))
 	if not Z.retreating then Squad.heli_wrecks(Z, math.max(0.0, step or 0.0)) end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
 	local H = Z.helicopter
-	if not H and Z.helicopter_cooldown > 0.0 then return end
+	if not H and (game_has or Z.helicopter_cooldown > 0.0) then return end
 	if not H then
 		local angle = (Z.heli_spawn_angle or 0.0) + 1.35
 		Z.heli_spawn_angle = angle
@@ -3640,7 +3800,12 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 		return
 	end
+	Squad.our_helis[H.vehicle] = true
 	if Squad.heli_down(Z, H, math.max(0.0, tonumber(step) or 0.0)) then return end
+	if H.leaving or game_has then
+		Squad.heli_leaves(Z, H, player_ped, math.max(0.0, step or 0.0))
+		return
+	end
 	Squad.heli_mark(Z, H, player_ped, step)
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end

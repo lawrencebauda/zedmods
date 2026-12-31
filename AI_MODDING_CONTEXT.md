@@ -164,6 +164,8 @@ The same goes for the rest of the mod: change what the request names and leave e
 | Chase | The game's own chase and ram orders; every second car rams near her. The game's combat order lets drivers stop and get out | `Squad.wheel` |
 | Catching up | Further behind = more power and faster corners | `Squad.GEARS`, `Squad.set_gear` |
 | Far behind and unseen | From 80 m, not on her screen: the car follows the line she has driven, up to 300 km/h; let go at 65 m or when she sees it | `Squad.trail`, `Squad.rail` |
+| Seen by her | They catch up too, but only on straights, and take corners as fast as she did or a very good driver would. Never on her line while the car is on her screen (wished by the owner) | `Squad.band` |
+| Helicopter | Leaves once the game's own police helicopter is after her, none of ours comes while that one is there (wished by the owner) | `Squad.game_heli`, `Squad.heli_leaves` |
 | Grip | Pressed onto the road, sideways speed fades, no extra pull while it slides | `Squad.hold_road` |
 | PIT | Pushes at a rear corner with the car's speed | `Squad.pit_car` |
 | Down | In a car that drives, one reading alone does not count; stunned men get up again; nobody is deleted out of a moving car | `Squad.down`, `officer_down` |
