@@ -130,5 +130,23 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - Hands that are not free: `Animation.hands` (weapon away and back by the game), and with bags `Animation.OVER_CARRY` in the flags of the clip. `Animation.carried(ped)` says how many things are carried: 2 with two bags, 0 with a weapon (vise.log 2026-12-30, build .106).
 - Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.
-- Edit only `INSTALL_DEVELOPMENT/`. After every change run `python3 dev/make_release.py`: it makes `INSTALL_RELEASES/` anew (same files, debug ESPs and log off). Commit both.
+- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (debug ESPs and log off, code obfuscated), only when the owner asks for a release.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 60.
+
+## Drilling at the eight small banks: finished, keep it
+The owner approved this animation in the game (build .202, commit `6977ad3`; build .203, commit `fbb0037`, only takes out the waiting at the door).
+Do not change it unless asked. It took seven builds and frame-by-frame recordings; this is what makes it work:
+
+| Step | How | Where |
+| :--- | :--- | :--- |
+| Walk up | The game's own straight walk to 0.50 m from the door (`kneel_dist`). To the side she may be up to 0.45 m off, the drill is put in front of her | `Drilling.scene`, `Animation.walk_into` |
+| Already at the door | No walk order: the game cannot walk backwards, she twists about. Turned and moved the last bit while the weapon goes away | `Animation.at_place` (`stay`), `Animation.settle` |
+| Kneel down | `drill_enter_lucia`, only from 0.25 to 0.35 of it (`kneel_from`, `enter_cut`). Before 0.27 it is a walk | `kneel_down` in `ZED_RuntimeDrills.luau` |
+| Drill | `drill_loop_lucia`, blended in | `play_drill_anim` |
+| Stand up | `drill_exit_lucia`, forwards | `stop_drill_anim` in `ZED_Drilling.luau` |
+
+- **Never move her with `SET_COORDS` while a clip plays.** She falls out of the clip and only stands there, or flickers.
+- **`0x50` of the clip parameters has to be `-1.0`**, or the game does not blend and she is on her knees in one frame.
+- **`SET_COORDS` with `true, true, false`** (keep tasks, keep IK, no warp). With `false, false, false` hair and clothes fly about at every step.
+- Do not play a clip backwards by starting it again every frame: it flickers. `SET_ENTITY_VELOCITY` does not move her while she stands.
+- `vise.log` has a `drill:` and a `kneel:` line for every try: how far she was off, which part of the clip played, how far it moved her.
