@@ -1,0 +1,6 @@
+@echo off
+title Vodka Log Watcher
+echo Stopping a watcher that is still running...
+powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.CommandLine -like '*-File*watch_vodka.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+echo Starting Vodka Log Watcher in the background...
+start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0watch_vodka.ps1"
