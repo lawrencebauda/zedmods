@@ -12,6 +12,7 @@ local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Animation = require("ZED_Core/ZED_Animation")
 local Input = require("ZED_Core/ZED_Input")
 local Notice = require("ZED_Core/ZED_Notice")
+local Prompts = require("ZED_Core/ZED_Prompts")
 local ESP = require("ZED_Core/ZED_ESP") -- the list of all doors, their labels
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
@@ -336,7 +337,7 @@ function SLOW.locked_custom(rule: any): string?
 	return CustomPrompt.words(rule.locked_prompt or rule.prompt_locked) -- second: the name it had in build .23
 end
 function SLOW.locked_words(rule: any, role: string): string
-	return SLOW.locked_custom(rule) or (SLOW.CARD_NAME[role] or "CARD") .. " NEEDED"
+	return SLOW.locked_custom(rule) or Prompts.get("card_needed", SLOW.CARD_NAME[role] or "CARD")
 end
 function SLOW.switch_spot(m: any, W: any, b: any): any
 	if W.spot and (not W.spot.e or vise.native.handle_valid(W.spot.e)) and (W.spot.e or SLOW.FR.n < W.again) then return W.spot end
@@ -637,7 +638,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	for n, m in C.list do
 		local role = SLOW.CARD_KIND[m.kind]
 		if not C.have[role] and not (role == "blank" and C.have.card2) and math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) < 1.8 and math.abs(z - m.z) < 1.8 then
-			if world_prompt("card", n, { x = m.x, y = m.y, z = m.z, h = 0.0 }, 0.0, 0.15, "TAKE " .. SLOW.CARD_NAME[role], 1 / 60) then
+			if world_prompt("card", n, { x = m.x, y = m.y, z = m.z, h = 0.0 }, 0.0, 0.15, Prompts.get("card_take", SLOW.CARD_NAME[role]), 1 / 60) then
 				wp_drop("card")
 				C.have[role] = true
 				SLOW.card_drop(m.kind)
@@ -652,7 +653,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local box = C.box
 	if box and not C.alarm_cut and math.abs(z - box.z) < 1.5 and math.sqrt((x - box.x) ^ 2 + (y - box.y) ^ 2) < 1.4 then
 		local fx, fy = -math.sin(box.h or 0), math.cos(box.h or 0)
-		if world_prompt("card", 91, { x = box.x + fx * 0.6, y = box.y + fy * 0.6, z = box.z, h = 0.0, grey = SLOW.try_locked("big_wire") }, 0.0, 0.25, SLOW.try_locked("big_wire") and "SYSTEM LOCKED" or "CUT THE ALARM", 1 / 60) and not SLOW.try_locked("big_wire") then
+		if world_prompt("card", 91, { x = box.x + fx * 0.6, y = box.y + fy * 0.6, z = box.z, h = 0.0, grey = SLOW.try_locked("big_wire") }, 0.0, 0.25, Prompts.get(SLOW.try_locked("big_wire") and "system_locked" or "cut_alarm"), 1 / 60) and not SLOW.try_locked("big_wire") then
 			SLOW.roof_cut(ped, box)
 		end
 		return
@@ -660,7 +661,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local rack = C.rack
 	if rack and not C.wiped and math.abs(z - rack.z) < 1.5 and math.sqrt((x - rack.x) ^ 2 + (y - rack.y) ^ 2) < 1.4 then
 		local fx, fy = -math.sin(rack.h or 0), math.cos(rack.h or 0)
-		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0, grey = SLOW.try_locked("big_cctv") }, 0.0, 0.25, SLOW.try_locked("big_cctv") and "SYSTEM LOCKED" or "WIPE THE RECORDINGS", 1 / 60) and not SLOW.try_locked("big_cctv") then
+		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0, grey = SLOW.try_locked("big_cctv") }, 0.0, 0.25, Prompts.get(SLOW.try_locked("big_cctv") and "system_locked" or "wipe_recordings"), 1 / 60) and not SLOW.try_locked("big_cctv") then
 			wp_drop("card")
 			SLOW.place(ped, rack, SLOW.POSE, function()
 				SLOW.mir_start(ped, { x = rack.x, y = rack.y, z = rack.z, key = "big_cctv" }, function()
@@ -696,7 +697,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			end
 		end
 		if world_prompt("card", 90, { x = off.x + fx * 0.6, y = off.y + fy * 0.6, z = off.z, h = 0.0, grey = not C.have.blank or SLOW.try_locked("big_card") }, 0.0, 0.15,
-			SLOW.try_locked("big_card") and "SYSTEM LOCKED" or C.have.blank and "WRITE THE SERVER CARD" or "BLANK CARD NEEDED", 1 / 60) and C.have.blank and not SLOW.try_locked("big_card") then
+			Prompts.get(SLOW.try_locked("big_card") and "system_locked" or C.have.blank and "write_card" or "blank_needed"), 1 / 60) and C.have.blank and not SLOW.try_locked("big_card") then
 			wp_drop("card")
 			SLOW.place(ped, off, SLOW.POSE, function()
 				SLOW.code_start(ped, { x = off.x, y = off.y, z = off.z, key = "big_card" }, function()
@@ -752,7 +753,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local gun = SLOW.snap_have(ped)
 	local snap = CFG.snap_gun_instant == true and not card and rule.snap_gun ~= false and gun
 	local have = card or snap
-	local name = snap and "SNAP GUN" or (rule.keycard == false and "SNAP GUN" or SLOW.CARD_NAME[best.role])
+	local name = (snap or rule.keycard == false) and Prompts.CARDS.snap or SLOW.CARD_NAME[best.role]
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
 	SLOW.door_offered(best) -- only writes to vise.log
@@ -775,7 +776,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
 	spot.grey = not have
 	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0), spot,
-		0.0, (pad or given) and 0.0 or 0.25, have and ((pad and "TAP " or "USE ") .. name) or (SLOW.locked_custom(rule) or name .. " NEEDED"), 1 / 60)
+		0.0, (pad or given) and 0.0 or 0.25, have and Prompts.get(pad and "card_tap" or "card_use", name) or (SLOW.locked_custom(rule) or Prompts.get("card_needed", name)), 1 / 60)
 	if pad and have and not hit and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if hit and have then
 		wp_drop("card")

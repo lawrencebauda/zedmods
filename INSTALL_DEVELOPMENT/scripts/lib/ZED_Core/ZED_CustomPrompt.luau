@@ -10,7 +10,7 @@
 -- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
 -- (doors, through the adapter), ZED_ESP.luau (calls draw once per HUD frame).
 -- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
--- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Settings.luau, the words of a door: locked_prompt there.
+-- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Settings.luau, the words: ZED_Prompts.luau (of a door: locked_prompt in the settings).
 --
 -- GTA VI + VISE only (no GTA V / FiveM). A usable prompt is the game's own kind, made with VISE's prompt_helpers. A faded one is drawn: the
 -- game's calls that switch a prompt off (_INHIBIT_, _HOLD_, _HALT_INTERACTION) hide it instead of fading it (vise.log and in game, build .24).

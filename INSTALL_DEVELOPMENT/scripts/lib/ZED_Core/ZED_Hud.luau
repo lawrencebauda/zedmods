@@ -21,6 +21,7 @@ local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Notice = require("ZED_Core/ZED_Notice") -- the words and fonts of every notice
+local Prompts = require("ZED_Core/ZED_Prompts")
 local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Yasmani's speech bubble
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
@@ -117,12 +118,8 @@ local LOOK = {
 
 local TEXT = {
 	-- Yasmani
-	btn_take_kit = "Take the Vault Kit",
-	btn_buy = "Buy Drill Charges",
 	shop_title = "YASMANI",
 	shop_have = "YOU HAVE %d CHARGES",
-	shop_hold = "HOLD TO BUY",
-	shop_leave = "LEAVE",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
 	-- (notices: ZED_Notice.luau)
@@ -132,17 +129,9 @@ local TEXT = {
 	cooldown = "This vault was just robbed. Come back in %d min.",
 	drill_jam_wait = "The drill jammed - wait for it to cool down.",
 	drill_progress = "Drilling %d%%   %s/%s   %s: stop",
-	drill_stop_hint = "Stop drilling",
 	drill_moved = "Drilling stopped - you moved away.",
 	drill_stopped_long = "Drilling stopped.",
-	drill_prompt = "START DRILL",
-	drill_prompt_charges = " (%d CHARGE%s)",
-	-- Bottom-of-screen hints (%s is the key or button)
-	hint_drill = "Press %s: drill the vault",
-	hint_take = "Press %s: take Yasmani's vault kit (drill + %d charges)",
-	hint_buy = "Press %s: buy %d drill charges for $%d  (you have %d)",
-	hint_hack_all = "Hold %s: cut the alarm and cameras",
-	hint_hack = "Hold %s: cut the alarm",
+	-- (prompts and key hints: ZED_Prompts.luau)
 	vault_is_open = "",
 	vault_already = "The vault is already open.",
 	only_lucia = "Only Lucia can drill.",
@@ -156,6 +145,7 @@ local TEXT = {
 	row_charges = "Drill charges",
 	zone_name = "Bank Alarm",
 } :: any
+for name, line in Prompts.KEYS do TEXT[name] = line end
 for name, line in Notice.LINES do TEXT[name] = line end -- the short lines at the right
 
 local UI: any = nil
@@ -983,7 +973,7 @@ if UI then
 				shadowed(string.format("%d%%", math.floor(p * 100)), cx, cy - cap / 2,
 					{ size = size, face = "heavy", align = "center", capline = true, color = fa(WHITE) })
 			end
-			local step = fin and "VAULT ACCESS GRANTED" or (SLOW.hold_paused and "HOLD TO RESUME DRILLING" or
+			local step = fin and "VAULT ACCESS GRANTED" or (SLOW.hold_paused and TEXT.drill_resume or
 				(p < 0.02 and "INITIALIZING DRILL..." or (p < 0.35 and "DEVICE CONNECTED" or
 				(p < 0.75 and "BYPASSING VAULT LOCK" or "DISABLING LOCK MECHANISM"))))
 			local ty, cap = cy + D / 2 + 22, 17

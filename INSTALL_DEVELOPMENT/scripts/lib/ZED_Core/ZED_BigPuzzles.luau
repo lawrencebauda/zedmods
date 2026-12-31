@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local Input = require("ZED_Core/ZED_Input")
+local KEYS = require("ZED_Core/ZED_Prompts").KEYS
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 
@@ -506,7 +507,7 @@ function SLOW.code_draw(Draw: any): ()
 		text(string.format("%02d", v), cx + cw / 2, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
 	if glitch then glitch.over() return end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = "MOVE" }, { key = "ENTER", pad = "A", text = "LOCK IN" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any
 SLOW.WIRE_CLIP = "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct"
@@ -660,7 +661,7 @@ function SLOW.wire_draw(Draw: any): ()
 		end
 	end
 	end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = "WIRE" }, { key = "ENTER", pad = "A", text = "CUT" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = KEYS.wire_pick }, { key = "ENTER", pad = "A", text = KEYS.wire_cut }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0, tries = 0 } :: any
 SLOW.MIR_DIR = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
@@ -1032,6 +1033,6 @@ function SLOW.mir_draw(Draw: any): ()
 		Draw.rect(x0 + 60, y0 + H / 2 - 44, W - 120, 88, { 9, 14, 22, 0.95 })
 		text(win and "RECORDINGS WIPED" or (G.lost or 0) >= 3 and "SYSTEM LOCKED" or "CAMERAS STILL ON", x0 + W / 2, y0 + H / 2 - 16, 32, win and GREEN or RED, "center")
 	end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = "MIRROR" }, { key = "ENTER", pad = "A", text = "TURN" }, { key = "BACKSPACE", pad = "B", text = "LEAVE" } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = KEYS.mirror_pick }, { key = "ENTER", pad = "A", text = KEYS.mirror_turn }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 end

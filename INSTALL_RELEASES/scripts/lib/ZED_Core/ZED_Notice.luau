@@ -14,7 +14,7 @@
 --
 --   In another file:   local Notice = require("ZED_Core/ZED_Notice")      Notice.show("recordings_gone")      Notice.show_next("name") = after the one on the screen
 --                           Notice.show("doors_scanned", 12, 40, 3)
---   Not here: Yasmani's speech and phone messages (yasmani_words in ZED_Settings.luau), prompts (ZED_CustomPrompt.luau), other languages of the big
+--   Not here: Yasmani's speech and phone messages (yasmani_words in ZED_Settings.luau), prompts (ZED_Prompts.luau), other languages of the big
 --   bank (ZED_BigWords.luau: the English line is the key there, so change it in both files).
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
 -- ============================================================================
@@ -34,47 +34,52 @@ Notice.LOOK = {
 Notice.LIST = {
 	-- Alarm and police
 	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
-	police_called = { text = "The police are on their way.", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
+	police_called = { text = "The police have arrived", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
+
+	-- The very first time she walks into a bank, one after the other, only once. "" = nothing is shown.
+	-- Change one of them and they come once more at the next bank, so a new text can be looked at
+	bank_enter = { text = "", seconds = 6, native = true },
+	bank_enter_2 = { text = "", seconds = 6, native = true },
 
 	-- Mission 1: after the first of the three banks, one after the other
 	bank_first = { text = "Robbing banks may trigger unwanted attention.", seconds = 6, native = true },
 	bank_first_2 = { text = "Some may try to catch you, some may even help you.", seconds = 6, native = true },
 
 	-- Big bank: where she may not be
-	restricted = { text = "You are now in a restricted area", seconds = 5, native = true },
-	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm", seconds = 7, native = true },
+	restricted = { text = "You in a restricted area", seconds = 5, native = true },
+	restricted_witness = { text = "Anyone who sees you in here can report you and set off an alarm", seconds = 7, native = true },
 	seen = { text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
 
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer", seconds = 8, native = true },
-	security_needed = { text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
-	card_taken = { text = "%s acquired.", seconds = 8, native = true },
+	security_needed = { text = "You need the security card for the roof and the vault", seconds = 8, native = true }, -- in the lift
+	card_taken = { text = "%s acquired", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
-	door_unlocked = { text = "Door unlocked.", seconds = 8, native = true },
+	door_unlocked = { text = "Door unlocked", seconds = 8, native = true },
 	alarm_cut = { text = "The alarm is cut. The vaults are silent now", seconds = 8, native = true },
 	big_recordings_gone = { text = "Recordings destroyed", seconds = 8, native = true },
 
 	-- Big bank: vault door and getaway
-	charge_armed = { text = "Charge armed", seconds = 8, native = true },
+	charge_armed = { text = "Armed", seconds = 8, native = true },
 	big_vault_silent = { text = "The vault is open", seconds = 8, native = true },
 	getaway = { text = "The cameras recorded the robbery", seconds = 8, native = true },
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
 	-- Small banks: vault, security PC, recordings
-	security_off = { text = "Access status: unrestricted.", seconds = 5, native = true },
-	hack_stopped = { text = "Hack interrupted. Stay at the desk.", seconds = 5, native = true },
-	recordings_gone = { text = "Recordings destroyed. Cloud CCTV wiped.", seconds = 5, native = true },
+	security_off = { text = "Access status: Unrestricted.", seconds = 5, native = true },
+	hack_stopped = { text = "Hack interrupted", seconds = 5, native = true },
+	recordings_gone = { text = "Recordings destroyed", seconds = 5, native = true },
 	no_vault_door = { text = "No vault door found in front of the door spot.", seconds = 5, native = true },
 
 	-- Drilling
 	drill_jammed = { text = "The drill jammed!", seconds = 5, native = true },
-	drill_stopped = { text = "Drilling stopped.", seconds = 5, native = true },
+	drill_stopped = { text = "Drilling stopped", seconds = 5, native = true },
 	drill_stopped_why = { text = "Drilling stopped: %s.", seconds = 5, native = true },
 
 	-- Yasmani's shop
-	desk_closer = { text = "Get closer to the desk.", seconds = 5, native = true },
+	desk_closer = { text = "Get closer to the desk", seconds = 5, native = true },
 	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
 	no_balance = { text = "Purchase failed. Your BuckMe balance could not be read.", seconds = 5, native = true },
 	no_cash_read = { text = "Purchase failed. Your cash could not be read.", seconds = 5, native = true },
@@ -82,8 +87,8 @@ Notice.LIST = {
 	list_failed = { text = "Yasmani's list did not open.", seconds = 5, native = true },
 
 	-- The mod's menu and keys
-	fixes_on = { text = "Bank Heist fixes are on.", seconds = 8, native = true },
-	fixes_off = { text = "Bank Heist fixes are off.", seconds = 8, native = true },
+	fixes_on = { text = "Bank Heist fixes are ON", seconds = 8, native = true },
+	fixes_off = { text = "Bank Heist fixes are OFF.", seconds = 8, native = true },
 	kit_there = { text = "You already have the vault kit (%d charges).", seconds = 8, native = true },
 	kit_missing = { text = "You do not have the vault kit.", seconds = 8, native = true },
 	key_hold = { text = "Close the menu, then hold the new key or button for %s for 1 second.", seconds = 8, native = true },
@@ -97,8 +102,8 @@ Notice.LIST = {
 	music_picked = { text = "Big One vault music: %s", seconds = 8, native = true },
 
 	-- Only for making the mod: door scan and faults
-	esp_on = { text = "All ESP on.", seconds = 3, native = true }, -- Numpad +
-	esp_off = { text = "All ESP off.", seconds = 3, native = true },
+	esp_on = { text = "DEBUGGER: ON.", seconds = 3, native = true }, -- Numpad +
+	esp_off = { text = "DEBUGGER: OFF.", seconds = 3, native = true },
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
 	doors_scanned = { text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, native = true },
 	doors_no_scan = { text = "The door scan is not available in this build.", seconds = 8, native = true },

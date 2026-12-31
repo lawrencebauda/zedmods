@@ -10,6 +10,7 @@
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
 local Notice = require("ZED_Core/ZED_Notice")
+local Prompts = require("ZED_Core/ZED_Prompts")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local ACQ = E.ACQ
 local CFG = E.CFG
@@ -25,7 +26,7 @@ local save_state = E.save_state
 local wp_drop = E.wp_drop
 
 SLOW.CARD_KIND = { s1_card = "card1", s3_card = "blank" }
-SLOW.CARD_NAME = { card1 = "SECURITY CARD", card2 = "SERVER CARD", blank = "BLANK CARD", any = "BANK CARD" }
+SLOW.CARD_NAME = { card1 = Prompts.CARDS.card1, card2 = Prompts.CARDS.card2, blank = Prompts.CARDS.blank, any = Prompts.CARDS.any }
 -- Does she carry the card for this role? "any" (card = "any" on a door) = one of the two access cards; the blank one opens nothing.
 function SLOW.has_card(role: string): boolean
 	local have = SLOW.cards.have

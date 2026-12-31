@@ -734,6 +734,37 @@ Shop.save_kit = function()
 end
 SLOW.watch_t, SLOW.heat_t, SLOW.switch_t = 0.0, 0.0, 0.0
 function State.watch(): () -- once, at the end of ZED_DLC.luau: this tick has to run after the main one
+-- THE VERY FIRST TIME SHE IS IN A BANK, small or big: two notices, bank_enter and bank_enter_2 in ZED_Notice.luau. Kept in VISE's storage with their words,
+-- so an edited text comes once more. No text = nothing happens.
+SLOW.entered = { t = 0.0 } :: any
+function SLOW.bank_enter(ped: any, step: number): ()
+	local W = SLOW.entered
+	if W.done or SLOW.paused then return end
+	if W.words == nil then
+		local one, two = Notice.words("bank_enter"), Notice.words("bank_enter_2")
+		W.words = one .. "|" .. two
+		local ok, old = pcall(vise.storage.get, "bank_enter")
+		W.done = one == "" and two == "" or ok and old == W.words
+		if W.done then return end
+	end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(x) ~= "number" then return end
+	local inside = false
+	for i, v in VAULTS do
+		if v.door and (x - v.door.x) ^ 2 + (y - v.door.y) ^ 2 < 3600 and SLOW.small_bank(i) then inside = inside or SLOW.in_bank(v, x, y, z) end
+	end
+	if not inside and SLOW.big_room_at and (x + 960) ^ 2 + (y + 1240) ^ 2 < 6400 then
+		local r = SLOW.big_room_at(x, y, z)
+		inside = r ~= nil and r.kind ~= "outside" and r.kind ~= "roof"
+	end
+	W.t = inside and W.t + step or 0.0
+	if W.t < 0.5 then return end
+	W.done = true
+	pcall(vise.storage.set, "bank_enter", W.words)
+	log_("first time in a bank: the two notices")
+	if Notice.words("bank_enter") ~= "" then Notice.show("bank_enter") end
+	if Notice.words("bank_enter_2") ~= "" then Notice.show_next("bank_enter_2") end
+end
 vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
@@ -769,6 +800,7 @@ vise.on_tick(function(dt: number)
 	SLOW.cooldown_tick(step)
 	if SLOW.first and SLOW.first.away then DeathSquad.icons_clear() else SLOW.first_look(step) end
 	if ped then SLOW.law_watch(ped, step) end
+	if ped and not SLOW.entered.done then SLOW.bank_enter(ped, step) end
 	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end

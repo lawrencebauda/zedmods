@@ -110,6 +110,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 ## Settings
 - **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**.
 - **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. Every setting is explained there and works as soon as you save.
+- **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder.
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |

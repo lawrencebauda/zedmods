@@ -65,6 +65,7 @@
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
+local Prompts = require("ZED_Core/ZED_Prompts")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
 local Focus = require("ZED_Core/ZED_Focus")
@@ -186,6 +187,7 @@ return function(): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	function ROOT_SLOW.big_room_at(x: number, y: number, z: number): any return BIG_SLOW.room_at(x, y, z) end
 	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
 	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
 	function BIG_SLOW.big_clock_set(seconds: number?): ()
@@ -869,7 +871,7 @@ end
 		if waits and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 			and Shop.YAS.list == nil and not Shop.YAS.pick then
 			-- PICK_SPOT and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
-			if big_world_prompt("charge", 1, desk, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, "TAKE BREACHING CHARGE", dt) then
+			if big_world_prompt("charge", 1, desk, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
 				big_wp_drop("charge")
 				local ok, err = pcall(BIG_SLOW.breach_take)
 				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end

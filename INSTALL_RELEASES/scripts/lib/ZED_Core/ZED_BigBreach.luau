@@ -9,6 +9,7 @@
 return function(E: any): ()
 local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
+local Prompts = require("ZED_Core/ZED_Prompts")
 local Hud = require("ZED_Core/ZED_Hud")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local ACQ = E.ACQ
@@ -367,7 +368,7 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if math.abs(z - m.z) > 1.5 or math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) > 1.5 then return end
 	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
 	if world_prompt("bang", 1, { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0 }, 0.0, 0.25,
-		have and "PLACE THE CHARGE" or "BREACHING CHARGE NEEDED", 1 / 60) and have then
+		Prompts.get(have and "place_charge" or "charge_needed"), 1 / 60) and have then
 		wp_drop("bang")
 		SLOW.bang_place(ped, m)
 	end
