@@ -46,6 +46,7 @@ The mod is completely separate from your game files. Install it, remove it, and 
 
 **Steps**
 1. Download the ZIP from the [latest release](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest). It is the file that starts with `ZED_BankHeist`, not "Source code".
+   No release there yet? Click the green **Code** button at the top of this page, then **Download ZIP**, and use the folder `INSTALL_RELEASES` inside it.
 2. Open the ZIP.
 3. Drag the two folders inside it, `scripts` and `plugins`, into your VISE folder. That is the folder with `vise.ini` in it.
 4. If Windows asks, choose **Replace**.
