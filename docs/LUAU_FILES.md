@@ -45,10 +45,10 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_Vaults` | Where vaults, PCs and borders are; opening and closing vault doors | Hud, Notice | - | DLC, Drilling |
+| `ZED_Vaults` | Where vaults, PCs and borders are; opening and closing vault doors | Hud, Notice | - | BankState, DLC, Drilling |
 | `ZED_Drilling` | The drill on the vault door and the mini-game with the rings | Hud, Input, Notice, Own, RuntimeDrills, Shop, Sound, Vaults | BankState | DLC |
 | `ZED_RuntimeDrills` | The drill in her hands and the drilling animations | - | - | BigAdapter, DLC, Drilling, Pickup, Shop |
-| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CustomPrompt, DeathSquad, Focus, Hud, NPC, Notice, Shop, Sound | DLC, RuntimeMapPlacements, Vaults | DLC |
+| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CustomPrompt, DeathSquad, Focus, Hud, NPC, Notice, Shop, Sound, Vaults | DLC, RuntimeMapPlacements | DLC |
 
 ## Yasmani's shop
 

@@ -225,7 +225,12 @@ return function(): any
 	function BIG_SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 		local H = BIG_SLOW.HEIST
 		local w = tonumber(Core.nat(ROOT_N.GET_WANTED, ped)) or 0
-		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then
+		local came = w > 0 and H.stars == 0
+		-- in the building: a mapped room, just beside one, or any spot the game itself counts as indoors. Only the exact spot in this one frame used to count: on an
+		-- unmapped one the alarm never came, however long she stayed (vise.log, build .193: 3 stars, no alarm of ours)
+		local inside = came and (BIG_SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and ROOT_SLOW.indoors(ped))
+		if came then big_log(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end
+		if inside then
 			if NPC.CROWD.react and not BIG_SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 			else DeathSquad.big_alarm("the game gave her stars in the bank") end
 		end

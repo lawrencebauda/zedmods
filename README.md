@@ -138,6 +138,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_big_harder_seconds` | 45 | Big One: seconds inside until the next, harder level |
 | `zone_big_ff50_chance` / `_max` | 0.45 / 3 | Big One: chance of an FF-50, and how many at once |
 | `puzzle_pc_radius` / `puzzle_leave_radius` | 1.3 / 2.5 | Big One: metres to the PC for its prompt, and how far you can walk before the puzzle closes |
+| `sprint_in_banks` | true | Sprint and run while shooting inside the banks |
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 
@@ -238,4 +239,5 @@ Use `INSTALL_DEVELOPMENT`, do it again, and send `vise.log` from your VISE folde
   small banks are adapted from it and changed. Keep this credit wherever the mod is offered.
 - **[sanjooo-wav](https://github.com/sanjooo-wav)**: taking the drill from Yasmani's desk. Thank you!
 - **[Inter](https://github.com/rsms/inter)** (SIL Open Font License 1.1): the letters in Yasmani's speech bubble.
-- **[Kerosene](https://github.com/ACDevkit/Kerosene)**: reference lists only.
+- **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): reference lists, and the game switch that lets you sprint indoors, found by
+  [Daniel210191](https://github.com/Daniel210191).

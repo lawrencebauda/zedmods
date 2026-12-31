@@ -765,6 +765,44 @@ function SLOW.bank_enter(ped: any, step: number): ()
 	if Notice.words("bank_enter") ~= "" then Notice.show("bank_enter") end
 	if Notice.words("bank_enter_2") ~= "" then Notice.show_next("bank_enter_2") end
 end
+-- RUNNING WHILE SHOOTING IN A BANK. Indoors the game moves her by its own slower "Indoors" rules (reported by the user: she could not sprint while shooting in there).
+-- Flag 535 of a person tells the game to use its normal rules for the movement keys, as on the street. Found by Kerosene ("Sprint Indoors", Daniel210191, MIT). The
+-- game does the rest; its indoor speeds stay. Only near the banks, and taken back when she leaves.
+SLOW.GAIT = { flag = 535, ped = nil, n = 0 } :: any
+function SLOW.indoors(ped: any): boolean
+	local ok, id = pcall(vise.native.call, "INTERIOR::GET_INTERIOR_FROM_ENTITY", "h->i32", ped)
+	return ok and type(id) == "number" and id ~= 0
+end
+local function gait_flag(ped: any): boolean
+	local ok, on = pcall(vise.native.call, "PED::GET_PED_CONFIG_FLAG", "h,i32->b", ped, SLOW.GAIT.flag)
+	return ok and on == true
+end
+function SLOW.gait_free(): ()
+	local G = SLOW.GAIT
+	local ped = G.ped
+	G.ped = nil
+	if ped and vise.native.handle_valid(ped) and nat(N.ENTITY_EXISTS, ped) == true and gait_flag(ped) then
+		pcall(vise.native.call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, G.flag, false)
+	end
+end
+function SLOW.gait_tick(ped: any): () -- four times a second
+	local G = SLOW.GAIT
+	if G.ped and G.ped ~= ped then SLOW.gait_free() end -- the other character
+	local x, y, z = nil, nil, nil
+	if ped and CFG.sprint_in_banks ~= false then x, y, z = nat(N.GET_ENTITY_COORDS, ped, true) end
+	local near = type(x) == "number" and ((x + 960) ^ 2 + (y + 1240) ^ 2 < 3600 or require("ZED_Core/ZED_Vaults").nearest_vault(x, y, z, 40.0) ~= nil)
+	if not near or not SLOW.indoors(ped) then
+		if G.ped then SLOW.gait_free() end
+		return
+	end
+	if (G.no or 0) >= 6 then return end -- the game does not take it: no more calls
+	if gait_flag(ped) then return end -- on already: ours, or another mod's, which stays its own
+	pcall(vise.native.call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, G.flag, true)
+	local took = gait_flag(ped)
+	if took then G.ped, G.no = ped, 0 else G.no = (G.no or 0) + 1 end
+	G.n += 1
+	if G.n <= 6 then log_("in the bank: normal movement rules " .. (took and "on, she can sprint while shooting" or "refused by the game")) end
+end
 vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
@@ -798,6 +836,7 @@ vise.on_tick(function(dt: number)
 	SLOW.switch_t = math.max(0, SLOW.switch_t - step)
 	if ped and SLOW.watch_ped and ped ~= SLOW.watch_ped then SLOW.switch_t = 30.0 end
 	SLOW.watch_ped = ped or SLOW.watch_ped
+	pcall(SLOW.gait_tick, ped)
 	SLOW.cooldown_tick(step)
 	if SLOW.first and SLOW.first.away then DeathSquad.icons_clear() else SLOW.first_look(step) end
 	if ped then SLOW.law_watch(ped, step) end

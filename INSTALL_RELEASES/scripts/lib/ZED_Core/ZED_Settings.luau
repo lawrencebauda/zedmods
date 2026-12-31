@@ -208,6 +208,7 @@ return {
 		mg_heat_down = 0.20, -- cooling per second while both needles are inside
 		mg_jam_seconds = 3.0, -- full heat jams the drill this long and costs 10 % progress
 		kit_required = true, -- drilling needs Yasmani's vault kit and one charge per vault
+		sprint_in_banks = true, -- inside the banks you move by the game's normal rules (sprint, run while shooting); false = the game's slower indoor rules
 	},
 
 	-- ========================================================================

@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.193: police units come again, the limit for a full game was wrong") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.194: sprint while shooting in the banks, alarm on every spot of the big bank") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1216,6 +1216,7 @@ vise.on_unload(function(reason)
 	Sound.hack_stop()
 	pcall(Sound.puzzle, false, 0)
 	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
+	if vise.native.available() then pcall(SLOW.gait_free) end
 	SLOW.zone_clear()
 	if GUARD.hold and vise.native.available() then
 		pcall(vise.native.call, N.SET_MAX_WANTED[1], N.SET_MAX_WANTED[2], GUARD.max)

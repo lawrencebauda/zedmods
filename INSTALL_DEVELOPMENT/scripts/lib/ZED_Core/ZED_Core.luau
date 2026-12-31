@@ -129,6 +129,7 @@ local CFG = {
 	hold_wanted = false,           -- true blocks all wanted stars in the green box after the alarm is cut (abusable)
 	jason_can_drill = false,       -- true lets Jason drill the vault too (UNTESTED: the drill clips are made for Lucia)
 	kit_required = true,           -- drilling needs Yasmani's vault kit and one charge per vault
+	sprint_in_banks = true,        -- normal movement rules inside the banks
 	kit_after_story = false,        -- Yasmani only gets in touch once the story mission VCIA Takedown is done
 	kit_gift_charges = 2,          -- charges that come with the kit
 	charge_price = 2500,           -- price of one pack of charges
