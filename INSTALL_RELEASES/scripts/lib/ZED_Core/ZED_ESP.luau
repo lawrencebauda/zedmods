@@ -756,18 +756,22 @@ function ESP.door_opens(rec: any): (string, boolean)
 	if #how == 0 then how[1] = "NOTHING" end
 	return table.concat(how, " / "), r.snap_gun ~= false or r.kick ~= false or SLOW.door_rams(r)
 end
--- Ties a door object to its line. Only objects whose MODEL is a known bank door model may be asked for a door id: the VISE
--- docs warn that _GET_DOOR_FROM_ENTITY can fault on an object that is not a door.
-function ESP.door_claim(e: any): ()
-	local D = ESP.DOORS
+-- Ties a door object to its line: same model as the line says, and it stands at the line's place. The game is not asked which door it is: that call
+-- (OBJECT::_GET_DOOR_FROM_ENTITY) can end the game when the object is no door, or one that is just being taken away.
+function ESP.door_claim(e: any, rec: any): ()
 	if e == nil or not vise.native.handle_valid(e) then return end
+	local m = rec.m
 	local model = tostring(nat(N.GET_ENTITY_MODEL, e))
-	if not D.models[string.upper(string.sub(model, 3))] then return end
-	local id = nat(N.DOOR_FROM_ENTITY, e)
-	if type(id) ~= "string" or id == "0x0000000000000000" then return end
-	id = "0x" .. string.upper(string.sub(id, 3))
-	local rec = D.by[id]
-	if rec then ESP.door_bind(rec, e, model) end
+	if type(m.model) ~= "string" or string.upper(model) ~= string.upper(m.model) then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
+	if type(x) ~= "number" or math.abs(z - m.z) > 2.0 or (x - m.x) ^ 2 + (y - m.y) ^ 2 > 6.8 then return end
+	for _, o in ESP.DOORS.all do -- two doors of one model side by side: whose place is nearer gets it
+		if o ~= rec and type(o.m.model) == "string" and string.upper(o.m.model) == string.upper(m.model) and math.abs(o.m.z - m.z) < 1.0 then
+			local function off(q: any): number return (x - q.x + math.sin(tonumber(q.h) or 0.0) * 0.9) ^ 2 + (y - q.y - math.cos(tonumber(q.h) or 0.0) * 0.9) ^ 2 end
+			if o.e == e or not o.e and off(o.m) < off(m) then return end
+		end
+	end
+	ESP.door_bind(rec, e, model)
 end
 -- Remembers the object of a door and where the middle of its model is.
 function ESP.door_bind(rec: any, e: any, model: string): ()
@@ -804,10 +808,10 @@ function ESP.doors_find(ped, x: number, y: number, z: number): ()
 		local rec = D.all[D.next]
 		local m = rec.m
 		if not rec.e and type(m.model) == "string" and #m.model > 3 and dist(x, y, z, m.x, m.y, m.z) < 45.0 then
-			ESP.door_claim(nat(N.CLOSEST_OBJ, m.x, m.y, m.z, 2.6, m.model, "0x0000000000000000", false))
+			ESP.door_claim(nat(N.CLOSEST_OBJ, m.x, m.y, m.z, 2.6, m.model, "0x0000000000000000", false), rec)
 			if not rec.e then
 				local h = tonumber(m.h) or 0.0
-				ESP.door_claim((SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x - math.sin(h) * 4, m.y + math.cos(h) * 4, m.z + 0.3)))
+				ESP.door_claim((SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x - math.sin(h) * 4, m.y + math.cos(h) * 4, m.z + 0.3)), rec)
 			end
 			return
 		end

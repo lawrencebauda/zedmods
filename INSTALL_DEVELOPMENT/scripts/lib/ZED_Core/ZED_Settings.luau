@@ -263,9 +263,9 @@ return {
 		typing_sound_volume = 0.8, -- typing.wav volume, 0 to 1 (while Yasmani's message is typed); 0 = off
 		success_sound_volume = 0.25, -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
 		error_sound_volume = 0.5, -- ERROR.wav volume, 0 to 1, also in VISE's menu, (plays with "Not enough funds" and with every wrong number in the code puzzle; 0 = off)
-		hacking_sound_volume = 0.6, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off
-		hacking_move_volume = 0.5, -- HACKING_MOVEMENT.wav volume, 0 to 1, also in VISE's menu, (every step in the code puzzle); 0 = off
-		hacking_cancel_volume = 0.7, -- HACKING_CANCELED.wav volume, 0 to 1, also in VISE's menu, (when you leave the code puzzle); 0 = off
+		hacking_sound_volume = 0.2, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off
+		hacking_move_volume = 0.2, -- HACKING_MOVEMENT.wav volume, 0 to 1, also in VISE's menu, (every step in the code puzzle); 0 = off
+		hacking_cancel_volume = 0.2, -- HACKING_CANCELED.wav volume, 0 to 1, also in VISE's menu, (when you leave the code puzzle); 0 = off
 		sound_switch_delay = 0.6, -- seconds in / out of the pink zone before the drill sound changes
 	},
 

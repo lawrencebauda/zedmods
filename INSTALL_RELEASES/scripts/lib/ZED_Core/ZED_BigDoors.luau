@@ -783,7 +783,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				if not C.pos[id] and dist(x, y, z, m.x, m.y, m.z) < 15.0 then
 					local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
 					local e, hp = SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x + fx * 4, m.y + fy * 4, m.z + 0.3)
-					if e and hp and nat(N.DOOR_FROM_ENTITY, e) == id then C.pos[id] = hp
+					-- the door itself? Told by its model; never ask the game for the id of what a ray has hit (see heist_doors in ZED_BigAdapter.luau)
+					if e and hp and type(m.model) == "string" and string.upper(tostring(nat(N.GET_ENTITY_MODEL, e))) == string.upper(m.model) then C.pos[id] = hp
 					else C.pos[id] = { x = m.x + fx * 0.9, y = m.y + fy * 0.9, z = m.z } end
 				end
 			end

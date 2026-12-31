@@ -748,25 +748,8 @@ end
 	end
 	-- Generic mission-door locking from the upstream runtime, scoped to Big One marks only.
 	BIG_SLOW.KEEP_SKIP = { ["0x35B017BFD2270403"] = true }
-	BIG_CFG.door_ray_length = 3.0
-	local function big_find_door(ped: any, door: any): any
-		local heading = type(door.h) == "number" and door.h or 0.0
-		local fx, fy = -math.sin(heading), math.cos(heading)
-		local sx, sy, sz = door.x, door.y, door.z + 0.5
-		local probe = big_nat(BIG_N.LOS_PROBE, sx, sy, sz,
-			sx + fx * BIG_CFG.door_ray_length, sy + fy * BIG_CFG.door_ray_length, sz, -1, ped, 4)
-		if type(probe) ~= "number" or probe == 0 then return nil end
-		local hit, hpos, hnorm, hent = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
-		big_nat(BIG_N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
-		local entity = buffer.tostring(hent)
-		if buffer.readi32(hit, 0) ~= 0 and vise.native.handle_valid(entity) then return entity end
-		-- The ray fails while the door's collision is still streaming in. Fall back to the door's own model near the mark.
-		if type(door.model) == "string" and door.model ~= "nil" then
-			local near = big_nat(BIG_N.CLOSEST_OBJ, door.x, door.y, door.z, 2.6, door.model, "0x0000000000000000", false)
-			if near and vise.native.handle_valid(near) then return near end
-		end
-		return nil
-	end
+	-- The id of every door stands in ZED_BigData.luau (door_id). Up to build .188 the game was asked for it again and again (OBJECT::_GET_DOOR_FROM_ENTITY) with
+	-- whatever a ray from the mark had hit; asked about something that is no door it reads bad memory, and that ended the game (vise.log of .180 and .188).
 	function BIG_SLOW.heist_doors(px: number, py: number, pz: number): ()
 		BIG_SLOW.door_marks_t = (BIG_SLOW.door_marks_t or 0) - 1
 		if not BIG_SLOW.door_marks or BIG_SLOW.door_marks_t <= 0 then
@@ -777,41 +760,24 @@ end
 					if type(mark) == "table" and mark.kind == "door_obj" and type(mark.model) == "string"
 						and mark.model ~= "nil" and not BIG_SLOW.KEEP_SKIP[mark.model]
 						and mark.action ~= "lock" and not BIG_SLOW.CARD_NAME[mark.role or ""] and not BIG_SLOW.door_held(mark.door_id)
-						and type(mark.x) == "number" then
+						and type(mark.x) == "number" and type(mark.door_id) == "string" and #mark.door_id > 3 then
 						table.insert(BIG_SLOW.door_marks, mark)
 					end
 				end
 			end
 		end
-		BIG_SLOW.door_seen, BIG_SLOW.door_ids = BIG_SLOW.door_seen or {}, BIG_SLOW.door_ids or {}
-		BIG_SLOW.door_reray = (BIG_SLOW.door_reray or 0) - 1
-		if BIG_SLOW.door_reray <= 0 then BIG_SLOW.door_reray = 30 BIG_SLOW.door_ids = {} end
-		local ped = Core.player()
+		BIG_SLOW.door_seen = BIG_SLOW.door_seen or {}
 		for index, mark in BIG_SLOW.door_marks do
 			if Core.dist(px, py, pz, mark.x, mark.y, mark.z) < 60 then
-				local id, state = BIG_SLOW.door_ids[index], nil
-				if not id then
-					local entity = big_find_door(ped, { x = mark.x, y = mark.y, z = mark.z, h = type(mark.h) == "number" and mark.h or 0 })
-					if entity then
-						local door_id = big_nat(BIG_N.DOOR_FROM_ENTITY, entity)
-						if type(door_id) == "string" and door_id ~= "0x0000000000000000" then
-							id = door_id
-							BIG_SLOW.door_ids[index] = id
-						else
-							state = "found, but no door id (" .. tostring(door_id) .. ")"
-						end
-					else
-						state = "not found by mission door ray or by model yet (still streaming, retrying)"
-					end
-				end
+				local id, state = mark.door_id, nil
 				local fx, fy = px + 966.0, py + 1242.0
 				local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0
-				if id and BIG_SLOW.REST.closed and not inside and mark.z > 4.0 and mark.z < 8.0 then
+				if BIG_SLOW.REST.closed and not inside and mark.z > 4.0 and mark.z < 8.0 then
 					if big_nat(BIG_N.DOOR_IS_LOCKED, id) ~= true then big_nat(BIG_N.DOOR_SET_RATIO, id, 0.0, false, 2) end
 					big_nat(BIG_N.DOOR_LOCK_STATE, id, 1)
 					big_nat(BIG_N.DOOR_FLAGS, id, true, 1, 1, 0)
 					state = "bank closed, locked"
-				elseif id then
+				else
 					local locked = big_nat(BIG_N.DOOR_IS_LOCKED, id)
 					big_nat(BIG_N.DOOR_LOCK_STATE, id, 0)
 					big_nat(BIG_N.DOOR_FLAGS, id, true, 1, 0, 0)

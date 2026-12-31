@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.188: code puzzle with five lanes, arrow keys, music, sounds and a glitch when you leave it") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.189: a crash fixed, the game is never asked which door a found object is") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

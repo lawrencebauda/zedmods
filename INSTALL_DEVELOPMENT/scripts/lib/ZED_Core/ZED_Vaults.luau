@@ -255,6 +255,19 @@ local function load_vault_interior(v): ()
 	log_("vault interior not ready after 90 ticks")
 end
 
+-- The game's id of a small bank's vault door. ONLY for an object with one of the vault doors' own models, and once per bank: asked about anything else
+-- (somebody in front of the door) OBJECT::_GET_DOOR_FROM_ENTITY reads bad memory and can end the game.
+local function vault_door_id(v: any, ent: any): any
+	if v and v.door_id then return v.door_id end
+	if not ent or not vise.native.handle_valid(ent) then return nil end
+	local model, known = string.upper(tostring(nat(N.GET_ENTITY_MODEL, ent))), false
+	for _, k in DOOR_KEYS do if string.upper(k) == model then known = true end end
+	if not known then return nil end
+	local id = nat(N.DOOR_FROM_ENTITY, ent)
+	if type(id) ~= "string" or id == "0x0000000000000000" or id == "0" then return nil end
+	if v then v.door_id = id end
+	return id
+end
 local function find_door_by_model(door)
 	for i = 1, #DOOR_KEYS do
 		local k = DOOR_KEYS[i]
@@ -297,7 +310,7 @@ local function open_door(ped, door, v): boolean
 	OPENED[#OPENED + 1] = rec
 
 	if CFG.door_system then
-		local id = nat(N.DOOR_FROM_ENTITY, ent)
+		local id = vault_door_id(v, ent)
 		if type(id) == "string" and id ~= "0x0000000000000000" and id ~= "0" then
 			SLOW.shut_note(v, id, nat(SLOW.N_DOOR_IS_LOCKED, id) == true)
 			nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
@@ -520,10 +533,13 @@ function SLOW.door_open(ped, vi: number, v, dt: number): boolean
 	c.t -= dt
 	if c.t > 0 then return c.open end
 	c.t = 1.0
-	Vaults.ray_flags = -1
-	local ent = find_door(ped, v.door)
-	Vaults.ray_flags = nil
-	local id = ent and nat(N.DOOR_FROM_ENTITY, ent)
+	local id = v.door_id
+	if not id then
+		Vaults.ray_flags = -1
+		local ent = find_door(ped, v.door)
+		Vaults.ray_flags = nil
+		id = vault_door_id(v, ent)
+	end
 	if type(id) ~= "string" or id == "0x0000000000000000" or id == "0" then c.open = false return false end
 	local r = nat(N.DOOR_GET_RATIO, id)
 	local open = type(r) == "number" and math.abs(r) > 0.2
