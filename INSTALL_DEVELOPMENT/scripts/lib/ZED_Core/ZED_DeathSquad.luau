@@ -23,6 +23,7 @@
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local Hud = require("ZED_Core/ZED_Hud")
+local Spikes = require("ZED_Core/ZED_SpikeStrip") -- a cruiser in front of her drops a spike strip
 
 -- [PROTECTED: our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
 -- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
@@ -2666,6 +2667,10 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					end
 					Squad.hold_road(car, G, H.x, H.y, dt)
 					-- (she hardly moves: the game's own ramming is enough)
+					if Spikes.lead(Z, car, G, H, dt) then
+						G.pit, G.lines = nil, true
+						continue
+					end
 					if CFG.zone_pit ~= false and G.away_now < Squad.PIT.near + 25.0 and H.v >= 6.0 then Squad.pit_car(Z, car, G, H, dt) else G.pit, G.lines = nil, false end
 				end
 			end
@@ -4092,6 +4097,13 @@ function Squad.watch(dt: number): ()
 	end
 	local ok_pit, why_pit = pcall(Squad.pit_tick, dt)
 	if not ok_pit then log_("PIT: " .. tostring(why_pit)) end
+	local hers = nil
+	if #Spikes.down > 0 then
+		local ok_car, car = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", player(), false)
+		if ok_car and nat(SLOW.N_IN_VEHICLE, player(), false) == true then hers = car end
+	end
+	local ok_sp, why_sp = pcall(Spikes.tick, hers, dt)
+	if not ok_sp then log_("spikes: " .. tostring(why_sp)) end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
 	if next(Squad.assigned) ~= nil then Squad.icons_follow(dt) end
 end

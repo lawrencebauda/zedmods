@@ -399,6 +399,9 @@ return {
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
 		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
 		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
+		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
+		zone_spikes_first = 12.0, -- seconds of chase before the first one
+		zone_spikes_again = 25.0, -- seconds until the next one
 		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, what you drive, where you are
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
