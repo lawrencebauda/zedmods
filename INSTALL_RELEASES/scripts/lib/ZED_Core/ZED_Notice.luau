@@ -34,7 +34,6 @@ Notice.LOOK = {
 Notice.LIST = {
 	-- Alarm and police
 	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
-	police_called = { text = "The police have arrived", seconds = 5, native = true }, -- cctv_notice in ZED_Settings.luau turns it off
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
 
 	-- The very first time she walks into a bank, one after the other, only once. "" = nothing is shown.

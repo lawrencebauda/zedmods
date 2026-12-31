@@ -8,7 +8,11 @@ zone_big_ff50_max=3,zone_big_ff50_weapon=0xf6f083a9,zone_big_ff50_accuracy=80,
 zone_big_ff50_range_feet=350,zone_big_ff50_shot_seconds=2,zone_big_again=60,
 zone_flash=true,zone_flash_again=20,zone_big_harder=true,zone_big_harder_seconds
 =45,zone_big_vault_patrol=2,zone_big_hunt=true,zone_big_hold=true,
-zone_cruiser_upgrade=true,zone_cruiser_power_pct=60,zone_despawn_distance=450,
+zone_cruiser_upgrade=true,zone_cruiser_power_pct=60,zone_driver_skill=true,
+zone_driver_boldness=1,zone_driver_corners=1,zone_driver_grip=1,zone_far_corners
+=2.2,zone_far_speed=300,zone_cruiser_catch_up=true,zone_cruiser_pull=1,
+zone_back_to_car=true,zone_ramming=true,zone_pit=true,zone_pit_force=1,
+zone_radio_calls=true,zone_radio_seconds=16,zone_despawn_distance=450,
 zone_leave_timeout=120,zone_cruiser_despawn_distance=175,zone_helicopter_enabled
 =true,zone_helicopter_model=_ZS[1],
 zone_helicopter_range_multiplier=1,zone_helicopter_spawn_radius=90,

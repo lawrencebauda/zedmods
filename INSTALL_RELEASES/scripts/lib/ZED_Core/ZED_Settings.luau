@@ -166,6 +166,10 @@ return {
 		teleport_fallback = false, -- old behaviour: move Lucia into the vault instead of opening the door
 		door_system = true, -- open the vault door through the game's door system (smooth, real swing)
 		drill_prop = true, -- put the drill on the vault door
+		-- [PROTECTED: numbers of the drilling animation] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+		-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 		drill_fwd = 0.55, -- metres in front of Lucia where the drill sits
 		drill_up = -0.07, -- metres up from Lucia's hips
 		drill_side = 0.0, -- metres to her right
@@ -180,13 +184,13 @@ return {
 		weld_scenario = 0xA3A131C9, -- kneel_weld_wall scenario (fallback when the drill animation does not play)
 		stand_side = 0.0, -- shift Lucia and the drill sideways at the door, metres (+ = her right)
 		enter_anim = false, -- true = first the clip that walks her up to the door and down on her knees; false = she kneels down right at the door
-		kneel_seconds = 1.6, -- how long kneeling down takes (only with enter_anim = false); smaller = faster
-		kneel_from = 0.9, -- where in the standing-up clip that begins, which is shown backwards: 1 = upright at its very end
+		kneel_from = 0.25, -- (enter_anim = false) where in the kneel-down clip she begins; it ends at enter_cut. Lower = more of the step before it, higher = less
 		enter_side = -0.55, -- where the kneel-down starts, metres from the drill spot (- = her left); cancels its drift
 		enter_cut = 0.35, -- how much of the kneel-down clip plays before drilling (0-1)
 		enter_max_seconds = 3.0, -- never wait longer than this for the kneel-down
 		cancel_exit_seconds = 4, -- stand-up time on cancel before you get control back
 		drill_anim = true, -- play the heist drilling animation on Lucia; falls back to the weld pose
+		-- [END PROTECTED: numbers of the drilling animation]
 		drill_shake = 0.004, -- how much the drill vibrates while it runs, in metres (0 = off)
 		protect_width = 4.27, -- VAULT box (green) side to side, metres (14 ft)
 		protect_depth = 5.6, -- VAULT box front to back, metres (about 18 ft, reaches the back wall)
@@ -279,13 +283,14 @@ return {
 	hud = {
 		fade_in_seconds = 0.25,
 		fade_out_seconds = 0.5,
+		glitch_seconds = 0.9, -- the glitch when the loading ring of the security PC or the vault drill comes, in seconds; 0 = none (big bank: puzzle_glitch_seconds)
+		glitch_out_seconds = 0.5, -- the same backwards when it goes; 0 = none
 		status_badges = false, -- the mod's round status badges (off)
 		status_rows = false, -- with the badges off: true shows the old text rows instead
 		badge_dx = 0, -- move the badge row left (+) / right (-) in screen units
 		badge_dy = 0, -- move the badge row down (+) / up (-) in screen units
 		native_gauges = true, -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
 		timer_show_radius = 120.0, -- metres from the bank door where the timer is visible
-		cctv_notice = true, -- false = no notice when the police are called; its words: police_called in ZED_Notice.luau
 		zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 		zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
 	},
@@ -378,6 +383,20 @@ return {
 		zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
 		zone_cruiser_upgrade = true, -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 		zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
+		zone_driver_skill = true, -- ALL BANKS: our officers drive as well as the game lets anybody drive; false = like any driver
+		zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
+		zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
+		zone_driver_grip = 1.0, -- how well their cars hold the road in a chase: 0 = like any car, 2 = as if on rails (0 to 3)
+		zone_far_corners = 2.2, -- far behind you and out of your sight they take corners this much faster than normal and hold the road as if on rails (1 to 4); 0 = off
+		zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
+		zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
+		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
+		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
+		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
+		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
+		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
+		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, what you drive, where you are
+		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
 		zone_cruiser_fuel_protection = true, -- fuel tank takes no damage and cannot catch fire

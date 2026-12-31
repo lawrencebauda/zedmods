@@ -142,39 +142,61 @@ return end local af=ae.state ae.state='over'if af=='there'then if ae.dh then d(z
 .stop,ae.ped,ae.dh,ae.ch,ae.blend)end if not ae.carry then d(c.CLEAR_TASKS_SOFT,
 ae.ped,false,false)end local ag,F,G=ae.hands,ae.clock,ae.clock()h.job(function()
 while F()-G<ae.blend+0.2 do vise.wait(0)end ag:draw()end)end end function h.
-settle(ae,af,ag,F)local G,H,I=d(c.GET_ENTITY_COORDS,ae,true)local J=d(c.
-GET_ENTITY_HEADING,ae)if type(G)~=_ZS[1]or type(J)~=_ZS[1]then return end
-local K=(af.h or J)-J K=math.atan2(math.sin(K),math.cos(K))local L=ag()for M=1,
-300 do local N=math.min(1,(ag()-L)/math.max(F,0.05))local O=N*N*(3-2*N)d(c.
-SET_COORDS,ae,G+(af.x-G)*O,H+(af.y-H)*O,I,false,false,false,0)d(c.
-SET_ENTITY_HEADING,ae,J+K*O)if N>=1 then return end vise.wait(0)end end function
-h.at_place(ae,af,ag)local F={ped=ae,state='walks',blend=ag.blend or 0.5,clock=ag
-.clock}for G,H in pairs(ad)do F[G]=H end local G=g.move_watch(ag.clock)local H=
-false local function I()local J=h.hands(ae)F.hands=J J:holster()local K,L=ag.
-dict and vise.joaat(ag.dict)or nil,ag.clip and vise.joaat(ag.clip)or nil if K
-then d(c.REQ_ANIM_DICT,K)end local M,N=h.walk_to(ae,h.stand_back(af,ag.back or 0
-),{clock=ag.clock,cancel=function()return F.state=='over'or G()end})if M and F.
-state~='over'then J:empty()F.carry=J:carrying()>0 if K then local O=ag.clock()
-while d(c.ANIM_DICT_LOADED,K)~=true and ag.clock()-O<3 do vise.wait(0)end end
-local O,P=0,0 if ag.face then O=math.deg(aa(ae,ag.face))M,P=h.face(ae,ag.face,{
-clock=ag.clock,cancel=function()return F.state=='over'or G()end})if not M then N
-.cancelled=true d(c.CLEAR_TASKS_SOFT,ae,false,false)end e(string.format(
-_ZS[31],O,P,M and''or
-_ZS[32]))end if M and K then local Q=buffer.create(0x200)buffer
-.writeu32(Q,0x8,K)buffer.writeu32(Q,0xc,L)buffer.writef32(Q,0x14,1)buffer.
-writef32(Q,0x18,1)buffer.writef32(Q,0x20,F.blend)buffer.writef32(Q,0x24,F.blend)
-buffer.writei32(Q,0x28,-1)buffer.writeu32(Q,0x38,1+(F.carry and h.OVER_CARRY or
-0))buffer.writef32(Q,0x50,F.blend)d(c.PLAY_SCRIPTED_ANIM,ae,Q)F.dh,F.ch=K,L end
-if M and F.state~='over'then F.state='there'end end if not M or F.state~='there'
-then M=false F.state='over'J:draw()end e(string.format(
+settle(ae,af,ag,F,G)local H,I,J=d(c.GET_ENTITY_COORDS,ae,true)local K=d(c.
+GET_ENTITY_HEADING,ae)if type(H)~=_ZS[1]or type(K)~=_ZS[1]then return true
+end local L=(af.h or K)-K L=math.atan2(math.sin(L),math.cos(L))local M=(af.x-H)^
+2+(af.y-I)^2>0.0009 local N=ag()for O=1,600 do if G and G()then return false end
+local P=math.min(1,(ag()-N)/math.max(F,0.05))local Q=P*P*(3-2*P)if M then d(c.
+SET_COORDS,ae,H+(af.x-H)*Q,I+(af.y-I)*Q,J,true,true,false,0)end if math.abs(L)>
+0.01 then d(c.SET_ENTITY_HEADING,ae,K+L*Q)end if P>=1 then break end vise.wait(0
+)end return true end function h.walk_into(ae,af,ag,F)local G,H=-math.sin(af.h),
+math.cos(af.h)local function I()local J,K=d(c.GET_ENTITY_COORDS,ae,true)if type(
+J)~=_ZS[1]then return 9,9,9 end local L,M=af.x-J,af.y-K return L*G+M*H,L*H-M*G
+,math.sqrt(L*L+M*M)end local J=select(3,I())if J>2.5 then return nil end h.
+walk_straight(ae,af,1,0)local K,L,M,N=F.clock(),0,J,F.clock()for O=1,900 do vise
+.wait(0)local P,Q,R=I()local S=F.clock()local T=P<=ag and R<0.6 local U=F.
+cancel()if T or U then if U then d(c.CLEAR_TASKS_SOFT,ae,false,false)end local V
+=d(c.GET_ENTITY_HEADING,ae)local W=type(V)==_ZS[1]and math.deg(math.atan2(math
+.sin(af.h-V),math.cos(af.h-V)))or 0 if not U and math.abs(W)>45 then U=not h.
+face(ae,{x=af.x+G*50,y=af.y+H*50,z=af.z},{clock=F.clock,cancel=F.cancel})end
+return{start=J,gap=R,off=W,turn=W,ahead=P,side=Q,cancelled=U,flow=not U,walked=S
+-K}end L=math.abs(R-M)>0.03*(S-N)and 0 or L+(S-N)M,N=R,S if L>0.7 or S-K>5 then
+return nil end end return nil end function h.at_place(ae,af,ag)local F={ped=ae,
+state='walks',blend=ag.blend or 0.5,clock=ag.clock}for G,H in pairs(ad)do F[G]=H
+end local G=g.move_watch(ag.clock)local H=false local function I()local J=h.
+hands(ae)F.hands=J J:holster()local K,L=ag.dict and vise.joaat(ag.dict)or nil,ag
+.clip and vise.joaat(ag.clip)or nil if K then d(c.REQ_ANIM_DICT,K)end local 
+function M()return F.state=='over'or G()end local N,O if ag.stay then local P,Q=
+d(c.GET_ENTITY_COORDS,ae,true)local R=type(P)==_ZS[1]and math.sqrt((P-af.x)^2+
+(Q-af.y)^2)or 0 local S=ag.face and math.deg(aa(ae,ag.face))or 0 N=true if math.
+abs(S)>60 then N=h.face(ae,ag.face,{clock=ag.clock,cancel=M})end N=N and h.
+settle(ae,af,ag.clock,ag.stay,M)local T,U=d(c.GET_ENTITY_COORDS,ae,true)O={start
+=R,gap=type(T)==_ZS[1]and math.sqrt((T-af.x)^2+(U-af.y)^2)or 0,off=S,turn=ag.
+face and math.deg(aa(ae,ag.face))or 0,ahead=0,side=0,cancelled=not N}else if ag.
+flow then O=h.walk_into(ae,af,ag.flow,{clock=ag.clock,cancel=M})N=O~=nil and not
+O.cancelled end if not O then N,O=h.walk_to(ae,h.stand_back(af,ag.back or 0),{
+clock=ag.clock,cancel=M})end if O.flow then ag.face=nil end end if N and F.state
+~='over'then J:empty()F.carry=J:carrying()>0 if K then local P=ag.clock()while
+d(c.ANIM_DICT_LOADED,K)~=true and ag.clock()-P<3 do vise.wait(0)end end local P,
+Q=0,0 if ag.face then P=math.deg(aa(ae,ag.face))N,Q=h.face(ae,ag.face,{clock=ag.
+clock,cancel=function()return F.state=='over'or G()end})if not N then O.
+cancelled=true d(c.CLEAR_TASKS_SOFT,ae,false,false)end e(string.format(
+_ZS[31],P,Q,N and''or
+_ZS[32]))end if N and K then local R=buffer.create(0x200)buffer
+.writeu32(R,0x8,K)buffer.writeu32(R,0xc,L)buffer.writef32(R,0x14,1)buffer.
+writef32(R,0x18,1)buffer.writef32(R,0x20,F.blend)buffer.writef32(R,0x24,F.blend)
+buffer.writei32(R,0x28,-1)buffer.writeu32(R,0x38,1+(F.carry and h.OVER_CARRY or
+0))buffer.writef32(R,0x50,F.blend)d(c.PLAY_SCRIPTED_ANIM,ae,R)F.dh,F.ch=K,L end
+if N and F.state~='over'then F.state='there'end end if not N or F.state~='there'
+then N=false F.state='over'J:draw()end e(string.format(
 _ZS[33]
-,M and'there'or _ZS[34],N.start,N.gap,N.off,N.turn,N.ahead,N.side,N.cancelled
-and _ZS[32]or''))H=true if ag.done then ag.done(M,N)end if M and
-K and ag.face then local O,P=ag.clock(),0 while F.state=='there'do vise.wait(0)
-if ag.clock()-O>=0.1 then O=ag.clock()local Q=math.abs(math.deg(aa(ae,ag.face)))
-if Q>4 and F.state=='there'then P+=1 if P<=3 then e(string.format(
+,N and'there'or _ZS[34],O.start,O.gap,O.off,O.turn,O.ahead,O.side,O.cancelled
+and _ZS[32]or''))H=true if ag.done then ag.done(N,O)end if N and
+K and ag.face then local P,Q=ag.clock(),0 while F.state=='there'do vise.wait(0)
+if ag.clock()-P>=0.1 then P=ag.clock()local R=math.abs(math.deg(aa(ae,ag.face)))
+if R>4 and F.state=='there'then Q+=1 if Q<=3 then e(string.format(
 _ZS[35]
-,Q))end ab(ae,ag.face,ag.clock,function()return F.state~='there'end)end end end
+,R))end ab(ae,ag.face,ag.clock,function()return F.state~='there'end)end end end
 end end h.job(function()local J,K=pcall(I)if J then return end e(_ZS[36]..
 tostring(K))F.state='over'd(c.CLEAR_TASKS_SOFT,ae,false,false)if F.hands then F.
 hands:draw()end if ag.done and not H then ag.done(false,{})end end)return F end

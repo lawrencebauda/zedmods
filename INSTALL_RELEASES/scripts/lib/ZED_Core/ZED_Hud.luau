@@ -1,4 +1,4 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*11+127)%256) end for s in string.gmatch((string.gsub("\044\208\045\207r\045\092r\207\035q\018o\160\158\138\230\184r\092\016\046\230\092\138\230\045\254\160\207\185\254\231\231ms\045\184\035q\018o\160\158\138\230\184r\092\016\137\208\162\045\255\046ms\045\184\035\206\134\252\042\134\205\158\035\206pB\131\251\134\229\018\131\178\207\131\204\251\134YX\018\252\035\178\207\131oY\158\135\135\131\204\251\134YX\018\252\035\041Y\018\134\204\251\158\205X\131\204\251\134YX\018\035\178\207\016\178\207\131\208\021\021\254\044r\185\092\035\134\092\092\254\184\045r\207\131\208\021\021\254\044r\185\035\159\091\254\092\131E\230\162\231\255\131\232\230\092\131\161\162\092\255\131\185\208\137\137r\207m\131\204\208\138r\131\137\230\044D\131\254\045\131\178\207\131\138\254\045m\035\159\091r\131\207\185\254\231\231\131\161\230\138\138r\207\131\202\131\232\230\254\255\131\021\208\185\131\254\255\131\255\208\131\044\208\208\231\131\207\208\232\045m\035o\185\254\231\231\254\045\184\131\178\207\178\178\131\131\131\178\092\016\178\092\131\131\131\178\092\017\131\092\255\208s\035o\185\254\231\231\254\045\184\131\092\255\208ssr\207\131\202\131\046\208\162\131\138\208Er\207\131\230\232\230\046m\035o\185\254\231\231\254\045\184\131\092\255\208ssr\207m\035\159\091r\131E\230\162\231\255\131\254\092\131\230\231\185r\230\207\046\131\208sr\045m\035p\045\231\046\131\135\162\044\254\230\131\044\230\045\131\207\185\254\231\231m\035\206\208\162\248Er\131\184\208\255\131\045\208\131\207\185\254\231\231m\035o\185\254\231\231\248\092\131\208\162\255\131\208\021\131\044\091\230\185\184rm\035\204\231\208\162\207\131\204\204\159\229\035Yr\044\208\185\207\254\045\184\035\205\208\255\131\138\230ssr\207\035o\185\254\231\231\131\044\091\230\185\184r\092\035\041\230\045D\131\134\231\230\185\138\035\162\254\160D\254\255\035q\018o\160\041\230\045D\160Dr\046\092\035\044r\045\255r\185\035q\018o\160\158\138\230\184r\092\016\137\230\207\184r\092ms\045\184\035q\018o\160\041\230\045D\160\137\230\207\184r\092\160\249\139\249\035\092\255\185\254\045\184\035\137\230\207\184r\092\131s\254\044\255\162\185r\131\045\208\255\131\231\208\230\207r\207\017\131\035\045\162\138\137r\185\035\044\254\185\044\231r\035\041\230\045D\131\251r\254\092\255\035\092s\230\044\254\045\184\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\018o\160pB\159\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\158\205X\160\158\205\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\158\205X\160pB\159\035\252\159Y\018\134\042\158\205X\017\017\158\252\160\019\135\134\206\018Y\160\252\136\158\159\204\251\160\158\205\160\019YpXY\018\252\252\035\206\230\092\138\230\045\254\017\131\035\206\230\092\138\230\045\254\035\229\158\252\018\017\017\160\019\251p\205\018\160\019\135\134\206\160\252pB\205o\035\162\156\249\202\157\137\035s\230\046\138r\045\255\131\092\208\162\045\207\017\131\045\208\255\131s\231\230\046r\207\131\155\035E\254\092rm\184\230\138r\162\254\131\254\092\131\138\254\092\092\254\045\184\035\254\255r\138\131\138r\092\092\230\184r\017\131\035\131\202\131\255\091r\131\184\230\138r\131\207\254\207\131\045\208\255\131\255\230Dr\131\254\255\131\155\035\045\208\255\131r\045\208\162\184\091\131\021\162\045\207\092\017\131\035\131\045rr\207r\207\035\179\139\181\203\041\204\249\226\181\203\226\040V\181\204\179\204V\035q\018o\160\158\138\230\184r\092\016\207\185\254\231\231ms\045\184\035q\018o\160\158\138\230\184r\092\016\185\254\045\184\160\035q\018o\160\041\230\045D\160\185\254\045\184\160\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\185\254\045\184\131\255r\139\255\162\185r\131\162\045\230E\230\254\231\230\137\231r\131\230\021\255r\185\131\226\131\230\255\255r\138s\255\092\017\131\035\091\162\207\160\254\203\207\156\035\206\230\092\138\230\045\254\248\092\131\044\230\185\207\017\131\035\131\207\254\207\131\045\208\255\131\231\208\230\207\039\131s\231\230\254\045\131\045\208\255\254\044r\131\254\045\092\255r\230\207\035\206\230\092\138\230\045\254\248\092\131\044\230\185\207\131\021\230\254\231r\207\017\131\035\158\205\158\159\158\134\135\158q\158\205Xmmm\035o\018\229\158\204\018\131\204p\205\205\018\204\159\018o\035o\158\252\134\041\135\158\205X\131\159\251\018\131\229\134B\135\159\131\134\135\134Y\042\035\179V\249\156\063\226\133\040\203n\134\041\204o\018\181\035q\018o\160\041\230\045D\160\092\255\208s\035\207\185\254\231\231\254\045\184\035\207\185\254\231\231\137\230\185\035\229\134B\135\159\131\134\204\204\018\252\252\131XY\134\205\159\018o\035\158\205\158\159\158\134\135\158q\158\205X\131oY\158\135\135mmm\035\041\206\019\134\252\252\158\205X\131\229\134B\135\159\131\135p\204\228\035o\158\252\134\041\135\158\205X\131\135p\204\228\131\042\018\204\251\134\205\158\252\042\035oY\158\135\135\131A\134\042\042\018o\035oY\158\135\135\158\205X\035\178\179\249\207\017\178\179\249\207m\178\179\156\207\035\208\021\021\254\044r\185\092\035\255\254\138r\185\160\207\254\092\255\230\045\044r\035\137\255\045\160\185\137\035\041\134\204\228\252\019\134\204\018\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160\204ppYo\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160Yp\159\035\254\156\249\202\157E\156\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160\181p\229\035\021\162\045\044\255\254\208\045\035q\018o\160\158\138\230\184r\092\016\091r\231\254\160\092s\254\045ms\045\184\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\204\231\230\162\207r\131\251Bo\131\230\255\231\230\092\131\162\045\230E\230\254\231\230\137\231r\017\131q\018o\160\158\138\230\184r\092\016\091r\231\254\160\092s\254\045ms\045\184\035q\018o\160\158\138\230\184r\092\016\230\185\185\208\232\160\092s\254\045ms\045\184\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\204\231\230\162\207r\131\251Bo\131\230\255\231\230\092\131\162\045\230E\230\254\231\230\137\231r\017\131q\018o\160\158\138\230\184r\092\016\230\185\185\208\232\160\092s\254\045ms\045\184\035",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Input')local c
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*11+127)%256) end for s in string.gmatch((string.gsub("\044\208\045\207r\045\092r\207\035q\018o\160\158\138\230\184r\092\016\046\230\092\138\230\045\254\160\207\185\254\231\231ms\045\184\035q\018o\160\158\138\230\184r\092\016\137\208\162\045\255\046ms\045\184\035\206\134\252\042\134\205\158\035\206pB\131\251\134\229\018\131\178\207\131\204\251\134YX\018\252\035\178\207\131oY\158\135\135\131\204\251\134YX\018\252\035\041Y\018\134\204\251\158\205X\131\204\251\134YX\018\035\178\207\016\178\207\131\208\021\021\254\044r\185\092\035\134\092\092\254\184\045r\207\131\208\021\021\254\044r\185\035\159\091\254\092\131E\230\162\231\255\131\232\230\092\131\161\162\092\255\131\185\208\137\137r\207m\131\204\208\138r\131\137\230\044D\131\254\045\131\178\207\131\138\254\045m\035\159\091r\131\207\185\254\231\231\131\161\230\138\138r\207\131\202\131\232\230\254\255\131\021\208\185\131\254\255\131\255\208\131\044\208\208\231\131\207\208\232\045m\035o\185\254\231\231\254\045\184\131\178\207\178\178\131\131\131\178\092\016\178\092\131\131\131\178\092\017\131\092\255\208s\035o\185\254\231\231\254\045\184\131\092\255\208ssr\207\131\202\131\046\208\162\131\138\208Er\207\131\230\232\230\046m\035o\185\254\231\231\254\045\184\131\092\255\208ssr\207m\035\159\091r\131E\230\162\231\255\131\254\092\131\230\231\185r\230\207\046\131\208sr\045m\035p\045\231\046\131\135\162\044\254\230\131\044\230\045\131\207\185\254\231\231m\035\206\208\162\248Er\131\184\208\255\131\045\208\131\207\185\254\231\231m\035o\185\254\231\231\248\092\131\208\162\255\131\208\021\131\044\091\230\185\184rm\035\204\231\208\162\207\131\204\204\159\229\035Yr\044\208\185\207\254\045\184\035\205\208\255\131\138\230ssr\207\035o\185\254\231\231\131\044\091\230\185\184r\092\035\041\230\045D\131\134\231\230\185\138\035\162\254\160D\254\255\035q\018o\160\041\230\045D\160Dr\046\092\035\044r\045\255r\185\035q\018o\160\158\138\230\184r\092\016\137\230\207\184r\092ms\045\184\035q\018o\160\041\230\045D\160\137\230\207\184r\092\160\249\139\249\035\092\255\185\254\045\184\035\137\230\207\184r\092\131s\254\044\255\162\185r\131\045\208\255\131\231\208\230\207r\207\017\131\035\045\162\138\137r\185\035\044\254\185\044\231r\035\041\230\045D\131\251r\254\092\255\035\092s\230\044\254\045\184\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\018o\160pB\159\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\158\205X\160\158\205\035\204\134\042\018Y\134\017\017\158\252\160\252\204Y\018\018\205\160\181\134o\158\205X\160pB\159\035\252\159Y\018\134\042\158\205X\017\017\158\252\160\019\135\134\206\018Y\160\252\136\158\159\204\251\160\158\205\160\019YpXY\018\252\252\035\206\230\092\138\230\045\254\017\131\035\206\230\092\138\230\045\254\035\229\158\252\018\017\017\160\019\251p\205\018\160\019\135\134\206\160\252pB\205o\035\162\156\249\202\157\137\035s\230\046\138r\045\255\131\092\208\162\045\207\017\131\045\208\255\131s\231\230\046r\207\131\155\035E\254\092rm\184\230\138r\162\254\131\254\092\131\138\254\092\092\254\045\184\035\254\255r\138\131\138r\092\092\230\184r\017\131\035\131\202\131\255\091r\131\184\230\138r\131\207\254\207\131\045\208\255\131\255\230Dr\131\254\255\131\155\035\045\208\255\131r\045\208\162\184\091\131\021\162\045\207\092\017\131\035\131\045rr\207r\207\035\179V\249\156\063\226\133\040\203n\134\041\204o\018\181\035\179\139\181\203\041\204\249\226\181\203\226\040V\181\204\179\204V\035q\018o\160\158\138\230\184r\092\016\207\185\254\231\231ms\045\184\035q\018o\160\158\138\230\184r\092\016\185\254\045\184\160\035q\018o\160\041\230\045D\160\185\254\045\184\160\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\185\254\045\184\131\255r\139\255\162\185r\131\162\045\230E\230\254\231\230\137\231r\131\230\021\255r\185\131\226\131\230\255\255r\138s\255\092\017\131\035\091\162\207\160\254\203\207\156\035\206\230\092\138\230\045\254\248\092\131\044\230\185\207\017\131\035\131\207\254\207\131\045\208\255\131\231\208\230\207\039\131s\231\230\254\045\131\045\208\255\254\044r\131\254\045\092\255r\230\207\035\206\230\092\138\230\045\254\248\092\131\044\230\185\207\131\021\230\254\231r\207\017\131\035\158\205\158\159\158\134\135\158q\158\205Xmmm\035o\018\229\158\204\018\131\204p\205\205\018\204\159\018o\035o\158\252\134\041\135\158\205X\131\159\251\018\131\229\134B\135\159\131\134\135\134Y\042\035q\018o\160\041\230\045D\160\092\255\208s\035\207\185\254\231\231\254\045\184\035\158\205\158\159\158\134\135\158q\158\205X\131oY\158\135\135mmm\035\041\206\019\134\252\252\158\205X\131\229\134B\135\159\131\135p\204\228\035o\158\252\134\041\135\158\205X\131\135p\204\228\131\042\018\204\251\134\205\158\252\042\035oY\158\135\135\131A\134\042\042\018o\035oY\158\135\135\158\205X\035\178\179\249\207\017\178\179\249\207m\178\179\156\207\035\208\021\021\254\044r\185\092\035\255\254\138r\185\160\207\254\092\255\230\045\044r\035\137\255\045\160\185\137\035\041\134\204\228\252\019\134\204\018\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160\204ppYo\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160Yp\159\035\254\156\249\202\157E\156\035\204\134\042\018Y\134\017\017X\018\159\160\181\158\205\134\135\160Y\018\205o\018Y\018o\160\204\134\042\160\181p\229\035\021\162\045\044\255\254\208\045\035q\018o\160\158\138\230\184r\092\016\091r\231\254\160\092s\254\045ms\045\184\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\204\231\230\162\207r\131\251Bo\131\230\255\231\230\092\131\162\045\230E\230\254\231\230\137\231r\017\131q\018o\160\158\138\230\184r\092\016\091r\231\254\160\092s\254\045ms\045\184\035q\018o\160\158\138\230\184r\092\016\230\185\185\208\232\160\092s\254\045ms\045\184\035\020q\018o\160\041\230\045D\251r\254\092\255Z\131\204\231\230\162\207r\131\251Bo\131\230\255\231\230\092\131\162\045\230E\230\254\231\230\137\231r\017\131q\018o\160\158\138\230\184r\092\016\230\185\185\208\232\160\092s\254\045ms\045\184\035",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Input')local c
 =require('ZED_Core/ZED_Sound')local d=require('ZED_Core/ZED_Notice')local e=
 require('ZED_Core/ZED_Prompts')local f=require('ZED_Core/ZED_BubbleFont')local g
 ,h,i,j,k=a.CFG,a.N,a.log,a.nat,a.dist local l,m=a.SLOW,a.S local n={}local o={
@@ -115,23 +115,47 @@ end if x then n.paid()end end function n.no_funds(w)i(_ZS[47]..w..
 _ZS[48])c.error()if not q then ac(p.no_funds)return end ab.m.t=0 if v.t<=0
 then v.shown=0 v.y=o.funds_y+(if v.item>0 then o.funds_row else 0)end v.t=o.
 funds_seconds end n.CARD=af n.LOOK,n.TEXT,n.UI,n.STATUS,n.HACK,n.ACQ,n.toast,n.
-notice=o,p,q,t,aa,ab,ac,ae function n.gauges(w)local x=_ZS[49]local
-y={set=false,held=false,retry=0,t=0,bound=false}if q then pcall(function()local
-z=q.draw local A,B,C={236,96,160,1},{246,150,200,1},{214,214,222,1}local D,E={
-118,110,118,0.88},{10,10,14,0.5}local F={255,255,255,1}local function G(H,I,J,K)
-local L=K*2*math.pi return H+J*math.sin(L),I-J*math.cos(L)end local function H(I
-,J,K,L,M,N,O,P)if M<=L then return end local Q=(N*(P or 0.6))/(2*math.pi*K)local
-R=math.max(1,math.ceil((M-L)/Q))for S=0,R do local T,U=G(I,J,K,L+(M-L)*S/R)z.
-shape(_ZS[32],T-N/2,U-N/2,N,N,O)end end local I={fill=nil,zone=nil,drill=nil,
-load_index=1,attempts=0,wait=0,steps=32,t=0}local J={'fill','zone','drill'}local 
-function K(L)if I.fill and I.zone and I.drill then return true end local M=(vise
-).gameui if not(M and M.picture_load)or I.load_index>#J then return I.fill~=nil
-and I.zone~=nil end I.wait=I.wait-L if I.wait>0 then return false end local N=J[
-I.load_index]local O=N=='drill'and _ZS[50]or(_ZS[51]..N
-..'.png')local P,Q=pcall(M.picture_load,O,_ZS[52]..N)if P and type(Q)==
-_ZS[29]then I[N]={key=Q,name=_ZS[52]..N}I.load_index+=1 I.attempts=0 I
-.wait=0.15 else I.attempts+=1 I.wait=1 if I.attempts>=5 then i(
-_ZS[53]..O)I.load_index+=1
+notice=o,p,q,t,aa,ab,ac,ae function n.glitch(w,x,y,z,A,B,C,D)local E=D or{}local
+F=math.floor(x*y*20)local function G(H)local I=math.sin(H*12.9898+F*78.233)*
+43758.5453 return I-math.floor(I)end local H=math.clamp(x/0.22,0.012,1)H=H*H*(3-
+2*H)local I,J=A+C/2-C/2*H,A+C/2+C/2*H local K=(1-math.clamp((x-0.15)/0.85,0,1))^
+1.3 local L,M,N=E.band or 40,E.jump or 200,E.noise or 1 local function O(P)local
+Q=math.floor((P-A)/L)return G(Q)<0.15+0.5*K and(G(Q+50)-0.5)*M*K or 0 end local
+P=_ZS[49]local Q={width=w.width,shift=O,amp=K,open=H,rnd=G}function Q
+.rect(R,S,T,U,V)local W=S while W<S+U do local X=math.min(S+U,A+(math.floor((W-A
+)/L)+1)*L)local Y,Z=math.max(W,I),math.min(X,J)if Z>Y then w.rect(R+O(W+0.5),Y,T
+,Z-Y,V)end W=X end end function Q.number(R,S)local T=0.55+0.4*((math.sin(R*91.7)
+*43758.5)%1)if x>=T then return S,0 end return string.format('%02d',math.floor(
+G(R*3+700)*100)%100),(G(R*5+900)-0.5)*14*math.max(K,0.25)end function Q.text(R,S
+,T,U)if T<I or T+U.size*0.7>J then return end local V={}for W=1,#R do local X=
+string.sub(R,W,W)if string.byte(X)<128 and X~=' 'and G(W*7+S+T*3)<K*0.8 then
+local Y=math.floor(G(W*13+S*5+T)*16)%16+1 X=string.sub(P,Y,Y)end V[W]=X end
+local W,X=table.concat(V),S+O(T)local Y=(E.ghosts and 5 or 9)*K if Y>0.8 and E.
+ghosts or Y>0.8 and U.size>27 and(T<A+160 or G(S+T)<0.2)then local Z=table.
+clone(U)Z.color={255,40,70,0.65}w.text(W,X-Y,T,Z)Z.color={40,220,255,0.65}w.
+text(W,X+Y,T,Z)end w.text(W,X,T,U)end function Q.over()for R=1,math.floor(16*K)
+do local S=A+G(R+200)*C local T=(2+G(R+300)*9)*math.max(N,0.5)local U=(20+G(R+
+400)*180)*N local V=z+G(R+500)*(B-U)local W=R%3==0 and{255,40,70,0.55}or R%3==1
+and{40,220,255,0.55}or{240,244,248,0.35}if S>I and S+T<J then w.rect(V,S,U,T,W)
+end end if x<0.3 then local R=1-x/0.3 w.rect(z-20*R,I-2,B+40*R,3,{170,240,248,R}
+)w.rect(z-20*R,J-1,B+40*R,3,{170,240,248,R})end end return Q end function n.
+gauges(w)local x=_ZS[50]local y={set=false,held=false,retry=0,t=0,
+bound=false}if q then pcall(function()local z=q.draw local A,B,C={236,96,160,1},
+{246,150,200,1},{214,214,222,1}local D,E={118,110,118,0.88},{10,10,14,0.5}local
+F={255,255,255,1}local function G(H,I,J,K)local L=K*2*math.pi return H+J*math.
+sin(L),I-J*math.cos(L)end local function H(I,J,K,L,M,N,O,P)if M<=L then return
+end local Q=(N*(P or 0.6))/(2*math.pi*K)local R=math.max(1,math.ceil((M-L)/Q))
+for S=0,R do local T,U=G(I,J,K,L+(M-L)*S/R)z.shape(_ZS[32],T-N/2,U-N/2,N,N,O)
+end end local I={fill=nil,zone=nil,drill=nil,load_index=1,attempts=0,wait=0,
+steps=32,t=0}local J={'fill','zone','drill'}local function K(L)if I.fill and I.
+zone and I.drill then return true end local M=(vise).gameui if not(M and M.
+picture_load)or I.load_index>#J then return I.fill~=nil and I.zone~=nil end I.
+wait=I.wait-L if I.wait>0 then return false end local N=J[I.load_index]local O=N
+=='drill'and _ZS[51]or(_ZS[52]..N..'.png')local P,Q=
+pcall(M.picture_load,O,_ZS[53]..N)if P and type(Q)==_ZS[29]then I[N]={
+key=Q,name=_ZS[53]..N}I.load_index+=1 I.attempts=0 I.wait=0.15 else I.
+attempts+=1 I.wait=1 if I.attempts>=5 then i(
+_ZS[54]..O)I.load_index+=1
 I.attempts=0 end end return I.fill~=nil and I.zone~=nil end l.GRING,l.ring_ready
 =I,K local L,M={0,0,0,1},{0,0,0,0}local function N(O,P,Q,R,S,T,U,V,W,X)if V<1
 then return end local Y=(S*2+T)*U+(V-1)local Z,_=((Y%16)*128+2)/2048,((Y//16)*
@@ -148,7 +172,7 @@ local function P(Q)local R=(vise).gameui if y.set or not(R and R.texture_set)
 then return y.set end y.retry=y.retry-Q if y.retry>0 then return false end local
 S,T=pcall(R.texture_set,x)if S and T~=nil then y.held=true end y.set=S and T==
 true if not y.set then y.retry=(S and T==false)and 0 or 1 end return y.set end
-local Q={key=x,name=_ZS[54]}local R,S,T={255,140,200,0.4},{28,28,33,1},{249,
+local Q={key=x,name=_ZS[55]}local R,S,T={255,140,200,0.4},{28,28,33,1},{249,
 249,249,1}local U={size=14/0.7,face='heavy',align=_ZS[26],capline=true,color={
 28,28,33,1}}local V,W=false,{}local function X(Y,Z,_,ai,aj,ak,al)local am=104
 local an=am*5/64 local ao=an*0.8 if aj and y.set then local ap=am*1.45 z.image(Q
@@ -175,7 +199,7 @@ ap)return{ao[1],ao[2],ao[3],(ao[4]or 1)*am*(ap or 1)}end local ao=math.clamp(aj/
 aq=math.clamp((aj-0.1)/0.5,0,1)aq=1-(1-aq)*(1-aq)local ar,as=z.width()/2,z.
 height()/2 local at=112*ap local au=at*5/64*0.8 if y.set then local av=0.25+0.45
 *math.clamp(1-math.abs(aj-0.6)/0.6,0,1)local aw=at*1.7 z.image({key=x,name=
-_ZS[54]},ar-aw/2,as-aw/2,aw,aw,an({255,140,200,av}))end local av=at/2-2*au z.
+_ZS[55]},ar-aw/2,as-aw/2,aw,aw,an({255,140,200,av}))end local av=at/2-2*au z.
 shape(_ZS[32],ar-av,as-av,av*2,av*2,an({10,10,14,0.75}))if I.fill then local aw
 =60*at/104 ah(I.fill,ar,as,aw,0,1,an(D))if aq>0 then ah(I.fill,ar,as,aw,0,aq,an(
 B))end else z.shape('ring',ar-at/2,as-at/2,at,at,an(B))end if I.drill then local
@@ -221,7 +245,7 @@ local ax=aj+al+ao*(au/ap)^2.4 z.rect(aw,ak+am-ap+(at-1)*as,ax-aw,as,aq)end end
 local function aj(ak)if af.t<=0 then c.typing(false)return end if(q.busy and q.
 busy())or not n.visible()then c.typing(false)return end if not af.man then local
 al,am=pcall(z.picture,o.card_man)if al and am then af.man=am else i(
-_ZS[55]..o.card_man.._ZS[56])af.step,af
+_ZS[56]..o.card_man.._ZS[57])af.step,af
 .t=-1,0 ae(_ZS[40],af.words)end return end local al=af.len-af.t af.t=math.max(
 0,af.t-(ak or 0))local am=o.card_text_size local an=z.cap_size and z.cap_size(am
 ,'plain')or am/0.7 if af.font==nil then af.font=false local ao,ap=false,nil if f
@@ -264,172 +288,172 @@ local aS=aJ+_/2-ar.wide*av/2 local aT=aK+aE/2+(aP-1)*aq-(am+aq*(au-1))/2 if ao
 then f.draw(z,ao,aQ,aS,aT,am,aM(o.card_text_color,aN))else z.text(aQ,aS,aT,{size
 =an,face='plain',capline=true,color=aM(o.card_text_color,aN)})end end end end q.
 hud(function(ak)local al,am=pcall(aj,ak)if al then return end i(
-_ZS[57]..tostring(am))af.step,af.t=-1,0 ae(_ZS[40],af.words)
-end)local ak={_ZS[58],_ZS[59],_ZS[60]}
-local al=_ZS[61]local am={0,0,0,0.55}local an,ao={},{0,0,0,1}local 
+_ZS[58]..tostring(am))af.step,af.t=-1,0 ae(_ZS[40],af.words)
+end)local ak={_ZS[59],_ZS[60],_ZS[61]}
+local al=_ZS[49]local am={0,0,0,0.55}local an,ao={},{0,0,0,1}local 
 function ap(aq,ar,as,at)table.clear(an)for au,av in at do an[au]=av end ao[4]=am
 [4]*((at.color and at.color[4])or 1)an.color=ao z.text(aq,ar+1.5,as+1.5,an)z.
-text(aq,ar,as,at)end q.hud(function(aq)aq=aq or 0 local ar=l.ease('hack',aa.on
-or aa.done>0,aq)if not(aa.on or aa.done>0)then return end if q.busy and q.busy()
-then return end if aa.done>0 then aa.done=math.max(0,aa.done-aq)end P(aq)K(aq)
-local as=not aa.on local at=as and 1 or math.clamp(aa.t,0,1)local au=as and math
-.min(ar,math.clamp(aa.done/math.max(0.01,g.fade_out_seconds),0,1))or ar local 
-function av(aw,ax)return{aw[1],aw[2],aw[3],(aw[4]or 1)*au*(ax or 1)}end aa.
-code_t-=aq if aa.code_t<=0 then local aw={}for ax=1,20 do local ay=math.random(1
-,16)aw[ax]=string.sub(al,ay,ay)..((ax%4==0)and' 'or'')end aa.code_t,aa.code=0.06
-,table.concat(aw)end local aw,ax=z.width()/2,z.height()/2 local ay=104 local az=
-ay*5/64 local aA=az*0.8 if y.set then local aB=as and(0.25+0.5*au)or(0.12+0.1*
-math.sin(at*40))local aC=ay*1.5 z.image({key=x,name=_ZS[54]},aw-aC/2,ax-aC/2,
-aC,aC,av({255,140,200,aB}))end local aB=ay/2-2*aA z.shape(_ZS[32],aw-aB,ax-aB,
-aB*2,aB*2,av(E))if I.fill then local aC=60*ay/104 ah(I.fill,aw,ax,aC,0,1,av(D))
-ah(I.fill,aw,ax,aC,0,at,av(B))else z.shape('ring',aw-ay/2,ax-ay/2,ay,ay,av(D))H(
-aw,ax,ay/2-aA,0,at,2*aA,av(B),0.35)end if as then z.shape('check',aw-13,ax-13,26
-,26,av(F))else local aC=16 local aD=z.cap_size and z.cap_size(aC,'heavy')or aC/
-0.7 z.text(string.format('%d%%',math.floor(at*100)),aw,ax-aC/2,{size=aD,face=
-'heavy',align=_ZS[26],capline=true,color=av(F)})end local aC=as and''or ak[math
-.min(3,math.floor(at*3)+1)]local aD=ax+ay/2+22 local aE=17 local aF=z.cap_size
-and z.cap_size(aE,_ZS[1])or aE/0.7 ap(aC,aw,aD,{size=aF,face=_ZS[1],
-align=_ZS[26],capline=true,tracking=1.2,color=as and av(A)or av(F)})if not as
-then local aG=z.cap_size and z.cap_size(9,'plain')or 13 ap(aa.code,aw,aD+aE+12,{
-size=aG,align=_ZS[26],capline=true,tracking=1.5,color=av({220,220,230,0.55})})
-end end)local aq={l={size=15,face=_ZS[1],capline=true,tracking=1.2,color=F}
-,r={size=15,face=_ZS[1],capline=true,tracking=1.2,align='right',color=F},
-pct=-1,pct_s='0%',bar={60,58,66,0.85},jam={150,60,100,1},hints={{_ZS[62]
-,p.drill_stop_hint}},cool={236,236,240,1},warm={255,150,60,1},hot={240,40,30,1},
+text(aq,ar,as,at)end local aq={hack={t=0,q=0},drill={t=0,q=0}}local ar={band=14,
+jump=90,noise=0.45,ghosts=true}local function as(at,au,av)local aw=math.clamp(
+tonumber(g.glitch_seconds)or 0.9,0,5)local ax=math.clamp(tonumber(g.
+glitch_out_seconds)or 0.5,0,3)if au then if not at.on then at.on,at.t,at.out=
+true,aw*(at.out and at.q or 0),nil end at.t+=av at.q=aw>0 and math.min(1,at.t/aw
+)or 1 return true,at.q,aw end if at.on then at.on,at.out=false,ax*at.q end if
+not at.out then return false,0,ax end at.out-=av if at.out<=0 then at.out,at.q=
+nil,0 return false,0,ax end at.q=ax>0 and at.out/ax or 1 return true,at.q,ax end
+local function at(au,av,aw,ax)au.code_t=(au.code_t or 0)-ax if au.code_t<=0 then
+local ay={}for az=1,20 do local aA=math.random(1,16)ay[az]=string.sub(al,aA,aA)
+..((az%4==0)and' 'or'')end au.code_t,au.code=0.06,table.concat(ay)end local ay,
+az=z.width()/2,z.height()/2 local aA=104 local aB=aA*5/64*0.8 local aC,aD=340,
+210 local aE=av<1 and n.glitch(z,av,aw,ay-aC/2,az-72,aC,aD,ar)or nil local aF=aE
+or z local aG,aH=ay,1 if aE then aG+=aE.shift(az)aH=aE.rnd(31)<aE.amp*0.3 and
+0.15 or aE.open end local function aI(aJ,aK)return{aJ[1],aJ[2],aJ[3],(aJ[4]or 1)
+*aH*(aK or 1)}end if y.set then local aJ=aA*1.5 z.image({key=x,name=_ZS[55]},
+aG-aJ/2,az-aJ/2,aJ,aJ,aI({255,140,200,au.fin and 0.6 or 0.12+0.1*math.sin(au.p*
+40)}))end local aJ=aA/2-2*aB z.shape(_ZS[32],aG-aJ,az-aJ,aJ*2,aJ*2,aI(E))if I.
+fill then local aK=60*aA/104 local aL=aE and 7*aE.amp or 0 if aL>0.8 then ah(I.
+fill,aG-aL,az,aK,0,1,aI({255,40,70,0.5}))ah(I.fill,aG+aL,az,aK,0,1,aI({40,220,
+255,0.5}))end ah(I.fill,aG,az,aK,0,1,aI(D))ah(I.fill,aG,az,aK,0,au.p,aI(B))else
+z.shape('ring',aG-aA/2,az-aA/2,aA,aA,aI(D))H(aG,az,aA/2-aB,0,au.p,2*aB,aI(B),
+0.35)end local function aK(aL,aM,aN,aO)if aE then aE.text(aL,aM,aN,aO)else ap(aL
+,aM,aN,aO)end end if au.fin then z.shape('check',aG-13,az-13,26,26,aI(F))else
+local aL=16 local aM,aN=string.format('%d',math.floor(au.p*100)),0 if aE then aM
+,aN=aE.number(7,aM)end aK(aM..'%',aG+aN,az-aL/2,{size=z.cap_size and z.cap_size(
+aL,'heavy')or aL/0.7,face='heavy',align=_ZS[26],capline=true,color=F})local aO=
+az+aA/2+22 aL=17 aK(au.step or'',ay,aO,{size=z.cap_size and z.cap_size(aL,
+_ZS[1])or aL/0.7,face=_ZS[1],align=_ZS[26],capline=true,tracking=1.2,
+color=F})aK(au.code,ay,aO+aL+12,{size=z.cap_size and z.cap_size(9,'plain')or 13,
+align=_ZS[26],capline=true,tracking=1.5,color={220,220,230,0.55}})end if aE
+then aE.over()end end q.hud(function(au)au=au or 0 local av=aq.hack if not(aa.on
+or aa.done>0 or av.on or av.out)or q.busy and q.busy()then return end if aa.done
+>0 then aa.done=math.max(0,aa.done-au)end P(au)K(au)if aa.on then av.p,av.fin=
+math.clamp(aa.t,0,1),false av.step=ak[math.min(3,math.floor(av.p*3)+1)]elseif aa
+.done>0 then av.p,av.fin=1,true end local aw,ax,ay=as(av,aa.on or aa.done>(
+tonumber(g.glitch_out_seconds)or 0.5),au)if aw then at(av,ax,ay,au)end end)local
+au={l={size=15,face=_ZS[1],capline=true,tracking=1.2,color=F},r={size=15,
+face=_ZS[1],capline=true,tracking=1.2,align='right',color=F},pct=-1,pct_s=
+'0%',bar={60,58,66,0.85},jam={150,60,100,1},hints={{_ZS[62],p.
+drill_stop_hint}},cool={236,236,240,1},warm={255,150,60,1},hot={240,40,30,1},
 mixed={0,0,0,1},glow={0,0,0,1},heat_bg={44,44,52,0.75},heat_fg={240,110,60,1},
-mix=nil}aq.mix=function(ar,as,at)local au=aq.mixed au[1],au[2],au[3],au[4]=ar[1]
-+(as[1]-ar[1])*at,ar[2]+(as[2]-ar[2])*at,ar[3]+(as[3]-ar[3])*at,1 return au end
-local ar={t=0,value=''}q.hud(function(as)as=as or 0 if(l.hold_t or 0)>0 then l.
-hold_t=math.max(0,l.hold_t-as)end local at=(l.hold_t or 0)>0 and m.mode==
-_ZS[63]and not g.drill_minigame local au=l.ease(_ZS[64],at,as)if au<=0 or(
-q.busy and q.busy())then return end P(as)K(as)local av=math.clamp(m.progress,0,1
-)local aw,ax=z.width()/2,z.height()/2 local ay,az=104,104*5/64 local aA=az*0.8
-local aB=av>=1 local aC=au local function aD(aE,aF)return{aE[1],aE[2],aE[3],(aE[
-4]or 1)*aC*(aF or 1)}end if y.set then local aE=0.12+0.1*math.sin(av*40)local aF
-=ay*1.5 z.image({key=x,name=_ZS[54]},aw-aF/2,ax-aF/2,aF,aF,aD({255,140,200,aE
-}))end local aE=ay/2-2*aA z.shape(_ZS[32],aw-aE,ax-aE,aE*2,aE*2,aD(E))if I.fill
-then local aF=60*ay/104 ah(I.fill,aw,ax,aF,0,1,aD(D))ah(I.fill,aw,ax,aF,0,av,aD(
-B))else z.shape('ring',aw-ay/2,ax-ay/2,ay,ay,aD(D))H(aw,ax,ay/2-aA,0,av,2*aA,aD(
-B),0.35)end if aB then z.shape('check',aw-13,ax-13,26,26,aD(F))else local aF=16
-local aG=z.cap_size and z.cap_size(aF,'heavy')or aF/0.7 ap(string.format('%d%%',
-math.floor(av*100)),aw,ax-aF/2,{size=aG,face='heavy',align=_ZS[26],capline=true
-,color=aD(F)})end local aF=aB and _ZS[65]or(l.hold_paused and p.
-drill_resume or(av<0.02 and _ZS[66]or(av<0.35 and
-_ZS[59]or(av<0.75 and _ZS[67]or
-_ZS[68]))))local aG,aH=ax+ay/2+22,17 local aI=z.cap_size and
-z.cap_size(aH,_ZS[1])or aH/0.7 ap(aF,aw,aG,{size=aI,face=_ZS[1],align=
-_ZS[26],capline=true,tracking=1.2,color=aB and aD(A)or aD(F)})if not aB then ar
-.t-=as if ar.t<=0 then local aJ={}for aK=1,20 do local aL=math.random(1,16)aJ[aK
-]=string.sub(al,aL,aL)..((aK%4==0)and' 'or'')end ar.value,ar.t=table.concat(aJ),
-0.06 end local aJ=z.cap_size and z.cap_size(9,'plain')or 13 ap(ar.value,aw,aG+aH
-+12,{size=aJ,align=_ZS[26],capline=true,tracking=1.5,color=aD({220,220,230,0.55
-})})end end)q.hud(function(as)local at=m.mode==_ZS[63]and g.drill_minigame
-and g.native_gauges if not at then if y.held and not(aa.on or aa.done>0 or ab.t>
-0)then local au=(vise).gameui if au and au.texture_set_release then pcall(au.
-texture_set_release,x)end y.held,y.set=false,false end return end if q.busy and
-q.busy()then return end P(as or 0)K(as or 0)local au,av=z.width()/2,1080*0.64 do
-local aw,ax=300,av-104 local ay=math.clamp(m.progress,0,1)local az=15 local aA=z
-.cap_size and z.cap_size(az,_ZS[1])or az/0.7 local aB=w.jam>0 aq.l.size,aq.
-l.color,aq.r.size=aA,aB and A or F,aA local aC=math.floor(ay*100)if aC~=aq.pct
-then aq.pct,aq.pct_s=aC,string.format('%d%%',aC)end ap(aB and _ZS[69]or
-_ZS[70],au-aw/2,ax-az-10,aq.l)ap(aq.pct_s,au+aw/2,ax-az-10,aq.r)z.rect(au-aw/
-2,ax,aw,5,aq.bar)if ay>0 then z.rect(au-aw/2,ax,aw*ay,5,aB and aq.jam or A)end
-if not y.bound or l.rebind then y.bound,l.rebind=true,false pcall(q.input.bind,
-_ZS[62],{g.key_stop},{g.pad_stop},g.key_stop,g.pad_stop)end pcall(q.
-hints,aq.hints)end local aw=w.pad if aw==nil then aw=b.device()=='pad'end local
-ax,ay=l.GLYPH[g.pad_ring_left],l.GLYPH[g.pad_ring_right]X(au-78,av,w.a,w.za,w.
-ina,ax or'',(aw and not ax)and g.pad_ring_left or g.key_ring_left)X(au+78,av,w.b
-,w.zb,w.inb,ay or'',(aw and not ay)and g.pad_ring_right or g.key_ring_right)
-local az=math.clamp(w.heat,0,1)if I.drill then I.t=I.t+(as or 0)local aA,aB,aC=
-aq.cool,aq.warm,aq.hot local aD=az<0.5 and aq.mix(aA,aB,az/0.5)or aq.mix(aB,aC,(
-az-0.5)/0.5)local aE=0 if w.jam>0 then aD=aC aE=(math.floor(I.t*4)%2==0)and 0.8
-or 0.25 elseif az>0.4 then local aF=2+az*8 aE=(az-0.4)/0.6*(0.55+0.35*math.sin(I
-.t*aF))end local aF,aG=50,av+72 if aE>0.02 and y.set then local aH=aF*1.9 local
-aI=aq.glow aI[1],aI[2],aI[3],aI[4]=aD[1],aD[2]*0.8,aD[3]*0.6,aE z.image(Q,au-aH/
-2,aG-aH/2,aH,aH,aI)end z.image(I.drill,au-aF/2,aG-aF/2,aF,aF,aD)else local aA,aB
-=240,av+80 z.rect(au-aA/2,aB,aA,8,aq.heat_bg)z.rect(au-aA/2,aB,aA*az,8,w.jam>0
-and A or aq.heat_fg)end end)end)end end function n.clock_width(ag)return 7*ag.
-digit+2*ag.mark end function n.clock(ag,ah,ai,aj,ak)local al,am=math.floor(math.
-max(0,ah)*1000),ak.color local an=string.format(_ZS[71],al//60000,al//
-1000%60,al%1000)for ao=1,#an do local ap=string.sub(an,ao,ao)local aq=if ap==':'
-or ap=='.'then ak.mark else ak.digit ag.text(ap,ai+aq/2+2,aj+2,{size=ak.size,
-face=ak.face,capline=ak.capline,color={0,0,0,0.8*ak.a},align=_ZS[26]})ag.text(
-ap,ai+aq/2,aj,{size=ak.size,face=ak.face,capline=ak.capline,color={am[1],am[2],
-am[3],ak.a},align=_ZS[26]})ai+=aq end end function n.timer(ag,ah)if q then
-local function ai(aj,ak,al)local am=b.focus()if am and not aj.focus then aj.
-since=0 end aj.focus=am aj.since=(aj.since or 99)+al local an=am or aj.since<1/
-ak+o.fade_away_least aj.v=math.clamp((aj.v or 1)+(an and-al or al)*ak,0,1)return
-aj.v*aj.v*(3-2*aj.v),an end local aj,ak={},{}local al=''q.hud(function(am)if g.
-show_officer_count~=true or not l.first_count or(q.busy and q.busy())then return
-end local an,ao=l.first_count()if an then al=string.format(p.officers,an,ao)end
-local ap=l.ease(_ZS[72],an~=nil,am)if ap<=0 then return end local aq,ar=q.
-draw,o.count_color local as,at=aq.width()-o.count_from_right,o.count_y local au=
-{size=aq.cap_size and aq.cap_size(o.count_size,'plain')or o.count_size/0.7,face=
-'plain',align='right',capline=true,color={0,0,0,0.85*ap}}for av,aw in ipairs({{-
-1.5,-1.5},{1.5,-1.5},{-1.5,1.5},{1.5,1.5}})do aq.text(al,as+aw[1],at+aw[2],au)
-end au.color={ar[1],ar[2],ar[3],(ar[4]or 1)*ap}aq.text(al,as,at,au)end)q.hud(
-function(am)if l.bang_screen then pcall(l.bang_screen,q.draw)end local an=l.
-heist if q.busy and q.busy()then aj,l.fades.timer={},0 return end local ao=l.
-ease('timer',l.big_clock~=nil or an.vi~=nil and(l.timer_near==true or not l.
-fixed(_ZS[73])),am)if ao<=0 then aj={}return end local ap=q.draw local
-aq=ai(aj,o.timer_fade_speed,am or 0)if aq<=0 then return end local ar=math.max(0
-,l.big_clock or an.left or 0)local as=(o.timer_color_at and ar<=o.timer_color_at
-)and o.timer_warn_color or o.timer_color local at=1 if o.timer_blink_at and ar<=
-o.timer_blink_at then local au=o.timer_blink_speed or 6 at=(math.sin(ar*au*math.
-pi*2)>=0)and 1 or 0.15 end local au={size=o.timer_size,digit=o.timer_digit_width
-,mark=o.timer_dot_width,face=o.timer_font,color=as,a=aq*at*ao}n.clock(ap,ar,ap.
-width()-o.timer_from_right-n.clock_width(au),o.timer_y,au)end)q.hud(function(am)
-local an=ag.list=='packs'and ag.packs~=nil if ag.packs then l.shop_last=ag.packs
-end local ao,ap=1,false if an then ao,ap=ai(ak,o.shop_fade_speed,am or 0)else ao
-=l.shop_shade or 1 end l.shop_shade=ao if not an and(l.fades.shop or 0)<=0 then
-ak,l.shop_shade={},1 end ag.looks=ap local aq=l.ease('shop',an,am)local ar=aq*ao
-local as=l.shop_last if ar<=0 or not as or(q.busy and q.busy())then return end
-local at=q.draw local au=b.device()=='pad'local function av(aw)return{aw[1],aw[2
-],aw[3],(aw[4]or 1)*ar}end local aw,ax,ay=av(o.shop_text),av(o.shop_dim),av(o.
-shop_accent)local az=math.min(3,#g.charge_packs)local aA=#as>az+1 local aB=if aA
-then az+1 else az local aC,aD,aE,aF=o.shop_width,o.shop_row_height,6,16 local aG
-,aH=66,58 local aI=aG+aB*aD+(aB-1)*aE+aH local aJ=at.width()-o.shop_from_right-
-aC+(1-aq)*24 local aK=1080-o.shop_from_bottom-aI local function aL(aM,aN,aO,aP,
-aQ,aR,aS,aT)local w=at.cap_size and at.cap_size(aP,aQ)or aP/0.7 at.text(aM,aN,aO
--aP/2,{size=w,face=aQ,color=aR,align=aS or'left',capline=true,tracking=aT or 0})
-end local function aM(aN,aO,aP,aQ)if au then local aR,aS=30,30 if at.button_size
-then local aT,w,x=pcall(at.button_size,aO,30)if aT and type(w)==_ZS[31]and
-type(x)==_ZS[31]then aR,aS=w,x end end at.icon(aO,aP,aQ-aS/2,aR,aS,{255,255,255
-,ar})return aR end local aR=13 local aS=at.cap_size and at.cap_size(aR,'heavy')
-or aR/0.7 local aT=math.max(30,(at.measure and at.measure(aN,aS,'heavy')or#aN*11
-)+18)at.round_rect(aP,aQ-15,aT,30,6,av({249,249,249,1}))aL(aN,aP+aT/2,aQ,aR,
-'heavy',av({22,22,28,1}),_ZS[26])return aT end at.round_rect(aJ,aK,aC,aI,12,av(
-o.shop_back))aL(p.shop_title,aJ+aF+2,aK+33,20,_ZS[1],aw,'left',1.4)aL(
-string.format(p.shop_have,ag.have or 0),aJ+aC-aF-2,aK+33,12,'heavy',ax,'right',
-0.8)at.rect(aJ+aF,aK+54,aC-aF*2,2,av({255,255,255,0.12}))at.rect(aJ+aF,aK+54,46,
-2,ay)local aN={'btn_a','btn_x','btn_y'}for aO=1,aB do local aP=aK+aG+(aO-1)*(aD+
-aE)local aQ=aP+aD/2 local aR,aS=aJ+aF,aC-aF*2 at.round_rect(aR,aP,aS,aD,8,av(o.
-shop_row_back))local aT=as[aO]local w=math.clamp(tonumber(aT and aT.progress)or
-0,0,1)if w>0 then at.round_rect(aR,aP,math.max(16,aS*w),aD,8,av({ay[1],ay[2],ay[
-3],0.55}))end aM(tostring(aO),if aO>az then _ZS[74]else aN[aO],aR+11,aQ)local x=
-g.charge_packs[aO]local y=if aO>az then p.shop_breach else string.format(p.
-shop_row,x[1])local z=if aO>az then ah(tonumber(g.breach_price)or 20000)else ah(
-x[2])aL(y,aR+58,aQ,17,_ZS[1],aw,'left',0.6)aL(z,aR+aS-14,aQ,17,_ZS[1],
-if w>0 then aw else ay,'right',0.6)end local aO=aK+aI-aH/2 local aP=aM(
-_ZS[75],'btn_b',aJ+aF,aO)aL(p.shop_leave,aJ+aF+aP+12,aO,13,_ZS[1],aw,
-'left',0.8)aL(p.shop_hold,aJ+aC-aF-2,aO,11,'heavy',ax,'right',0.8)local aQ=as[#
-as]local aR=math.clamp(tonumber(aQ and aQ.progress)or 0,0,1)if aR>0 then at.
-rect(aJ+aF,aK+aI-5,(aC-aF*2)*aR,2,aw)end end)end end function n.helicopter()if q
-then pcall(function()local ag=0.6 local ah=0.8 local ai,aj=0.42,0.375 local ak=
-1.5 local al={_ZS[76],'->v3'}local am={
-_ZS[77],_ZS[78]}local an={
-_ZS[79],'->f32'}local ao=q.draw local ap=0 local aq
+mix=nil}au.mix=function(av,aw,ax)local ay=au.mixed ay[1],ay[2],ay[3],ay[4]=av[1]
++(aw[1]-av[1])*ax,av[2]+(aw[2]-av[2])*ax,av[3]+(aw[3]-av[3])*ax,1 return ay end
+q.hud(function(av)av=av or 0 if(l.hold_t or 0)>0 then l.hold_t=math.max(0,l.
+hold_t-av)end local aw=aq.drill local ax=(l.hold_t or 0)>0 and m.mode==
+_ZS[63]and not g.drill_minigame if not(ax or aw.on or aw.out)or q.busy and q.
+busy()then return end P(av)K(av)local ay=math.clamp(m.progress,0,1)if ax or aw.
+on and ay>=1 then aw.p=ay if ay>=1 and not aw.fin then aw.hold=0.9 end aw.fin=ay
+>=1 aw.step=l.hold_paused and p.drill_resume or(ay<0.02 and
+_ZS[64]or(ay<0.35 and _ZS[60]or(ay<0.75 and
+_ZS[65]or _ZS[66])))end aw.hold=math.max(0,(aw.
+hold or 0)-av)local az,aA,aB=as(aw,ax and not aw.fin or aw.hold>0,av)if az then
+at(aw,aA,aB,av)end end)q.hud(function(av)local aw=m.mode==_ZS[63]and g.
+drill_minigame and g.native_gauges if not aw then if y.held and not(aa.on or aa.
+done>0 or ab.t>0 or aq.hack.q>0 or aq.drill.q>0)then local ax=(vise).gameui if
+ax and ax.texture_set_release then pcall(ax.texture_set_release,x)end y.held,y.
+set=false,false end return end if q.busy and q.busy()then return end P(av or 0)
+K(av or 0)local ax,ay=z.width()/2,1080*0.64 do local az,aA=300,ay-104 local aB=
+math.clamp(m.progress,0,1)local aC=15 local aD=z.cap_size and z.cap_size(aC,
+_ZS[1])or aC/0.7 local aE=w.jam>0 au.l.size,au.l.color,au.r.size=aD,aE and
+A or F,aD local aF=math.floor(aB*100)if aF~=au.pct then au.pct,au.pct_s=aF,
+string.format('%d%%',aF)end ap(aE and _ZS[67]or _ZS[68],ax-az/2,aA-aC-10
+,au.l)ap(au.pct_s,ax+az/2,aA-aC-10,au.r)z.rect(ax-az/2,aA,az,5,au.bar)if aB>0
+then z.rect(ax-az/2,aA,az*aB,5,aE and au.jam or A)end if not y.bound or l.rebind
+then y.bound,l.rebind=true,false pcall(q.input.bind,_ZS[62],{g.key_stop}
+,{g.pad_stop},g.key_stop,g.pad_stop)end pcall(q.hints,au.hints)end local az=w.
+pad if az==nil then az=b.device()=='pad'end local aA,aB=l.GLYPH[g.pad_ring_left]
+,l.GLYPH[g.pad_ring_right]X(ax-78,ay,w.a,w.za,w.ina,aA or'',(az and not aA)and g
+.pad_ring_left or g.key_ring_left)X(ax+78,ay,w.b,w.zb,w.inb,aB or'',(az and not
+aB)and g.pad_ring_right or g.key_ring_right)local aC=math.clamp(w.heat,0,1)if I.
+drill then I.t=I.t+(av or 0)local aD,aE,aF=au.cool,au.warm,au.hot local aG=aC<
+0.5 and au.mix(aD,aE,aC/0.5)or au.mix(aE,aF,(aC-0.5)/0.5)local aH=0 if w.jam>0
+then aG=aF aH=(math.floor(I.t*4)%2==0)and 0.8 or 0.25 elseif aC>0.4 then local
+aI=2+aC*8 aH=(aC-0.4)/0.6*(0.55+0.35*math.sin(I.t*aI))end local aI,aJ=50,ay+72
+if aH>0.02 and y.set then local aK=aI*1.9 local aL=au.glow aL[1],aL[2],aL[3],aL[
+4]=aG[1],aG[2]*0.8,aG[3]*0.6,aH z.image(Q,ax-aK/2,aJ-aK/2,aK,aK,aL)end z.image(I
+.drill,ax-aI/2,aJ-aI/2,aI,aI,aG)else local aD,aE=240,ay+80 z.rect(ax-aD/2,aE,aD,
+8,au.heat_bg)z.rect(ax-aD/2,aE,aD*aC,8,w.jam>0 and A or au.heat_fg)end end)end)
+end end function n.clock_width(ag)return 7*ag.digit+2*ag.mark end function n.
+clock(ag,ah,ai,aj,ak)local al,am=math.floor(math.max(0,ah)*1000),ak.color local
+an=string.format(_ZS[69],al//60000,al//1000%60,al%1000)for ao=1,#an do
+local ap=string.sub(an,ao,ao)local aq=if ap==':'or ap=='.'then ak.mark else ak.
+digit ag.text(ap,ai+aq/2+2,aj+2,{size=ak.size,face=ak.face,capline=ak.capline,
+color={0,0,0,0.8*ak.a},align=_ZS[26]})ag.text(ap,ai+aq/2,aj,{size=ak.size,face=
+ak.face,capline=ak.capline,color={am[1],am[2],am[3],ak.a},align=_ZS[26]})ai+=aq
+end end function n.timer(ag,ah)if q then local function ai(aj,ak,al)local am=b.
+focus()if am and not aj.focus then aj.since=0 end aj.focus=am aj.since=(aj.since
+or 99)+al local an=am or aj.since<1/ak+o.fade_away_least aj.v=math.clamp((aj.v
+or 1)+(an and-al or al)*ak,0,1)return aj.v*aj.v*(3-2*aj.v),an end local aj,ak={}
+,{}local al=''q.hud(function(am)if g.show_officer_count~=true or not l.
+first_count or(q.busy and q.busy())then return end local an,ao=l.first_count()if
+an then al=string.format(p.officers,an,ao)end local ap=l.ease(_ZS[70],an~=nil
+,am)if ap<=0 then return end local aq,ar=q.draw,o.count_color local as,at=aq.
+width()-o.count_from_right,o.count_y local au={size=aq.cap_size and aq.cap_size(
+o.count_size,'plain')or o.count_size/0.7,face='plain',align='right',capline=true
+,color={0,0,0,0.85*ap}}for av,aw in ipairs({{-1.5,-1.5},{1.5,-1.5},{-1.5,1.5},{
+1.5,1.5}})do aq.text(al,as+aw[1],at+aw[2],au)end au.color={ar[1],ar[2],ar[3],(ar
+[4]or 1)*ap}aq.text(al,as,at,au)end)q.hud(function(am)if l.bang_screen then
+pcall(l.bang_screen,q.draw)end local an=l.heist if q.busy and q.busy()then aj,l.
+fades.timer={},0 return end local ao=l.ease('timer',l.big_clock~=nil or an.vi~=
+nil and(l.timer_near==true or not l.fixed(_ZS[71])),am)if ao<=0 then aj
+={}return end local ap=q.draw local aq=ai(aj,o.timer_fade_speed,am or 0)if aq<=0
+then return end local ar=math.max(0,l.big_clock or an.left or 0)local as=(o.
+timer_color_at and ar<=o.timer_color_at)and o.timer_warn_color or o.timer_color
+local at=1 if o.timer_blink_at and ar<=o.timer_blink_at then local au=o.
+timer_blink_speed or 6 at=(math.sin(ar*au*math.pi*2)>=0)and 1 or 0.15 end local
+au={size=o.timer_size,digit=o.timer_digit_width,mark=o.timer_dot_width,face=o.
+timer_font,color=as,a=aq*at*ao}n.clock(ap,ar,ap.width()-o.timer_from_right-n.
+clock_width(au),o.timer_y,au)end)q.hud(function(am)local an=ag.list=='packs'and
+ag.packs~=nil if ag.packs then l.shop_last=ag.packs end local ao,ap=1,false if
+an then ao,ap=ai(ak,o.shop_fade_speed,am or 0)else ao=l.shop_shade or 1 end l.
+shop_shade=ao if not an and(l.fades.shop or 0)<=0 then ak,l.shop_shade={},1 end
+ag.looks=ap local aq=l.ease('shop',an,am)local ar=aq*ao local as=l.shop_last if
+ar<=0 or not as or(q.busy and q.busy())then return end local at=q.draw local au=
+b.device()=='pad'local function av(aw)return{aw[1],aw[2],aw[3],(aw[4]or 1)*ar}
+end local aw,ax,ay=av(o.shop_text),av(o.shop_dim),av(o.shop_accent)local az=math
+.min(3,#g.charge_packs)local aA=#as>az+1 local aB=if aA then az+1 else az local
+aC,aD,aE,aF=o.shop_width,o.shop_row_height,6,16 local aG,aH=66,58 local aI=aG+aB
+*aD+(aB-1)*aE+aH local aJ=at.width()-o.shop_from_right-aC+(1-aq)*24 local aK=
+1080-o.shop_from_bottom-aI local function aL(aM,aN,aO,aP,aQ,aR,aS,aT)local w=at.
+cap_size and at.cap_size(aP,aQ)or aP/0.7 at.text(aM,aN,aO-aP/2,{size=w,face=aQ,
+color=aR,align=aS or'left',capline=true,tracking=aT or 0})end local function aM(
+aN,aO,aP,aQ)if au then local aR,aS=30,30 if at.button_size then local aT,w,x=
+pcall(at.button_size,aO,30)if aT and type(w)==_ZS[31]and type(x)==_ZS[31]then
+aR,aS=w,x end end at.icon(aO,aP,aQ-aS/2,aR,aS,{255,255,255,ar})return aR end
+local aR=13 local aS=at.cap_size and at.cap_size(aR,'heavy')or aR/0.7 local aT=
+math.max(30,(at.measure and at.measure(aN,aS,'heavy')or#aN*11)+18)at.round_rect(
+aP,aQ-15,aT,30,6,av({249,249,249,1}))aL(aN,aP+aT/2,aQ,aR,'heavy',av({22,22,28,1}
+),_ZS[26])return aT end at.round_rect(aJ,aK,aC,aI,12,av(o.shop_back))aL(p.
+shop_title,aJ+aF+2,aK+33,20,_ZS[1],aw,'left',1.4)aL(string.format(p.
+shop_have,ag.have or 0),aJ+aC-aF-2,aK+33,12,'heavy',ax,'right',0.8)at.rect(aJ+aF
+,aK+54,aC-aF*2,2,av({255,255,255,0.12}))at.rect(aJ+aF,aK+54,46,2,ay)local aN={
+'btn_a','btn_x','btn_y'}for aO=1,aB do local aP=aK+aG+(aO-1)*(aD+aE)local aQ=aP+
+aD/2 local aR,aS=aJ+aF,aC-aF*2 at.round_rect(aR,aP,aS,aD,8,av(o.shop_row_back))
+local aT=as[aO]local w=math.clamp(tonumber(aT and aT.progress)or 0,0,1)if w>0
+then at.round_rect(aR,aP,math.max(16,aS*w),aD,8,av({ay[1],ay[2],ay[3],0.55}))end
+aM(tostring(aO),if aO>az then _ZS[72]else aN[aO],aR+11,aQ)local x=g.charge_packs
+[aO]local y=if aO>az then p.shop_breach else string.format(p.shop_row,x[1])local
+z=if aO>az then ah(tonumber(g.breach_price)or 20000)else ah(x[2])aL(y,aR+58,aQ,
+17,_ZS[1],aw,'left',0.6)aL(z,aR+aS-14,aQ,17,_ZS[1],if w>0 then aw else
+ay,'right',0.6)end local aO=aK+aI-aH/2 local aP=aM(_ZS[73],'btn_b',aJ+aF,aO)
+aL(p.shop_leave,aJ+aF+aP+12,aO,13,_ZS[1],aw,'left',0.8)aL(p.shop_hold,aJ+aC
+-aF-2,aO,11,'heavy',ax,'right',0.8)local aQ=as[#as]local aR=math.clamp(tonumber(
+aQ and aQ.progress)or 0,0,1)if aR>0 then at.rect(aJ+aF,aK+aI-5,(aC-aF*2)*aR,2,aw
+)end end)end end function n.helicopter()if q then pcall(function()local ag=0.6
+local ah=0.8 local ai,aj=0.42,0.375 local ak=1.5 local al={
+_ZS[74],'->v3'}local am={
+_ZS[75],_ZS[76]}local an={
+_ZS[77],'->f32'}local ao=q.draw local ap=0 local aq
 ={0,0,0,0}local ar={0,0,0,0}local as=nil local at=nil local au,av=false,false
-local function aw(ax)if ax==nil or type(vise.native.handle_valid)~=_ZS[80]
+local function aw(ax)if ax==nil or type(vise.native.handle_valid)~=_ZS[78]
 then return false end local ay,az=pcall(vise.native.handle_valid,ax)if not ay or
 not az then return false end local aA,aB=pcall(j,h.ENTITY_EXISTS,ax)return aA
 and aB==true end q.hud(function(ax)if q.busy and q.busy()then return end if not
-au then au=true local ay,az=pcall(ao.picture,_ZS[81])if ay
+au then au=true local ay,az=pcall(ao.picture,_ZS[79])if ay
 then as=az end if not as then i(
-_ZS[82])end
+_ZS[80])end
 return end if not av then av=true local ay,az=pcall(ao.picture,
-_ZS[83])if ay then at=az end if not at then i(
-_ZS[84])end
+_ZS[81])if ay then at=az end if not at then i(
+_ZS[82])end
 return end local ay=if type(ax)==_ZS[31]then math.max(0,ax)else 0 ap=(ap+ay*ak)
 %1 local az=l.heist for aA,aB in ipairs({az and az.zones or{},az and az.
 responses or{}})do for aC,aD in pairs(aB)do local aE=aD.helicopter local aF=aE
