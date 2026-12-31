@@ -2,6 +2,7 @@
 -- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
 --   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
 --   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
+--   Squad.gunners       two officers with an FF-50 in the helicopter of the big bank
 --   Squad.car_state     the condition of their cars: strength, damaged engine, hits, on its roof
 --
 -- A part of ZED_DeathSquad.luau (that file is near the 256 KB a script file may have): only that one loads it, and calls these from Squad.watch.
@@ -374,6 +375,153 @@ function Squad.flash_fly(dt: number): () -- every frame while one is in the air
 			Props.kill(F.e)
 			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4) -- FIRE::ADD_EXPLOSION
 			flash_say(ok and "it went off" or "the game refused: " .. tostring(err))
+		end
+	end
+end
+
+-- TWO WITH AN FF-50 IN THE HELICOPTER OF THE BIG BANK (wished by the user, 2026-12-31). They sit in the back and are handled like the officers with that rifle on the ground:
+-- one round per reload, zone_big_ff50_shot_seconds, _accuracy and _range_feet (Squad.rifles in ZED_DeathSquad.luau). They only shoot while she is wanted and they see her.
+-- Whether the game lets a passenger shoot this rifle out of a Buzzard was UNVERIFIED when written. So it is tried in this order, and vise.log says which one works ("gunners:"):
+--   1. the game's own fighting order   2. its order to shoot out of a vehicle   3. the mod fires the game's own bullet of that rifle from his place
+local NOBODY = string.rep("\0", 16)
+local SEATED = { "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b" }
+local gun_lines = 0
+local gun_way = 1 -- which of the three worked last, or was left over: the next one starts with it
+local function gun_say(text: string): ()
+	if gun_lines < 40 then
+		gun_lines += 1
+		log_("gunners: " .. text)
+	end
+end
+function Squad.gunners_gone(H: any): ()
+	if H.gun_req then Squad.unit_adopt(H.gun_req) end
+	H.gun_req = nil
+	for _, O in ipairs(H.gunners or {}) do if X.exists(O.ped) then Squad.erase(O.ped) end end
+	H.gunners = nil
+end
+local function gunner_shoots(H: any, O: any, her: any, d: number, x: number, y: number, z: number, hx: number, hy: number, hz: number): ()
+	local w = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
+	local tx, ty, tz = hx, hy, hz + 0.25
+	if math.random() * 100.0 >= math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100) then -- beside her
+		local a, r = math.random() * 6.28, 0.9 + math.random() * 1.6
+		tx, ty = tx + math.cos(a) * r, ty + math.sin(a) * r
+	end
+	local dx, dy, dz = (tx - x) / d, (ty - y) / d, (tz - z) / d
+	if not Squad.fused("gunner shot") then return end
+	-- owned by nobody: a bullet that belongs to a person is never fired by this call (VISE, outfits-and-peds-tasks-1.0.2.1.md). It starts outside the helicopter
+	pcall(ncall, "0x389F90D37989AB34", "v3,v3,i32,b,u32,h,b,f32,b->", x + dx * 3.0, y + dy * 3.0, z + dz * 3.0, tx, ty, tz,
+		math.floor(math.clamp(tonumber(CFG.zone_big_helicopter_damage) or 45, 0, 500)), true, w, NOBODY, true, 300.0, false)
+	O.fired = (O.fired or 0) + 1
+	if O.fired <= 3 then gun_say(string.format("shot %d of the mod for him, from %.0f m", O.fired, d)) end
+end
+function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame while the helicopter flies
+	local want = math.clamp(math.floor(tonumber(CFG.zone_big_helicopter_gunners) or 2), 0, 2)
+	if want == 0 or H.down or not H.pilot or not X.exists(H.vehicle) then return end
+	H.gunners = H.gunners or {}
+	H.gun_t = (H.gun_t or 0.0) + dt
+	-- one after the other gets in
+	if #H.gunners < want and (H.gun_fails or 0) < 4 and H.gun_t >= 0.5 then
+		if not H.gun_req then
+			local x, y, z = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+			if type(x) ~= "number" then return end
+			H.gun_t = 0.0
+			local ok, req = pcall(ncall, Squad.N_CREATE_PED_TRACKED[1], Squad.N_CREATE_PED_TRACKED[2], X.model(), x, y, z + 3.0, 0.0)
+			if ok and type(req) == "number" and req ~= 0 then H.gun_req = req else H.gun_fails = (H.gun_fails or 0) + 1 end
+		else
+			local state, ped = X.poll(H.gun_req)
+			if state == "ready" then
+				H.gun_req, H.gun_t = nil, 0.0
+				local seat = #H.gunners + 1 -- 1 and 2: the back, left and right. -1 is the pilot
+				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], ped, H.vehicle, seat)
+				pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], ped, true)
+				pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", ped, true)
+				for a, on in { [75] = false, [61] = true, [7] = true, [43] = true } do -- LeaveVehicles, DoDrivebys, AlwaysFight, DisableFleeFromCombat
+					pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", ped, a, on)
+				end
+				table.insert(H.gunners, { ped = ped, vehicle = H.vehicle, marksman = true, gunner = true, seat = seat, phase = "gunner", way = gun_way, t = 0.0, order = 0.0 })
+			elseif state == "failed" then
+				H.gun_req, H.gun_t, H.gun_fails = nil, 0.0, (H.gun_fails or 0) + 1
+			end
+		end
+	end
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if her and X.exists(her) then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
+	local wanted = type(hx) == "number" and X.stars(Z, her) > 0
+	local reach = tonumber(CFG.zone_big_ff50_range_feet) or 350.0
+	reach = reach > 0 and reach * 0.3048 or 150.0
+	local gap = math.max(1.0, tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0)
+	for i = #H.gunners, 1, -1 do
+		local O = H.gunners[i]
+		O.look = (O.look or 0.0) + dt
+		O.since = (O.since or 0.0) + dt
+		if O.look < 0.25 then continue end
+		local step = O.look
+		O.look = 0.0
+		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end -- not made again in the same helicopter
+		if O.down or Squad.down(O.ped) then
+			if not O.down then gun_say("one of them is down") end
+			O.down = true
+			continue
+		end
+		X.arm(Z, O, step)
+		-- does he sit? The first seat may be one this helicopter does not have
+		O.seat_t = (O.seat_t or 0.0) + step
+		if not O.seated and O.seat_t >= 0.6 then
+			O.seat_t = 0.0
+			local ok, sits = pcall(ncall, SEATED[1], SEATED[2], O.ped, H.vehicle, false, false, false)
+			if ok and sits == true then
+				O.seated = true
+				gun_say(string.format("one with an FF-50 sits in the helicopter, seat %d", O.seat))
+			else
+				O.seat_n = (O.seat_n or 0) + 1
+				if O.seat_n > 5 then
+					gun_say("no seat for him, he is taken away")
+					Squad.erase(O.ped)
+					table.remove(H.gunners, i)
+					H.gun_fails = 4
+					continue
+				end
+				O.seat = ({ 1, 2, 0, 3, 4 })[(O.seat + O.seat_n) % 5 + 1]
+				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], O.ped, H.vehicle, O.seat)
+			end
+		end
+		if not wanted or not O.seated or not O.arm_done or H.leaving then O.on = nil continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) ~= "number" then continue end
+		local d = math.max(1.0, dist(x, y, z, hx, hy, hz))
+		local sees = d <= reach and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true
+		O.order -= step
+		if O.way < 3 and (O.order <= 0.0 or not O.on) then
+			local fights = O.on and O.way == 1 and nat({ "PED::IS_PED_IN_COMBAT", "h,h->b" }, O.ped, her) == true -- at it: the order again would only make him start over
+			O.order, O.on = 6.0, true
+			if fights then
+				-- left alone
+			elseif O.way == 1 then pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
+			else pcall(ncall, "TASK::TASK_VEHICLE_SHOOT_AT_PED", "h,h,f32->", O.ped, her, 20.0) end
+		end
+		-- his own shots: counted by his rounds (Squad.marksman_fire), or the game says he is shooting
+		local shots = O.ammo and O.ammo.n or 0
+		if shots > (O.shots or 0) or nat(N.SHOOTING, O.ped) == true then
+			O.shots = shots
+			if not O.works then
+				O.works = true
+				gun_way = O.way < 3 and O.way or 1
+				gun_say(O.way == 1 and "he shoots by himself, the game's fighting order works" or O.way == 2 and "he shoots with the order for vehicles" or "he shoots by himself after all")
+			end
+			O.t = 0.0
+			if O.way == 3 then O.way = 1 end
+		end
+		O.t = sees and O.t + step or O.t
+		if O.t >= 8.0 and O.way < 3 and not O.works then
+			O.way, O.t, O.order = O.way + 1, 0.0, 0.0
+			gun_way = math.max(gun_way, O.way)
+			gun_say(O.way == 2 and "he sees her for 8 s and does not shoot: the order for vehicles" or "that does nothing either: the mod shoots for him")
+		elseif O.works and O.t >= 30.0 then
+			O.works, O.t = nil, 0.0
+		end
+		if O.way == 3 and sees and O.since >= gap + (O.wait or 0.0) then
+			O.since, O.wait = 0.0, math.random() * 1.5
+			gunner_shoots(H, O, her, d, x, y, z, hx, hy, hz)
 		end
 	end
 end

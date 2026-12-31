@@ -102,7 +102,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.223: cruisers have weight, take damage and stay down when they turn over") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.224: big bank: gunners in the helicopter, icons in a chase, red zone on the roof, own times") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -1074,6 +1074,7 @@ vise.on_tick(function(dt: number)
 		if SLOW.getaway_tick(ped, x, y, step) then hold_now = true end -- before the zones: walking back in ends it and gives the stars
 		perf_phase = ZED_Bank_perf_clock()
 		for zi, Z in pairs(T.zones) do
+			if zi == 99 then SLOW.big_stars(Z, x, y, w, step) end
 			if Z.retreating then
 				if DeathSquad.leaving(Z, ped, step) then
 					log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))

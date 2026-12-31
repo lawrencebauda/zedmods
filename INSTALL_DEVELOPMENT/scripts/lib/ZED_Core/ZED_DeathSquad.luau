@@ -860,13 +860,21 @@ local function big_units_tick(Z: any, step: number): number
 	return Z.marks_free
 end
 -- The aim of the officers with the FF-50 (zone_big_ff50_accuracy, 0-100). Once a second it is read back, and set again where the game has put its own.
+-- the officers of a zone and the two with an FF-50 in its helicopter (Squad.gunners, ZED_SquadMoves.luau): aim, range and rounds are the same for them
+function Squad.rifles(Z: any): any
+	local G = Z and Z.helicopter and Z.helicopter.gunners
+	if not G or #G == 0 then return Z and Z.officers or {} end
+	local all = table.clone(Z.officers or {})
+	for _, O in ipairs(G) do all[#all + 1] = O end
+	return all
+end
 local function marksman_aim(Z: any, step: number): ()
 	Z.aim_t = (Z.aim_t or 0.0) + step
 	if Z.aim_t < 1.0 then return end
 	Z.aim_t = 0.0
 	local rifle, H = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100)), hard(Z)
 	if rifle > 0 then rifle = math.max(rifle, math.min(95, rifle + H.ff50)) end
-	for _, O in ipairs(Z.officers or {}) do
+	for _, O in ipairs(Squad.rifles(Z)) do
 		local want = O.marksman and rifle or H.aim -- 0 = the game's own aim
 		if want > 0 and not O.down and zone_entity_exists(O.ped) then
 			local ok, has = pcall(ncall, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
@@ -891,7 +899,7 @@ local function marksman_range(Z: any, step: number): ()
 	Z.range_t = 0.0
 	local want = math.clamp(tonumber(CFG.zone_big_ff50_range_feet) or 350.0, 0.0, 3000.0) * 0.3048 -- the game counts in metres
 	if want <= 0 then return end -- 0 = the game decides
-	for _, O in ipairs(Z.officers or {}) do
+	for _, O in ipairs(Squad.rifles(Z)) do
 		if O.marksman and not O.down and zone_entity_exists(O.ped) then
 			local function read(): number?
 				local ok, m = pcall(ncall, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, Squad.MAX_SHOOTING_DISTANCE)
@@ -955,8 +963,8 @@ function Squad.marksman_fire(dt: number): ()
 	Squad.ff50_waits = false
 	for _, k in { 99, 1099 } do
 		local Z = SLOW.heist.zones[k]
-		for _, O in ipairs(Z and Z.officers or {}) do
-			if O.marksman and O.ped and not O.down then Squad.ff50[O.ped] = true end
+		for _, O in ipairs(Squad.rifles(Z)) do
+			if O.marksman and O.ped and not O.down and not O.gunner then Squad.ff50[O.ped] = true end -- (the helicopter has its own icon)
 			if gap <= 0 or not (O.marksman and O.arm_done and not O.down and zone_entity_exists(O.ped)) then continue end
 			local A = O.ammo
 			if not A then
@@ -1500,7 +1508,7 @@ function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.w
 	end
 end
 
-require("ZED_Core/ZED_SquadMoves")(Squad, { pursue = officer_pursue, stars = stars_for, exists = zone_entity_exists, unseen = unseen }) -- the elevator to the roof, flash grenades
+require("ZED_Core/ZED_SquadMoves")(Squad, { pursue = officer_pursue, stars = stars_for, exists = zone_entity_exists, unseen = unseen, arm = cop_arm_tick, poll = tracked_poll, model = marksman_model }) -- the elevator to the roof, flash grenades
 
 -- THE HUNT, big bank only (zone_big_hunt, as wished by the user 2026-12-31): from its alarm on until ALL her stars are gone our units stay after her,
 -- wherever she goes, next to the game's own police. Who falls is replaced (zone_big_again), who is left behind too (LEFT_AGAIN), and as soon as she is
@@ -2077,6 +2085,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		elseif not zone_entity_exists(H.vehicle) or distance_from_player(H.vehicle) >= threshold
 			or (overdue and H.retreat_task and unseen(H.vehicle, 100.0)) then
 			delete_entity(H.pilot)
+			Squad.gunners_gone(H)
 			delete_entity(H.vehicle)
 			if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end
 			Z.helicopter = nil
@@ -3260,6 +3269,7 @@ local function zone_helicopter_delete(H: any): ()
 	if H.pilot and zone_entity_exists(H.pilot) then
 		Squad.erase(H.pilot)
 	end
+	Squad.gunners_gone(H)
 	if H.vehicle and zone_entity_exists(H.vehicle) then
 		Squad.erase(H.vehicle)
 	end
@@ -3781,7 +3791,8 @@ function Squad.heli_leaves(Z: any, H: any, her: any, dt: number): boolean
 end
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
-	local game_has = Squad.game_heli(player_ped, math.max(0.0, step or 0.0))
+	-- the one of the big bank stays, also when the game's own is there (wished by the user)
+	local game_has = Squad.game_heli(player_ped, math.max(0.0, step or 0.0)) and not (Z.i == 99 and CFG.zone_big_helicopter_stays ~= false)
 	if not Z.retreating then Squad.heli_wrecks(Z, math.max(0.0, step or 0.0)) end
 	Z.helicopter_cooldown = math.max(0.0, (Z.helicopter_cooldown or 0.0) - math.max(0.0, step or 0.0))
 	local H = Z.helicopter
@@ -3891,6 +3902,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		return
 	end
 	Squad.heli_mark(Z, H, player_ped, step)
+	if Z.i == 99 then Squad.gunners(Z, H, player_ped, math.max(0.0, step or 0.0)) end
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0 end
 	-- Recognition is a latched state, not a one-frame mirror of wanted stars.
@@ -4196,6 +4208,17 @@ function Squad.icons(): ()
 	-- between two mapped rooms the answer is "no room" for a moment, so that has to be said twice (one second)
 	for _, k in { 99, 1099 } do
 		local Z = SLOW.heist.zones[k]
+		-- SHE GETS INTO A CAR after the alarm, or the chase begins: from then on every one of them has his icon, also those who come later, until they are gone (wished by the user)
+		if Z and not Z.all_icons and CFG.zone_big_icons_in_car ~= false then
+			local her = player()
+			if Z.road_car or her and nat(SLOW.N_IN_VEHICLE, her, false) == true then
+				Z.all_icons = true
+				log_("assigned officers: she is in a car, everybody of the big bank has his map icon now; bank=" .. tostring(k))
+			end
+		end
+		if Z and Z.all_icons then
+			for _, O in ipairs(Z.officers or {}) do if O.ped and not O.down and zone_entity_exists(O.ped) then marked[O.ped] = true end end
+		end
 		for _, O in ipairs(Z and SLOW.big_place and Z.officers or {}) do
 			if not O.ped or O.down or marked[O.ped] or not zone_entity_exists(O.ped) then continue end
 			local ox, oy, oz = nat(N.GET_ENTITY_COORDS, O.ped, true)
@@ -4380,7 +4403,9 @@ function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm 
 	if Z and not Z.retreating then return end
 	local ok, zone, there = Squad.to_big_bank()
 	if ok and type(zone) == "table" then
-		zone.quiet = quiet == true
+		-- the alarm box is cut: no siren. Its red zone works all the same, on the roof as well (reported by the user: it did nothing up there, and the units went home when the time was up)
+		zone.quiet = quiet == true and CFG.big_zone_stars == false
+		if quiet == true and not zone.quiet and not there then zone.armed, zone.triggered = true, false end -- whoever is in it gets the stars at the next look, the others when they walk in
 		if not there and not zone.helicopter then -- its helicopter comes later than the cars (wished by the user)
 			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
 			log_(string.format("helicopter: comes in %.0f s; bank=99", zone.helicopter_cooldown))

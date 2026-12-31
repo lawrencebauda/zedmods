@@ -956,7 +956,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local card = rule.keycard ~= false and SLOW.has_card(best.role)
 	-- snap_gun = true means the GAME's snap gun with its mini-game. The mod's own instant one only with big_one.snap_gun_instant = true.
 	local gun = SLOW.snap_have(ped)
-	local snap = CFG.snap_gun_instant == true and not card and rule.snap_gun ~= false and gun
+	local snap = not card and gun and (CFG.snap_gun_instant == true and rule.snap_gun ~= false or rule.snap_own == true) -- snap_own (D25): the game shows only its dot there
 	local have = card or snap
 	local name = (snap or rule.keycard == false) and Prompts.CARDS.snap or SLOW.CARD_NAME[best.role]
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
@@ -1027,7 +1027,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		if CFG.card_animations == false then opened() return end
 		C.busy = E.clock() + 15.0 -- no prompt meanwhile
-		Animation.tap(ped, { point = { x = spot.x, y = spot.y, z = spot.z }, model = SLOW.CARD_LOOKS[SLOW.CARD_PLAN_B][1], clock = E.clock, touch = opened, done = function(ok: boolean)
+		Animation.tap(ped, { point = { x = spot.x, y = spot.y, z = spot.z }, model = not snap and SLOW.CARD_LOOKS[SLOW.CARD_PLAN_B][1] or nil, clock = E.clock, touch = opened, done = function(ok: boolean)
 			C.busy = nil
 			if not ok then opened() end -- she walked on: the door opens all the same, as before
 		end })

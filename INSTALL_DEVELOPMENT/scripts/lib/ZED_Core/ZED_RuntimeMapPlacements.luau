@@ -311,6 +311,26 @@ local function big_circle(Z: any): ()
 		log_("Big One red zone: native radius blip was not created: " .. tostring(id))
 	end
 end
+-- HER STARS STAY (wished by the user): once she has them at the big bank they do not go while she is within 300 m of it, also when the red zone is over. Further away the game decides, as
+-- everywhere: that is how she gets rid of them. Dead, arrested or suddenly somewhere else = it is over. A trainer that takes them away again and again wins.
+function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number): ()
+	if CFG.big_stars_stay == false or Z.quiet or Z.no_more then return end
+	local K = Z.kept or { most = 0, gone = 0.0, n = 0, t = 0.0 }
+	Z.kept = K
+	local jumped = K.x and (x - K.x) ^ 2 + (y - K.y) ^ 2 > 3600.0
+	K.x, K.y = x, y
+	K.t += dt
+	if K.t > 60.0 then K.t, K.n = 0.0, 0 end
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", SLOW.ped)
+	if jumped or ok and dead == true then K.most, K.gone = 0, 0.0 return end
+	if wanted > 0 then K.most, K.gone = math.max(K.most, wanted), 0.0 end
+	if K.most <= 0 or wanted >= K.most or (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > 300.0 * 300.0 then return end
+	K.gone += dt
+	if K.gone < 1.0 or K.n >= 5 then return end
+	K.gone, K.n = 0.0, K.n + 1
+	Core.nat(Core.N.SET_WANTED, SLOW.ped, K.most)
+	if K.n <= 2 or K.n == 5 then log_(string.format("red zone: big bank, her stars went from %d to %d near it, given back%s", K.most, wanted, K.n == 5 and " for the last time in this minute" or "")) end
+end
 -- Every tick of the active zone of the big bank. It stays as long as she is wanted near the bank (zone_big_hold), as the replacements for fallen officers do,
 -- and then runs out with its last seconds of blinking. Once a second: is the circle still on the map? Taken away by the game = made again, three times.
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
@@ -349,7 +369,8 @@ end
 -- cruiser/helicopter dispatcher, but never aliases a normal bank index or
 -- calls zone_clear(), so the eight-bank scenarios remain untouched.
 function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius: number, px: number, py: number)
-	if CFG.red_zone_seconds <= 0 then return nil end
+	local lasts = tonumber(CFG.big_red_zone_seconds) or CFG.red_zone_seconds -- its own time (wished by the user)
+	if lasts <= 0 then return nil end
 	local existing = SLOW.heist.zones[i]
 	if existing and existing.retreating then
 		if DeathSquad.after_her(existing) or existing.hunt == true then -- after her already, and the fallen are replaced
@@ -366,7 +387,7 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	end
 	local Z = {
 		i = i, x = cx, y = cy, z = cz, r = radius,
-		left = CFG.red_zone_seconds, armed = false, triggered = false,
+		left = lasts, armed = false, triggered = false,
 		big_one = true, blips = {}, dispatch_destinations = {},
 		officers = {}, cruisers = {}, cops = {}, spawn_state = nil,
 		spawn_cooldown = 0.0, spawn_angle = 0.0, helicopter = nil,

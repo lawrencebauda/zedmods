@@ -324,6 +324,9 @@ return {
 	-- ========================================================================
 	red_zone = {
 		red_zone_seconds = 60, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
+		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
+		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
+		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
 		zone_blink_start = 4.0, -- begin blinking with four seconds remaining
 		zone_blink_speed = 0.35, -- normal warning blink cadence during the final 4-2 seconds
 		zone_blink_urgent_speed = 0.12, -- faster blink cadence during the final 2 seconds
@@ -446,7 +449,8 @@ return {
 		zone_cop_weapon_hash = 0x29EB8AE0, -- weapon item hash (Klose K17 would be 0x5875B5DC)
 		zone_recognize_range = 60.0, -- SMALL BANKS: metres within which an officer who sees you while you have stars recognizes you: then HE shows on the minimap, the others when they see you themselves; 0 = off
 		zone_big_extra = 4, -- BIG BANK only: this many officers more than at the small banks, two in a car
-		zone_big_ff50_chance = 0.45, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. Only those show on the minimap there
+		zone_big_ff50_chance = 0.45, -- BIG BANK only: chance (0-1) that an officer carries the FF-50, a heavy sniper rifle. They always show on the minimap
+		zone_big_icons_in_car = true, -- BIG BANK only: as soon as you are in a car after its alarm, every officer shows on the minimap; false = only the FF-50s and those in the building
 		zone_big_ff50_max = 3, -- BIG BANK only: at most this many officers with the FF-50 at the same time
 		zone_big_ff50_weapon = 0xF6F083A9, -- Fairview FF-50
 		zone_big_ff50_accuracy = 80, -- BIG BANK only: how well they aim, 1 to 100 (100 = never misses, the game's characters have 10 to 45, ours read 45); 0 = the game decides
@@ -482,6 +486,9 @@ return {
 		zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
 		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
 		zone_helicopter_relief_range = 400.0, -- ... as soon as the game's one is this near to you, in metres
+		zone_big_helicopter_stays = true, -- BIG BANK only: ours stays when the game's own police helicopter comes; false = it leaves, as at the small banks
+		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim, range and time between shots: zone_big_ff50_*
+		zone_big_helicopter_damage = 45, -- BIG BANK only: damage of their shots, only used when the game does not let them shoot by themselves and the mod does it for them
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
 		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
@@ -517,7 +524,7 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
-		big_heist_seconds = 60, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
+		big_heist_seconds = 180, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren (stars: big_zone_stars), but guards and our officers come
 		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
 		units_open_doors = true, -- our officers and the guards of the bank (after the alarm) get through locked doors: the lock is lifted while one of them stands before the door, he opens it himself, then it is locked again; false = locked for them too
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
@@ -568,6 +575,7 @@ return {
 		--                     our police. The right card and the Snap Gun stay silent
 		--             false = no alarm from this door, however it is opened. (No such entry, as in older files: the same as kick)
 		--   blast_alarm  true = blowing this door open sets off the alarm at once, also with alarm = false; false = never. (No such entry: as alarm says)
+		--   snap_own  true = the mod's own USE SNAP GUN there, it opens the door at once without the mini-game. For doors where the game shows only its dot (D25). Needs snap_gun = false
 		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
 		--            card, snap gun, kick  -> all three true
@@ -627,7 +635,7 @@ return {
 			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, prompt_at = "auto", handle = { -983.53, -1238.95, 5.68 }, reader = { -983.01, -1239.18, 5.73 } },
 			{ id = "0x97D4948F31F54438", name = "D23", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.516, y = -1217.939, z = 4.894,  h = 2.1193, prompt_at = "auto", handle = { -957.02, -1218.00, 4.96 } },
 			{ id = "0xFF6A138D1BA5A908", name = "D24", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
-			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
+			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, snap_own = true, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -978.44, -1243.37, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  modded = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
 			{ id = "0x1E595BE4F4838117", name = "X2",  modded = true,  locked = true,  is_open = false, keycard = true,  card = "any", snap_gun = false, kick = false, rammable = false, alarm = false, blast_alarm = true, locked_prompt = "BANK CARD REQUIRED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  alarm = false, locked_prompt = "auto", x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },

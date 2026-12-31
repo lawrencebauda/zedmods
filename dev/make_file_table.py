@@ -25,7 +25,7 @@ WHAT = {
   "ZED_Hud": "What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker",
   "ZED_BubbleFont": "The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`)",
   "ZED_Props": "Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here",
-  "ZED_SquadMoves": "a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades; damage of their cruisers",
+  "ZED_SquadMoves": "a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades; damage of their cruisers; the two in the helicopter",
   "ZED_SpikeStrip": "a police cruiser in front of the player drops a spike strip from its rear",
   "ZED_PropNames": "names of the game's props, only for the prop ESP (not in INSTALL_RELEASES)",
  },
