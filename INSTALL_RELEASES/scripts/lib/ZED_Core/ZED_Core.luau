@@ -198,7 +198,7 @@ end
 
 -- One switch for every debug help on the screen (general.debug_esp). The big bank's own are switched off in ZED_BigAdapter.luau.
 if CFG.debug_esp ~= true then
-	for _, key in ipairs({ "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "debug_overlay", "redzone_esp" }) do CFG[key] = false end
+	for _, key in ipairs({ "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp" }) do CFG[key] = false end
 end
 pcall(vise.log, "[ZED_BankHeist] debug ESP (debug_esp): " .. (if CFG.debug_esp == true then "ON" else "off") .. ", log (logging): " .. (if CFG.logging ~= false then "ON" else "off"))
 

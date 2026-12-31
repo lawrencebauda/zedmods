@@ -104,6 +104,7 @@ Notice.LIST = {
 	-- Only for making the mod: door scan and faults
 	esp_on = { text = "DEBUGGER: ON.", seconds = 3, native = true }, -- Numpad +
 	esp_off = { text = "DEBUGGER: OFF.", seconds = 3, native = true },
+	xyz_saved = { text = "Positions written to vise.log.", seconds = 3, native = true }, -- Numpad *
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
 	doors_scanned = { text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, native = true },
 	doors_no_scan = { text = "The door scan is not available in this build.", seconds = 8, native = true },

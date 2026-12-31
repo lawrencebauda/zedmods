@@ -150,6 +150,20 @@ function SLOW.bang_pose(e: any, p: any): string
 	end
 	return SLOW.flat_pose(e, V.key, p, out, K.up == K.back, K.down, K.up)
 end
+-- ONLY THE TIMER SETS IT OFF (reported by the user: a shot at it made it explode). The game's charge is an explosive of its own. So nothing may hurt it: no
+-- damage, proof against everything, no breaking, and shots go through it. Said again while it ticks, the game can put its own back.
+function SLOW.bang_safe(e: any): ()
+	if not e or not vise.native.handle_valid(e) or nat(N.ENTITY_EXISTS, e) ~= true then return end
+	for _, c in {
+		{ "0x46F179E0F2F92ADD", "h,b->", false }, -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+		{ "0x3BD903475A3C78C9", "h,b->", true }, -- ENTITY::SET_ENTITY_INVINCIBLE
+		{ "0xDE3E9304FE45C512", "h,b->", true }, -- PHYSICS::SET_DISABLE_FRAG_DAMAGE
+		{ "0x9DF182A4A313E57B", "h,b->", true }, -- PHYSICS::SET_DISABLE_BREAKING
+	} do pcall(vise.native.call, c[1], c[2], e, c[3]) end
+	pcall(vise.native.call, "0x9076F4470511F663", "h,u32,b->", e, 0xFF, false) -- ENTITY::SET_ENTITY_PROOFS: bullets, fire, blasts ...
+	nat(N.FREEZE, e, true)
+	nat(N.SET_COLLISION, e, false, false, false)
+end
 function SLOW.bang_find(ped, p: any): any
 	local old = SLOW.BANG.old
 	for _, o in SLOW.scan_near(ped, p.x, p.y, p.z, 0.8, true) do
@@ -214,9 +228,9 @@ function SLOW.bang_ghost(ped, m: any): ()
 		end
 	end
 	if V.ent then
-		nat(N.FREEZE, V.ent, true)
-		nat(N.SET_COLLISION, V.ent, false, false, false)
+		SLOW.bang_safe(V.ent)
 		how = SLOW.bang_pose(V.ent, p)
+		SLOW.bang_safe(V.ent)
 		SLOW.bang_alpha(110)
 	end
 	LOGN.n = 0
@@ -236,7 +250,8 @@ function SLOW.bang_place(ped, m: any): ()
 		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, true)
 		K.breach = math.max(0, (K.breach or 0) - 1)
 		save_kit()
-		V.t, V.busy = V.secs, nil
+		V.t, V.busy, V.safe_t = V.secs, nil, 0.0
+		SLOW.bang_safe(V.ent)
 		LOGN.n = 0
 		log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
 		Notice.show("charge_armed")
@@ -292,6 +307,11 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if V.t then
 		V.t -= dt
 		local p = V.at
+		V.safe_t = (V.safe_t or 0.0) - dt
+		if V.safe_t <= 0 then
+			V.safe_t = 0.5
+			SLOW.bang_safe(V.ent)
+		end
 		if math.sin(V.t * (V.t < 3 and 22 or 9)) > 0 then
 			SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", p.x + math.sin(p.h) * 0.25, p.y - math.cos(p.h) * 0.25, p.z, 255, 30, 20, 1.2, 5.0)
 		end

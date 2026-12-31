@@ -63,6 +63,14 @@ function CustomPrompt.drop(name: string): ()
 	if P.id and Lib then pcall(Lib.remove, P.id) end
 	P.id, P.vi, P.text = nil, 0, ""
 end
+-- the prompts that are on the screen now: { slot, x, y, z, text }
+function CustomPrompt.each(): any
+	local out = {}
+	for name, P in pairs(slots) do
+		if P.at and (P.id or P.fade and (P.fade.left or 0) > 0) then out[#out + 1] = { slot = name, x = P.at.x, y = P.at.y, z = P.at.z, text = P.at.text } end
+	end
+	return out
+end
 function CustomPrompt.drop_all(): ()
 	for name, P in pairs(slots) do if P.id then CustomPrompt.drop(name) end end
 end
@@ -89,6 +97,7 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 	if not Lib or not spot or not spot.z then return false end
 	local h = spot.h or 0.0
 	local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
+	P.at = { x = px, y = py, z = spot.z + up, text = text } -- for the xyz ESP
 	if spot.grey == true and CFG.prompt_grey ~= "off" then -- "off" = looks normal, cannot be used either
 		if P.id then CustomPrompt.drop(name) end
 		P.fade = P.fade or {}

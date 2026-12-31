@@ -7,7 +7,9 @@
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
+local Input = require("ZED_Core/ZED_Input")
 return function(E: any): ()
+local CFG = E.CFG
 local KIT = E.KIT
 local LOGN = E.LOGN
 local MAP = E.MAP
@@ -100,8 +102,23 @@ end
 -- weapon at, or that stands in a blast, is let go BEFORE it is hit. From then on its bundles are ordinary objects of the game, the same as the cash in the
 -- lockers: they fall, fly and lie around by the game's physics and are taken with the game's own prompt.
 function SLOW.vm_solid(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+-- Never more than vault_money_loose loose bundles at a time (settings, big_one): each one costs physics and has a pick-up prompt of its own. When that many lie
+-- around already the other piles stay where they are, they can be taken there; as soon as she takes loose ones there is room again.
+function SLOW.vm_loose(): number
+	local n = 0
+	for _, g in SLOW.sg or {} do if g.free then n += #g end end
+	return n
+end
 function SLOW.vm_release(g: any, why: string): ()
 	if g.free then return end
+	if SLOW.vm_loose() + #g > (tonumber(CFG.vault_money_loose) or 15) then
+		if not SLOW.vm_enough then
+			SLOW.vm_enough = true
+			LOGN.n = 0
+			log_("vault money: enough loose bundles, the other piles stay stacked and can be taken there")
+		end
+		return
+	end
 	g.free = true
 	local n = 0
 	for _, o in g do
@@ -142,6 +159,8 @@ function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	local gun = tonumber(nat(N.GET_SELECTED_WEAPON, ped)) or 0
 	if gun == 0 or gun == 0xA2719263 then return end
+	-- she really aims or fires; a weapon in her hand alone let go of every pile she looked at (vise.log, build .174)
+	if not (Input.focus() or nat(N.SHOOTING, ped) == true) then return end
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local rx, _, rz = nat(N.CAM_ROT, 2)
 	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end

@@ -67,7 +67,7 @@ function NPC.sees(e: any, her: any): boolean
 end
 -- NO GUARD RUNS AWAY (reported by the user: the penthouse security). The game's guard models may be "overwhelmed" and flee when they are few (found by
 -- Kerosene, src/bodyguards.cpp; the numbers: src/builds/b1794606036.h). Only his own combat settings, once; how he fights stays the game's business.
-NPC.BRAVE_ON = { 7, 17, 23, 43, 48 } -- AlwaysFight, CanChaseTargetOnFoot, CanFightArmedPedsWhenNotArmed, DisableFleeFromCombat, DisablePinnedDown
+NPC.BRAVE_ON = { 7, 17, 43, 48 } -- AlwaysFight, CanChaseTargetOnFoot, DisableFleeFromCombat, DisablePinnedDown
 NPC.BRAVE_OFF = { 8, 15, 90, 145, 161 } -- AlwaysFlee, CanBeOverwhelmed, QuitWhenTargetFlees..., FleeIfAmbientAndInDifferentInterior..., IntimidatedWhenDisarmed
 function NPC.brave(e: any): ()
 	for _, a in NPC.BRAVE_ON do pcall(vise.native.call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", e, a, true) end
@@ -75,21 +75,35 @@ function NPC.brave(e: any): ()
 	pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", e, 8, 0.0) -- ChanceOfLastManFleeFromCombat
 	pcall(vise.native.call, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", e, 2) -- WillAdvance
 end
--- has he nothing in his hands in a fight? Then he draws, or gets the officers' pistol when he owns nothing (not every model takes the guards' weapons)
+-- WHAT HE HAS IN HIS HANDS, the same way as with our officers (Squad.keep_armed): read with WEAPON::GET_CURRENT_PED_WEAPON. The weapon of the guards is still on its
+-- way when the alarm goes off, and not every model takes it. Owns he the pistol, he draws it; if not he gets one, and draws it at the next look: it needs a
+-- moment to arrive. (Build .172 gave and drew it in the same moment, so he stood there with bare hands; vise.log 2026-12-31.)
 function NPC.guard_gun(G: any, name: string): ()
-	local w = tonumber(nat(N.GET_SELECTED_WEAPON, G.e)) or 1
+	local out = buffer.create(8)
+	local ok, got = pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", G.e, out, 0, true)
+	local w = ok and got ~= nil and buffer.readu32(out, 0) or 1
 	if w ~= 0 and w ~= 0xA2719263 and w ~= 0x5595784F then
+		if G.holds ~= w then
+			G.holds = w
+			G.holds_n = (G.holds_n or 0) + 1
+			if G.holds_n <= 2 then log_(string.format("guards: %s has weapon 0x%08X in his hands", name, w)) end
+		end
 		G.bare = 0.0
 		return
 	end
 	G.bare = (G.bare or 0.0) + 0.3
-	if G.bare < 1.5 or (G.bare_n or 0) >= 6 then return end
-	G.bare, G.bare_n = -1.5, (G.bare_n or 0) + 1
+	if G.bare < 1.0 then return end
+	G.bare = -0.6
 	local gun = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
-	local ok, took = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", G.e, gun, 1)
-	pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", G.e, true)
-	pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", G.e, gun, true, 0, false, false, 0)
-	log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(ok and took)))
+	local okh, has = pcall(vise.native.call, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", G.e, gun, 0, false)
+	if okh and has == true then
+		pcall(vise.native.call, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", G.e, gun, true, 0, false, false, 0)
+	elseif (G.given or 0) < 3 then
+		G.given = (G.given or 0) + 1
+		local okg, took = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", G.e, gun, 1)
+		pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", G.e, true)
+		log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(okg and took)))
+	end
 end
 -- A GUARD AFTER THE ALARM, the same in all banks: the game's own AI (as wished by the user, 2026-12-31). Four orders, each given once and all of them the game's:
 --   he sees her (NPC.sees)                      TASK_COMBAT_PED. From here on fighting, cover, searching is the game's business, with or without sight of her
@@ -116,23 +130,27 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	end
 	local ok, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", G.e, ped)
 	local fights = ok and on == true
+	if not fights then -- with fists it is a fight as well
+		local okm, m = pcall(vise.native.call, "PED::IS_PED_IN_MELEE_COMBAT", "h->b", G.e)
+		fights = okm and m == true
+	end
+	NPC.guard_gun(G, K.name) -- since the alarm, also while he only goes and looks
 	G.wait_t = math.max(0.0, (G.wait_t or 0.0) - 0.3)
 	local sees = not K.blind and dist(ex, ey, ez, x, y, z) < (tonumber(R.guard_sight_range) or 45.0) and NPC.sees(G.e, ped)
 	if sees then G.last = { x = x, y = y, z = z } end
-	if fights or sees then NPC.guard_gun(G, K.name) end
 	if fights then
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end
 	if sees then
 		if G.wait_t > 0.0 then return end
-		G.wait_t = 6.0 -- the order needs a moment; and never again and again, that would restart it
+		G.wait_t = (G.told_n or 0) < 3 and 6.0 or 12.0 -- the order needs a moment; and never again and again, that would restart it
 		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", G.e, 3)
 		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, true)
-		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 0, 0, 0)
+		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0) -- 16: how VISE itself does it (npc_director.luau). With 0 the order was taken and he stood 2 m in front of her, 16 times
 		G.told_n = (G.told_n or 0) + 1
-		log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
-			G.told_n > 1 and string.format(" (order %d, he flees: %s)", G.told_n, tostring(NPC.fleeing(G.e))) or "") or "guards: fighting order failed: " .. tostring(why))
+		if G.told_n <= 5 then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
+			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(NPC.fleeing(G.e)), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end

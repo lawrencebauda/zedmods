@@ -26,7 +26,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Focus` | Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards) | - | - | BankState, BigAdapter, BigCards, MenuDebug |
 | `ZED_Prompts` | **The words of every prompt**, the names of the cards, what a key does | - | - | BigAdapter, BigBreach, BigCards, BigDoors, BigPuzzles, DLC, Hud |
 | `ZED_CustomPrompt` | How a prompt is shown, also the greyed ones; its words are in `ZED_Prompts` | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
-| `ZED_Input` | Keyboard and controller | - | - | Animation, BigAdapter, BigDoors, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
+| `ZED_Input` | Keyboard and controller | - | - | Animation, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, DLC, Drilling, Hud, RuntimeAlarms |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
@@ -69,7 +69,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_BigPuzzles` | The three puzzles: code (PC), wires (roof), mirrors (cameras) | Animation, Input, Notice, Prompts | - | BigHeist |
 | `ZED_BigRooms` | Which room she is in and who may be there; the badges | - | BigData | BigHeist |
 | `ZED_BigBreach` | The breaching charge on the vault door | Hud, NPC, Notice, Prompts | BigAdapter, BigCards, BigHeist, BigLoot, BigPuzzles, Own | BigHeist |
-| `ZED_BigLoot` | Money and gems in the vault | - | BigAdapter, BigBreach, BigData, Own | BigHeist |
+| `ZED_BigLoot` | Money and gems in the vault | Input | BigAdapter, BigBreach, BigData, Own | BigHeist |
 | `ZED_BigWords` | German, French and Spanish texts | - | - | BigAdapter |
 
 ## The VISE menu

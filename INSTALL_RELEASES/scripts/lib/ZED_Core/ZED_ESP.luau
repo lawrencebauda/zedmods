@@ -6,6 +6,7 @@
 --   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
 --   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off (esp_key, Numpad +)
+--   ESP.xyz                      true = numbers of her place, her aim, the nearest corners and prompts (xyz_key, Numpad -); xyz_save_key writes them to vise.log
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
 --   ESP.borders                  true = the borders of the small banks are shown
 --   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigHeist.luau. Then:
@@ -273,7 +274,7 @@ function ESP.start(): ()
 				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
 				-- switches live in settings big_one (door_esp, ...).
 				local DD = ESP.DOORS
-				if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
+				if not ESP.xyz and SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
 					local bx, by = buffer.create(4), buffer.create(4)
 					-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
 					local left = #ESP.items > 0 and 150 or 230
@@ -341,6 +342,7 @@ function ESP.start(): ()
 						local budget = #ESP.items > 0 and 45 or 80
 						local okd, drawn = pcall(function() return (Draw :: any).count() end)
 						if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
+						if ESP.xyz then budget = math.min(budget, 45) end
 						for _, d in RE.list do -- nearest first
 							if budget <= 0 then break end
 							local u, v = spot(d.x, d.y, d.z)
@@ -377,7 +379,7 @@ function ESP.start(): ()
 							{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
 					end
 				end
-				if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
+				if ESP.xyz or CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
 				for _, item in ipairs(ESP.items) do
 					local x, y = item.x * Draw.width(), item.y * Draw.height()
 					local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
@@ -399,10 +401,125 @@ function ESP.start(): ()
 	end
 end
 
+-- ===== 2b. XYZ: numbers for moving borders and prompts (as wished by the user, 2026-12-31) =====
+-- xyz_key (Numpad -) shows it, xyz_save_key (Numpad *) writes the same numbers to vise.log, ready to paste. On the screen: where she stands, what the middle of the
+-- screen points at, and the nearest corners, places and prompts with their names. The door and unit labels wait meanwhile (400 letters on the screen at most).
+--   "B3 PC"            bank 3 of ZED_Vaults.luau, its place "pc" (door, cancel, pc, leave, bank, box)      "B3 AREA 5" = corner 5 of its outline
+--   "STAFF #2 CORNER 3"  room 2 of SLOW.BUILT.heist_rooms in ZED_BigData.luau, corner 3
+--   "\"USE SECURITY CARD\""  a prompt that is there now; a door's: handle / reader in the door list of ZED_Settings.luau
+ESP.xyz, ESP.points, ESP.aim = CFG.xyz_esp == true, {}, nil :: any
+local function fresh_points(near: any, x: number, y: number, z: number): ()
+	local list = {}
+	local function add(name: string, px: any, py: any, pz: any, code: string, reach: number?): ()
+		if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" or math.abs(pz - z) > 3.0 then return end
+		local d = math.sqrt((px - x) ^ 2 + (py - y) ^ 2)
+		if d <= (reach or 9.0) then list[#list + 1] = { name = name, x = px, y = py, z = pz, d = d, code = code } end
+	end
+	for _, p in ipairs(require("ZED_Core/ZED_CustomPrompt").each()) do
+		add('"' .. p.text .. '"', p.x, p.y, p.z, string.format('prompt "%s" (%s)', p.text, p.slot), 6.0)
+	end
+	local v = near(x, y, z, 200.0)
+	for i, one in VAULTS do
+		if one == v then
+			for _, what in { "door", "cancel", "pc", "leave", "bank", "box" } do
+				local ok, s = pcall(SLOW.spot, v, what)
+				local same = nil
+				for _, q in list do if ok and type(s) == "table" and q.bank == i and dist(q.x, q.y, q.z, s.x, s.y, s.z) < 0.05 then same = q end end
+				if same then -- several places on one spot: one label
+					same.name ..= " " .. string.upper(what)
+					same.code ..= " + " .. what
+				elseif ok and type(s) == "table" then add(string.format("B%d %s", i, string.upper(what)), s.x, s.y, s.z, string.format("bank %d, %s", i, what)) if #list > 0 then list[#list].bank = list[#list].bank or i end end
+			end
+			for k, a in ipairs(v.area or {}) do add(string.format("B%d AREA %d", i, k), a.x, a.y, a.z, string.format("bank %d, outline corner %d of %d", i, k, #v.area)) end
+		end
+	end
+	for i, r in ESP.room_list and ESP.room_list() or {} do
+		for k, a in ipairs(r.pts) do
+			add(string.format("%s #%d CORNER %d", string.upper(r.kind), i, k), a.x, a.y, a.z or r.z, string.format("big bank, room %d (%s), corner %d of %d", i, r.kind, k, #r.pts))
+		end
+	end
+	table.sort(list, function(a, b) return a.d < b.d end)
+	ESP.points = list
+	-- what the middle of the screen points at
+	ESP.aim = nil
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local rx, _, rz = nat(N.CAM_ROT, 2)
+	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end
+	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
+	local c = math.cos(rx) * 40.0
+	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 40.0, -1, SLOW.ped, 4)
+	if type(probe) ~= "number" or probe == 0 then return end
+	local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+	if buffer.readi32(hit, 0) == 0 then return end
+	local e = buffer.tostring(he)
+	ESP.aim = { x = buffer.readf32(hp, 0), y = buffer.readf32(hp, 4), z = buffer.readf32(hp, 8), model = vise.native.handle_valid(e) and nat(N.GET_ENTITY_MODEL, e) or nil }
+end
+local function xyz_write(): ()
+	local at, h = SLOW.at, tonumber(nat(N.GET_ENTITY_HEADING, SLOW.ped)) or 0.0
+	if not at then return end
+	local a = ESP.aim
+	log_(string.format("xyz: she stands at { x = %.3f, y = %.3f, z = %.3f, h = %.4f }", at.x, at.y, at.z, h))
+	if a then log_(string.format("xyz: she points at { x = %.3f, y = %.3f, z = %.3f }, %s", a.x, a.y, a.z, a.model and "object " .. tostring(a.model) or "part of the building")) end
+	for i = 1, math.min(8, #ESP.points) do
+		local p = ESP.points[i]
+		log_(string.format("xyz: %s = { x = %.3f, y = %.3f, z = %.3f }, %.2f m from her: %+.3f, %+.3f, %+.3f", p.code, p.x, p.y, p.z, p.d, at.x - p.x, at.y - p.y, at.z - p.z))
+	end
+	Notice.show("xyz_saved")
+end
+local xyz_tick: any = nil -- run in the tick of ESP.overlay
+local function xyz_start(near: any): ()
+	local wait = 0.0
+	xyz_tick = function(dt: number)
+		if CFG.debug_esp ~= true then return end
+		if SLOW.key_just(CFG.xyz_key) then
+			ESP.xyz = not ESP.xyz
+			log_("xyz ESP " .. (ESP.xyz and "on" or "off"))
+		end
+		if not ESP.xyz or ESP.hidden or not SLOW.at or not vise.native.available() then return end
+		wait -= dt or 0.0
+		if wait <= 0 then
+			wait = 0.2
+			local ok, err = pcall(fresh_points, near, SLOW.at.x, SLOW.at.y, SLOW.at.z)
+			if not ok then log_("xyz ESP: " .. tostring(err)) end
+		end
+		if SLOW.key_just(CFG.xyz_save_key) then xyz_write() end
+	end
+	if not UI then return end
+	UI.hud(function(_dt: number)
+		local at = SLOW.at
+		if not ESP.xyz or ESP.hidden or CFG.debug_esp ~= true or SLOW.big_puzzle or not at then return end
+		local Draw = UI.draw
+		local size = Draw.cap_size and Draw.cap_size(13, "condensed") or 19
+		local function text(s: string, x: number, y: number, c: any, align: string): () Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
+		local WHITE, GOLD, CYAN = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
+		text(string.format("YOU %.2f %.2f %.2f H %.2f", at.x, at.y, at.z, tonumber(nat(N.GET_ENTITY_HEADING, SLOW.ped)) or 0.0), 30, 520, WHITE, "left")
+		if ESP.aim then
+			text(string.format("AIM %.2f %.2f %.2f", ESP.aim.x, ESP.aim.y, ESP.aim.z), 30, 542, CYAN, "left")
+			Draw.shape("circle", Draw.width() / 2 - 3, 537, 6, 6, CYAN)
+		end
+		local bx, by, shown = buffer.create(4), buffer.create(4), 0
+		for _, p in ipairs(ESP.points) do
+			if shown >= 5 then break end
+			local ok, vis = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2], p.x, p.y, p.z, bx, by)
+			local u, w = buffer.readf32(bx, 0), buffer.readf32(by, 0)
+			if ok and vis == true and u > 0 and u < 1 and w > 0 and w < 1 then
+				shown += 1
+				local sx, sy = u * Draw.width(), w * 1080
+				Draw.shape("circle", sx - 4, sy - 4, 8, 8, GOLD)
+				text(p.name, sx, sy - 40, GOLD, "center")
+				text(string.format("%.2f %.2f %.2f", p.x, p.y, p.z), sx, sy - 21, WHITE, "center")
+			end
+		end
+	end)
+end
+
 -- ===== 3. THE SMALL BANKS: borders, circles on the map =====
 -- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
 function ESP.overlay(nearest_vault: any): ()
-	vise.on_tick(function(_dt: number)
+	xyz_start(nearest_vault)
+	vise.on_tick(function(dt: number)
+		xyz_tick(dt)
 		if CFG.debug_esp == true and SLOW.key_just(CFG.esp_key) then ESP.all(ESP.hidden) end
 		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
 			ESP.borders = not ESP.borders
@@ -899,6 +1016,7 @@ end
 -- red zone around the bank. The dots stand 12 cm inside their room, so two rooms sharing a wall show two lines. Drawn by
 -- ESP.start; here only the nearest dots are picked, four times a second.
 ESP.ROOMS = { list = {}, labels = {}, on = false } :: any
+function ESP.room_list(): any return SLOW.room_load() end -- for the xyz ESP
 function ESP.rooms_build(): ()
 	local R = ESP.ROOMS
 	R.all = {}

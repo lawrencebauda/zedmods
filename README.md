@@ -106,6 +106,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 | Puzzles | W A S D, Enter, Backspace to leave | D-pad, A, B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
 | Testing version: all labels off and on | Numpad + | |
+| Testing version: x, y, z of borders and prompts / write them to the log | Numpad - / Numpad * | |
 
 Vault music is off and no song is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 

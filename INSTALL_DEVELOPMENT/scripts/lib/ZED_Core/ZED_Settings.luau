@@ -83,6 +83,9 @@ return {
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
 		esp_key = "ADD", -- Numpad +: ALL debug ESP off / on while you play. Only works with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
+		xyz_esp = false, -- DEBUG ESP: true = already on at the start: x, y, z of you, of what you point at, and of the nearest border corners and prompts
+		xyz_key = "SUBTRACT", -- Numpad -: shows / hides it while you play (only with debug_esp = true). The door and officer labels wait meanwhile
+		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers to vise.log, ready to paste
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version
@@ -435,6 +438,7 @@ return {
 		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		big_heist_seconds = 60, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
+		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
 		-- the next three count for the guards of ALL banks
 		guard_sight_range = 45.0, -- metres: beyond this distance a guard is not sent after you, even when he sees you (whether he does is the game's own answer)
