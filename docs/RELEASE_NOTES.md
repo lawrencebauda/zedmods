@@ -41,6 +41,6 @@ Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Ba
 
 *An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
 
-`SHA-256 of INSTALL_RELEASES.zip: 852ea29b12e9099152506f4a9038b1f9fab3913390749fcd14f8aa182bccd54d`
+`SHA-256 of INSTALL_RELEASES.zip: 668ac26a9ccfc82eee2c9c010bc92a16ce96731caa01372846739e61df1d741e`
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

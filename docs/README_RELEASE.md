@@ -52,6 +52,19 @@ The mod is completely separate from your game files. Install it, remove it, and 
 4. If Windows asks, choose **Replace**.
 5. Start the game.
 
+<details>
+<summary><b>Check that your download is the real one</b> (build 229)</summary>
+
+Open PowerShell in the folder with the ZIP and run:
+```powershell
+Get-FileHash INSTALL_RELEASES.zip -Algorithm SHA256
+```
+It has to say this (capital letters are fine). If it doesn't, delete the file and download it again from the release page:
+```
+668ac26a9ccfc82eee2c9c010bc92a16ce96731caa01372846739e61df1d741e
+```
+</details>
+
 About 20 seconds after you first move your character, Yasmani writes to you. Then the mod works. To enter his shop, you must have unlocked him in the story.
 
 | I want to… | Do this |
