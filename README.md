@@ -296,7 +296,6 @@ Nothing is obfuscated, in neither folder.
 | :--- | :--- |
 | `INSTALL_RELEASES/` | The mod for playing. Made from `DEVELOPMENT/`, never edited by hand |
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
-| `extras/cards/` | Optional key card models for the Big One |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |

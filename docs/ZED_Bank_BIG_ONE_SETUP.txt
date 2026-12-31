@@ -58,7 +58,6 @@ Optional companion plugins (DEVELOPMENT/plugins/ZED_Bank_*.asi; copy them into t
   plugins/ZED_Bank.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
                                key "alarm_guard" from scripts\.data\bhm.json; this mod stores it in
                                scripts\.data\ZED_DLC.json, so the guard never turns on for this mod.
-  extras/cards/bhm-cards.bin + vicerpf.exe: custom keycard models for the game archive (otherwise the game's keycards are used).
 The core Luau mission works without any of them.
 
 Credit: The Big One is adapted from Bank Heist Mod by SIEMIPIER,

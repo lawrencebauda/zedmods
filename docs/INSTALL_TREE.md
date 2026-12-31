@@ -67,7 +67,6 @@ VODKA\                                   (VISE root)
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
     └── .data\ZED_DLC.json                created by the game: saved state (and what ZED_Bank reads)
 
-(game archive)  cards\bhm-cards.bin + vicerpf.exe   [repo] [opt] custom keycard models for the Big One;
                 without them the game's own keycards are used.
 ```
 
