@@ -25,6 +25,7 @@ local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Shop = require("ZED_Core/ZED_Shop")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Animation = require("ZED_Core/ZED_Animation")
+local Focus = require("ZED_Core/ZED_Focus")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
@@ -675,9 +676,9 @@ vise.on_tick(function(dt: number)
 	Notice.tick(dt)
 	DeathSquad.watch(dt)
 	Animation.people(dt)
-	if SLOW.card_focus and vise.native.available() then
-		local fine, err = pcall(SLOW.card_focus, player())
-		if not fine then log_("cards in slow motion: " .. tostring(err)) end
+	if vise.native.available() then
+		local fine, err = pcall(Focus.tick, player())
+		if not fine then log_("focus: " .. tostring(err)) end
 	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end

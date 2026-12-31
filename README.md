@@ -70,7 +70,7 @@ When the alarm rings, customers run, tellers come to look, and guards fight you.
 ### 3. Rob the Big One
 The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge from Yasmani.
 
-1. Find the **security card**. It opens most locked doors.
+1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
 2. **Cut the alarm** on the roof.
 3. Find the **blank card** and turn it into a **server card** at the PC.
 4. **Wipe the recordings** in the server room.

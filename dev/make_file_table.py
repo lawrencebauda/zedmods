@@ -15,6 +15,7 @@ WHAT = {
   "ZED_Notice": "**Every notice:** words, fonts, seconds, the game's own look or ours",
   "ZED_ESP": "**Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank",
   "ZED_Animation": "Walking to a spot, blending into and out of animations, props in a hand, full hands",
+  "ZED_Focus": "Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards)",
   "ZED_CustomPrompt": "Every prompt of the mod, also the greyed ones",
   "ZED_Input": "Keyboard and controller",
   "ZED_Sound": "Every sound of the bank robberies",

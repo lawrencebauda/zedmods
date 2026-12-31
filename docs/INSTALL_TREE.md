@@ -46,6 +46,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_RuntimeMapPlacements.luau    [repo]
     │   │   ├── ZED_MenuAudio / MenuControls / MenuDebug / MenuInventory / MenuMission.luau  [repo]  REQUIRED, the menu pages
     │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED every prompt the mod shows (look, faded prompt, keys)
+    │   │   ├── ZED_Focus.luau                   [repo]  REQUIRED the bank cards in the game's Focus view (glow, rings; picture ZED_Images/card_ring.png)
     │   │   ├── ZED_BigAdapter.luau              [repo]  Big One (Sinfrontera) loader
     │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its parts; lift, vault music, map marker
     │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigBreach.luau  [repo]  REQUIRED, the parts

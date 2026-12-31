@@ -67,6 +67,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local ESP = require("ZED_Core/ZED_ESP")
 local Hud = require("ZED_Core/ZED_Hud")
+local Focus = require("ZED_Core/ZED_Focus")
 
 return function(page: any): ()
 	page:add_toggle("debug_overlay", "Show boundary debug overlay",
@@ -83,8 +84,7 @@ return function(page: any): ()
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_banks) end)
 		page:add_action("card_focus", "Bank cards in Focus: next look",
 			"Goes through the 35 looks the game has for Focus. Tell which number fits, or set card_focus_look.", function()
-				if not Core.SLOW.card_focus_next then return end
-				local n = Core.SLOW.card_focus_next()
+				local n = Focus.next_look()
 				pcall(function() page:set_label("card_focus", "Bank cards in Focus: look " .. n) end)
 			end)
 	end

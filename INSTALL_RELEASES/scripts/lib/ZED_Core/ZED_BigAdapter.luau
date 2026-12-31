@@ -67,6 +67,7 @@ local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
 require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
 local Input = require("ZED_Core/ZED_Input")
+local Focus = require("ZED_Core/ZED_Focus")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
@@ -580,7 +581,12 @@ end
 	-- The puzzles and the countdown of the breaching charge on the screen. One by one and caught: the kit switches a drawing that fails off for good.
 	if Hud.UI then
 		local said = {}
-		pcall(Hud.UI.hud, function(_dt: number)
+		pcall(Hud.UI.hud, function(dt: number)
+			local fine, why = pcall(Focus.draw, Hud.UI.draw, dt or 0.0)
+			if not fine and not said.focus then
+				said.focus = true
+				big_log("screen: focus: " .. tostring(why))
+			end
 			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on, bang_draw = BIG_SLOW.BANG.t ~= nil } do
 				if on then
 					local ok, err = pcall(BIG_SLOW[name], Hud.UI.draw)

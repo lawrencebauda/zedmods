@@ -23,6 +23,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Drilling, ESP, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
 | `ZED_ESP` | **Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank | CustomPrompt, DeathSquad, Hud, NPC, Notice | BigData, BigDoors, BigLoot, BigRooms, DLC, Menu, RuntimeMapPlacements, Vaults | BigDoors, BigHeist, DLC, Menu, MenuDebug, RuntimeMapPlacements |
 | `ZED_Animation` | Walking to a spot, blending into and out of animations, props in a hand, full hands | Input, Own | - | BankState, BigDoors, BigPuzzles, NPC, Pickup, Shop |
+| `ZED_Focus` | Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards) | - | - | BankState, BigAdapter, BigCards, MenuDebug |
 | `ZED_CustomPrompt` | Every prompt of the mod, also the greyed ones | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BigAdapter, BigDoors, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, DLC, Drilling, Hud, RuntimeAlarms |
@@ -46,7 +47,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Vaults` | Where vaults, PCs and borders are; opening and closing vault doors | Hud, Notice | - | DLC, Drilling |
 | `ZED_Drilling` | The drill on the vault door and the mini-game with the rings | Hud, Input, Notice, Own, RuntimeDrills, Shop, Sound, Vaults | BankState | DLC |
 | `ZED_RuntimeDrills` | The drill in her hands and the drilling animations | - | - | BigAdapter, DLC, Drilling, Pickup, Shop |
-| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CustomPrompt, DeathSquad, Hud, NPC, Notice, Shop, Sound | DLC, RuntimeMapPlacements, Vaults | DLC |
+| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CustomPrompt, DeathSquad, Focus, Hud, NPC, Notice, Shop, Sound | DLC, RuntimeMapPlacements, Vaults | DLC |
 
 ## Yasmani's shop
 
@@ -59,11 +60,11 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
+| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
 | `ZED_BigHeist` | Loads the parts below; lift and vault music | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms, ESP, NPC, Notice | - | BigAdapter |
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | - | - | BigHeist |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, ESP, Input, NPC, Notice | BigAdapter, BigCards, BigLoot, BigPuzzles, BigRooms, Own | BigHeist |
-| `ZED_BigCards` | Keycards, card readers, the alarm box on the roof | NPC, Notice | BigAdapter, BigBreach, BigData, BigDoors, BigHeist, BigLoot, BigPuzzles, Own | BigHeist |
+| `ZED_BigCards` | Keycards, card readers, the alarm box on the roof | Focus, NPC, Notice | BigAdapter, BigBreach, BigData, BigDoors, BigHeist, BigLoot, BigPuzzles, Own | BigHeist |
 | `ZED_BigPuzzles` | The three puzzles: code (PC), wires (roof), mirrors (cameras) | Animation, Input, Notice | - | BigHeist |
 | `ZED_BigRooms` | Which room she is in and who may be there; the badges | - | BigData | BigHeist |
 | `ZED_BigBreach` | The breaching charge on the vault door | Hud, NPC, Notice | BigAdapter, BigCards, BigHeist, BigLoot, BigPuzzles, Own | BigHeist |
@@ -78,7 +79,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_MenuMission` | Page: mission | Shop | Menu | Menu |
 | `ZED_MenuInventory` | Page: vault kit | Hud, Notice, Shop | - | Menu |
 | `ZED_MenuAudio` | Page: volumes | - | Menu | Menu |
-| `ZED_MenuDebug` | Page: borders on the screen | ESP, Hud | Menu | Menu |
+| `ZED_MenuDebug` | Page: borders on the screen | ESP, Focus, Hud | Menu | Menu |
 | `ZED_MenuControls` | Page: keys and buttons | Hud, Notice | Menu | Menu |
 
 ## Fallback values (only used when a line is missing in ZED_Settings)
