@@ -103,43 +103,35 @@ function Drilling.stand(ped: any, v: any): any
 	return { x = sx + math.sin(h) * back, y = sy - math.cos(h) * back, z = z, h = h }
 end
 -- Only her distance to the door has to be right, or her hands go into it or do not reach it. To the side she may stay where she is: the drill is put in front of her.
--- She is moved by speed, not by SET_COORDS: that jolted her and her hair flew about (recordings of builds .198 to .200). What is left after it is eased.
-function Drilling.step(ped: any, spot: any): ()
-	local fx, fy = -math.sin(spot.h), math.cos(spot.h)
-	local function off(): number? -- metres she still has to go towards the door, minus = away from it
-		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
-		return type(x) == "number" and (spot.x - x) * fx + (spot.y - y) * fy or nil
-	end
-	local d0 = off()
-	if not d0 or math.abs(d0) < 0.06 then return end
-	local t0 = Drilling.clock()
-	while Drilling.clock() - t0 < 0.6 do
-		local d = off()
-		if not d or math.abs(d) < 0.03 then break end
-		local v = math.clamp(d * 5.0, -0.6, 0.6)
-		pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", ped, fx * v, fy * v, 0.0)
-		vise.wait(0)
-	end
-	local d1 = off() or 0.0
-	if math.abs(d1) > 0.10 then
-		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
-		if type(x) == "number" then Animation.settle(ped, { x = x + fx * d1, y = y + fy * d1, h = spot.h }, Drilling.clock, 0.4) end
-	end
-	log_(string.format("drill: %.2f m off to the door, %.2f m left after %.1f s%s", d0, d1, Drilling.clock() - t0, math.abs(d1) > 0.10 and ", the rest eased" or ""))
+-- Returns the spot straight in front of the door that is nearest to her, and how far she is from the first one (forwards, to the right).
+Drilling.SIDE = 0.45
+function Drilling.nearest(ped: any, spot: any): (any, number, number)
+	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(x) ~= "number" then return spot, 9.0, 9.0 end
+	local fx, fy, rx, ry = -math.sin(spot.h), math.cos(spot.h), math.cos(spot.h), math.sin(spot.h)
+	local ahead, side = (spot.x - x) * fx + (spot.y - y) * fy, (spot.x - x) * rx + (spot.y - y) * ry
+	local s = math.clamp(side, -Drilling.SIDE, Drilling.SIDE) -- so much of it she may keep
+	return { x = spot.x - rx * s, y = spot.y - ry * s, z = spot.z, h = spot.h, surface = spot.surface }, ahead, side
 end
 function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when she stands there; it may wait
 	if Drilling.going then return end
 	local spot = Drilling.stand(ped, v)
 	if not spot then return end
+	local stay = nil :: number?
+	if not CFG.enter_anim then
+		local near, ahead, side = Drilling.nearest(ped, spot)
+		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then spot, stay = near, 0.8 end -- at the door already: she does not walk
+		log_(string.format("drill: %.2f m to go to the door, %.2f m to the right: %s", ahead, side, stay and "she stays there" or "she walks up"))
+	end
 	Drilling.going = true
 	Drilling.at = Animation.at_place(ped, spot, {
-		clock = Drilling.clock, blend = 0.3, -- a point far behind the door: she looks straight at it wherever she stands, not sideways at its middle
+		clock = Drilling.clock, blend = 0.3, stay = stay, -- a point far behind the door: she looks straight at it wherever she stands, not sideways at its middle
 		face = { x = spot.x - math.sin(spot.h) * 50.0, y = spot.y + math.cos(spot.h) * 50.0, z = spot.z },
 		done = function(ok: boolean, info: any)
 			if ok then
 				log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found"))
 				if CFG.enter_anim or not CFG.drill_anim then Animation.settle(ped, spot, Drilling.clock, 0.3)
-				else Drilling.step(ped, spot) end
+				elseif not stay then Animation.settle(ped, (Drilling.nearest(ped, spot)), Drilling.clock, 0.5) end
 				local fine, err = pcall(start)
 				if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
 			else
@@ -189,7 +181,7 @@ local function spawn_drill_prop(ped): ()
 		if v then
 			local rx, ry = math.cos(v.door.h), math.sin(v.door.h)
 			local lat = (ax - v.door.x) * rx + (ay - v.door.y) * ry - CFG.stand_side
-			if math.abs(lat) > (CFG.enter_anim and 0.05 or 0.45) then -- without the walking clip she may kneel a little to the side
+			if math.abs(lat) > (CFG.enter_anim and 0.05 or Drilling.SIDE + 0.1) then -- without the walking clip she may kneel a little to the side
 				Drilling.anchor.x, Drilling.anchor.y, Drilling.anchor.h = ax - lat * rx, ay - lat * ry, v.door.h
 				Animation.settle(ped, { x = Drilling.anchor.x, y = Drilling.anchor.y, h = v.door.h }, Drilling.clock, 0.25)
 				if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then

@@ -544,21 +544,26 @@ function Scene.stop(self: any): ()
 	end
 end
 -- The last few centimetres: moved and turned onto the exact spot in a soft curve, never in one frame. For a clip that has to fit (the drill). In a coroutine.
-function Animation.settle(ped: any, spot: any, clock: any, seconds: number): ()
+-- true, true, false = keeps what she is doing and is no teleport (keep tasks, keep IK, warp in the older games; Kerosene moves the player like that). With false in
+-- the first two her hair and clothes were thrown about at every step (recordings of the user, builds .198 to .201). cancel() true = stop there; returns false then.
+function Animation.settle(ped: any, spot: any, clock: any, seconds: number, cancel: any): boolean
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	local h = nat(N.GET_ENTITY_HEADING, ped)
-	if type(x) ~= "number" or type(h) ~= "number" then return end
+	if type(x) ~= "number" or type(h) ~= "number" then return true end
 	local d = (spot.h or h) - h
 	d = math.atan2(math.sin(d), math.cos(d))
+	local moves = (spot.x - x) ^ 2 + (spot.y - y) ^ 2 > 0.0009
 	local t0 = clock()
-	for _ = 1, 300 do
+	for _ = 1, 600 do
+		if cancel and cancel() then return false end
 		local k = math.min(1.0, (clock() - t0) / math.max(seconds, 0.05))
 		local s = k * k * (3 - 2 * k)
-		nat(N.SET_COORDS, ped, x + (spot.x - x) * s, y + (spot.y - y) * s, z, false, false, false, 0.0)
-		nat(N.SET_ENTITY_HEADING, ped, h + d * s)
-		if k >= 1.0 then return end
+		if moves then nat(N.SET_COORDS, ped, x + (spot.x - x) * s, y + (spot.y - y) * s, z, true, true, false, 0.0) end
+		if math.abs(d) > 0.01 then nat(N.SET_ENTITY_HEADING, ped, h + d * s) end
+		if k >= 1.0 then break end
 		vise.wait(0)
 	end
+	return true
 end
 function Animation.at_place(ped: any, spot: any, o: any): any
 	local self = { ped = ped, state = "walks", blend = o.blend or 0.5, clock = o.clock } :: any
@@ -571,10 +576,22 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 		hands:holster()
 		local dh, ch = o.dict and vise.joaat(o.dict) or nil, o.clip and vise.joaat(o.clip) or nil
 		if dh then nat(N.REQ_ANIM_DICT, dh) end
-		local ok, info = Animation.walk_to(ped, Animation.stand_back(spot, o.back or 0.0), {
-			clock = o.clock,
-			cancel = function(): boolean return self.state == "over" or moved() end,
-		})
+		local function off(): boolean return self.state == "over" or moved() end
+		local ok, info
+		if o.stay then
+			-- she is there already: no walk order (it cannot step backwards, she only twisted about at the door). Turned and moved the last bit while the weapon goes away
+			local x0, y0 = nat(N.GET_ENTITY_COORDS, ped, true)
+			local start = type(x0) == "number" and math.sqrt((x0 - spot.x) ^ 2 + (y0 - spot.y) ^ 2) or 0.0
+			local turn = o.face and math.deg(turn_to(ped, o.face)) or 0.0
+			ok = true
+			if math.abs(turn) > 60.0 then ok = Animation.face(ped, o.face, { clock = o.clock, cancel = off }) end -- far round: the game's own turn first
+			ok = ok and Animation.settle(ped, spot, o.clock, o.stay, off)
+			local x1, y1 = nat(N.GET_ENTITY_COORDS, ped, true)
+			info = { start = start, gap = type(x1) == "number" and math.sqrt((x1 - spot.x) ^ 2 + (y1 - spot.y) ^ 2) or 0.0, off = turn,
+				turn = o.face and math.deg(turn_to(ped, o.face)) or 0.0, ahead = 0.0, side = 0.0, cancelled = not ok }
+		else
+			ok, info = Animation.walk_to(ped, Animation.stand_back(spot, o.back or 0.0), { clock = o.clock, cancel = off })
+		end
 		if ok and self.state ~= "over" then
 			hands:empty()
 			self.carry = hands:carrying() > 0
