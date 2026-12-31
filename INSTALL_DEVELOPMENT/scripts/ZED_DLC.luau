@@ -102,7 +102,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.220: the spike strip lies on the road") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.221: DQ cruisers take no damage from spike strips, prompt for your own") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -299,7 +299,7 @@ if UI then
 		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
 		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
 		-- ESP.awake: away from the banks the ESP menu opened but was never drawn, and no ESP either (reported by the user, vise.log of build .218). Only with debug_esp.
-		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not ESP.awake() then return end
+		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not ESP.awake() and not CustomPrompt.awake() then return end
 		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
 		pcall(UI.tick, dt)
 		if type(ui_started) == "number" and type(os) == "table" and type(os.clock) == "function" then

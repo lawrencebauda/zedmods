@@ -5,6 +5,7 @@
 --   local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 --   if CustomPrompt.show("card", 1, { x = x, y = y, z = z }, 0, 0, "USE SECURITY CARD", dt) then ... end   -- call it every tick; true = pressed
 --   CustomPrompt.show("card", 1, { x = x, y = y, z = z, grey = true }, 0, 0, "BANK CARD NEEDED", dt)       -- faded, cannot be used
+--   CustomPrompt.screen("spikes", "B", "", "DROP SPIKE STRIP", faded)    the same look, but at a fixed place on the screen, for use in a car: call it every tick
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
 -- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
@@ -31,6 +32,7 @@ CustomPrompt.LOOK = {
 	held = 0.45, -- brightness while the key is held (1 = no change, 0 = black)
 	fade_in = 0.15, fade_out = 0.4, -- seconds until it is there / gone (up to build .191 per frame: gone in 0.07 s, no fade to be seen)
 	range = 1.5, -- metres, when the settings have no faded_prompt_range
+	screen_x = 0.5, screen_y = 0.86, -- CustomPrompt.screen: where its middle is, 0 to 1 from the left and from the top
 	range_extra = 0.2, -- stays this much further on the way out: no blinking on the edge
 }
 
@@ -134,6 +136,16 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 	return ok and pressed == true and spot.grey ~= true
 end
 
+-- AT A FIXED PLACE ON THE SCREEN, looking like a prompt at a door (wished by the user). The game's own prompts hang in the world and take its button for "use", which gets her
+-- out of a car, so this one is drawn. pad = the controller button, "" = none. faded = cannot be used just now. Not asked for any more = it fades out.
+local fixed = {} :: { [string]: any }
+function CustomPrompt.screen(name: string, key: string, pad: string, text: string, faded: boolean?): ()
+	local F = fixed[name] or { a = 0.0, dim = faded and 1.0 or 0.0, press = 0.0 }
+	fixed[name] = F
+	F.key, F.pad, F.text, F.faded, F.left = key, pad, text, faded == true, 0.25
+end
+function CustomPrompt.awake(): boolean return next(fixed) ~= nil end -- something to draw: away from the banks the drawing sleeps (ZED_DLC.luau)
+
 -- She presses the button of a FADED prompt: true once per press, at most every CustomPrompt.PRESS_GAP seconds, so holding or hammering it does nothing.
 -- Only looks at keyboard and pad (VISE), no call into the game. Call it every tick while the prompt is there.
 -- now = Notice.now, seconds.
@@ -174,6 +186,51 @@ end
 -- Draws the faded prompts. Once per HUD frame, Draw = UI.draw, dt = seconds since the last one. Returns the sprites used (the game shows 400 a frame).
 local fx, fy = buffer.create(4), buffer.create(4)
 local heavy: number? = nil
+-- one prompt: the box with the key (nil = words only), the words with their dark outline. bright = 1 usable, 0 faded. Its box has its middle at cx, cy
+local function paint(Draw: any, words: string, key: string?, cx: number, cy: number, alpha: number, press: number, bright: number, wide: number?): ()
+	local L = CustomPrompt.LOOK
+	local lit = 1.0 - (1.0 - L.held) * press -- darker as long as the key is held
+	local function tint(c: any): any return { c[1] * lit, c[2] * lit, c[3] * lit, c[4] * alpha } end
+	local function mix(p: any, q: any): any
+		return tint({ p[1] + (q[1] - p[1]) * bright, p[2] + (q[2] - p[2]) * bright, p[3] + (q[3] - p[3]) * bright, p[4] + (q[4] - p[4]) * bright })
+	end
+	local ink = tint(L.ink_color)
+	local k = Draw.height() / 1080
+	local side, cap, o = L.key_box * k, L.text_height * k, L.outline * k
+	local w = wide or side
+	heavy = heavy or Draw.cap_size(cap, "heavy")
+	if key then
+		Draw.round_rect(cx - w / 2 - 2 * k, cy - side / 2 - 2 * k, w + 4 * k, side + 4 * k, 7 * k, ink)
+		Draw.round_rect(cx - w / 2, cy - side / 2, w, side, 5 * k, mix(L.key_color, L.lit_key))
+		Draw.text(key, cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = ink })
+	end
+	local x, y = cx + w / 2 + L.gap * k, cy - cap / 2
+	for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
+		Draw.text(words, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = ink })
+	end
+	Draw.text(words, x, y, { size = heavy, face = "heavy", capline = true, color = mix(L.text_color, L.lit_text) })
+end
+local function draw_fixed(Draw: any, step: number, pad: boolean): ()
+	local L = CustomPrompt.LOOK
+	local row = 0
+	for name, F in pairs(fixed) do
+		F.left -= step
+		F.a = math.clamp(F.a + (F.left > 0 and step / math.max(L.fade_in, 0.01) or -step / math.max(L.fade_out, 0.01)), 0.0, 1.0)
+		if F.left <= 0 and F.a <= 0.0 then fixed[name] = nil continue end
+		F.dim = math.clamp(F.dim + (F.faded and step or -step) / 0.2, 0.0, 1.0)
+		local on_pad_now = F.pad ~= "" and (pad or F.key == "")
+		local down = F.key ~= "" and Input.key_name(F.key) or F.pad ~= "" and Input.pad_down(F.pad)
+		F.press = math.clamp(F.press + (down and 0.34 or -0.2), 0.0, 1.0)
+		local k = Draw.height() / 1080
+		local size = Draw.cap_size(L.text_height * k, "heavy")
+		local key = on_pad_now and Input.pad_label(F.pad) or F.key
+		local side = L.key_box * k
+		local w = #key > 1 and math.max(side, Draw.measure(key, size * 0.9, "heavy") + 14 * k) or side
+		local whole = w + L.gap * k + Draw.measure(F.text, size, "heavy")
+		paint(Draw, F.text, key, Draw.width() * L.screen_x - whole / 2 + w / 2, Draw.height() * L.screen_y - row * 44 * k, F.a, F.press, 1.0 - F.dim, w)
+		row += 1
+	end
+end
 function CustomPrompt.draw(Draw: any, dt: number?): number
 	local step = math.clamp(tonumber(dt) or 1 / 60, 0.0, 0.1)
 	local L = CustomPrompt.LOOK
@@ -206,26 +263,8 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			local ok, vis = pcall(vise.native.call, WORLD_TO_SCREEN[1], WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
 			local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
 			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
-				local lit = 1.0 - (1.0 - L.held) * F.press -- darker as long as the key is held
-				local bright = F.key ~= nil
-				local function tint(c: any): any
-					return { c[1] * lit, c[2] * lit, c[3] * lit, c[4] * F.a }
-				end
-				local ink = tint(L.ink_color)
-				local k = Draw.height() / 1080
-				local side, cap, o = L.key_box * k, L.text_height * k, L.outline * k
-				heavy = heavy or Draw.cap_size(cap, "heavy")
-				local cx, cy = px * Draw.width(), py * Draw.height()
-				if not pad then
-					Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, ink)
-					Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, tint(bright and L.lit_key or L.key_color))
-					Draw.text(F.key or L.key, cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = ink })
-				end
-				local x, y = cx + side / 2 + L.gap * k, cy - cap / 2
-				for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
-					Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = ink })
-				end
-				Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = tint(bright and L.lit_text or L.text_color) })
+				local bright = F.key ~= nil and 1.0 or 0.0
+				paint(Draw, F.text, not pad and (F.key or L.key) or nil, px * Draw.width(), py * Draw.height(), F.a, F.press, bright)
 				if F.said ~= F.text and CFG.logging ~= false then
 					F.said = F.text
 					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,
@@ -234,6 +273,7 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			end
 		end
 	end
+	draw_fixed(Draw, step, pad)
 	return Draw.count() - before
 end
 

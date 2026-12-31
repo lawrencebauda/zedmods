@@ -2188,7 +2188,7 @@ function Squad.set_gear(car: any, G: any): () -- its power, and how the driver t
 	Squad.set_corners(car, G)
 end
 function Squad.set_pull(car: any, G: any): ()
-	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, ((G.no_pull or Spikes.flat[car]) and 0.0 or Squad.gear_of(G).torque) * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, (G.no_pull and 0.0 or Squad.gear_of(G).torque) * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
 end
 function Squad.set_corners(car: any, G: any): ()
 	local corner = G.far and math.clamp(tonumber(CFG.zone_far_corners) or 2.2, 1.0, 4.0) or Squad.gear_of(G).corner
@@ -2718,19 +2718,20 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 							(tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6))
 					end
 				end
-				if G.man and G.order and G.away_now and G.away_now < 600.0 and not Spikes.flat[car] and zone_entity_exists(car) then -- no help on flat tyres
+				if G.man and G.order and G.away_now and G.away_now < 600.0 and zone_entity_exists(car) then
 					Squad.far_look(car, G, dt)
 					if Squad.rail(Z, car, G, H, dt) then
 						G.pit, G.lines = nil, false
 						continue
 					end
-					Squad.hold_road(car, G, H.x, H.y, dt)
-					-- (she hardly moves: the game's own ramming is enough)
-					Squad.band(Z, car, G, H, dt)
+					-- before the others: they set its speed as well, and the one with the strip did not get past her (vise.log, build .220)
 					if Spikes.lead(Z, car, G, H, dt) then
 						G.pit, G.lines = nil, true
 						continue
 					end
+					Squad.hold_road(car, G, H.x, H.y, dt)
+					-- (she hardly moves: the game's own ramming is enough)
+					Squad.band(Z, car, G, H, dt)
 					if CFG.zone_pit ~= false and G.away_now < Squad.PIT.near + 25.0 and H.v >= 6.0 then Squad.pit_car(Z, car, G, H, dt) else G.pit, G.lines = nil, false end
 				end
 			end

@@ -76,9 +76,6 @@ Notice.LIST = {
 	drill_stopped = { text = "Drilling stopped", seconds = 5, native = true },
 	drill_stopped_why = { text = "Drilling stopped: %s.", seconds = 5, native = true },
 
-	-- In a DQ cruiser, once
-	spikes_key = { text = "Press %s to drop a spike strip.", seconds = 6, native = true },
-
 	-- Yasmani's shop
 	desk_closer = { text = "Get closer to the desk", seconds = 5, native = true },
 	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },

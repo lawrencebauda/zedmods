@@ -115,6 +115,7 @@ return {
 		mg_pad_follow = 3.0, -- how fast a needle follows its controller trigger
 		key_spikes = "B", -- drops a spike strip behind you while you drive a DQ cruiser, one of the police cars this mod sends (no other police car); "" = no key
 		pad_spikes = "", -- the same on the controller, for example "DPAD_LEFT"; "" = none, because the game itself uses every button in a car
+		spikes_prompt = true, -- "B DROP SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready; false = no prompt (its words: ZED_Prompts.luau)
 		spikes_key_again = 5.0, -- seconds until you can drop the next one
 		fix_toggle_key = "F11", -- turns all fixes on / off while playing ("" = no key)
 	},
