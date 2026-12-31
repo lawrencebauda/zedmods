@@ -1404,6 +1404,16 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	E.shot, E.boom = math.max(0, E.shot - step), nil
 	local gun = nat(N.GET_SELECTED_WEAPON, ped)
 	local armed = type(gun) == "number" and gun ~= 0 and gun ~= 0xA2719263
+	-- A GUN IN HER HAND alone sets off nothing (reported by the user): it only counts while the GAME has a witness who is about to report her, the same
+	-- question as at the small banks (LAW::ARE_WITNESSES_ACTIVE). Shots, blasts, bodies and people who got hurt still count by themselves.
+	local witness = nat(N.WITNESSES, ped) == true -- also when she puts it away: who is reporting her goes on
+	E.nobody = if witness then 0.0 else (E.nobody or 0.0) + step -- seconds without one
+	if armed and not witness and not E.gun_said then
+		E.gun_said = true
+		log_("eyes: she has a gun in her hand, the game has no witness: no alarm")
+	elseif not armed then
+		E.gun_said = nil
+	end
 	local free, kind = NPC.eye_zone(x, y, z)
 	local seen = nil
 	local hot = (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 or SLOW.BANG.loud ~= nil
@@ -1477,7 +1487,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true then bad, line = "hurt", "Someone got hurt and called for help"
 		elseif heard or (boom and d < 30.0) then bad, line = "noise", shot and "Shots were heard" or "The blast was heard"
 		elseif d < 18.0 and sees(x, y, z, 18.0, ped) then
-			if armed then bad, line = "gun", "Someone saw your gun"
+			if armed and witness then bad, line = "gun", "Someone saw your gun"
 			elseif not free and (guard or n.kind == "office") and (seen == nil or guard) then seen = n end
 			if guard and not free and L.sit then NPC.rise(n, L, "sees her") end
 		end
@@ -1506,6 +1516,15 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 			L.bad, L.line = bad, line
 		end
+		if L.fear and L.bad == "gun" and E.nobody > 2.0 then -- the game's witness is gone (stopped, or he let it be): nobody calls because of the gun
+			log_("eyes: " .. NPC.name(n) .. " lets it be, the game has no witness any more")
+			L.fear, L.full, L.bad, L.line = nil, nil, nil, nil
+			if E.call == n then E.call = nil end
+			if not guard and L.busy then
+				L.busy, L.go, L.off = nil, nil, nil
+				if not (P.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
+			end
+		end
 		if L.fear and L.bad == "noise" then L.fear -= step
 		elseif L.fear then
 			if not E.call then
@@ -1513,7 +1532,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 				L.fear = L.full
 				log_(string.format("eyes: %s calls it in now, %.1f s", NPC.name(n), L.fear))
 			end
-			if E.call == n then L.fear -= step end
+			if E.call == n and (L.bad ~= "gun" or witness) then L.fear -= step end
 		end
 		if L.fear and L.fear <= 0 then NPC.eye_alarm(ped, L.bad, L.line, n) return end
 	end
