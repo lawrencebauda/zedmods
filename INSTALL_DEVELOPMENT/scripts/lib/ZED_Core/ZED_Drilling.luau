@@ -35,6 +35,10 @@ local Drilling = {} :: any
 local DRILL_PROP_CLIP = "drill_loop_drill"
 local PROP = { ent = nil, at = nil, fresh = nil :: boolean? }
 Drilling.anchor = nil -- where she kneels: { x, y, z, h }
+-- [PROTECTED: place at the door and drill] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 local function anchor_offset(side: number, fwd: number, up: number): (number, number, number)
 	local a = Drilling.anchor :: any
 	local fx, fy = -math.sin(a.h), math.cos(a.h)
@@ -248,6 +252,7 @@ local function spawn_drill_prop(ped): ()
 	end
 	log_("drill prop: spawned object not found")
 end
+-- [END PROTECTED: place at the door and drill]
 
 local DEFAULT_FIT = {}
 local function load_drill_fit(): ()
@@ -268,6 +273,10 @@ local function remove_drill_prop(): ()
 	SLOW.kill(h)
 end
 
+-- [PROTECTED: standing up] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 local function stop_drill_anim(ped, finished: any): ()
 	remove_drill_prop()
 	if ANIM_STATE.playing and ped then
@@ -283,6 +292,7 @@ local function stop_drill_anim(ped, finished: any): ()
 	ANIM_STATE.heading = nil
 	Drilling.anchor = nil
 end
+-- [END PROTECTED: standing up]
 
 local MG = { a = 0.0, b = 0.0, za = 0.5, zb = 0.5, da = 1, db = -1, heat = 0.0, jam = 0.0, ina = false, inb = false, pad = nil :: boolean? }
 local RNG = 12345

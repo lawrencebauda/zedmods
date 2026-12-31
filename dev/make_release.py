@@ -32,6 +32,8 @@ def check_props():
     if bad:
         sys.exit("objects are handled outside ZED_Props.luau:\n  " + "\n  ".join(bad))
 check_props()
+import check_protected
+check_protected.check() # finished parts nobody may change by accident
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"

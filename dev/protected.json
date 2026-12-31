@@ -1,0 +1,22 @@
+{
+ "walking up to it": {
+  "file": "ZED_Animation.luau",
+  "sha256": "701901a9aeee37974fa1b11bce9113ae1c9a557cba5180fe662b3079371209e2"
+ },
+ "place at the door and drill": {
+  "file": "ZED_Drilling.luau",
+  "sha256": "9ea67f7cd32b01effbbffbaa1dae9f3e2b4b129b3a0e42d7575b764d4a626251"
+ },
+ "standing up": {
+  "file": "ZED_Drilling.luau",
+  "sha256": "f8d48b44aa485d810222286b14ed4365cbb9c122db2e8b654e5e4b4facb69235"
+ },
+ "kneeling and drilling clips": {
+  "file": "ZED_RuntimeDrills.luau",
+  "sha256": "4bed31f64099b82c4d9626c057ed6bf11def094694ffd28edf7948c44857b0f4"
+ },
+ "numbers of the drilling animation": {
+  "file": "ZED_Settings.luau",
+  "sha256": "c79ec3be35de191bc669394cc4af1afd3ff1a04231832c9a1d2b7d2f1b12e62c"
+ }
+}

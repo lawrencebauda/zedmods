@@ -544,6 +544,10 @@ function Scene.stop(self: any): ()
 		end)
 	end
 end
+-- [PROTECTED: walking up to it] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 -- The last few centimetres: moved and turned onto the exact spot in a soft curve, never in one frame. For a clip that has to fit (the drill). In a coroutine.
 -- true, true, false = keeps what she is doing and is no teleport (keep tasks, keep IK, warp in the older games; Kerosene moves the player like that). With false in
 -- the first two her hair and clothes were thrown about at every step (recordings of the user, builds .198 to .201). cancel() true = stop there; returns false then.
@@ -702,6 +706,7 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 	end)
 	return self
 end
+-- [END PROTECTED: walking up to it]
 
 -- ===== other people =====
 

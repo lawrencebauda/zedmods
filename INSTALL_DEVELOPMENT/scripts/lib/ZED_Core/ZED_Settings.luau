@@ -166,6 +166,10 @@ return {
 		teleport_fallback = false, -- old behaviour: move Lucia into the vault instead of opening the door
 		door_system = true, -- open the vault door through the game's door system (smooth, real swing)
 		drill_prop = true, -- put the drill on the vault door
+		-- [PROTECTED: numbers of the drilling animation] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+		-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 		drill_fwd = 0.55, -- metres in front of Lucia where the drill sits
 		drill_up = -0.07, -- metres up from Lucia's hips
 		drill_side = 0.0, -- metres to her right
@@ -186,6 +190,7 @@ return {
 		enter_max_seconds = 3.0, -- never wait longer than this for the kneel-down
 		cancel_exit_seconds = 4, -- stand-up time on cancel before you get control back
 		drill_anim = true, -- play the heist drilling animation on Lucia; falls back to the weld pose
+		-- [END PROTECTED: numbers of the drilling animation]
 		drill_shake = 0.004, -- how much the drill vibrates while it runs, in metres (0 = off)
 		protect_width = 4.27, -- VAULT box (green) side to side, metres (14 ft)
 		protect_depth = 5.6, -- VAULT box front to back, metres (about 18 ft, reaches the back wall)

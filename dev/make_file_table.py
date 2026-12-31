@@ -2,6 +2,8 @@
 """Makes docs/LUAU_FILES.md: every .luau file of the mod, what it does, what it calls and who calls it. The calls are read from the code itself.
 Run it after a file was added, renamed, merged or deleted (python3 dev/make_file_table.py). A new file needs a line in WHAT below."""
 import pathlib, re, sys
+import check_protected
+check_protected.check() # finished parts nobody may change by accident
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "INSTALL_DEVELOPMENT" / "scripts"

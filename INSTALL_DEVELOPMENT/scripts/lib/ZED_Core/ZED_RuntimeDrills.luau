@@ -68,6 +68,10 @@ local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives,
 
 local function build(): any
  local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
+-- [PROTECTED: kneeling and drilling clips] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
+-- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
+-- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
 local DRILL_CLIPS = { "drill_loop_lucia", "drill_use_idle_lucia", "drill_base_idle_lucia" }
 local DRILL_ENTER = "drill_enter_lucia"
@@ -218,6 +222,7 @@ local function play_drill_anim(ped): boolean
 	ANIM_STATE.tried = true
 	return false
 end
+-- [END PROTECTED: kneeling and drilling clips]
  return { DRILL_DICT=DRILL_DICT, DRILL_CLIPS=DRILL_CLIPS, DRILL_ENTER=DRILL_ENTER, DRILL_EXIT=DRILL_EXIT, j32=j32, ANIM_VARIANTS=ANIM_VARIANTS, ANIM_BLEND=ANIM_BLEND, anim_params=anim_params, ANIM_STATE=ANIM_STATE, wait_clip=wait_clip, play_drill_anim=play_drill_anim }
 end
 

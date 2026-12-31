@@ -135,7 +135,9 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 
 ## Drilling at the eight small banks: finished, keep it
 The owner approved this animation in the game (build .202, commit `6977ad3`; build .203, commit `fbb0037`, only takes out the waiting at the door).
-Do not change it unless asked. It took seven builds and frame-by-frame recordings; this is what makes it work:
+**Do not change it unless the owner asks for just that.** The code stands between `-- [PROTECTED: ...]` and `-- [END PROTECTED: ...]` in `ZED_Animation.luau`, `ZED_Drilling.luau`,
+`ZED_RuntimeDrills.luau` and `ZED_Settings.luau`. `python3 dev/check_protected.py` compares it with the approved one; run it before every commit. It also stops `make_file_table.py`
+and `make_release.py`. `--accept` notes a new version, only after the owner asked for the change and saw it work. It took seven builds and frame-by-frame recordings; this is what makes it work:
 
 | Step | How | Where |
 | :--- | :--- | :--- |
