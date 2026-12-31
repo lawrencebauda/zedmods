@@ -392,7 +392,8 @@ return {
 		zone_big_ff50_accuracy = 80, -- BIG BANK only: how well they aim, 1 to 100 (100 = never misses, the game's characters have 10 to 45, ours read 45); 0 = the game decides
 		zone_big_ff50_range_feet = 350.0, -- BIG BANK only: feet from which an officer with the FF-50 shoots at most (350 ft = 107 m); 0 = the game decides
 		zone_big_ff50_shot_seconds = 2.0, -- BIG BANK only: officers with the FF-50 have ONE round per reload; at least this many seconds between two shots; 0 = full magazines
-		zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you are wanted near the bank
+		zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you have stars
+		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},
 

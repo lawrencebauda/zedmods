@@ -111,7 +111,7 @@ end
 -- only repeats once all seven were used, and never twice in a row.
 -- THE BIG BANK (zone 99) gets more: zone_big_extra officers on top of the usual cruisers, two in a car, right after the first one. Every officer sent there
 -- has a chance of zone_big_ff50_chance to carry the Fairview FF-50 (a marksman, in heavy armour); only those have a map icon.
--- EVERY officer who falls is replaced zone_big_again seconds later, also after the red zone while she is wanted near the bank; the new one rolls again.
+-- EVERY officer who falls is replaced zone_big_again seconds later, as long as she has stars, wherever she is (big_hunt); the new one rolls again.
 -- Z.marks[ped] = sent there and alive; Z.marks_free = places to fill now; Z.marks_wait = seconds until the next places are free.
 local MARKSMAN_MODELS = { "0x45BB0D6D02747CD5", "0xD40A8807ACD40BB6", "0x3E66882A045E8FC4", "0xE3DC50294544F3DB" }
 local function big_extra(Z: any): number
@@ -1081,8 +1081,93 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	end
 end
 
+-- THE HUNT, big bank only (zone_big_hunt, as wished by the user 2026-12-31): from its alarm on until ALL her stars are gone our units stay after her,
+-- wherever she goes, next to the game's own police. Who falls is replaced (zone_big_again), who is left behind too (LEFT_AGAIN), and as soon as she is
+-- FAR from the bank the new ones start on a road near her, out of her view, and go straight after her.
+-- Z.hunt = true while it lasts, false when it is over (a star she gets later for something else does not start it again; a new alarm does).
+-- Z.far = where she is, while that is far from the bank.
+local FAR, LEFT, LEFT_AGAIN = 150.0, 400.0, 10.0 -- metres from the bank, metres behind her, seconds
+local function big_hunt(Z: any, player_ped: any, step: number): ()
+	if Z.i ~= 99 or Z.no_more then return end
+	local x, y, z = nil :: any, nil :: any, nil :: any
+	if player_ped and zone_entity_exists(player_ped) then x, y, z = nat(N.GET_ENTITY_COORDS, player_ped, true) end
+	local wanted = type(x) == "number" and CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, player_ped)) or 0
+	if CFG.zone_big_hunt == false then -- as before: only near the bank
+		Z.hunt, Z.far = wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0, nil
+		return
+	end
+	if wanted > 0 then
+		Z.hunt_clear = 0.0
+		if not Z.retreating and Z.hunt ~= true then
+			Z.hunt = true
+			log_("big bank: the hunt is on, our units stay after her until her stars are gone")
+		end
+	elseif Z.hunt then
+		Z.hunt_clear = (Z.hunt_clear or 0.0) + step -- the game can drop the stars for a moment
+		if Z.hunt_clear >= (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0) then
+			Z.hunt = false
+			log_("big bank: her stars are gone, the hunt is over")
+		end
+	end
+	local far = Z.hunt == true and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > FAR * FAR
+	Z.far = far and { x = x, y = y, z = z } or nil
+	if not far or not Z.marks then return end
+	Z.left_look = (Z.left_look or 0.0) - step
+	if Z.left_look > 0.0 then return end
+	Z.left_look = 1.0
+	local n, cars = 0, {}
+	for idx = #(Z.officers or {}), 1, -1 do
+		local O = Z.officers[idx]
+		if not O.down and zone_entity_exists(O.ped) and not (Z.spawn_state and Z.spawn_state.vehicle == O.vehicle) and metres_from_her(O.ped) > LEFT and unseen(O.ped, LEFT) then
+			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end
+			if Z.marks[O.ped] then
+				Z.marks[O.ped] = nil
+				table.insert(Z.marks_wait, LEFT_AGAIN)
+			end
+			if O.vehicle then cars[O.vehicle] = true end
+			Squad.erase(O.ped)
+			table.remove(Z.officers, idx)
+			n += 1
+		end
+	end
+	if n == 0 then return end
+	for idx = #(Z.cruisers or {}), 1, -1 do
+		local car, used = Z.cruisers[idx], false
+		for _, O in ipairs(Z.officers) do used = used or O.vehicle == car and not O.down end
+		if cars[car] and not used and unseen(car, 100.0) then
+			if Z.mark_cars then Z.mark_cars[car] = nil end
+			Squad.erase(car)
+			table.remove(Z.cruisers, idx)
+		end
+	end
+	log_(string.format("big bank: %d officer(s) more than %.0f m behind her, others take over near her in %.0f s", n, LEFT, LEFT_AGAIN))
+end
+-- A road near her for a car that joins the hunt: 110 to 230 m away and out of her view. x, y, z, heading (towards her along the road); nil = none now
+function Squad.road_near_her(Z: any): (number?, number?, number?, number?)
+	local at = Z.far
+	if not at then return nil end
+	for _ = 1, 8 do -- eight tries a time, the next ones go on from there
+		Z.road_n = (Z.road_n or math.random(0, 23)) + 1
+		local a, r = Z.road_n * 2.399963, 130.0 + (Z.road_n % 3) * 40.0 -- the golden angle: spread all around her
+		local pos, heading = buffer.create(16), buffer.create(4)
+		local ok, found = pcall(ncall, Squad.N_GET_CLOSEST_VEHICLE_NODE[1], Squad.N_GET_CLOSEST_VEHICLE_NODE[2],
+			at.x + math.cos(a) * r, at.y + math.sin(a) * r, at.z, pos, heading, 1, 3.0, 0)
+		if ok and found == true then
+			local x, y, z = buffer.readf32(pos, 0), buffer.readf32(pos, 4), buffer.readf32(pos, 8)
+			local d = math.sqrt((x - at.x) ^ 2 + (y - at.y) ^ 2)
+			if d >= 90.0 and d <= 260.0 and not Squad.in_view(x, y, z, 6.0) then
+				local h = buffer.readf32(heading, 0)
+				if -math.sin(h) * (at.x - x) + math.cos(h) * (at.y - y) < 0 then h += math.pi end -- the road goes both ways
+				return x, y, z, math.atan2(math.sin(h), math.cos(h))
+			end
+		end
+	end
+	return nil
+end
+
 local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	if not Z or not Z.retreating then return false end
+	big_hunt(Z, player_ped, math.max(0.0, tonumber(step) or 0.0))
 	Z.retreat_elapsed = (Z.retreat_elapsed or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 	local px, py, pz = nil, nil, nil
 	if player_ped and zone_entity_exists(player_ped) then px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true) end
@@ -1601,8 +1686,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			end
 		end
 	end
-	if Z.i == 99 and px ~= nil and (Z.spawn_state or not Z.no_more and CFG.zone_player_engage and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
-		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0) then
+	if Z.i == 99 and px ~= nil and (Z.spawn_state or not Z.no_more and Z.hunt == true) then
 		pending = true
 		Squad.marksmen_late(Z, player_ped, math.max(0.0, tonumber(step) or 0.0), true)
 	end
@@ -1610,7 +1694,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	return not pending
 end
 
--- late = the red zone is over, she is still wanted near the big bank: only those who fell are replaced then
+-- late = the red zone is over, she is still hunted (big_hunt): only those who fell or were left behind are replaced then
 -- NOBODY OF OURS APPEARS BEFORE HER EYES (as wished by the user): a car or the helicopter only comes to a place the camera does not show. First the usual
 -- ring around the bank, 16 directions, three distances; when all of it is in view (she looks at the bank from far away) a road behind the camera.
 -- CAMERA::IS_SPHERE_VISIBLE = is this ball inside the picture. Walls do not count: behind a house in front of her is "in view" too.
@@ -1757,7 +1841,13 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				-- The bank interior point may not be on the road graph. Search a
 				-- bank-relative ring; if streaming has not exposed a road yet, retry on later ticks.
 				P.route_retry = 0
-				zone_start_bank_route(Z, P)
+				if P.hunt then -- not to the bank: after her, below
+					P.route_started = true
+					local _, D = next(Z.dispatch_destinations or {}) -- where he goes if she loses her stars while the red zone is there
+					if D then P.target_x, P.target_y, P.target_z = D.x, D.y, D.z end
+				else
+					zone_start_bank_route(Z, P)
+				end
 				table.insert(Z.cruisers, P.vehicle)
 				table.insert(Z.cops, P.driver)
 				Z.officers = Z.officers or {}
@@ -1768,6 +1858,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 						if P.extra then Z.mark_cars[P.vehicle] = true else Z.usual_sent = (Z.usual_sent or 0) + 1 end
 						big_unit_new(Z, P.driver, P.lead_ff50, P.extra)
 					end
+					if P.hunt then officer_pursue(Z, Z.officers[#Z.officers], player_ped, "joins the hunt near her") end
 				end
 				if CFG.responding_unit_esp == true and Z.i ~= 99 then
 					Squad.esp.mark(P.vehicle)
@@ -1843,8 +1934,14 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		return
 	end
 
-	local spawn_x, spawn_y, spawn_z, spawn_how = Squad.hidden_spot(Z, (Z.spawn_angle or 0.0) + 2.1,
-		(Z.r or 25.0) + (CFG.zone_cruiser_spawn_dist or 45.0), 0.0, 6.0)
+	local spawn_x, spawn_y, spawn_z, spawn_how, road_h
+	if Z.far then
+		spawn_x, spawn_y, spawn_z, road_h = Squad.road_near_her(Z)
+		spawn_how = "a road near her"
+	else
+		spawn_x, spawn_y, spawn_z, spawn_how = Squad.hidden_spot(Z, (Z.spawn_angle or 0.0) + 2.1,
+			(Z.r or 25.0) + (CFG.zone_cruiser_spawn_dist or 45.0), 0.0, 6.0)
+	end
 	if not spawn_x then
 		Z.spawn_cooldown = 0.5 -- all of it is in her view: a moment later
 		if not Z.view_said then
@@ -1860,7 +1957,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	local angle = (Z.spawn_angle or 0.0) + 2.1
 	Z.spawn_angle = angle
 	local sx, sy, sz = spawn_x :: number, spawn_y :: number, spawn_z :: number
-	local heading = math.atan2(Z.y - sy, Z.x - sx)
+	local heading = road_h or math.atan2(Z.y - sy, Z.x - sx)
 	local ok_req, req = pcall(ncall, Squad.N_CREATE_VEHICLE_TRACKED[1], Squad.N_CREATE_VEHICLE_TRACKED[2],
 		vehicle_model, sx, sy, sz, heading)
 	if not ok_req or type(req) ~= "number" or req == 0 then
@@ -1870,7 +1967,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	end
 	Z.spawn_state = { vehicle_req = req, vehicle_model = vehicle_model, cop_model = cop_model,
 		sx = sx, sy = sy, sz = sz, heading = heading,
-		lead_ff50 = lead_ff50, extra = places > 0,
+		lead_ff50 = lead_ff50, extra = places > 0, hunt = Z.far ~= nil,
 		partner_roll = places >= 2 or places == 0 and math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
 	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f), %s, target=(%.1f,%.1f,%.1f)",
 		Z.i, req, tostring(vehicle_model), sx, sy, sz, tostring(spawn_how), Z.x, Z.y, Z.z))
@@ -2819,6 +2916,7 @@ local function guarded(what: string, f: any, Z: any, ped: any, step: number): an
 	return ok and out
 end
 function Squad.update(Z: any, ped: any, step: number): ()
+	guarded("hunt", big_hunt, Z, ped, math.max(0.0, step or 0.0))
 	guarded("cruiser", zone_spawn_cruiser, Z, ped, step)
 	guarded("helicopter", zone_spawn_helicopter, Z, ped, step)
 end

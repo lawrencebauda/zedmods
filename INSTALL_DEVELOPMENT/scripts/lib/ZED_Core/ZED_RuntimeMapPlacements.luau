@@ -352,7 +352,10 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	if CFG.red_zone_seconds <= 0 then return nil end
 	local existing = SLOW.heist.zones[i]
 	if existing and existing.retreating then
-		if DeathSquad.after_her(existing) then return existing end -- on the scene already, and the fallen are replaced
+		if DeathSquad.after_her(existing) or existing.hunt == true then -- after her already, and the fallen are replaced
+			existing.hunt, existing.hunt_clear = true, 0.0
+			return existing
+		end
 		-- the units of the alarm before are on their way home: they go on doing that under another number, new ones come
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
