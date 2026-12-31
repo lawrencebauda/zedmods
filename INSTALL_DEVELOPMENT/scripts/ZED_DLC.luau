@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.191: only the arrow keys move in the code puzzle, radius settings, spawns one at a time") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.192: countdowns before the ESP, faded prompts fade out, moving ends the code puzzle, sounds mono") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -229,6 +229,9 @@ function SLOW.fixed(name: string): boolean
 end
 local DeathSquad = require("ZED_Core/ZED_DeathSquad") -- officers, cruisers, helicopter
 DeathSquad.start()
+-- The countdowns and Yasmani's list BEFORE the ESP: the game shows 400 pictures a frame and drops what comes last. With every ESP on the screen is full, and
+-- the countdown of the big bank was what went missing (reported by the user, build .191).
+Hud.timer(YAS, Shop.money)
 local ESP = require("ZED_Core/ZED_ESP") -- every label, border and dot for testing
 ESP.start()
 local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
@@ -236,7 +239,6 @@ MapPlacements()
 local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
 AlarmModule({ save_state=function() save_state() end })
 
-Hud.timer(YAS, Shop.money) -- countdown, Yasmani's list
 Hud.helicopter() -- marker at the edge of the screen
 ESP.overlay(nearest_vault) -- borders, CFG.debug_key
 

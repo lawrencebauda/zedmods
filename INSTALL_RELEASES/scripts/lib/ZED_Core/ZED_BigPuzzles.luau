@@ -293,6 +293,7 @@ function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
 	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
 	G.intro, G.outro = G.intro_len, nil
 	G.walks = Input.move_watch(E.clock)
+	G.posed = SLOW.PLACE.scene ~= nil
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	log_("code game: started, rounds lost so far: " .. G.lost)
 end
@@ -401,7 +402,14 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if away > SLOW.puzzle_far("pc") and not G.outro then SLOW.code_cancel(ped) end -- walked away: that is leaving it, too
 	if not G.on then return end
 	SLOW.hold_still(true)
-	if SLOW.PLACE.scene and Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() then SLOW.place_end() end -- she walks: the pose at the PC lets go
+	-- SHE BREAKS OFF THE ANIMATION: walking away from it, or the pose has ended some other way (pushed over). That ends the puzzle at once, like Backspace.
+	local scene = SLOW.PLACE.scene
+	if not G.outro and (Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() or scene and scene.state == "over" or G.posed and not scene) then
+		log_("code game: she broke off the animation, closed")
+		SLOW.code_cancel(ped)
+		if not G.on then return end
+		SLOW.place_end() -- she can walk while the picture falls apart
+	end
 	if G.outro then
 		G.outro -= dt
 		if G.outro <= 0 then SLOW.code_stop(ped) end
@@ -476,6 +484,12 @@ function SLOW.glitch(Draw: any, q: number, x0: number, y0: number, W: number, H:
 			at = to
 		end
 	end
+	-- the numbers of the lanes: EVERY one of them runs, each stops at a moment of its own (some of them stood still, reported by the user)
+	function D.number(i: number, real: string): (string, number)
+		local stop = 0.55 + 0.4 * ((math.sin(i * 91.7) * 43758.5) % 1)
+		if q >= stop then return real, 0.0 end
+		return string.format("%02d", math.floor(rnd(i * 3 + 700) * 100) % 100), (rnd(i * 5 + 900) - 0.5) * 14 * math.max(amp, 0.25)
+	end
 	function D.text(str: string, x: number, y: number, o: any): ()
 		if y < top or y + o.size * 0.7 > low then return end
 		local out = {}
@@ -539,7 +553,9 @@ function SLOW.code_draw(Draw: any): ()
 	for k = 1, 4 do
 		local bx = x0 + W / 2 - 230 + (k - 1) * 120
 		Draw.rect(bx, y0 + 76, 100, 62, G.got[k] and GREEN or { 30, 42, 58, 1 })
-		text(string.format("%02d", G.code[k]), bx + 50, y0 + 93, 28, INK, "center", "heavy")
+		local num, jump = string.format("%02d", G.code[k]), 0.0
+		if glitch then num, jump = glitch.number(k + 100, num) end
+		text(num, bx + 50 + jump, y0 + 93, 28, INK, "center", "heavy")
 	end
 	local p = math.clamp(G.left / G.time, 0, 1)
 	Draw.rect(x0 + 40, y0 + 156, W - 80, 8, { 36, 44, 56, 1 })
@@ -564,7 +580,9 @@ function SLOW.code_draw(Draw: any): ()
 			Draw.rect(cx + 2, cy + 2, 3, ch - 4, col)
 			Draw.rect(cx + cw - 5, cy + 2, 3, ch - 4, col)
 		end
-		text(string.format("%02d", v), cx + cw / 2, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
+		local num, jump = string.format("%02d", v), 0.0
+		if glitch then num, jump = glitch.number(i, num) end
+		text(num, cx + cw / 2 + jump, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
 	if glitch then glitch.over() return end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "ARROWS", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })

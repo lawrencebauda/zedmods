@@ -264,12 +264,12 @@ function ESP.start(): ()
 	if UI then
 		pcall(function()
 			local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- its faded prompts are drawn first, so they always get their sprites
-			UI.hud(function(_dt: number)
+			UI.hud(function(dt: number)
 				if SLOW.big_puzzle then return end -- a puzzle of the big bank is open: it needs the room (400 pictures on the screen at most)
 				-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
 				if (UI.busy and UI.busy()) then return end
 				local Draw = UI.draw
-				local okf, spent = pcall(CustomPrompt.draw, Draw)
+				local okf, spent = pcall(CustomPrompt.draw, Draw, dt)
 				if ESP.hidden then return end -- switched off with the key; the prompts above are part of the game
 				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
 				-- switches live in settings big_one (door_esp, ...).

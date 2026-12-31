@@ -28,7 +28,7 @@ CustomPrompt.LOOK = {
 	text_color = { 112, 110, 108, 1.0 },
 	ink_color = { 12, 12, 14, 0.9 }, -- letter in the box, outlines
 	held = 0.45, -- brightness while the key is held (1 = no change, 0 = black)
-	fade_in = 0.12, fade_out = 0.25, -- per frame
+	fade_in = 0.15, fade_out = 0.4, -- seconds until it is there / gone (up to build .191 per frame: gone in 0.07 s, no fade to be seen)
 	range = 1.5, -- metres, when the settings have no faded_prompt_range
 	range_extra = 0.2, -- stays this much further on the way out: no blinking on the edge
 }
@@ -100,12 +100,18 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 	P.at = { x = px, y = py, z = spot.z + up, text = text } -- for the xyz ESP
 	if spot.grey == true and CFG.prompt_grey ~= "off" then -- "off" = looks normal, cannot be used either
 		if P.id then CustomPrompt.drop(name) end
+		local F = P.fade
+		-- the same prompt goes on to another place (the next door): the one she leaves fades out where it was
+		if F and F.x and (F.a or 0.0) > 0.0 and (F.x - px) ^ 2 + (F.y - py) ^ 2 + (F.z - spot.z - up) ^ 2 > 0.25 then
+			F.left = 0
+			P.old, P.fade = F, nil
+		end
 		P.fade = P.fade or {}
 		-- left: HUD frames it stays without a new call. Loading people pauses the main tick (vise.wait); with 4 it blinked.
 		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90
 		return false
 	end
-	if P.fade then P.fade.left = 0 end
+	if P.fade then P.fade.left, P.fade.a = 0, 0.0 end -- the usable one takes its place at once: never both on top of each other
 	if P.id and (P.vi ~= vi or not Lib.exists(P.id)) then CustomPrompt.drop(name) end
 	if not P.id then
 		P.failed -= dt
@@ -162,17 +168,25 @@ local function on_pad(): boolean
 	return HAND.pad
 end
 
--- Draws the faded prompts. Once per HUD frame, Draw = UI.draw. Returns the sprites used (the game shows 400 a frame).
+-- Draws the faded prompts. Once per HUD frame, Draw = UI.draw, dt = seconds since the last one. Returns the sprites used (the game shows 400 a frame).
 local fx, fy = buffer.create(4), buffer.create(4)
 local heavy: number? = nil
-function CustomPrompt.draw(Draw: any): number
+function CustomPrompt.draw(Draw: any, dt: number?): number
+	local step = math.clamp(tonumber(dt) or 1 / 60, 0.0, 0.1)
 	local L = CustomPrompt.LOOK
 	local before = Draw.count()
 	local pad = on_pad()
 	local held = Input.key_name(L.key) or pad and face_down() -- which face button the game uses here is not known: any of the four
 	local mx: any, my: any, mz: any = nil, nil, nil
+	local list = {}
 	for _, P in pairs(slots) do
-		local F = P.fade
+		if P.fade then list[#list + 1] = P.fade end
+		if P.old then
+			list[#list + 1] = P.old
+			if (P.old.a or 0.0) <= 0.0 then P.old = nil end
+		end
+	end
+	for _, F in list do
 		if F and (F.left > 0 or (F.a or 0.0) > 0.0) then
 			if mx == nil then
 				local ped = player()
@@ -182,7 +196,7 @@ function CustomPrompt.draw(Draw: any): number
 			-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off
 			local reach = (tonumber(CFG.faded_prompt_range) or L.range) + (F.near and L.range_extra or 0.0)
 			F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
-			F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and L.fade_in or -L.fade_out), 0.0, 1.0)
+			F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and step / math.max(L.fade_in, 0.01) or -step / math.max(L.fade_out, 0.01)), 0.0, 1.0)
 			F.press = math.clamp((F.press or 0.0) + (held and 0.34 or -0.2), 0.0, 1.0)
 		end
 		if F and (F.a or 0.0) > 0.0 then

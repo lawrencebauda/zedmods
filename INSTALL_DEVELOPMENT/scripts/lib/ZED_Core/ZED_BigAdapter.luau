@@ -616,7 +616,11 @@ end
 		big_log("module initialization failed: " .. tostring(init_error))
 		return { tick = function() end, unload = function() end, ready = false }
 	end
-	-- The puzzles and the countdown of the breaching charge on the screen. One by one and caught: the kit switches a drawing that fails off for good.
+	-- The countdown of the breaching charge: drawn by ZED_Hud.luau together with the other one, before the ESP, so it always gets its pictures.
+	function ROOT_SLOW.bang_screen(Draw: any): ()
+		if BIG_SLOW.BANG and BIG_SLOW.BANG.t ~= nil then BIG_SLOW.bang_draw(Draw) end
+	end
+	-- The puzzles on the screen. One by one and caught: the kit switches a drawing that fails off for good.
 	if Hud.UI then
 		local said = {}
 		pcall(Hud.UI.hud, function(dt: number)
@@ -625,7 +629,7 @@ end
 				said.focus = true
 				big_log("screen: focus: " .. tostring(why))
 			end
-			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on, bang_draw = BIG_SLOW.BANG.t ~= nil } do
+			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on } do
 				if on then
 					local ok, err = pcall(BIG_SLOW[name], Hud.UI.draw)
 					if not ok and not said[name] then

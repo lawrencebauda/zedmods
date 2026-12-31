@@ -1111,6 +1111,7 @@ if UI then
 		Draw.text(count_text, x, y, o)
 	end)
 	UI.hud(function(dt: number)
+		if SLOW.bang_screen then pcall(SLOW.bang_screen, UI.draw) end -- the breaching charge on the vault door: its countdown
 		local T = SLOW.heist
 		if UI.busy and UI.busy() then clock_away, SLOW.fades.timer = {}, 0 return end
 		local shown = SLOW.ease("timer", SLOW.big_clock ~= nil or T.vi ~= nil and (SLOW.timer_near == true or not SLOW.fixed("timer_distance")), dt)

@@ -4,6 +4,15 @@ and the times players get (TIMES below; the testing copy has short ones).
 Run it after every change to INSTALL_DEVELOPMENT/ (python3 dev/make_release.py). Never edit INSTALL_RELEASES/ by hand: it is made anew each time."""
 import filecmp, pathlib, re, shutil, sys
 
+# the user wants every sound in mono: dev/make_mono.py turns new ones into it
+def check_mono():
+    import glob, os, sys, wave
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts", "ZED_Sounds")
+    bad = [os.path.basename(f) for f in glob.glob(os.path.join(folder, "*.wav")) if wave.open(f).getnchannels() != 1]
+    if bad:
+        sys.exit("not mono: " + ", ".join(bad) + " - run python3 dev/make_mono.py first")
+check_mono()
+
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"

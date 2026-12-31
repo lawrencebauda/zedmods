@@ -1230,10 +1230,25 @@ function NPC.eye_reset(why: string): ()
 	LOGN.n = 0
 	log_("eyes: back to normal, " .. why)
 end
+-- MAY SHE BE HERE? Restricted is only what is mapped as restricted, on its own floor. Up to build .191 every place that is not on the map counted as restricted
+-- unless it lay as high as the lobby, and a staff room reached 2.8 m above its floor: stairs between two floors and the moving elevator were "restricted"
+-- (reported by the user).
+NPC.FLOOR = 1.3 -- metres above or below the floor of a room that still are this room; more = she is on some stairs
 function NPC.eye_zone(x: number, y: number, z: number): (boolean, string)
-	local r = SLOW.room_near(x, y, z)
-	if r then return NPC.EYE_FREE[r.kind] == true, r.kind end
-	return z > 3.0 and z < 8.0, "no room"
+	local E = NPC.EYE
+	if SLOW.LIFT and SLOW.LIFT.inside then E.last_free = true return true, "elevator" end
+	local r = SLOW.room_at(x, y, z)
+	if r and (NPC.EYE_FREE[r.kind] or math.abs(z - r.z) <= NPC.FLOOR) then
+		E.last_free = NPC.EYE_FREE[r.kind] == true
+		return E.last_free, r.kind
+	end
+	-- not mapped: a doorway or a corner of the restricted room she was in still belongs to it, everything else is free
+	if E.last_free == false then
+		local near = SLOW.room_near(x, y, z)
+		if near and not NPC.EYE_FREE[near.kind] and math.abs(z - near.z) <= NPC.FLOOR then return false, near.kind end
+		E.last_free = nil
+	end
+	return true, "no room"
 end
 -- Somebody who sits gets up, all of it through Animation.act: the clip blends out while he is lifted to standing height (he sat 0.94 m lower: up to build .171
 -- he stood in the floor after that and was stuck in place, reported by the user), then one step out of the chair, to the right, the left or the back,
@@ -1635,7 +1650,6 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		NPC.eye_say(seen, E.count > 1)
 		NPC.SIGN.wait = nil -- she finds out right now what the second notice says
-		Notice.show("seen")
 		LOGN.n = 0
 		log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", NPC.name(seen), kind, E.count, E.grace))
 	elseif E.who then
