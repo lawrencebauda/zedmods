@@ -11,7 +11,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-31.246: the door list says card1 (security card) and card2 (server card), true or false each")
+vise.log("[ZED_BankHeist] BUILD 2026-12-31.247: the old entries of the door list (card, keycard, rammable ...) are gone, the log says what to write instead")
 
 local VAULTS = Core.VAULTS
 

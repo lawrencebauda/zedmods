@@ -556,7 +556,8 @@ return {
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
 		-- ORDER: D = heist doors, X = the other doors; both floor by floor from the basement up, neighbours next to each other.
-		-- ONE PROPERTY FOR EACH QUESTION (build .244; lines in the old way, with keycard, is_open, rammable, blast_alarm, breach_prompt, own_prompt and snap_own, still work):
+		-- ONE PROPERTY FOR EACH QUESTION. The old entries (card, keycard, is_open, rammable, blast_alarm, breach_prompt, own_prompt, snap_own, handle2) do nothing any more; vise.log says what
+		-- to write instead ("doors: D5: rammable is an old entry ..."):
 		--   modded    who controls the door?         true = the mod, with the switches on its line     false = the game, the ESP only shows it (most X doors). Works on D and X doors
 		--   locked    how is it at the start?        true = locked, it opens only the ways below       false = shut, but anybody can open it: the ways below do nothing
 		--                                            "open" = it already stands open (after that it is an ordinary open door)

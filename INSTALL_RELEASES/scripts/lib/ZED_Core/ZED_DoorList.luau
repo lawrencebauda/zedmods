@@ -2,54 +2,63 @@
 local Core = require("ZED_Core/ZED_Core")
 local DoorList = {} :: any
 
+local OLD = { { "card", "card1 and card2" }, { "keycard", "card1 and card2" }, { "is_open", 'locked = "open"' }, { "rammable", 'kick = "relock"' }, { "blast_alarm", 'alarm = "blast"' },
+	{ "breach_prompt", "mod_words" }, { "own_prompt", "mod_words" }, { "snap_own", "mod_words" }, { "handle2", "handle" }, { "prompt_locked", "locked_prompt" }, { "use", "modded" } }
 function DoorList.read(list: any): { string }
-	local wrong = {}
+	local wrong, old = {}, {} :: { [number]: any }
 	if type(list) ~= "table" then return wrong end
 	for _, d in list do
-		if type(d) ~= "table" or type(d.id) ~= "string" then continue end
-		d.bare_side = d.handle2 or d.mod_words ~= nil and d.handle or nil
-		if d.keycard ~= nil then continue end
-		local function word(key: string, known: string?, other: any): boolean
-			local v = d[key]
-			if type(v) ~= "string" then return false end
-			if v == known then return true end
-			wrong[#wrong + 1] = string.format('%s: %s = "%s" is not known, it counts as %s', tostring(d.name or d.id), key, v, tostring(other))
-			d[key] = other
-			return false
+		if type(d) ~= "table" or type(d.id) ~= "string" or d.known then continue end
+		d.known = true
+		local name = tostring(d.name or d.id)
+		for k, o in OLD do
+			if d[o[1]] ~= nil then
+				old[k] = old[k] or { name = name, n = 0 }
+				old[k].n += 1
+				d[o[1]] = nil
+			end
 		end
-		for _, key in { "card1", "card2" } do
-			local v = d[key]
-			if v ~= nil and type(v) ~= "boolean" then
-				wrong[#wrong + 1] = string.format("%s: %s = %s is not known, it counts as false", tostring(d.name or d.id), key, tostring(v))
+		for _, key in { "card1", "card2", "snap_gun" } do
+			if d[key] ~= nil and type(d[key]) ~= "boolean" then
+				wrong[#wrong + 1] = string.format("%s: %s = %s is not known, it counts as false", name, key, tostring(d[key]))
 				d[key] = false
 			end
 		end
-
-		if d.card1 ~= nil or d.card2 ~= nil then
-			d.card = d.card1 and 1 or d.card2 and 2 or false
-			if d.card1 and d.card2 then d.card = "any" end
+		local function word(key: string, known: string, other: any): boolean
+			local v = d[key]
+			if type(v) ~= "string" then return false end
+			if v == known then return true end
+			wrong[#wrong + 1] = string.format('%s: %s = "%s" is not known, it counts as %s', name, key, v, tostring(other))
+			d[key] = other
+			return false
 		end
-		d.keycard = d.card ~= false
-		if d.card == false then d.card = 1 elseif d.card ~= nil and d.card ~= 1 and d.card ~= 2 and d.card ~= "any" then
-			wrong[#wrong + 1] = string.format("%s: card = %s is not known, it counts as 1", tostring(d.name or d.id), tostring(d.card))
-			d.card = 1
-		end
+		d.keycard = d.card1 == true or d.card2 == true
+		d.card = d.card2 == true and 2 or 1
+		if d.card1 == true and d.card2 == true then d.card = "any" end
 		if word("locked", "open", true) then d.locked, d.is_open = false, true end
-		word("snap_gun", nil, false)
-		if d.rammable == nil then
-			d.rammable = word("kick", "relock", false)
-			if d.rammable then d.kick = false end
-		end
+		d.rammable = word("kick", "relock", false)
+		if d.rammable then d.kick = false end
 		if word("alarm", "blast", false) then d.alarm, d.blast_alarm = false, true end
 		local drawn = d.mod_words == "drawn"
 		local own = not drawn and word("mod_words", "game", nil)
-		if own or drawn then d.breach_prompt = d.kick ~= false end
+		if own or drawn then
+			d.breach_prompt = d.kick ~= false
+			d.bare_side = d.handle
+		end
 		if own then
 			d.own_prompt, d.snap_own = true, d.snap_gun ~= false
 			d.snap_gun = false
 		end
 	end
-	return wrong
+	local out = {}
+	for k, o in OLD do
+		if old[k] then out[#out + 1] = string.format("%s%s: %s is an old entry and does nothing, write %s", old[k].name, old[k].n > 1 and string.format(" and %d more", old[k].n - 1) or "", o[1], o[2]) end
+	end
+	for i, text in ipairs(wrong) do
+		if i > 4 then out[#out + 1] = string.format("and %d more mistakes", #wrong - 4) break end
+		out[#out + 1] = text
+	end
+	return out
 end
 function DoorList.big_one(E: any): ()
 local CFG, SLOW = E.CFG, E.SLOW

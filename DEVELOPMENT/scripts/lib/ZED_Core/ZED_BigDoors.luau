@@ -78,10 +78,9 @@ function SLOW.door_listed(id: string): any
 	end
 	return nil
 end
--- modded = true / false on a door line: does the mod control this door? "use" is its name in settings files up to build .110.
+-- modded = true / false on a door line: does the mod control this door?
 function SLOW.door_modded(d: any): boolean
-	if d.modded ~= nil then return d.modded ~= false end
-	return d.use ~= false
+	return d.modded ~= false
 end
 function SLOW.door_rule(id: string): any
 	return SLOW.door_listed(id) or SLOW.DOOR_DEFAULT
@@ -424,7 +423,7 @@ function SLOW.switch_may(m: any): boolean
 end
 -- locked_prompt = "BANK CARD NEEDED": these words, faded, while nothing opens the door for her. "auto", "nil", "" or no such entry = nil here.
 function SLOW.locked_custom(rule: any): string?
-	return CustomPrompt.words(rule.locked_prompt or rule.prompt_locked) -- second: the name it had in build .23
+	return CustomPrompt.words(rule.locked_prompt)
 end
 function SLOW.locked_words(rule: any, role: string): string
 	return SLOW.locked_custom(rule) or Prompts.get("card_needed", SLOW.CARD_NAME[role] or "CARD")

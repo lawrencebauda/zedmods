@@ -68,8 +68,7 @@ function SLOW.door_listed(id: string): any
 end
 
 function SLOW.door_modded(d: any): boolean
-	if d.modded ~= nil then return d.modded ~= false end
-	return d.use ~= false
+	return d.modded ~= false
 end
 function SLOW.door_rule(id: string): any
 	return SLOW.door_listed(id) or SLOW.DOOR_DEFAULT
@@ -386,7 +385,7 @@ function SLOW.switch_may(m: any): boolean
 end
 
 function SLOW.locked_custom(rule: any): string?
-	return CustomPrompt.words(rule.locked_prompt or rule.prompt_locked)
+	return CustomPrompt.words(rule.locked_prompt)
 end
 function SLOW.locked_words(rule: any, role: string): string
 	return SLOW.locked_custom(rule) or Prompts.get("card_needed", SLOW.CARD_NAME[role] or "CARD")
