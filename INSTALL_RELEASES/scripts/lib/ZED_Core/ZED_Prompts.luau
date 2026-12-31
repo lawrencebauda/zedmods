@@ -22,21 +22,21 @@ local Prompts = {} :: any
 Prompts.LIST = {
 	-- Yasmani's desk
 	take_kit = { text = "TAKE THE VAULT KIT", faded = false },
-	take_charge = { text = "TAKE BREACHING CHARGE", faded = false },
-	buy_charges = { text = "BUY DRILL CHARGES", faded = false },
+	take_charge = { text = "YASMANI HAS SOMETHING FOR YOU", faded = false },
+	buy_charges = { text = "CHECK OUT THE SHOP", faded = false },
 
 	-- Small banks: security PC and vault
-	pc_all = { text = "DISABLE ALARM AND CAMERAS", faded = false }, -- pc_wipes_cameras = true in ZED_Settings.luau
-	pc_alarm = { text = "DISABLE THE VAULT ALARM", faded = false }, -- pc_wipes_cameras = false
+	pc_all = { text = "DISABLE SECURITY", faded = false }, -- pc_wipes_cameras = true in ZED_Settings.luau
+	pc_alarm = { text = "DISABLE BANK SECURITY", faded = false }, -- pc_wipes_cameras = false
 	drill = { text = "START DRILL", faded = false },
-	drill_one = { text = "START DRILL (%d CHARGE)", faded = false }, -- with one charge left
-	drill_many = { text = "START DRILL (%d CHARGES)", faded = false },
+	drill_one = { text = "PLACE BANK DRILL", faded = false }, -- with one charge left
+	drill_many = { text = "PLACE BANK DRILL", faded = false },
 
 	-- Big bank: cards and doors (%s = the name of the card, below)
 	card_take = { text = "TAKE %s", faded = false },
 	card_tap = { text = "TAP %s", faded = false }, -- at a card reader
 	card_use = { text = "USE %s", faded = false }, -- at a door without one
-	card_needed = { text = "%s NEEDED", faded = true },
+	card_needed = { text = "%s REQUIRED", faded = true },
 
 	-- Big bank: alarm box on the roof, security PC, camera rack
 	cut_alarm = { text = "CUT THE ALARM", faded = false },
@@ -47,7 +47,7 @@ Prompts.LIST = {
 
 	-- Big bank: vault door
 	place_charge = { text = "PLACE THE CHARGE", faded = false },
-	charge_needed = { text = "BREACHING CHARGE NEEDED", faded = true },
+	charge_needed = { text = "BREACHING CHARGE REQUIRED", faded = true },
 } :: { [string]: any }
 
 -- ===== EDIT HERE: the names of the cards =====
