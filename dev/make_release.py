@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Makes INSTALL_RELEASES/ from INSTALL_DEVELOPMENT/: the same files without ZED_Debug.luau (ESP, debug menu, testing times) and ZED_Logs.luau (the log), and the licenses.
-Deleting these two files by hand does the same. Run it after every change (python3 dev/make_release.py), it takes two seconds. Never edit INSTALL_RELEASES/ by hand."""
+"""Makes INSTALL_RELEASES/ from DEVELOPMENT/: the same files without ZED_Debug.luau (ESP, debug menu, testing times) and ZED_Logs.luau (the log), and the licenses.
+Without comments, except the copyright line. (Deleting the two files by hand makes a release as well, only with the comments.) Run it after every change (python3 dev/make_release.py), it takes two seconds. Never edit INSTALL_RELEASES/ by hand."""
 import filecmp, pathlib, re, shutil, sys
 
 # the user wants every sound in mono: dev/make_mono.py turns new ones into it
 def check_mono():
     import glob, os, sys, wave
-    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts", "ZED_Sounds")
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DEVELOPMENT", "scripts", "ZED_Sounds")
     bad = [os.path.basename(f) for f in glob.glob(os.path.join(folder, "*.wav")) if wave.open(f).getnchannels() != 1]
     if bad:
         sys.exit("not mono: " + ", ".join(bad) + " - run python3 dev/make_mono.py first")
@@ -15,7 +15,7 @@ check_mono()
 # every object of the mod is made, moved and deleted in ZED_Props.luau alone (wished by the user): another file that calls the game about one is refused
 def check_props():
     import glob, os, re, sys
-    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts")
+    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DEVELOPMENT", "scripts")
     names = "CREATE_OBJECT|DELETE_OBJECT|ATTACH|DETACH|REQ_MODEL|MODEL_LOADED|SET_VISIBLE|SET_COLLISION|FREEZE|IS_ATTACHED|ATTACHED_TO|CLOSEST_OBJ|IS_MISSION_ENT"
     text = "".join(open(os.path.join(scripts, "lib", "ZED_Core", f), encoding="utf-8").read() for f in ("ZED_Core.luau", "ZED_Props.luau"))
     hashes = [m.group(2) for m in re.finditer(r'\b(' + names + r') = \{ "([^"]+)"', text)]
@@ -35,7 +35,7 @@ import check_protected
 check_protected.check() # finished parts nobody may change by accident
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
+src, out = root / "DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"
 ONLY_TESTING = ("ZED_Debug.luau", "ZED_Logs.luau")
 
@@ -93,7 +93,18 @@ lic = out / "scripts" / "ZED_Licenses"
 lic.mkdir()
 shutil.copyfile(root / "LICENSE", lic / "LICENSE.txt")
 shutil.copyfile(root / "THIRD-PARTY-NOTICES.md", lic / "THIRD-PARTY-NOTICES.txt")
-# readable, always: the user wants nothing obfuscated (2027-01-01)
+# No comments in the release (wished by the user, 2027-01-01). Only the first line of a file stays: the copyright, and the credit the license of SIEMIPIER's mod asks for.
+# The code itself is not touched: nothing is obfuscated, ever (the user, 2027-01-01).
+def no_comments(text):
+    from lua_tokens import TOKEN
+    words = [m[0] for m in TOKEN.finditer(text.replace("\r\n", "\n"))]
+    if not words[0].startswith("--[[ ZED_BankHeist (c)"):
+        sys.exit("a script has no copyright line")
+    body = "".join("" if w.startswith("--") else w for w in words[1:])
+    body = re.sub(r"[ \t]+(?=\n)", "", body) if "[[" not in body else "\n".join(l.rstrip() for l in body.split("\n"))
+    return words[0] + "\n" + re.sub(r"\n{3,}", "\n\n", body).lstrip()
+for p in (out / "scripts").rglob("*.luau"):
+    p.write_text(no_comments(p.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
 import load_check # does it still load in the game? Stops here if not
 print("loads in the game: development", load_check.check(src / "scripts"), "and release", load_check.check(out / "scripts"), "steps of 120000")
 print("INSTALL_RELEASES:", sum(p.is_file() for p in out.rglob("*")), "files, without", " and ".join(ONLY_TESTING))

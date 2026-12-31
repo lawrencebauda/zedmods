@@ -41,7 +41,7 @@ Open PowerShell in the folder with the ZIP and run `Get-FileHash INSTALL_RELEASE
    | Folder | For | Countdown, small banks | Red zone, small banks |
    | :--- | :--- | :--- | :--- |
    | **`INSTALL_RELEASES`** (the ZIP above) | Playing, without any testing tools | 80 seconds | 5 minutes |
-   | **`INSTALL_DEVELOPMENT`** | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
+   | **`DEVELOPMENT`** | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
 
    The Big One is the same in both: 3 minutes and 10 minutes.
 
@@ -161,7 +161,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 
 ## Settings
 - **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**. The volume of the drill, the PC and the code puzzle is there too.
-- **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. Every setting is explained there and works as soon as you save.
+- **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. A change works as soon as you save. The file has no explanations in the playing version; every setting is explained in [the one of `DEVELOPMENT`](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau).
 - **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder. `faded = true` makes a prompt grey, pressing it does nothing.
 - **Sounds:** in `scripts/ZED_Sounds/`. Put another file there under the same name to change one.
 
@@ -282,9 +282,9 @@ If one of these matters to you, the original is the better choice:
 - An installer, a short guide in the game, and a menu entry to let Jason drill
 
 ## Making a release
-1. Change only `INSTALL_DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
+1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Run `python3 dev/make_release.py`. It makes `INSTALL_RELEASES/` anew:
-   - copies everything except `ZED_Debug.luau` and `ZED_Logs.luau`, and adds the licenses
+   - copies everything except `ZED_Debug.luau` and `ZED_Logs.luau`, takes out all comments but the copyright line, and adds the licenses
    - stops if the mod would not be the same without these two files
    - loads both versions with the real Luau and stops if VISE would refuse one (`dev/load_check.py`: VISE allows 120,000 steps, the release needs about 19,000)
 3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
@@ -297,7 +297,7 @@ Nothing is obfuscated, in neither folder.
 | Folder | What |
 | :--- | :--- |
 | `INSTALL_RELEASES/` | The mod for playing. Made by `dev/make_release.py`, never edited by hand |
-| `INSTALL_DEVELOPMENT/` | The mod for testing. All changes are made here |
+| `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `extras/cards/` | Optional key card models for the Big One |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `dev/` | Tools and the source of the two plugins |
@@ -307,7 +307,7 @@ Nothing is obfuscated, in neither folder.
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?
-Use `INSTALL_DEVELOPMENT`, do it again, and send `vise.log` from your VISE folder with a short description.
+Use `DEVELOPMENT`, do it again, and send `vise.log` from your VISE folder with a short description.
 
 ## Credit
 - **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** (v1.1.0, with fixes from v1.1.5): the Big One and parts of the

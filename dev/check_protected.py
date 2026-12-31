@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guards finished parts of the mod that must not be changed by accident (wished by the owner, 2026-12-31): the drilling animation of the eight small banks
 and our police (ZED_DeathSquad.luau with its numbers).
-Such a part stands between two comments in INSTALL_DEVELOPMENT/:   -- [PROTECTED: name] ...   and   -- [END PROTECTED: name]
+Such a part stands between two comments in DEVELOPMENT/:   -- [PROTECTED: name] ...   and   -- [END PROTECTED: name]
 Their code (comments do not count) has to be the one noted in dev/protected.json. dev/make_file_table.py and dev/make_release.py run this and stop if it is not.
 
   python3 dev/check_protected.py            checks
@@ -14,7 +14,7 @@ NOTE = ROOT / "dev" / "protected.json"
 
 def parts():
     found = {}
-    for path in sorted((ROOT / "INSTALL_DEVELOPMENT" / "scripts").rglob("*.luau")):
+    for path in sorted((ROOT / "DEVELOPMENT" / "scripts").rglob("*.luau")):
         text = path.read_text(encoding="utf-8")
         for m in re.finditer(r"-- \[PROTECTED: ([^\]]+)\][^\n]*\n(.*?)-- \[END PROTECTED: \1\]", text, re.S):
             code = "\n".join(c for c in (re.sub(r"--.*", "", line).strip() for line in m[2].split("\n")) if c)

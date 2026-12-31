@@ -1,20 +1,11 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank BIG ONE: CARDS AND READERS - the keycards that lie around, picking them up, the keypads and card readers next to the doors, the roof alarm box.
---   SLOW.cards.have.card1 / card2 / blank      what she carries        SLOW.has_card("card1" | "card2" | "any")
---   SLOW.CARD_NAME[role]  words        SLOW.card_spawn(...)  puts a card down        SLOW.keypad_tick / keypad_swap  the readers and their lights
--- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
--- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
--- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
--- ============================================================================
-local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
+local LOGS = require("ZED_Core/ZED_Core").LOGS
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
-local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
+local NPC = require("ZED_Core/ZED_NPC")
 local ACQ = E.ACQ
 local CFG = E.CFG
 local LOGN = E.LOGN
@@ -30,7 +21,7 @@ local wp_drop = E.wp_drop
 
 SLOW.CARD_KIND = { s1_card = "card1", s3_card = "blank" }
 SLOW.CARD_NAME = { card1 = Prompts.CARDS.card1, card2 = Prompts.CARDS.card2, blank = Prompts.CARDS.blank, any = Prompts.CARDS.any }
--- Does she carry the card for this role? "any" (card = "any" on a door) = one of the two access cards; the blank one opens nothing.
+
 function SLOW.has_card(role: string): boolean
 	local have = SLOW.cards.have
 	if role == "any" then return have.card1 == true or have.card2 == true end
@@ -55,7 +46,7 @@ function SLOW.card_look(m: any): number
 	return m.kind == "s1_card" and 1 or 2
 end
 SLOW.cards = { all = {}, pick = {}, swept = {}, t = 0, have = {}, open = {}, shut = {}, pos = {}, ent = {}, try = {}, list = {}, doors = {}, fall = {}, pad = {}, pad_n = {} } :: any
--- the glow and the rings in the game's Focus view: ZED_Focus.luau
+
 Focus.watch("cards", function(): any return SLOW.cards.ent end, CFG)
 function SLOW.card_drop(kind: string): ()
 	local C = SLOW.cards
@@ -220,7 +211,7 @@ function SLOW.card_mix(kind: string): any
 	if LOGS then log_(string.format("cards: %s lies on spot %d of %d", kind, n, #mine)) end
 	return mine[n]
 end
--- single = only one place, the next one in the next frame. true = nothing left to look at
+
 function SLOW.card_sweep(ped, x: number, y: number, z: number, single: boolean?): boolean
 	local C = SLOW.cards
 	for _, m in C.all do
@@ -253,7 +244,7 @@ function SLOW.keypad_find(ped, m: any): any
 			end
 		end
 	end
-	if m.center then return nil end -- a door added from the scan: the object list above has already told there is no reader
+	if m.center then return nil end
 	local n, small, seen = 0, nil, {}
 	for up = -0.1, 0.7, 0.1 do
 		for deg = -72, 72, 3 do
@@ -377,7 +368,7 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 			if not mis and (d > 0.09 or k == P.m) then continue end
 			if SLOW.kill(o.e) then
 				more = true
-			elseif not SLOW.HID[o.e] then -- the game's own: never deleted, only out of sight
+			elseif not SLOW.HID[o.e] then
 				SLOW.HID[o.e] = true
 				Props.show(o.e, false)
 				Props.solid(o.e, false)
@@ -533,8 +524,7 @@ function SLOW.card_spawn(ped, m: any): ()
 	local C = SLOW.cards
 	local key = SLOW.CARD_LOOKS[SLOW.card_look(m)][1]
 	C.try[m.kind] = (C.try[m.kind] or 0) + 1
-	-- Our custom card models only exist when the card archive is installed. After one failed load, skip the
-	-- 90-frame wait for them for the rest of the session and go straight to the game's keycard.
+
 	local own_skip = SLOW.CARD_LOOKS[SLOW.card_look(m)].own and SLOW.CARD_OWN_MISSING == true
 	if not own_skip then
 		Props.want(key)
@@ -578,7 +568,7 @@ function SLOW.card_spawn(ped, m: any): ()
 	if not e then
 		C.old[m.kind] = C.old[m.kind] or SLOW.seen_near(ped, m.x, m.y, m.z, 1.5)
 		made = Props.make(key, m.x, m.y, m.z + 0.02)
-		-- The create call only queues the object: look for it for a moment.
+
 		local waited = 0
 		for f = 1, 30 do
 			vise.wait(0)
@@ -589,7 +579,7 @@ function SLOW.card_spawn(ped, m: any): ()
 		if e then LOGN.n = 0 if LOGS then log_(string.format("cards: %s appeared after %d frames", m.kind, waited)) end end
 	end
 	if not e then
-		-- Why a card is missing: was the model loaded, did the create call answer 1, and what does the scan see there?
+
 		local near = SLOW.scan_near(ped, m.x, m.y, m.z, 1.5)
 		LOGN.n = 0
 		if LOGS then log_(string.format("cards: %s not found after create: model %s loaded %s, create answered %s, %d object(s) within 1.5 m", m.kind,

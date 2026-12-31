@@ -1,25 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank BANK STATE - what stays when a robbery is over or the game is loaded again: robbed and closed banks, cooldown, countdowns and red zones,
--- alarms and cameras that are off, crimes after a clean getaway, the kit after loading an older save; the pause during story missions.
---
---   local State = require("ZED_Core/ZED_BankState")
---   State.save_state() / State.load_state()   alarms and cameras that are off
---   State.GUARD                               the wanted cap (.on, .hold, .max)
---   State.watch()                             once at the end of ZED_DLC.luau: saves the heat, notices a loaded save
---   SLOW.cooling(bank)                        seconds until this bank can be robbed again
---   SLOW.mission_pause(dt)                    true while a story mission keeps the mod quiet
---   SLOW.close_bank(bank), SLOW.close_tick(dt)      the game counts the bank as robbed too
---   SLOW.getaway_start(bank) / getaway_tick / getaway_end   out in time: no stars for the alarm at zero
---   SLOW.first_start(bank) / first_tick / first_fail        the very first bank counts only after a successful getaway
---   SLOW.absolve_tick / clean_again / clean_crimes  no crime left after a clean getaway
---   SLOW.save_heat / load_heat / clear_heat, SLOW.game_time(), SLOW.record(), SLOW.restore(now)
--- Switches: fix = { ... }, robbery_cooldown_seconds, close_robbed_bank, pause_in_missions, remember_security in ZED_Settings.luau.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
--- of parts of this code, changed for ZED_BankHeist.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local Notice = require("ZED_Core/ZED_Notice")
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -29,7 +10,7 @@ local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Animation = require("ZED_Core/ZED_Animation")
 local Focus = require("ZED_Core/ZED_Focus")
 local Input = require("ZED_Core/ZED_Input")
-local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
+local NPC = require("ZED_Core/ZED_NPC")
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
@@ -45,7 +26,7 @@ do
 	local ok, t = pcall(vise.storage.get, "cooldown")
 	if ok and type(t) == "table" then SLOW.cooldown = t end
 end
--- seconds left for every robbed bank, counted down while the game runs (VISE has no os.time: with a point in time to compare against it never ended)
+
 function SLOW.cooling(vi: number): number
 	if not SLOW.fixed("cooldown") then return 0 end
 	return math.clamp(tonumber(SLOW.cooldown[tostring(vi)]) or 0, 0, math.max(0, CFG.robbery_cooldown_seconds))
@@ -71,7 +52,7 @@ local function save_state(): ()
 	pcall(vise.storage.set, "state", { alarm_off = a, footage_off = f })
 end
 local function load_state(): ()
-	-- by default every game start begins with the alarms armed and the cameras recording
+
 	if not CFG.remember_security then return end
 	local ok, st = pcall(vise.storage.get, "state")
 	if ok and type(st) == "table" then
@@ -80,10 +61,6 @@ local function load_state(): ()
 	end
 end
 
--- After a clean getaway the game counts the bank as robbed too, like after its own heists
--- (adapted, changed, from Bank Heist Mod v1.1.0 by SIEMIPIER). Toggle: CFG.close_robbed_bank (default on).
--- Natives from the reference: NEAREST_SITE, SITE_INFO (u32,buf->b), SITE_STATE (u32,i32->); site kind 0x3A15DB98 = bank,
--- state 3 = robbed. Skipped when the nearest site belongs to a bank next door, or is not a bank.
 SLOW.close = {} :: { [number]: any }
 SLOW.site_of = {} :: { [number]: number }
 SLOW.BANK_SITE, SLOW.SITE_ROBBED = 0x3A15DB98, 3
@@ -117,7 +94,7 @@ end
 function SLOW.close_bank(vi: number): ()
 	if CFG.close_robbed_bank == false then return end
 	local d = VAULTS[vi] and VAULTS[vi].door
-	if d and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 < 3600 then return end -- the Big One manages its own closing
+	if d and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 < 3600 then return end
 	if not SLOW.site_of[vi] then SLOW.site_remember(vi) end
 	local id = SLOW.site_of[vi]
 	if id then SLOW.close[vi] = { id = id, n = 0 } else if LOGS then log_("close bank " .. vi .. ": no robbery site found") end end
@@ -149,8 +126,7 @@ function SLOW.close_tick(dt: number): ()
 		end
 	end
 end
--- During a game (story) mission the mod stays out of the way: no prompts, no wanted cap. A robbery that is already
--- running goes on. Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER. Toggle: CFG.pause_in_missions (default on).
+
 function SLOW.mission_pause(dt: number): boolean
 	SLOW.mclock = (SLOW.mclock or 0) + dt
 	SLOW.mission_t = (SLOW.mission_t or 0) - dt
@@ -173,7 +149,7 @@ function SLOW.mission_pause(dt: number): boolean
 	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
 	SLOW.paused = true
 	if LOGS then log_("mission active: mod paused") end
-	-- nobody would look after them during the mission: police units, red zones and the evacuation of the small banks end here
+
 	local out = 0
 	for i, Z in pairs(SLOW.heist.zones) do
 		if not Z.big_one then
@@ -216,8 +192,7 @@ SLOW.N_END_RESPONSE = { "0x9016459C981FF906", "h->" }
 SLOW.N_CRIME_AREA = { "0xDF2317713B018019", "h,i32->b" }
 SLOW.N_DISCARD_CRIMES = { "0x26C0FED09E467C98", "h->" }
 SLOW.N_CLEAR_RECORD = { "0xDE5E897C76041647", "h,b->" }
--- THE CRIMINAL PROFILE of the game: points towards "Professional", 10 at most, for all banks. false = no points (full, or the game does not take them).
--- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER.
+
 N.PRO_WHO = { "0x726FFB7950D1EB82", "->u32" }
 N.PRO_GET = { "0xDBC5FD94E329B1B7", "u32->f32" }
 N.PRO_SET = { "0x4FA3A918D3A62600", "u32,f32->" }
@@ -239,23 +214,22 @@ function SLOW.reward(points: any, title: string): boolean
 	end
 	return false
 end
--- A CLEAN GETAWAY FROM A SMALL BANK (as wished by the user, 2026-12-31): the vault open, away from the bank (leave_radius), and NO wanted level from the
--- start of the drilling until then. SLOW.clean[bank] = { who, stars = seconds with stars, bad = why not, out = away }. Not kept over a restart.
+
 SLOW.clean = {} :: { [number]: any }
-function SLOW.clean_start(vi: number): () -- the drill is put on the vault, ZED_DLC.luau
+function SLOW.clean_start(vi: number): ()
 	SLOW.clean[vi] = { who = nat(N.PRO_WHO), stars = 0.0, wait = 0.0 }
 end
-function SLOW.clean_out(vi: number): () -- she has left a robbed bank
+function SLOW.clean_out(vi: number): ()
 	if SLOW.clean[vi] then SLOW.clean[vi].out = true end
 end
-function SLOW.clean_tick(ped: any, dt: number): () -- every frame, only while a robbery is on
+function SLOW.clean_tick(ped: any, dt: number): ()
 	if next(SLOW.clean) == nil then return end
 	local who, stars = nat(N.PRO_WHO), tonumber(nat(N.GET_WANTED, ped)) or 0
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-	-- out in time: the stars of the bank's own alarm are taken back in the same moment (getaway_tick), they do not count
+
 	local taken_back = SLOW.out ~= nil and SLOW.out.base == 0
 	for vi, C in pairs(SLOW.clean) do
-		if C.who ~= who then continue end -- the other one is played: his stars are not hers
+		if C.who ~= who then continue end
 		C.stars = if stars > 0 and not taken_back then C.stars + dt else 0.0
 		if not C.bad and (C.stars >= 0.4 or ok and dead == true) then
 			C.bad = if ok and dead == true then "she died" else "she got a wanted level"
@@ -266,7 +240,7 @@ function SLOW.clean_tick(ped: any, dt: number): () -- every frame, only while a 
 		elseif C.out then
 			C.wait += dt
 			if S.reported or nat(N.WITNESSES, ped) == true then
-				C.calm = 0.0 -- somebody is still reporting her: it is not decided yet
+				C.calm = 0.0
 			else
 				C.calm = (C.calm or 0.0) + dt
 			end
@@ -331,17 +305,13 @@ function SLOW.clean_crimes(ped, why: string): ()
 	end
 end
 
--- OUT IN TIME: the countdown reached zero while she was outside the red zone. The bank's own alarm goes off all the same, and the
--- GAME then gives her stars for it wherever she is (vise.log 2026-12-30, build .38). As long as the red zone lasts (at most 60 s) the wanted
--- cap stays at the stars she already had (mostly 0) and new ones are taken back; at the end the crimes of this robbery are cleared. It ends early, with stars
--- possible again, when she shoots or walks back into the red zone.
 SLOW.out = nil :: any
 function SLOW.getaway_start(vi: number): ()
 	local m = tonumber(nat(N.GET_MAX_WANTED)) or 0
 	SLOW.out = { vi = vi, left = 60.0, max = m > 0 and m or (GUARD.hold and GUARD.max or 5), job = S.job_wanted, taken = 0,
 		base = tonumber(nat(N.GET_WANTED, SLOW.ped)) or 0 }
 	SLOW.cap_flag = true
-	pcall(vise.storage.set, "cap_held", true) -- after a crash the main loop sets the cap back
+	pcall(vise.storage.set, "cap_held", true)
 	nat(N.SET_MAX_WANTED, SLOW.out.base)
 	if LOGS then log_("timer expired with her outside the red zone of bank " .. vi .. ": no stars for this alarm (she had " .. SLOW.out.base .. ")") end
 end
@@ -352,7 +322,7 @@ function SLOW.getaway_end(why: string): ()
 	nat(N.SET_MAX_WANTED, O.max)
 	if LOGS then log_(string.format("getaway: stars possible again (%s), taken back %d time(s)", why, O.taken)) end
 end
--- true while the cap is held
+
 function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 	local O = SLOW.out
 	if not O then return false end
@@ -385,19 +355,11 @@ function SLOW.getaway_tick(ped, x: number, y: number, dt: number): boolean
 	return true
 end
 
--- MISSION 1. It unlocks the breaching charge for the big bank. Two ways, whichever is done first (as wished by the user, 2026-12-30/31):
--- LOUD, one bank:   1. the vault is drilled open   2. the timer has run out (the alarm rings; without the security PC there is no timer, it rings at once)
---                   3. CFG.first_bank_kills of OUR officers are down BY HER (dead or shot down); the helicopter and its pilot do not count   4. the getaway
--- THREE BANKS:      1. the vault is drilled open   2. the getaway. That is one bank; CFG.first_banks different ones are needed, saved one by one.
--- The getaway: further than CFG.first_bank_getaway_metres from the bank for FIRST_CALM seconds, with or without stars.
--- SLOW.first = the robbery that runs now. .loud = false: the police went home before enough of them were down, only the getaway counts. .counted = this
--- bank has been counted. Dying, being arrested, an older save: this robbery counts for nothing.
--- Switching between Jason and Lucia is fine: the getaway waits while the other one is played and goes on with the one who drilled the vault.
 local FIRST_CALM = 3.0
-N.WHO = { "0x726FFB7950D1EB82", "->u32" } -- which of the two is played
+N.WHO = { "0x726FFB7950D1EB82", "->u32" }
 N.BEING_ARRESTED = { "0x9C3A7C8B37E7C516", "h,b->b" }
 SLOW.first = nil :: any
--- one of the eight small banks. The big bank (Sinfrontera) has its own police and never takes part: no mission, no kills, no notice, no map icons.
+
 function SLOW.small_bank(vi: any): boolean
 	local d = VAULTS[vi] and VAULTS[vi].door
 	return d ~= nil and (d.x + 960) ^ 2 + (d.y + 1240) ^ 2 > 150 * 150
@@ -407,7 +369,7 @@ function SLOW.first_start(vi: number): ()
 	local C = SLOW.charge_shop
 	if not C or not C.wanted() then return end
 	local rang = SLOW.heist.rung[vi] == true or CFG.heist_seconds <= 0
-	if not SLOW.heist.rung[vi] then SLOW.killed.n = 0 end -- the timer ran out while she was drilling: who she has killed since then counts
+	if not SLOW.heist.rung[vi] then SLOW.killed.n = 0 end
 	SLOW.first = { vi = vi, far = 0.0, stars = 0, ped = player(), who = nat(N.WHO), new = 0.0, away = false, rang = rang, gone = 0.0 }
 	SLOW.killed.off = false
 	if LOGS then log_(string.format("first bank: vault %d is open; the loud way: %s%d officers, getaway; or only the getaway for one of the banks", vi, rang and "" or "the timer has to run out, ",
@@ -420,8 +382,8 @@ function SLOW.first_fail(why: string): ()
 	table.clear(SLOW.killed.inside)
 	if LOGS then log_("first bank: failed (" .. why .. "), it does not count") end
 end
--- our dead officers: n = since the alarm rang, who = every one is counted once
-SLOW.killed = { n = 0, who = {} :: { [any]: boolean }, t = 0.0, inside = {} :: { [number]: boolean } } -- inside[bank] = its officers have map icons
+
+SLOW.killed = { n = 0, who = {} :: { [any]: boolean }, t = 0.0, inside = {} :: { [number]: boolean } }
 function SLOW.first_need(): number
 	return if CFG.zone_patrol_enabled then math.max(0, math.floor(tonumber(CFG.first_bank_kills) or 3)) else 0
 end
@@ -430,13 +392,12 @@ local function dead(ent: any): boolean
 	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ent)
 	return ok and yes == true
 end
--- HER doing: he was hurt by her (ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY, her car included), or the wreck he was in was. Not: one who was taken away
--- on his way home, died in a crash or was hit by somebody else (vise.log 2026-12-30, build .126: two of them counted).
+
 local function by_her(ent: any): boolean
 	if ent == nil or SLOW.ped == nil or nat(N.ENTITY_EXISTS, ent) ~= true then return false end
 	return nat({ "0xEEBC537984918413", "h,h,b,b->b" }, ent, SLOW.ped, true, false) == true
 end
-function SLOW.first_dead(ped: any, car: any?): () -- car = his cruiser
+function SLOW.first_dead(ped: any, car: any?): ()
 	local K = SLOW.killed
 	if ped == nil or K.who[ped] or not (SLOW.charge_shop and SLOW.charge_shop.wanted()) then return end
 	if not by_her(ped) and not (car ~= nil and dead(car) and by_her(car)) then
@@ -448,26 +409,26 @@ function SLOW.first_dead(ped: any, car: any?): () -- car = his cruiser
 		return
 	end
 	K.who[ped] = true
-	if K.off then return end -- that robbery has failed already
+	if K.off then return end
 	K.n += 1
-	if K.n == SLOW.first_need() then K.full = 4.0 end -- "3/3 officers" stays that long
+	if K.n == SLOW.first_need() then K.full = 4.0 end
 	if K.n <= SLOW.first_need() then if LOGS then log_(string.format("first bank: officer down, %d of %d", K.n, SLOW.first_need())) end end
 end
--- the officers have to be killed now: the alarm has rung, and there are not enough dead ones yet
+
 function SLOW.first_hunt(): boolean
 	local C, K, F = SLOW.charge_shop, SLOW.killed, SLOW.first
 	if not C or not C.wanted() or K.off or SLOW.paused or K.n >= SLOW.first_need() then return false end
 	if F then return F.rang == true and not F.away end
-	return next(SLOW.heist.rung) ~= nil -- the time ran out while she is still drilling
+	return next(SLOW.heist.rung) ~= nil
 end
--- for the line on the screen: killed, needed; nil = nothing to show
+
 function SLOW.first_count(): (number?, number?)
 	local K = SLOW.killed
 	if SLOW.first_hunt() then return K.n, SLOW.first_need() end
 	if (K.full or 0) > 0 then return SLOW.first_need(), SLOW.first_need() end
 	return nil, nil
 end
--- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
+
 function SLOW.first_told(vi: number, x: number, y: number): boolean
 	local C = SLOW.charge_shop
 	return C ~= nil and C.wanted() and SLOW.killed.n < SLOW.first_need() and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
@@ -476,13 +437,13 @@ function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
 end
--- she steps into the red zone of a small bank, with or without a new alarm: the officers' map icons show from this moment
+
 function SLOW.zone_entered(vi: number): ()
 	if SLOW.killed.inside[vi] or not SLOW.small_bank(vi) then return end
 	SLOW.killed.inside[vi], SLOW.killed.t = true, 1.0
 	if LOGS then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end
 end
--- again = it rang before and she walks back into the red zone now: she was outside when the time ran out, from here on it is the same as inside
+
 function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	if not SLOW.small_bank(vi) then return end
 	local F = SLOW.first
@@ -490,12 +451,12 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 		F.rang = true
 		if LOGS then log_("first bank: the time is up, the police are coming") end
 	end
-	if again and SLOW.killed.inside[vi] then return end -- she knows already
+	if again and SLOW.killed.inside[vi] then return end
 	if not F and not again then SLOW.killed.off = false end
-	SLOW.killed.t = 1.0 -- the icons at the next look, not half a second later
-	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
+	SLOW.killed.t = 1.0
+	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil
 	if again and SLOW.killed.inside[vi] then if LOGS then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end end
-	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end -- the notice: first bank only
+	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end
 	Notice.show("trouble")
 	if LOGS then log_("first bank: told her to kill the assigned officers") end
 end
@@ -503,7 +464,7 @@ end
 function SLOW.first_look(dt: number): ()
 	local C, K, T = SLOW.charge_shop, SLOW.killed, SLOW.heist
 	K.full = math.max(0, (K.full or 0) - dt)
-	if not C or not C.wanted() then -- the first bank is done: only the icons are left to look after
+	if not C or not C.wanted() then
 		K.t += dt
 		if K.t >= 0.5 then
 			K.t = 0.0
@@ -519,7 +480,7 @@ function SLOW.first_look(dt: number): ()
 		for _, Z in pairs(list) do
 			if not Z.big_one then
 				for _, O in ipairs(Z.officers or {}) do if not K.who[O.ped] and DeathSquad.down(O.ped) then SLOW.first_dead(O.ped, O.vehicle) end end
-				-- not the helicopter and not its pilot, also when he got out and stands there with the others
+
 				for _, ped in ipairs(Z.cops or {}) do if not K.who[ped] and not DeathSquad.is_pilot(ped) and DeathSquad.down(ped) then SLOW.first_dead(ped) end end
 			end
 		end
@@ -537,14 +498,14 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	if F.away then
-		-- back again: the game gives him or her a new body, wait until it is the same one for 2 seconds
+
 		F.new = if ped == F.ped then F.new + dt else 0.0
 		F.ped = ped
 		if F.new < 2.0 then return end
 		F.away, F.new, F.far, F.x, F.stars = false, 0.0, 0.0, nil, 0
 		if LOGS then log_("first bank: back with the one who robbed it, the getaway goes on") end
 	elseif ped ~= F.ped then
-		-- the same character in a new body, without a switch: a save was loaded, or a hospital. A switch on its way looks like that too, for a moment.
+
 		F.new += dt
 		if F.new >= 3.0 then SLOW.first_fail("a save was loaded") end
 		return
@@ -554,13 +515,13 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if nat(N.BEING_ARRESTED, ped, true) == true then SLOW.first_fail("arrested") return end
 	local stars = tonumber(nat(N.GET_WANTED, ped))
 	if not stars then return end
-	-- stars gone and somewhere else from one look to the next: she woke up at the police or in a hospital
+
 	if F.x and F.stars > 0 and stars == 0 and (x - F.x) ^ 2 + (y - F.y) ^ 2 > 150 * 150 then SLOW.first_fail("caught") return end
 	F.x, F.y, F.stars = x, y, stars
 	local far, need = SLOW.to(VAULTS[F.vi], "leave", x, y, z), math.max(CFG.bank_radius, tonumber(CFG.first_bank_getaway_metres) or 300.0)
-	F.far = if far > need then (F.far or 0.0) + dt else 0.0 -- seconds she has been far enough away
-	-- loud
-	if F.loud ~= false and F.rang then -- .rang is set by the alarm (ZED_RuntimeAlarms.luau)
+	F.far = if far > need then (F.far or 0.0) + dt else 0.0
+
+	if F.loud ~= false and F.rang then
 		if SLOW.killed.n >= SLOW.first_need() then
 			if not F.run then
 				F.run = true
@@ -573,7 +534,7 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 			return
 		end
-		-- are any of our police left for this bank? They go home some time after the red zone is over.
+
 		local here = SLOW.heist.zones[F.vi] ~= nil or SLOW.heist.responses[F.vi] ~= nil
 		F.gone = if here then 0.0 else F.gone + dt
 		if F.gone >= 15.0 then
@@ -583,7 +544,7 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 			table.clear(SLOW.killed.inside)
 		end
 	end
-	-- one of three banks
+
 	if not F.counted and F.far >= FIRST_CALM then
 		F.counted = true
 		local ok, n, new = pcall(SLOW.charge_shop.robbed, F.vi)
@@ -601,17 +562,14 @@ function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 			Notice.show_next("bank_first_2")
 		end
 	end
-	if F.counted and F.loud == false then SLOW.first = nil end -- nothing left to wait for
+	if F.counted and F.loud == false then SLOW.first = nil end
 end
 
--- THE STARS ARE THE GAME'S (as wished, 2026-12-30): the mod gives her CFG.wanted_on_alarm stars when the time runs out with her inside and every time she
--- walks into the active red zone (ZED_DLC.luau). It never takes them away, how long they stay is up to GTA VI. This only writes down what the game's police know while she is still wanted and none of our units is left
--- (vise.log 2026-12-30, build .71: wanted for over two minutes with nobody around).
 N.LAW_PURSUERS = { "0x6CD3654A4EA32D06", "h->u32" }
 N.LAW_AWARE = { "0xCCDE4ED762A365A5", "h->b" }
 SLOW.law_t = 0.0
 function SLOW.law_watch(ped, dt: number): ()
-	if not LOGS then return end -- it only writes to the log
+	if not LOGS then return end
 	SLOW.law_t += dt
 	if SLOW.law_t < 15.0 then return end
 	SLOW.law_t = 0.0
@@ -620,10 +578,9 @@ function SLOW.law_watch(ped, dt: number): ()
 	if LOGS then log_(string.format("the game's police: %d stars, %s after her, somebody knows where she is: %s", stars, tostring(nat(N.LAW_PURSUERS, ped)), tostring(nat(N.LAW_AWARE, ped)))) end
 end
 
--- fixes: on/off key, and rolling the kit back when an older save is loaded
 function SLOW.save_heat()
 	if not SLOW.heat_loaded or not SLOW.fixed("save_heat") then return end
-	-- Persist the configured duration so a CFG edit can invalidate stale saved countdowns.
+
 	local out = { clock = SLOW.game_time(), timer_duration = CFG.heist_seconds, red_zone_duration = CFG.red_zone_seconds, zones = {}, timers = {}, timer_sound_played = Sound.TIMER.played, timer_sound_vi = Sound.TIMER.vi }
 	for i, Z in pairs(SLOW.heist.zones) do
 		if not Z.big_one and not Z.retreating then table.insert(out.zones, { i = i, left = Z.left, triggered = Z.triggered, caught = Z.caught }) end
@@ -640,7 +597,7 @@ function SLOW.load_heat()
 	if not ok or type(h) ~= "table" then return end
 	local now = SLOW.game_time()
 	if not now or not h.clock or math.abs(now - h.clock) > 60 then
-		return -- different save after restart
+		return
 	end
 	local duration_changed = tonumber(h.timer_duration) ~= tonumber(CFG.heist_seconds)
 	for _, e in h.timers or {} do
@@ -655,12 +612,11 @@ function SLOW.load_heat()
 		if LOGS then log_(string.format("heist timer: saved duration %s s -> CFG.heist_seconds %s s; active countdown rebased",
 			tostring(h.timer_duration or "legacy"), tostring(CFG.heist_seconds))) end
 	end
-	-- A restored countdown must not replay timer.wav merely because the script restarted.
+
 	Sound.TIMER.id = nil
 	Sound.TIMER.played = h.timer_sound_played == true
 	Sound.TIMER.vi = h.timer_sound_vi
-	-- A changed configured red-zone lifetime must also update zones restored
-	-- from persistent heat state; otherwise their saved old countdown wins.
+
 	local red_zone_duration_changed = tonumber(h.red_zone_duration) ~= tonumber(CFG.red_zone_seconds)
 	for _, e in h.zones or {} do
 		local open = VAULTS[e.i] ~= nil and (tonumber(e.left) or 0) > 0
@@ -677,7 +633,7 @@ function SLOW.load_heat()
 	end
 end
 function SLOW.clear_heat()
-	-- Stop active ZED_BankHeist audio handles when an older save is restored.
+
 	pcall(Sound.timer_stop)
 	pcall(Sound.alarm_stop)
 	pcall(Sound.hack_stop)
@@ -694,7 +650,7 @@ function SLOW.clear_heat()
 	SLOW.zone_clear()
 	SLOW.save_heat()
 end
--- game date and time in seconds; a loaded save moves it
+
 function SLOW.game_time(): number?
 	local v = {}
 	for k, name in { "YEAR", "MONTH", "DAY_OF_MONTH", "HOURS", "MINUTES", "SECONDS" } do
@@ -723,22 +679,21 @@ function SLOW.restore(now: number)
 		if e.t <= now and (not best or e.t >= best.t) then best = e end
 	end
 	if not best then return end
-	if math.abs(now - best.t) > 86400 * 7 then return end -- ignore unrelated save branches
+	if math.abs(now - best.t) > 86400 * 7 then return end
 	KIT.charges, KIT.drill = best.charges, best.drill
 	SLOW.switch_t = 0.0
 	pcall(vise.storage.set, "kit", KIT)
 	if LOGS then log_("save-load fix: kit set to " .. best.charges .. " charges") end
 end
--- every purchase and use is written down with its game time, the moment it happens
+
 local plain_save_kit = Shop.save_kit
 Shop.save_kit = function()
 	plain_save_kit()
 	SLOW.record()
 end
 SLOW.watch_t, SLOW.heat_t, SLOW.switch_t = 0.0, 0.0, 0.0
-function State.watch(): () -- once, at the end of ZED_DLC.luau: this tick has to run after the main one
--- THE VERY FIRST TIME SHE IS IN A BANK, small or big: two notices, bank_enter and bank_enter_2 in ZED_Notice.luau. Kept in VISE's storage with their words,
--- so an edited text comes once more. No text = nothing happens.
+function State.watch(): ()
+
 SLOW.entered = { t = 0.0 } :: any
 function SLOW.bank_enter(ped: any, step: number): ()
 	local W = SLOW.entered
@@ -768,9 +723,7 @@ function SLOW.bank_enter(ped: any, step: number): ()
 	if Notice.words("bank_enter") ~= "" then Notice.show("bank_enter") end
 	if Notice.words("bank_enter_2") ~= "" then Notice.show_next("bank_enter_2") end
 end
--- RUNNING WHILE SHOOTING IN A BANK. Indoors the game moves her by its own slower "Indoors" rules (reported by the user: she could not sprint while shooting in there).
--- Flag 535 of a person tells the game to use its normal rules for the movement keys, as on the street. Found by Kerosene ("Sprint Indoors", Daniel210191, MIT). The
--- game does the rest; its indoor speeds stay. Only near the banks, and taken back when she leaves.
+
 SLOW.GAIT = { flag = 535, ped = nil, n = 0 } :: any
 function SLOW.indoors(ped: any): boolean
 	local ok, id = pcall(vise.native.call, "INTERIOR::GET_INTERIOR_FROM_ENTITY", "h->i32", ped)
@@ -788,13 +741,13 @@ function SLOW.gait_free(): ()
 		pcall(vise.native.call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, G.flag, false)
 	end
 end
-function SLOW.gait_tick(ped: any): () -- four times a second
+function SLOW.gait_tick(ped: any): ()
 	local G = SLOW.GAIT
-	if G.ped and G.ped ~= ped then SLOW.gait_free() end -- the other character
+	if G.ped and G.ped ~= ped then SLOW.gait_free() end
 	local x, y, z = nil, nil, nil
 	if ped and CFG.sprint_in_banks ~= false then x, y, z = nat(N.GET_ENTITY_COORDS, ped, true) end
 	local near = type(x) == "number" and ((x + 960) ^ 2 + (y + 1240) ^ 2 < 3600 or require("ZED_Core/ZED_Vaults").nearest_vault(x, y, z, 40.0) ~= nil)
-	-- the game's own answer, or our map of the big bank: in build .194 nothing was switched on in there, and vise.log did not say why
+
 	local id_in = near and SLOW.indoors(ped)
 	local mapped = near and SLOW.big_place ~= nil and SLOW.big_place(x, y, z) == "in"
 	if near and (G.said ~= (id_in and 1 or 0) + (mapped and 2 or 0)) and (G.says or 0) < 8 then
@@ -804,24 +757,21 @@ function SLOW.gait_tick(ped: any): () -- four times a second
 	G.inside = near and (id_in or mapped) or false
 	if not G.inside then
 		if G.ped then SLOW.gait_free() end
-		G.no = 0 -- outside: the next visit tries again
+		G.no = 0
 		return
 	end
-	if (G.no or 0) >= 6 then return end -- the game does not take it: no more calls on this visit
-	if gait_flag(ped) then return end -- on already: ours, or another mod's, which stays its own
+	if (G.no or 0) >= 6 then return end
+	if gait_flag(ped) then return end
 	pcall(vise.native.call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, G.flag, true)
 	local took = gait_flag(ped)
 	if took then G.ped, G.no = ped, 0 else G.no = (G.no or 0) + 1 end
 	G.n += 1
 	if G.n <= 6 then if LOGS then log_("in the bank: normal movement rules " .. (took and "on, she can sprint while shooting" or "refused by the game")) end end
 end
--- SHOOTING ON THE MOVE INDOORS, part two. With the flag on (vise.log, build .195) her legs ran while she stayed on the spot as soon as she fired from the hip
--- (video of the user: 4 m/s before the first shot, then nothing). So exactly then, and only then - inside a bank, a movement key held, firing, not aiming - her
--- speed is looked at; does she stand still, the game is asked to keep her at a run, and if that does not help either, she is moved the way she is
--- steered. The game's collisions stay: no wall is passed. As soon as one of these is over nothing of it is left.
-SLOW.N_ENTITY_VELOCITY = { "0x95BE623A0D24F67E", "h,b->v3" } -- ENTITY::GET_ENTITY_SPEED_VECTOR, false = in the world
+
+SLOW.N_ENTITY_VELOCITY = { "0x95BE623A0D24F67E", "h,b->v3" }
 local PACE = { fire = 0.0, stuck = 0.0, way = 0, t = 0.0, said = 0 } :: any
-function SLOW.pace_dir(): (number, number) -- where the player steers, on the ground, length 0 to 1
+function SLOW.pace_dir(): (number, number)
 	local sx, sy = 0.0, 0.0
 	if Input.device() == "pad" then sx, sy = Input.pad_axis("LX"), Input.pad_axis("LY")
 	else
@@ -842,7 +792,7 @@ function SLOW.pace_end(ped: any): ()
 	end
 	PACE.way, PACE.stuck, PACE.t = 0, 0.0, 0.0
 end
-function SLOW.pace_tick(ped: any, dt: number): () -- every frame, inside a bank
+function SLOW.pace_tick(ped: any, dt: number): ()
 	if not SLOW.GAIT.inside or not ped then
 		if PACE.way > 0 then SLOW.pace_end(ped) end
 		return
@@ -887,7 +837,7 @@ vise.on_tick(function(dt: number)
 		local fine, err = pcall(Focus.tick, player())
 		if not fine then if LOGS then log_("focus: " .. tostring(err)) end end
 		pcall(SLOW.pace_tick, SLOW.watch_ped, dt)
-		if SLOW.code_music then pcall(SLOW.code_music, dt) end -- the music of the code puzzle
+		if SLOW.code_music then pcall(SLOW.code_music, dt) end
 		if SLOW.big_clock_tick then
 			fine, err = pcall(SLOW.big_clock_tick, player(), dt)
 			if not fine then if LOGS then log_("big bank countdown: " .. tostring(err)) end end
@@ -913,7 +863,7 @@ vise.on_tick(function(dt: number)
 	if SLOW.first and SLOW.first.away then DeathSquad.icons_clear() else SLOW.first_look(step) end
 	if ped then SLOW.law_watch(ped, step) end
 	if ped and not SLOW.entered.done then SLOW.bank_enter(ped, step) end
-	if ped and SLOW.first then -- here and not in the main tick: that one stands still while police models load
+	if ped and SLOW.first then
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 		if type(px) == "number" then SLOW.first_tick(ped, px, py, pz, step) end
 	end
@@ -934,7 +884,7 @@ vise.on_tick(function(dt: number)
 	if not last then return end
 	if now < last - CFG.load_rewind_seconds then
 		SLOW.restore(now)
-		SLOW.clear_heat() -- an older save: that robbery has not happened yet
+		SLOW.clear_heat()
 		if SLOW.big_loaded then pcall(SLOW.big_loaded) end
 	elseif SLOW.fixed("newer_save") and SLOW.switch_t > 0 and now > last + CFG.load_forward_minutes * 60 then
 		SLOW.restore(now)

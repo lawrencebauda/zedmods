@@ -1,79 +1,10 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: drill/door props -> objects.txt; item hashes -> items.txt.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
-
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ZED_BankHeist runtime drill-animation subsystem.
-local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS
 
 local function build(): any
  local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
--- [PROTECTED: kneeling and drilling clips] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
--- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
--- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
--- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
+
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
 local DRILL_CLIPS = { "drill_loop_lucia", "drill_use_idle_lucia", "drill_base_idle_lucia" }
 local DRILL_ENTER = "drill_enter_lucia"
@@ -113,9 +44,8 @@ vise.on_tick(function(dt: number)
 	ANIM_STATE.clock = (ANIM_STATE.clock or 0) + (dt or 0)
 end)
 
--- wait until a clip reaches stop_at (0-1) or max_s seconds pass, keeping Lucia on heading h
 local function wait_clip(ped, dh: number, ch: number, stop_at: number, max_s: number, h: any): ()
-	-- time comes from the game tick; the frame cap guarantees the wait ends even if the tick clock stops
+
 	local t0, f = ANIM_STATE.clock or 0, 0
 	while (ANIM_STATE.clock or 0) - t0 < max_s and f < 600 do
 		vise.wait(0)
@@ -130,22 +60,17 @@ local function wait_clip(ped, dh: number, ch: number, stop_at: number, max_s: nu
 	end
 end
 
--- KNEELING DOWN AT THE DOOR (enter_anim = false): the game's own clip, but only the part of it that kneels. It takes about 7 s: she walks up to the door until
--- about 0.27 of it and is on her knees at about 0.33 (timed in the recording of the original mod), then the drilling clip takes over (enter_cut).
--- Learned from three recordings of the user (builds .198 to .200):
---   * SET_COORDS while a clip plays throws her out of it: she only stood there (.200) or flickered (.199). So nobody moves her here, Drilling.scene did it before.
---   * 0x50 of the parameters has to be -1, or the game does not blend at all and she is on her knees in one frame (.198).
-local function kneel_down(ped, dh: number): boolean -- false = the clip did not play
+local function kneel_down(ped, dh: number): boolean
 	local eh = j32(DRILL_ENTER)
 	local from = math.clamp(tonumber(CFG.kneel_from) or 0.25, 0.0, 0.9)
 	local cut = math.max(from + 0.02, tonumber(CFG.enter_cut) or 0.35)
 	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 	local h = nat(N.GET_ENTITY_HEADING, ped)
-	local to = ANIM_STATE.kneel_h -- looks straight at the door; turned along with the kneeling
+	local to = ANIM_STATE.kneel_h
 	ANIM_STATE.kneel_h = nil
 	local turn = type(h) == "number" and to and math.atan2(math.sin(to - h), math.cos(to - h)) or 0.0
 	local p = anim_params(dh, eh, { dur = -1, flags = 2, blend = 0.3, over = -1.0 })
-	buffer.writef32(p, 0x10, from) -- where in the clip it begins
+	buffer.writef32(p, 0x10, from)
 	nat(N.PLAY_SCRIPTED_ANIM, ped, p)
 	local t0 = ANIM_STATE.clock or 0
 	local first, last, seen = nil :: any, nil :: any, false
@@ -203,7 +128,7 @@ local function play_drill_anim(ped): boolean
 		if LOGS then log_("drill anim: " .. DRILL_ENTER .. " playing=" .. tostring(entered)) end
 		if entered then wait_clip(ped, dh, eh, CFG.enter_cut, CFG.enter_max_seconds, h0) end
 	end
-	local soft = 0.3 -- into the drilling clip; without the one before it the blend alone has to be the kneeling down
+	local soft = 0.3
 	if not CFG.enter_anim and not kneel_down(ped, dh) then soft = 0.8 end
 	for _, clip in ipairs(DRILL_CLIPS) do
 		local chash = j32(clip)
@@ -224,11 +149,10 @@ local function play_drill_anim(ped): boolean
 	ANIM_STATE.tried = true
 	return false
 end
--- [END PROTECTED: kneeling and drilling clips]
+
  return { DRILL_DICT=DRILL_DICT, DRILL_CLIPS=DRILL_CLIPS, DRILL_ENTER=DRILL_ENTER, DRILL_EXIT=DRILL_EXIT, j32=j32, ANIM_VARIANTS=ANIM_VARIANTS, ANIM_BLEND=ANIM_BLEND, anim_params=anim_params, ANIM_STATE=ANIM_STATE, wait_clip=wait_clip, play_drill_anim=play_drill_anim }
 end
 
--- Always the same one: ZED_DLC.luau, ZED_Shop.luau and the Big One share its state and its one tick.
 local built: any = nil
 return function(): any
 	if built == nil then built = build() end

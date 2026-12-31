@@ -1,117 +1,22 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: main script: ped/vehicle/weapon model keys, locations.txt for bank coordinates, locales/en-US.ini for display names.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
- 
--- ============================================================================
--- AI / MAINTAINER REFERENCE — THIS MOD RUNS ON VISE (VI SCRIPT EXTENDER).
--- Framework: https://github.com/letilav0/VISE
--- Current API/types: https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau
--- Modding guide: https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md
--- Luau cookbook: https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md
--- Gameplay libraries: https://github.com/letilav0/VISE/blob/main/docs/gameplay-libs.md
--- GTA VI vehicle paints: https://github.com/letilav0/VISE/blob/main/docs/re-deep/vehicle-paints-cosmetics-1.0.2.1.md
--- Changelog/releases: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
---
--- MANDATORY FOR EVERY FUTURE AI INQUIRY OR CODE CHANGE:
--- 1) Treat VISE as the actual host/runtime, not generic Lua, ScriptHook-V,
---    FiveM, or GTA V. Before changing any VISE API, native wrapper, signature,
---    lifecycle, module, or behavior, inspect CURRENT VISE main and latest
---    stable release/docs above. Never rely only on old memory or assumptions.
--- 2) Verify exact API names, argument counts, return types, native names and
---    signature slots against the current VISE Luau SDK/types and source.
---    Native calls belong inside vise.on_tick and must use VISE's marshaler.
---    Entity handles are raw 16-byte strings and use the "h" signature slot;
---    do not treat them as ordinary i32 values. Use "buf" only for documented
---    buffer-pointer arguments and preserve the native's exact buffer layout.
--- 3) VISE v1.2.1 reference: vise.audio.play(path) takes ONE argument and
---    returns boolean. vise.audio.play_at(path,x,y,z,opts?) is spatial 3D audio
---    and returns a numeric playback id. 2D play() has no volume parameter;
---    use play_at() when per-sound volume or spatial positioning is required.
---    Re-check the latest SDK because APIs may evolve.
--- 4) Use VISE's built-in Luau hot-reload watcher. Do not invent or call
---    undocumented APIs such as vise.fs, vise.scripts.reload, or vise.on.
---    Add an API only after confirming it exists in current SDK/source.
--- 5) Verify gameplay natives against VISE's current GTA VI build/profile and
---    documented ABI. Preserve pcall/error handling, tick-thread restrictions,
---    cleanup, and native ownership/lifecycle rules. GTA VI 1.0.2.1 removed
---    classic GTA V vehicle colour/mod setters; use catalog-backed mod items
---    only with a verified item hash. Never guess a paint hash.
--- 6) Preserve the protected native helicopter map-blip and red-zone blink
---    implementations unless explicitly asked to change them. Red-zone blinking
---    must retain one BLIP_ADD_FOR_RADIUS handle and toggle GTA VI's verified
---    blip_modifier_hidden (0xB946AEF0) with MAP::BLIP_ADD_MODIFIER /
---    MAP::BLIP_REMOVE_MODIFIER; never remove/recreate the circle per blink.
---    Never replace working native behavior with guessed substitutes.
--- 7) Report implemented, statically/runtime verified, and in-game-unverified
---    work separately. Never claim an untested feature works.
---
--- Latest compatibility audit recorded: VISE v1.2.1 (2026-12-29),
--- upstream main commit add83ec4e47a6b3587b64420a4822de003b539fc.
--- This is an audit marker, NOT a permanent version pin; always re-check VISE.
--- ============================================================================
--- ZED_BankHeist source credit: https://github.com/SIEMIPIER/Bank-Heist-Mod
--- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
--- THANKS to sanjooo-wav (https://github.com/sanjooo-wav) for contributing commits to this mod (https://github.com/sanjooo-wav/zedmods):
--- the scene of taking the vault drill from Yasmani's counter (lib/ZED_Core/ZED_Pickup.luau).
 local RELEASE = true
 local MOD_VERSION = "1.0.26"
 
--- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local Animation = require("ZED_Core/ZED_Animation")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local Props = require("ZED_Core/ZED_Props")
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill", "key_interact" }) do
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.231: asks the game once a frame, finds doors at once, sets the big bank up in small steps") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.231: asks the game once a frame, finds doors at once, sets the big bank up in small steps")
 
 local VAULTS = Core.VAULTS
 
-
 local S = Core.S
 
--- Screen: lib/ZED_Core/ZED_Hud.luau (words and layout to edit are at its top). After the key names above are in capitals, it binds one of them.
 local Hud = require("ZED_Core/ZED_Hud")
 local Notice = require("ZED_Core/ZED_Notice")
 local TEXT = Hud.TEXT
@@ -119,8 +24,7 @@ local Prompts = require("ZED_Core/ZED_Prompts")
 local UI, STATUS, HACK, ACQ = Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ
 local toast, notice = Hud.toast, Hud.notice
 
--- Every prompt of the mod: lib/ZED_Core/ZED_CustomPrompt.luau
-local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
+local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 if not UI or not CustomPrompt.ready() then
 	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
 	return
@@ -133,19 +37,17 @@ local function drill_prompt(vi: number, door: any, text: string, dt: number): bo
 	return world_prompt("drill", vi, door, 0.7, 0.35, text, dt)
 end
 
--- Yasmani: lib/ZED_Core/ZED_Shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
 local Shop = require("ZED_Core/ZED_Shop")
 local KIT, YAS, COUNTER, HAND, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.PICK_SPOT
 local yas_give, yas_tick, yas_open_list = Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
--- The banks and their vault doors: lib/ZED_Core/ZED_Vaults.luau
+
 local Vaults = require("ZED_Core/ZED_Vaults")
 local OPENED, find_door, open_door, nearest_vault = Vaults.OPENED, Vaults.find_door, Vaults.open_door, Vaults.nearest_vault
 local in_bank_interior = Vaults.in_bank_interior
 local DOOR_KEEP_T = 0
--- Robbed banks, cooldown, heat, getaway, loaded saves: lib/ZED_Core/ZED_BankState.luau
+
 local State = require("ZED_Core/ZED_BankState")
 local GUARD, save_state = State.GUARD, State.save_state
-
 
 local UI_KEEP = 0.0
 local SLOW = Core.SLOW
@@ -166,26 +68,22 @@ local j32 = Drill.j32
 local anim_params, ANIM_STATE = Drill.anim_params, Drill.ANIM_STATE
 local play_drill_anim = Drill.play_drill_anim
 
--- Keyboard and controller: lib/ZED_Core/ZED_Input.luau
 local Input = require("ZED_Core/ZED_Input")
 SLOW.key_just, SLOW.pad_val, SLOW.pad_label, SLOW.GLYPH = Input.key_just, Input.pad_val, Input.pad_label, Input.GLYPH
 
--- Every sound of the bank robberies: lib/ZED_Core/ZED_Sound.luau
 local Sound = require("ZED_Core/ZED_Sound")
 
--- The drill, her drilling, the two rings: lib/ZED_Core/ZED_Drilling.luau. Drilling.anchor (where she kneels) changes, so it is always read there.
 local Drilling = require("ZED_Core/ZED_Drilling")
 local PROP, MG = Drilling.PROP, Drilling.MG
-Hud.gauges(MG) -- drill rings, hacking, messages
+Hud.gauges(MG)
 
 local RACK_KEYS = { "0x1D76C3A09945F3A7" }
 
 local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: string?, status = {} :: { string }, bank = "" }
 
 local SCAN_ACC = 0.0
-local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
+local NPC = require("ZED_Core/ZED_NPC")
 
--- countdown, bottom right. seen: countdown started. rung: the alarm has gone off (cannot be cut again)
 SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
 SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
@@ -193,9 +91,9 @@ SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
 Core.share(SLOW.N_IN_VEHICLE)
 SLOW.N_GET_ENTITY_SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }
 SLOW.N_FORGET = { "0x765EEACC6CBCDD50", "h,u32,h->" }
--- red zone: a red circle on the minimap over the bank. Walking into it: stars and the alarm again
+
 SLOW.fades = {}
--- moves a screen's opacity towards shown (1) or hidden (0) and returns it
+
 function SLOW.ease(key: string, on: boolean, dt: number?): number
 	local secs = (on and CFG.fade_in_seconds or CFG.fade_out_seconds) or 0
 	local d = secs > 0 and (dt or 0) / secs or 1
@@ -210,20 +108,19 @@ end
 function SLOW.fixed(name: string): boolean
 	return CFG.fix.enabled == true and CFG.fix[name] == true
 end
-local DeathSquad = require("ZED_Core/ZED_DeathSquad") -- officers, cruisers, helicopter
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 DeathSquad.start()
--- The countdowns and Yasmani's list BEFORE the ESP: the game shows 400 pictures a frame and drops what comes last. With every ESP on the screen is full, and
--- the countdown of the big bank was what went missing (reported by the user, build .191).
+
 Hud.timer(YAS, Shop.money)
 CustomPrompt.start(UI, SLOW)
-local ESP = Core.Debug and Core.Debug.start() or nil :: any -- every label, border and dot for testing; nil without lib/ZED_Core/ZED_Debug.luau
+local ESP = Core.Debug and Core.Debug.start() or nil :: any
 local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
 MapPlacements()
 local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
 AlarmModule({ save_state=function() save_state() end })
 
-Hud.helicopter() -- marker at the edge of the screen
-if ESP then ESP.overlay(nearest_vault) end -- borders, CFG.debug_key
+Hud.helicopter()
+if ESP then ESP.overlay(nearest_vault) end
 
 local FREED_ON_LOAD = false
 local shop_line: string? = nil
@@ -245,8 +142,6 @@ local function quiet_here(x: number, y: number, z: number): boolean
 	return true
 end
 
--- THE SECURITY PC OF A SMALL BANK, as at the big bank (ZED_Animation.luau): she walks up to it, the weapon goes into its holster, she stands there typing while it
--- runs. Walking lets go of the pose; the hack itself still ends only when she is too far away.
 SLOW.PC_POSE = "ambient@scenarios@stand@counter@computer@female_a@average@base"
 function SLOW.pc_going(): boolean return SLOW.pc_scene ~= nil and SLOW.pc_scene.state == "walks" end
 function SLOW.pc_start(ped: any, v: any): ()
@@ -256,7 +151,7 @@ function SLOW.pc_start(ped: any, v: any): ()
 		HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
 		Sound.hack(v.pc.x, v.pc.y, v.pc.z)
 	end
-	if type(v.pc.h) ~= "number" or v.pc.auto then hack() return end -- no direction known: without the scene
+	if type(v.pc.h) ~= "number" or v.pc.auto then hack() return end
 	SLOW.pc_scene = Animation.at_place(ped, v.pc, {
 		clock = Drilling.clock, dict = SLOW.PC_POSE, clip = "base", back = 0.11, blend = 0.5,
 		face = { x = v.pc.x - math.sin(v.pc.h) * 0.6, y = v.pc.y + math.cos(v.pc.h) * 0.6, z = v.pc.z },
@@ -280,9 +175,7 @@ end
 if UI then
 	vise.on_tick(function(dt: number)
 		UI_KEEP = math.max(0, UI_KEEP - (dt or 0))
-		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
-		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
-		-- ESP.awake: away from the banks the ESP menu opened but was never drawn, and no ESP either (reported by the user, vise.log of build .218). Only with debug_esp.
+
 		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not (ESP and ESP.awake()) and not CustomPrompt.awake() then return end
 		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
 		pcall(UI.tick, dt)
@@ -293,15 +186,13 @@ if UI then
 	end)
 end
 
-require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
+require("ZED_Core/ZED_Menu")
 
--- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
--- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
 local BIG = require("ZED_Core/ZED_BigAdapter")()
 
-local perf_frame = 0 -- SLOW.frames when the main tick began
-local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
-	if not LOGS then return nil end -- only for the log
+local perf_frame = 0
+local function ZED_Bank_perf_clock(): number?
+	if not LOGS then return nil end
 	local t = Core.Logs.ms()
 	return t and t / 1000.0
 end
@@ -310,9 +201,9 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	local ended = ZED_Bank_perf_clock()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
-	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
+	if (SLOW.frames or 0) - perf_frame > 1 then return end
 	if LOGS then Core.Logs.part(label, ms) end
-	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
+	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then
 		SLOW.hitches = (SLOW.hitches or 0) + 1
 		if LOGS then log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms%s", label, ms, SLOW.doing and " (" .. SLOW.doing .. ")" or "")) end
 	end
@@ -337,7 +228,7 @@ vise.on_tick(function(dt: number)
 	if not ped then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return end
-	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
+
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
 		if LOGS then log_("new player ped (save loaded or character switched): resetting the mod's session state") end
 		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
@@ -357,7 +248,7 @@ vise.on_tick(function(dt: number)
 		GUARD.on, GUARD.hold = false, false
 		pcall(vise.storage.set, "alarm_guard", 0)
 		SLOW.absolve_wait, SLOW.clean_left = false, 0
-		S.calm = 0.0 -- a switched character must prove it has no stars first
+		S.calm = 0.0
 		S.job = nil
 		save_state()
 	end
@@ -406,7 +297,7 @@ vise.on_tick(function(dt: number)
 	Shop.phone_relabel()
 	if CFG.kit_required then
 		Shop.kit_text_tick(dt or 0)
-		-- once near she stays near for another 0.3 m: on the edge the game's prompt would be made and removed again and again
+
 		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
 			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
 		YAS.near = near_shop
@@ -424,14 +315,14 @@ vise.on_tick(function(dt: number)
 			end
 			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
 			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
-				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit") -- two bags: greyed out, cannot be used
+				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit")
 				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
 					Prompts.get("take_kit"), dt or 0)
 				if YAS.full then
-					-- the drill stays where it is until she puts a bag down
+
 				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
-			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
+
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
 			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
@@ -449,17 +340,17 @@ vise.on_tick(function(dt: number)
 				if YAS.take then YAS.take:hide() end
 				if YAS.buy then YAS.buy:hide() end
 				local ok, done = pcall(COUNTER.pickup, ped)
-				COUNTER.pace(ped, nil) -- also after an error: she must never stay slow
+				COUNTER.pace(ped, nil)
 				ANIM_STATE.each, HAND.custom = nil, nil
-				pcall(COUNTER.hold_end) -- also after an error
+				pcall(COUNTER.hold_end)
 				if not (ok and done) then
 					if LOGS then log_("pickup: did not play through (" .. tostring(done) .. ")") end
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
-				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
+				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end
 				if ok and (done == "retry" or done == "cancelled") then
-					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
+					YAS.take_back()
 					if done == "retry" then Notice.show("desk_closer") end
 				end
 			end
@@ -650,7 +541,7 @@ vise.on_tick(function(dt: number)
 						else
 							nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
 						end
-						S.mode = "drilling" -- the minigame begins now, when she kneels there
+						S.mode = "drilling"
 						if LOGS then log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing))) end
 					end)
 				end
@@ -716,7 +607,7 @@ vise.on_tick(function(dt: number)
 			end
 			Drilling.shake_drill(MG.jam <= 0)
 			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
-				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
+				SLOW.heist.timers[S.vault] = 0.0
 				Notice.show("vault_alarm")
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
@@ -739,7 +630,7 @@ vise.on_tick(function(dt: number)
 				end
 			end
 			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
-				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
+				SLOW.heist.timers[S.vault] = 0.0
 				Notice.show("vault_alarm")
 			end
 			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
@@ -753,10 +644,7 @@ vise.on_tick(function(dt: number)
 	local bv, bvi, bd = nearest_vault(x, y, z, CFG.leave_radius + 100)
 	local hold_now = false
 	do
-		-- The bank's own alarm stays silent until the countdown reaches zero: inside the bank with the alarm cut, and everywhere else as long as a
-		-- countdown runs. Up to build .39 this ended at the bank's door, and the game rang the alarm with time left.
-		-- Exceptions: somebody saw her and is about to report it (ZED_NPC.luau), another bank whose alarm is armed, and the mod itself about to
-		-- ring an alarm (T.fires).
+
 		local want
 		if NPC.witness_tick(ped, dt or 0) or next(SLOW.heist.fires) ~= nil then
 			want = false
@@ -778,7 +666,7 @@ vise.on_tick(function(dt: number)
 	end
 	if S.reported then
 		S.reported_t += (dt or 0)
-		-- over once the stars are gone and nobody is still reporting
+
 		if S.reported_t > 5.0 and nat(N.GET_WANTED, ped) == 0 and nat(N.WITNESSES, ped) ~= true then
 			S.reported = false
 		end
@@ -791,7 +679,7 @@ vise.on_tick(function(dt: number)
 		end
 		if LOGS then log_("witness report: protection off, the game decides the wanted level") end
 	end
-	-- how long this character has had no stars; the protection never starts on a wanted player
+
 	S.calm = nat(N.GET_WANTED, ped) == 0 and (S.calm or 0) + (dt or 0) or 0.0
 	if bv and SLOW.in_bank(bv, x, y, z) then
 		if bv.server and not S.footage_off[bvi] and SCAN_ACC + (dt or 0) >= 0.5 then
@@ -914,7 +802,7 @@ vise.on_tick(function(dt: number)
 		nat(N.SET_MAX_WANTED, GUARD.max)
 		if LOGS then log_(string.format("bank: wanted cap back to %d", GUARD.max)) end
 	end
-	-- left the bank after cutting the alarm, no stars and nobody reporting: the police forget you
+
 	local jv = S.job and VAULTS[S.job]
 	if slow and jv then
 		if S.reported or nat(N.GET_WANTED, ped) ~= 0 then
@@ -931,9 +819,8 @@ vise.on_tick(function(dt: number)
 		local w = type(got) == "number" and got or 0
 		local step = dt or 0
 
-		-- wanted: nothing may be cleared, now or after the stars are lost
 		if w > 0 then S.job_wanted = true; SLOW.absolve_wait, SLOW.clean_left, S.job = false, 0, nil end
-		-- Diagnostic all-bank ESP is disabled by default; skip its sync entirely.
+
 		if ESP and CFG.redzone_esp == true then ESP.circles() end
 
 		for i in pairs(T.seen) do
@@ -945,7 +832,7 @@ vise.on_tick(function(dt: number)
 				T.rung[i], T.seen[i] = nil, nil
 				if T.focus == i then T.focus = nil end
 			elseif S.alarm_off[i] then
-				S.alarm_off[i] = nil -- an alarm that has gone off cannot be cut again
+				S.alarm_off[i] = nil
 			end
 		end
 
@@ -959,41 +846,37 @@ vise.on_tick(function(dt: number)
 		end
 
 		local inside = bv ~= nil and SLOW.in_bank(bv, x, y, z)
-		-- A wanted star from drilling/crimes must not bypass an active vault countdown.
-		-- If no countdown is running (e.g. timer disabled), wanted can still trip the alarm.
+
 		if inside and w > 0 and not T.rung[bvi] and S.alarm_off[bvi] and not T.timers[bvi] then
 			ring(bvi)
 		end
 		for i, left in pairs(T.timers) do
 			local v = VAULTS[i]
 			if not v or (not SLOW.fixed("outrun") and SLOW.to(v, "leave", x, y, z) > CFG.leave_radius) then
-				T.timers[i], T.seen[i], S.alarm_off[i] = nil, nil, nil -- got away in time
+				T.timers[i], T.seen[i], S.alarm_off[i] = nil, nil, nil
 				if T.focus == i then T.focus = nil end
 			elseif left - step > 0 then
 				T.timers[i] = left - step
 			else
 				T.timers[i] = nil
 				local outside = not SLOW.in_bank(v, x, y, z)
-				-- Timer expiry is one complete security event in either location:
-				-- create the active minimap red zone AND trip the bank alarm now.
-				-- Previously the outside path made only a zone, while the inside
-				-- path made only a response record; neither path did both.
+
 				SLOW.zone_make(i)
-				SLOW.first_told(i, x, y) -- the very first bank: its notice about the officers. No other notice that the police come (wished by the user)
+				SLOW.first_told(i, x, y)
 				local Z = T.zones[i]
 				if Z then
 					if LOGS then log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
 						i, Z.x, Z.y, Z.r)) end
-					-- in the bank zone = in the building or in the circle around it
+
 					local within_zone = not outside or math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
-					Z.caught = within_zone -- she was in the zone at zero and gets her stars now
-					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
+					Z.caught = within_zone
+					Z.triggered = within_zone
 					Z.armed = not within_zone
 					if not within_zone then
-						SLOW.getaway_start(i) -- out in time: the game's own stars for this alarm are held back
+						SLOW.getaway_start(i)
 					end
 					if within_zone then
-						-- Already inside the boundary: apply wanted response now.
+
 						local alarm_wanted = math.max(w, CFG.wanted_on_alarm or 4)
 						if alarm_wanted > w then
 							if GUARD.hold then
@@ -1019,7 +902,7 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
-		-- one timer on screen: the nearest robbed bank
+
 		local near, near_d = nil, math.huge
 		for i in pairs(T.timers) do
 			local d = SLOW.to(VAULTS[i], "leave", x, y, z)
@@ -1028,36 +911,33 @@ vise.on_tick(function(dt: number)
 		T.vi = near
 		if near then T.left = T.timers[near] end
 		SLOW.timer_near = near_d <= CFG.timer_show_radius
-		-- The warning sound is only valid while the player is physically inside
-		-- the bank whose countdown is being displayed. Stop it immediately on exit.
+
 		local timer_inside = near ~= nil and VAULTS[near] ~= nil and SLOW.in_bank(VAULTS[near], x, y, z)
 		if near and SLOW.timer_near and timer_inside and T.left <= (CFG.timer_sound_at or 10.0) then
 			Sound.timer(near, x, y, z)
 		elseif Sound.TIMER.vi ~= 99 and (not near or not SLOW.timer_near or not timer_inside) and Sound.TIMER.played and SLOW.fixed("timer_sound") then
 			Sound.timer_stop()
 		end
-		-- Evacuation is independent of red-zone creation and player distance.
+
 		local perf_phase = ZED_Bank_perf_clock()
 		NPC.evac_tick(step)
 		ZED_Bank_perf_report("civilian evacuation", perf_phase)
 		perf_phase = ZED_Bank_perf_clock()
 		NPC.guards_tick(ped, x, y, z, w, step)
 		ZED_Bank_perf_report("hostile bank guards", perf_phase)
-		-- police sent to a bank whose timer ran out with the player inside (no red zone)
+
 		perf_phase = ZED_Bank_perf_clock()
 		for i, R in pairs(T.responses) do
 			R.left -= step
 			if R.left <= 0 or T.zones[i] then
 				SLOW.response_retire(i)
 			elseif CFG.zone_patrol_enabled then
-				-- Inside-bank timer expiry uses a response record rather than a red-zone
-				-- record. Run the same native helicopter deployment/update against it so
-				-- the patrol Buzzard is not skipped merely because the player stayed inside.
+
 				DeathSquad.update(R, ped, step)
 			end
 		end
 		ZED_Bank_perf_report("response dispatch", perf_phase)
-		if SLOW.getaway_tick(ped, x, y, step) then hold_now = true end -- before the zones: walking back in ends it and gives the stars
+		if SLOW.getaway_tick(ped, x, y, step) then hold_now = true end
 		perf_phase = ZED_Bank_perf_clock()
 		for zi, Z in pairs(T.zones) do
 			if zi == 99 then SLOW.big_stars(Z, x, y, w, step) end
@@ -1074,13 +954,10 @@ vise.on_tick(function(dt: number)
 				if Z.left <= 0 then
 					SLOW.zone_retire(zi)
 				else
-				-- Spawn bank patrols as soon as this red zone exists. This runs
-				-- regardless of whether the player is inside, outside, or near it.
-				-- Spawn coordinates and driving destination are derived only from Z.
+
 				if CFG.zone_patrol_enabled then
 					DeathSquad.update(Z, ped, step)
-					-- Preserve the game's native bank/site alarm, but do not create a
-					-- player-owned incident that can turn these patrols into pursuits.
+
 					Z.patrol_t = (Z.patrol_t or 0) + step
 					if Z.patrol_t >= (CFG.zone_patrol_refresh or 6.0) then
 						Z.patrol_t = 0.0
@@ -1089,26 +966,25 @@ vise.on_tick(function(dt: number)
 							local site = nat(N.NEAREST_SITE, zv.door.x, zv.door.y, zv.door.z, 60.0, false, false)
 							if type(site) == "number" and site ~= 0 then
 								nat(SLOW.N_TRIGGER_ALARM, site)
-								-- Alarm activation alone must NOT request wanted-level police response.
-								-- The existing red-zone entry check below is the sole trigger.
+
 								if LOGS then log_("[ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry") end
 								Z.site_alarm_triggered = true
 							end
 						end
 					end
 				end
-				-- 2D radius only so approaching from >15m above/below still triggers
+
 				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
 				if not within then
-					Z.armed = true -- someone already inside the circle at zero has to leave it first
+					Z.armed = true
 				elseif Z.armed then
 					Z.armed = false
-					-- every time she walks in while the zone is active: the stars of a bank alarm, and the alarm again. Not while she still has them.
-					if not Z.quiet and (not Z.triggered or w < CFG.wanted_on_alarm) then -- quiet = the big bank with its alarm box cut: no stars
+
+					if not Z.quiet and (not Z.triggered or w < CFG.wanted_on_alarm) then
 						Z.triggered = true
 						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
 						if LOGS then log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm))) end
-						if VAULTS[Z.i] then ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true) end -- 99 = the big bank, it has its own alarm
+						if VAULTS[Z.i] then ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true) end
 					end
 					SLOW.zone_entered(Z.i)
 				end
@@ -1127,13 +1003,12 @@ vise.on_tick(function(dt: number)
 				if type(site) == "number" and site ~= 0 then
 					T.fires[i] = nil
 					nat(SLOW.N_TRIGGER_ALARM, site)
-						-- Native alarm is independent of wanted response. The existing
-						-- red-zone entry check is the only place that raises wanted level.
+
 						if LOGS then log_(string.format("bank alarm: triggered site 0x%08X; wanted response deferred until red-zone entry", site)) end
 				else
 					if LOGS then log_(string.format("bank alarm: native site lookup failed for bank %d (result=%s); retrying",
 						i, tostring(site))) end
-					T.fires[i] = 0.5 -- retry until bank interior/site streams in
+					T.fires[i] = 0.5
 				end
 			end
 		end
@@ -1144,15 +1019,14 @@ vise.on_tick(function(dt: number)
 			if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
 		end
 	end
-	-- Diagnostic ESP switches are disabled in the immutable source config above.
-	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
+
 	local perf_phase = ZED_Bank_perf_clock()
 	DeathSquad.frame(dt)
 	if ESP then ESP.frame(dt) end
 	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
 	if LOGS then Core.Logs.audit_tick(dt) end
 	SLOW.at = { x = x, y = y, z = z }
-	-- repair: a cap left at 0 (reload or crash while protected) would block every star
+
 	if SLOW.cap_flag == nil then
 		local okc, c = pcall(vise.storage.get, "cap_held")
 		SLOW.cap_flag = okc and c == true
@@ -1172,7 +1046,7 @@ vise.on_tick(function(dt: number)
 end)
 
 Vaults.load_vaults()
-if ESP then SLOW.xyz_load() end -- positions saved with the editor of the debug menu
+if ESP then SLOW.xyz_load() end
 State.load_state()
 pcall(vise.storage.set, "alarm_guard", 0)
 Shop.load_kit()
@@ -1180,7 +1054,7 @@ Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
 	if BIG and BIG.ready then pcall(BIG.unload) end
-	pcall(vise.storage.set, "alarm_guard", 0) -- the plugin lets the game's alarms ring again at once
+	pcall(vise.storage.set, "alarm_guard", 0)
 	pcall(Sound.stop)
 	pcall(Sound.timer_stop)
 	Sound.alarm_stop()
@@ -1211,7 +1085,7 @@ vise.on_unload(function(reason)
 		for _, h in ipairs({ COUNTER.ent, HAND.ent }) do
 			pcall(SLOW.kill, h)
 		end
-		pcall(SLOW.kill_all) -- what is still left of ours: a script that is being stopped cannot wait, so a long clean-up above ends half way
+		pcall(SLOW.kill_all)
 		local ped = busy and player() or nil
 		if ped then pcall(vise.native.call, N.CLEAR_TASKS[1], N.CLEAR_TASKS[2], ped, false, false) end
 	end
@@ -1220,9 +1094,6 @@ vise.on_unload(function(reason)
 		if ped then pcall(vise.native.call, N.CLEAR_TASKS[1], N.CLEAR_TASKS[2], ped, false, false) end
 	end
 end)
-
--- VISE's native Luau watcher reloads this entry and scripts/lib dependencies.
--- Do not add a parallel filesystem/reload loop; use the documented VISE watcher.
 
 State.watch()
 

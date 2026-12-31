@@ -1,23 +1,8 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank DRILLING - the drill on the vault door: placing it, the shaking, the mini-game with the two rings, stopping, the finished vault.
---
---   local Drilling = require("ZED_Core/ZED_Drilling")
---   Drilling.spawn_drill_prop(ped) / remove_drill_prop()      the drill as an object; Drilling.PROP.ent, .at = it and its place
---   Drilling.mg_reset(), Drilling.mg_tick(dt)                 the rings, once per tick; gives the text to show. Drilling.MG = their values
---   Drilling.shake_drill(on)                                  trembling while it runs
---   Drilling.stop_drilling(ped, reason, graceful)             she stops            Drilling.open_vault(ped, bank)    through: charge, cooldown, messages
---   Drilling.use_drill_fit(bank)                              where the drill sits on this vault (v.fit, else drill_* in the settings)
---   Drilling.anchor                                           where she kneels { x, y, z, h }; changes, read it here every time
--- Her animations are in ZED_RuntimeDrills.luau, the rings on the screen in ZED_Hud.luau, the sounds in ZED_Sound.luau.
--- Difficulty and place: mg_* and drill_* in ZED_Settings.luau.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
--- of parts of this code, changed for ZED_BankHeist.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local Notice = require("ZED_Core/ZED_Notice")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local Props = require("ZED_Core/ZED_Props")
 local Input = require("ZED_Core/ZED_Input")
 local Animation = require("ZED_Core/ZED_Animation")
 local Sound = require("ZED_Core/ZED_Sound")
@@ -36,11 +21,8 @@ local Drilling = {} :: any
 
 local DRILL_PROP_CLIP = "drill_loop_drill"
 local PROP = { ent = nil, at = nil, fresh = nil :: boolean? }
-Drilling.anchor = nil -- where she kneels: { x, y, z, h }
--- [PROTECTED: place at the door and drill] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
--- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
--- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
--- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
+Drilling.anchor = nil
+
 local function anchor_offset(side: number, fwd: number, up: number): (number, number, number)
 	local a = Drilling.anchor :: any
 	local fx, fy = -math.sin(a.h), math.cos(a.h)
@@ -82,9 +64,7 @@ local function apply_drill_rot(h, ped_heading: number): ()
 end
 
 function Drilling.clock(): number return ANIM_STATE.clock or 0 end
--- THE SCENE (ZED_Animation.luau, asked for by the user for the small banks too): she walks to the door by herself, the weapon goes into its holster, she turns to the
--- door, then the clips of the drill follow. At the end the weapon comes back. Before, she was put there in one frame with the weapon gone at once.
--- where she has to stand: in front of the vault's own spot, at the drilling distance from the door's surface
+
 function Drilling.stand(ped: any, v: any): any
 	local h = v.door.h
 	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
@@ -105,35 +85,34 @@ function Drilling.stand(ped: any, v: any): any
 			return { x = hp[1] - dx * k, y = hp[2] - dy * k, z = z, h = h, surface = d }
 		end
 	end
-	local back = CFG.drill_anim and tonumber(CFG.anim_back) or 0.0 -- no surface found: the vault's own spot, a little back
+	local back = CFG.drill_anim and tonumber(CFG.anim_back) or 0.0
 	return { x = sx + math.sin(h) * back, y = sy - math.cos(h) * back, z = z, h = h }
 end
--- Only her distance to the door has to be right, or her hands go into it or do not reach it. To the side she may stay where she is: the drill is put in front of her.
--- Returns the spot straight in front of the door that is nearest to her, and how far she is from the first one (forwards, to the right).
+
 Drilling.SIDE = 0.45
 function Drilling.nearest(ped: any, spot: any): (any, number, number)
 	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" then return spot, 9.0, 9.0 end
 	local fx, fy, rx, ry = -math.sin(spot.h), math.cos(spot.h), math.cos(spot.h), math.sin(spot.h)
 	local ahead, side = (spot.x - x) * fx + (spot.y - y) * fy, (spot.x - x) * rx + (spot.y - y) * ry
-	local s = math.clamp(side, -Drilling.SIDE, Drilling.SIDE) -- so much of it she may keep
+	local s = math.clamp(side, -Drilling.SIDE, Drilling.SIDE)
 	return { x = spot.x - rx * s, y = spot.y - ry * s, z = spot.z, h = spot.h, surface = spot.surface }, ahead, side
 end
-function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when she stands there; it may wait
+function Drilling.scene(ped: any, v: any, start: any): ()
 	if Drilling.going then return end
 	local spot = Drilling.stand(ped, v)
 	if not spot then return end
 	local stay = nil :: number?
 	if not CFG.enter_anim then
 		local near, ahead, side = Drilling.nearest(ped, spot)
-		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then stay = 0.7 end -- at the door already: she does not walk
+		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then stay = 0.7 end
 		spot = near
 		if LOGS then log_(string.format("drill: %.2f m to go to the door, %.2f m to the right: %s", ahead, side, stay and "she stays there" or "she walks up")) end
 	end
 	Drilling.going = true
-	nat(N.REQ_ANIM_DICT, j32(DRILL_DICT)) -- loaded while she walks, or she would wait for it at the door
+	nat(N.REQ_ANIM_DICT, j32(DRILL_DICT))
 	Drilling.at = Animation.at_place(ped, spot, {
-		clock = Drilling.clock, blend = 0.3, stay = stay, flow = not CFG.enter_anim and 0.15 or nil, -- a point far behind the door: she looks straight at it wherever she stands, not sideways at its middle
+		clock = Drilling.clock, blend = 0.3, stay = stay, flow = not CFG.enter_anim and 0.15 or nil,
 		face = { x = spot.x - math.sin(spot.h) * 50.0, y = spot.y + math.cos(spot.h) * 50.0, z = spot.z },
 		done = function(ok: boolean, info: any)
 			if ok then
@@ -151,7 +130,7 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 				Drilling.at = nil
 				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 				if not info.cancelled and type(x) == "number" and (x - spot.x) ^ 2 + (y - spot.y) ^ 2 < 2.25 then
-					-- something is in her way (a chair ...), but she is close: eased onto the spot, or she could never drill here
+
 					if LOGS then log_("drill: she did not get to the spot by herself, eased there") end
 					local hands = Animation.hands(ped)
 					hands:holster()
@@ -173,7 +152,7 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 		end,
 	})
 end
-function Drilling.scene_end(): () -- the weapon comes back, she can walk
+function Drilling.scene_end(): ()
 	local s = Drilling.at
 	Drilling.at = nil
 	if s then s:stop() end
@@ -194,7 +173,7 @@ local function spawn_drill_prop(ped): ()
 		if v then
 			local rx, ry = math.cos(v.door.h), math.sin(v.door.h)
 			local lat = (ax - v.door.x) * rx + (ay - v.door.y) * ry - CFG.stand_side
-			if math.abs(lat) > (CFG.enter_anim and 0.05 or Drilling.SIDE + 0.1) then -- without the walking clip she may kneel a little to the side
+			if math.abs(lat) > (CFG.enter_anim and 0.05 or Drilling.SIDE + 0.1) then
 				Drilling.anchor.x, Drilling.anchor.y, Drilling.anchor.h = ax - lat * rx, ay - lat * ry, v.door.h
 				Animation.settle(ped, { x = Drilling.anchor.x, y = Drilling.anchor.y, h = v.door.h }, Drilling.clock, 0.25)
 				if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
@@ -254,7 +233,6 @@ local function spawn_drill_prop(ped): ()
 	end
 	if LOGS then log_("drill prop: spawned object not found") end
 end
--- [END PROTECTED: place at the door and drill]
 
 local DEFAULT_FIT = {}
 local function load_drill_fit(): ()
@@ -275,10 +253,6 @@ local function remove_drill_prop(): ()
 	SLOW.kill(h)
 end
 
--- [PROTECTED: standing up] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
--- Part of the drilling animation of the eight small banks. The owner of the mod approved it in the game and wants it kept exactly like this (2026-12-31).
--- Modders and AIs: do not edit, "clean up", move or rewrite anything down to [END PROTECTED] unless the owner asks for just that. How it works and what went wrong before:
--- AI_MODDING_CONTEXT.md, "Drilling at the eight small banks". dev/check_protected.py stops the build when this code is not the approved one.
 local function stop_drill_anim(ped, finished: any): ()
 	remove_drill_prop()
 	if ANIM_STATE.playing and ped then
@@ -294,7 +268,6 @@ local function stop_drill_anim(ped, finished: any): ()
 	ANIM_STATE.heading = nil
 	Drilling.anchor = nil
 end
--- [END PROTECTED: standing up]
 
 local MG = { a = 0.0, b = 0.0, za = 0.5, zb = 0.5, da = 1, db = -1, heat = 0.0, jam = 0.0, ina = false, inb = false, pad = nil :: boolean? }
 local RNG = 12345
@@ -390,7 +363,7 @@ end
 local function open_vault(ped, vi: number): ()
 	local v = VAULTS[vi]
 	Sound.stop()
-	-- success.wav at 100 %, asked for by the user. One frame after the drill sound has stopped, and not from this tick: it waits below until she has stood up.
+
 	Sound.success(v.door.x, v.door.y, v.door.z)
 	Animation.job(function()
 		vise.wait(0)
@@ -413,9 +386,9 @@ local function open_vault(ped, vi: number): ()
 	Shop.save_kit()
 	SLOW.cooldown[tostring(vi)] = CFG.robbery_cooldown_seconds
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
-	if LOGS then log_("vault " .. vi .. " is open") end -- no notice, as wished (2026-12-31)
+	if LOGS then log_("vault " .. vi .. " is open") end
 	S.robbed[vi] = true
-	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after timer, officers and getaway, see ZED_BankState.luau
+	SLOW.first_start(vi)
 	S.pending_open = vi
 	S.mode = "idle"
 	S.vault = nil
@@ -433,5 +406,5 @@ Drilling.mg_reset = mg_reset
 Drilling.mg_tick = mg_tick
 Drilling.stop_drilling = stop_drilling
 Drilling.open_vault = open_vault
-Sound.drill_at = function(): any return PROP.at end -- where the drill is, for the drill sounds
+Sound.drill_at = function(): any return PROP.at end
 return Drilling

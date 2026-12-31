@@ -1,21 +1,7 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank VAULTS - the eight banks: where their vaults, PCs and borders are, finding and opening a vault door, closing it again.
---
---   local Vaults = require("ZED_Core/ZED_Vaults")
---   Core.VAULTS[i]                            bank i: .door, .server, .pc, .area (list: BUILTIN below)
---   Vaults.nearest_vault(x, y, z, max)        bank, its number, distance
---   Vaults.open_door(ped, door, bank)         swings the vault door open            Vaults.OPENED   doors opened in this session
---   Vaults.find_door(ped, spot)               object in front of a spot; Vaults.ray_flags and Vaults.last_hit belong to it
---   SLOW.in_bank(v, x, y, z), SLOW.in_box(v, x, y, z), SLOW.center / spot / to(v, "door" | "pc" | "bank" | ...)   borders of a bank
---   SLOW.door_open(ped, i, v, dt)             is the vault door open               SLOW.shut_far / shut_near   close it when she has left
--- The big bank (Sinfrontera) has its own doors in ZED_BigDoors.luau.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
--- of parts of this code, changed for ZED_BankHeist.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local LOGS = Core.LOGS
+local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
@@ -155,8 +141,7 @@ local BUILTIN = {
 local function load_vaults(): ()
 	local ok, saved = pcall(vise.storage.get, "vaults")
 	saved = (ok and type(saved) == "table") and saved or {}
-	-- Keep the original table identity: runtime modules close over VAULTS.
-	-- Reassigning VAULTS here leaves those modules holding an empty stale table.
+
 	table.clear(VAULTS)
 	for _, b in ipairs(BUILTIN) do VAULTS[#VAULTS + 1] = b end
 end
@@ -183,8 +168,8 @@ end
 
 local DOOR_KEYS = { "0x6019027016986FC1", "0xEE9320A659DC5F42", "0x88F8E77793317CE0", "0xAC811E2FB2108556" }
 
-Vaults.last_hit = nil -- where the last ray hit: { x, y, z }
-Vaults.ray_flags = nil :: number? -- what find_door may hit; -1 = everything, nil = the usual
+Vaults.last_hit = nil
+Vaults.ray_flags = nil :: number?
 
 local function find_door(ped, door)
 	local rad = type(door.h) == "number" and door.h or 0
@@ -258,8 +243,6 @@ local function load_vault_interior(v): ()
 	if LOGS then log_("vault interior not ready after 90 ticks") end
 end
 
--- The game's id of a small bank's vault door. ONLY for an object with one of the vault doors' own models, and once per bank: asked about anything else
--- (somebody in front of the door) OBJECT::_GET_DOOR_FROM_ENTITY reads bad memory and can end the game.
 local function vault_door_id(v: any, ent: any): any
 	if v and v.door_id then return v.door_id end
 	if not ent or not vise.native.handle_valid(ent) then return nil end
@@ -412,7 +395,6 @@ end
 
 local INB = { vi = 0, n = 0, inside = false, door_int = {} :: { [number]: number } }
 
--- the VAULT box starts at the vault's door spot and runs into the vault (the way the door spot faces)
 function SLOW.in_box(v, x: number, y: number, z: number): boolean
 	local h = type(v.door.h) == "number" and v.door.h or 0
 	local bx, by, bz = SLOW.center(v, "box")
@@ -445,7 +427,6 @@ local function in_bank_interior(vi: number, v, x: number, y: number, z: number):
 	return INB.inside
 end
 
--- XYZ of a boundary's centre: its location plus the offset set in the menu (v.off)
 function SLOW.center(v, key: string): (number, number, number)
 	local base = (key == "pc" and v.pc) or v.door
 	local o = v.off and v.off[key]
@@ -460,8 +441,6 @@ function SLOW.to(v, key: string, x: number, y: number, z: number): number
 	return dist(x, y, z, cx, cy, cz)
 end
 
--- the red bank boundary: the vault's area points (the white outline). The yellow drill ring also
--- counts, because some door spots sit just outside their area. No area points: bank_radius circle.
 function SLOW.in_bank(v, x: number, y: number, z: number): boolean
 	if v.area and #v.area >= 3 then
 		return in_area(v.area, x, y, z) or SLOW.to(v, "door", x, y, z) <= CFG.door_radius
@@ -469,10 +448,6 @@ function SLOW.in_bank(v, x: number, y: number, z: number): boolean
 	return SLOW.to(v, "bank", x, y, z) <= CFG.bank_radius
 end
 
--- Vault doors close again (adapted from Bank Heist Mod by SIEMIPIER, changed): after a robbery the
--- opened door used to stay open for the rest of the session, so the bank could not be drilled twice.
--- Once the player is further than CFG.leave_radius the door swings shut (and is re-locked if it was
--- locked before). The opened door ids are kept in storage so a reload still closes them.
 SLOW.shut = {} :: any
 SLOW.N_DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
 function SLOW.shut_save(): ()

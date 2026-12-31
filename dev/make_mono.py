@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Makes every .wav in INSTALL_DEVELOPMENT/scripts/ZED_Sounds mono. Run it after adding a sound, then dev/make_release.py.
+"""Makes every .wav in DEVELOPMENT/scripts/ZED_Sounds mono. Run it after adding a sound, then dev/make_release.py.
 Left and right are mixed; the loudness stays what it was, unless that would clip. Files that are mono already are not touched. 16 bit only."""
 import array, glob, math, os, wave
 
-FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts", "ZED_Sounds")
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DEVELOPMENT", "scripts", "ZED_Sounds")
 
 def rms(v):
     return math.sqrt(sum(x * x for x in v) / max(1, len(v)))

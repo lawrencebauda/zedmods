@@ -1,77 +1,17 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: Big One props/peds/vehicles -> objects.txt, peds.txt, vehicles.txt; loot items -> items.txt; coordinates -> locations.txt.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
-
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ZED_BankHeist Sinfrontera Big One port, adapted from Bank Heist Mod 1.1.0.
--- Original source: https://github.com/SIEMIPIER/Bank-Heist-Mod
--- Original author credit retained. This module is a factory and MUST be initialized
--- through the ZED Big One adapter; do not load it directly or merge its state into
--- the existing eight-bank SLOW namespace.
--- The parts, each in its own file. In this file: the lift, the vault music, the marker on the map.
--- The ORDER matters: later parts use what earlier ones set up.
 local PARTS = {
 	require("ZED_Core/ZED_BigData"),
 	require("ZED_Core/ZED_BigLoot"),
 	require("ZED_Core/ZED_BigCards"),
 	require("ZED_Core/ZED_BigPuzzles"),
 	require("ZED_Core/ZED_BigDoors"),
-	require("ZED_Core/ZED_DoorList").big_one, -- and the labels of ZED_Debug.luau, if it is there
+	require("ZED_Core/ZED_DoorList").big_one,
 	require("ZED_Core/ZED_BigRooms"),
 	require("ZED_Core/ZED_NPC").big_one,
 	require("ZED_Core/ZED_BigBreach"),
 }
 
-local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
+local LOGS = require("ZED_Core/ZED_Core").LOGS
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
@@ -140,7 +80,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 				tostring(f), L.vault, L.roof, L.cx and string.format("%.2f, %.2f, %.2f", L.cx, L.cy, L.cz) or "?")) end
 		end
 		L.inside = inside
-		-- the notice about the card: once per visit. A new visit = she was out on the street for 10 s (as wished by the user)
+
 		local r = not inside and z < 12.0 and SLOW.room_near(x, y, z) or nil
 		L.out = if inside or z >= 12.0 or r and r.kind ~= "outside" then 0.0 else (L.out or 0.0) + L.look
 		L.look = 0.0
@@ -160,7 +100,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if lx and ly then SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", lx, ly, z + 0.85, 255, 214, 165, 0.5 * 1.9 ^ L.bright, 6.0) end
 end
 SLOW.SONG = { id = "0x2CBB0CADF6E3B17B", t = 0 } :: any
--- name = a notice of ZED_Notice.luau; in the release only in the log
+
 function SLOW.say_dev(name: string, ...: any): ()
 	if RELEASE then
 		if LOGS then log_(Notice.words(name, ...)) end

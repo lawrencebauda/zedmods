@@ -1,35 +1,16 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
---   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
---   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
---   Squad.big_chase, heli_follow, heli_again   the helicopter of the big bank: joins a chase, stays on her, comes back
---   Squad.gunners       two officers with an FF-50 in the helicopter of the big bank
---   Squad.car_state     the condition of their cars: strength, damaged engine, hits, on its roof
---
--- A part of ZED_DeathSquad.luau (that file is near the 256 KB a script file may have): only that one loads it, and calls these from Squad.watch.
--- Settings: zone_big_elevator*, zone_flash* in ZED_Settings.luau. vise.log: lines with "elevator:" and "flash grenade:".
--- Asked for by the user, 2026-12-31. GTA VI + VISE only (no GTA V / FiveM); read AI_MODDING_CONTEXT.md before changing a native.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local Props = require("ZED_Core/ZED_Props")
 local Spikes = require("ZED_Core/ZED_SpikeStrip")
 local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
 
 return function(Squad: any, X: any): ()
 
--- THE CONDITION OF A CRUISER (asked for by the user, build .223), every frame for each car in a chase:
---   G.hit   seconds left after a hit: its speed fell more in one frame than brakes can do. Up to build .222 the car was given its speed again in every frame, so it went through
---           traffic as if it weighed endlessly much and everything flew away. Now nothing of ours moves it for cruiser_hit_pause seconds: the game's physics has it
---   G.air   seconds its wheels have been off the road: then nothing moves it either (one on its roof still raced along in front of her)
---   G.eng   its engine, 0 to 1. What the game takes from it, and every crash by how hard it was (cruiser_crash_damage; since build .228, they were indestructible, reported by the user). Below 0.6 it loses power and all help, more and more;
---           at cruiser_engine_fails_at it stops for good.     strength_cruiser: 2 = half the damage, 0.5 = double
---   G.over  done for: engine dead, or on its roof / side for four seconds. The officers get out and go on on foot
 local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
-local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" } -- VEHICLE::GET_VEHICLE_ENGINE_HEALTH, _BODY_HEALTH: 0 to 1 in this game, not 0 to 1000
-local SET_ENGINE = "0x74B9AB107423A466" -- VEHICLE::SET_VEHICLE_ENGINE_HEALTH, 0 to 1
-local BENDS = "0x900563B76B45FEF7" -- VEHICLE::_SET_VEHICLE_DEFORMATION_SCALE
+local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" }
+local SET_ENGINE = "0x74B9AB107423A466"
+local BENDS = "0x900563B76B45FEF7"
 local states = 0
 local function state_say(text: string): ()
 	if states < 40 then
@@ -37,23 +18,23 @@ local function state_say(text: string): ()
 		if LOGS then log_("cruiser: " .. text) end
 	end
 end
-function Squad.engine(G: any): number -- how much of its power is left, 0 to 1
+function Squad.engine(G: any): number
 	if CFG.cruiser_damaged_engine == false then return 1.0 end
 	return math.clamp(((G.eng or 1.0) - 0.1) / 0.5, 0.0, 1.0)
 end
-local function damage(Z: any, car: any, G: any): () -- three times a second
+local function damage(Z: any, car: any, G: any): ()
 	local e, b = tonumber(nat(ENGINE, car)), tonumber(nat(BODY, car))
 	if not e or e > 1.01 then return end
 	b = b and b <= 1.01 and b or 1.0
 	local strong = math.clamp(tonumber(CFG.strength_cruiser) or 1.0, 0.1, 20.0)
 	if not G.eng then
 		G.eng, G.game_e, G.game_b = math.max(e, 0.0), e, b
-		if strong ~= 1.0 then pcall(ncall, BENDS, "h,f32->", car, math.clamp(1.0 / strong, 0.05, 3.0)) end -- at 1 the game's own way of bending is left alone
+		if strong ~= 1.0 then pcall(ncall, BENDS, "h,f32->", car, math.clamp(1.0 / strong, 0.05, 3.0)) end
 	end
-	-- what it has lost since the last look, by its strength. A bent body counts half
+
 	local lost = (math.max(0.0, G.game_e - e) + math.max(0.0, G.game_b - b) * 0.5) / strong
 	G.game_e, G.game_b = e, b
-	-- the crashes since the last look, by the speed they cost it: 36 km/h lost = a tenth of the engine, 72 = a third, 108 = two thirds. Whichever is more counts, never both
+
 	local crash = 0.0
 	if G.crash and G.crash.t <= 0.0 then
 		local dv = G.crash.most
@@ -65,7 +46,7 @@ local function damage(Z: any, car: any, G: any): () -- three times a second
 	if lost <= 0.0005 then return end
 	local was = G.eng
 	G.eng = math.max(0.0, G.eng - lost)
-	-- Written back only where the car is to take MORE than the game lets it (strength over 1). Up to build .226 every small dent was written back: cars with 5 % of a dent had a dead engine (vise.log)
+
 	if strong > 1.0 and G.eng - e > 0.05 then
 		pcall(ncall, SET_ENGINE, "h,f32->", car, G.eng)
 		G.game_e = tonumber(nat(ENGINE, car)) or G.eng
@@ -89,7 +70,7 @@ function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
 	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, car, false)
 	if type(vx) == "number" then
 		local v = math.sqrt(vx * vx + vy * vy)
-		-- a crash is over in a few frames: the most it loses within a fifth of a second, against the speed before it
+
 		if G.crash and G.crash.t > 0.0 then
 			G.crash.t -= dt
 			G.crash.most = math.max(G.crash.most, G.crash.v - v)
@@ -114,7 +95,7 @@ function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
 		done_for(Z, car, G, "engine dead")
 	end
 end
-function Squad.get_out(Z: any, O: any, her: any): () -- once a second for somebody whose car is done for
+function Squad.get_out(Z: any, O: any, her: any): ()
 	if O.out_for == O.vehicle then return end
 	if nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
 		if (Squad.car_speed(O.ped) or 0.0) < 3.0 then pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0) end
@@ -124,13 +105,9 @@ function Squad.get_out(Z: any, O: any, her: any): () -- once a second for somebo
 	if her and O.phase == "combat" then X.pursue(Z, O, her, "his car is done for") end
 end
 
--- SHE CAMPS ON THE ROOF of the big bank (wished by the user): they come up with the elevator. After zone_big_elevator_seconds up there, up to zone_big_elevator_officers who
--- do not see her run to the elevator in the lobby, wait for it, get in, ride up and go after her from there; then the next ones.
--- The elevator is the game's own (VISE: MISC::_..._ELEVATOR); it is told where to go, its doors do the rest. UNVERIFIED IN GAME when written: whether it takes them along. So who is
--- still down there when it has arrived is put into it, behind its closed doors or where she does not look; never seen. vise.log: lines with "elevator:".
-Squad.LIFT = { id = 0xD72E9CC2 - 0x100000000, lobby = 1, roof = 6, x = -975.22, y = -1234.97, z = 5.62, -- its car in the lobby (vise.log, she got in)
-	fx = 0.94, fy = -0.34, -- the way out of it there
-	up = { -980.38, -1233.02, 45.54 }, land = { -978.56, -1242.84, 45.54 }, -- its car on the roof; the place before the door to the roof (D25)
+Squad.LIFT = { id = 0xD72E9CC2 - 0x100000000, lobby = 1, roof = 6, x = -975.22, y = -1234.97, z = 5.62,
+	fx = 0.94, fy = -0.34,
+	up = { -980.38, -1233.02, 45.54 }, land = { -978.56, -1242.84, 45.54 },
 	camp = 0.0, off = 0.0, said = 0 }
 local function lift_say(text: string): ()
 	if Squad.LIFT.said < 40 then
@@ -151,9 +128,9 @@ local function lift_car(): (number?, number, number)
 	return nat(N.GET_ENTITY_COORDS, car, true)
 end
 local function lift_go(ped: any, x: number, y: number, z: number, pace: number): ()
-	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", ped, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0) -- TASK::TASK_GO_TO_COORD_ANY_MEANS
+	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", ped, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0)
 end
-function Squad.lift_tick(step: number): () -- four times a second, from Squad.watch
+function Squad.lift_tick(step: number): ()
 	local L = Squad.LIFT
 	local Z, her = SLOW.heist.zones[99], player()
 	local hx, hy, hz = nil :: any, nil :: any, nil :: any
@@ -191,7 +168,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 		if LOGS then lift_say(string.format("she has been on the roof for %.0f s: %d officer(s) go to the elevator, the nearest %.0f m away", L.camp, #R.list, near[1].d)) end
 		return
 	end
-	-- who is still with it
+
 	for i = #R.list, 1, -1 do
 		local O = R.list[i].O
 		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then
@@ -205,7 +182,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 		L.run, L.off = nil, wait
 	end
 	if #R.list == 0 then return stop("nobody is left of them", 5.0) end
-	-- she has come down, or she is in it herself: they do without
+
 	if R.step ~= "ride" and (not on or lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, her) == true) then return stop(on and "she is in it herself" or "she is not up there any more", 5.0) end
 	R.t += step
 	R.again += step
@@ -216,15 +193,15 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 			local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
 			P.near = type(x) == "number" and (x - P.x) ^ 2 + (y - P.y) ^ 2 < 6.0 and math.abs(z - L.z) < 1.5
 			if P.near then here += 1
-			elseif R.again >= 4.0 then lift_go(P.O.ped, P.x, P.y, L.z, 2.0) end -- something else gave him an order, or he is held up
+			elseif R.again >= 4.0 then lift_go(P.O.ped, P.x, P.y, L.z, 2.0) end
 		end
 		if R.again >= 4.0 then R.again = 0.0 end
 		if R.step == "walk" then
 			if here == #R.list or here > 0 and R.t > 30.0 then
-				for i = #R.list, 1, -1 do -- who is still far away does not come
+				for i = #R.list, 1, -1 do
 					if not R.list[i].near then free(table.remove(R.list, i).O, "") end
 				end
-				lift_ask("0x4DF095208267EDC3", "i32->", L.id) -- MISC::_ENABLE_ALL_FLOORS_OF_ELEVATOR
+				lift_ask("0x4DF095208267EDC3", "i32->", L.id)
 				lift_send(L.lobby)
 				next_step("call")
 			elseif R.t > 60.0 then return stop("they do not get to the elevator", 30.0) end
@@ -261,14 +238,14 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 			for i, P in ipairs(R.list) do
 				local _, _, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
 				if type(z) == "number" and z > 40.0 then rode += 1 continue end
-				-- it left without him: he is set down where it stops. In it when it is there and she cannot look into it, else in front of the door to the roof
+
 				local a = there and (shut or not Squad.in_view(cx :: number, cy, cz + 1.0, 1.5)) and { cx, cy, cz + 0.94 } or L.land
 				if not Squad.in_view(a[1], a[2], a[3], 1.5) or a ~= L.land and shut then
 					nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
 					put += 1
 				end
 			end
-			if rode + put < #R.list and R.t < 60.0 then return end -- she looks there: a moment later
+			if rode + put < #R.list and R.t < 60.0 then return end
 			if LOGS then lift_say(string.format("on the roof after %.0f s, it says floor %s: %d rode up, %d were set down out of her sight", R.t, tostring(lift_floor()), rode, put)) end
 			for _, P in ipairs(R.list) do free(P.O, "came up with the elevator") end
 			L.watch = { list = R.list, t = 0.0 }
@@ -276,7 +253,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 		end
 	end
 end
--- somebody who does not get out of it (its doors stay shut): in front of the door to the roof, when she does not look
+
 function Squad.lift_after(step: number): ()
 	local W = Squad.LIFT.watch
 	if not W then return end
@@ -294,20 +271,16 @@ function Squad.lift_after(step: number): ()
 	end
 end
 
--- FLASH GRENADES (reported by the user: they do not use theirs at the big bank). Each carries the game's own, but the game's AI hardly ever throws one (twice in all logs), and
--- ordering a throw did nothing (5 of 5, build .169). So the throw is ours: a small dark can flies from his hand in an arc, lies there for a moment - time to run - and goes off
--- with the game's own flash explosion. FAIR: only somebody who sees her, or saw her in the last zone_flash_memory seconds and has a free line to that place, can throw; never
--- closer than FL.near, and it lands a step or two beside her. One at a time, zone_flash_every seconds between two; who has thrown waits zone_flash_again for his next one.
 Squad.flashes = {} :: { any }
-local FL = { key = nil :: any, near = 6.0, far = 26.0, fuse = 1.3, off = 6.0, said = 0, tag = 53 } -- 53 = EXP_TAG_FLASHBANG
-local RIGHT_HAND = { "0x41A551CEC0BD72F7", "h,i32->i32" } -- PED::GET_PED_BONE_INDEX
+local FL = { key = nil :: any, near = 6.0, far = 26.0, fuse = 1.3, off = 6.0, said = 0, tag = 53 }
+local RIGHT_HAND = { "0x41A551CEC0BD72F7", "h,i32->i32" }
 local function flash_say(text: string): ()
 	if FL.said < 40 then
 		FL.said += 1
 		if LOGS then log_("flash grenade: " .. text) end
 	end
 end
-function Squad.flash_look(step: number): () -- four times a second, from Squad.watch
+function Squad.flash_look(step: number): ()
 	FL.off = math.max(0.0, FL.off - step)
 	local her = player()
 	if CFG.zone_flash == false or CFG.zone_flash_throw == false or SLOW.paused or not her or not Props.can_make() then return end
@@ -336,7 +309,7 @@ function Squad.flash_look(step: number): () -- four times a second, from Squad.w
 		end
 	end
 	if not best then return end
-	FL.key = FL.key or vise.mm3_64("prop_am_energy_blackdragon_can_01a") -- a black can, the nearest thing among the props of the game (Kerosene, data/objects.txt)
+	FL.key = FL.key or vise.mm3_64("prop_am_energy_blackdragon_can_01a")
 	Props.want(FL.key)
 	if not Props.loaded(FL.key) then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, best.ped, true)
@@ -344,22 +317,22 @@ function Squad.flash_look(step: number): () -- four times a second, from Squad.w
 	local px, py, pz = nil :: any, nil :: any, nil :: any
 	if bone > 0 then px, py, pz = nat({ "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3" }, best.ped, bone) end
 	if type(px) ~= "number" or dist(px, py, pz, x, y, z) > 2.0 then px, py, pz = x, y, z + 0.6 end
-	-- beside her, on his side of her: never through her or behind her cover
+
 	local W = best.saw
 	local a, r = math.atan2(y - W.y, x - W.x) + (math.random() - 0.5) * 2.0, 1.2 + math.random() * 1.6
 	local tx, ty, tz = W.x + math.cos(a) * r, W.y + math.sin(a) * r, W.z - 0.92
-	-- a free way there?
+
 	local probe = nat(N.LOS_PROBE, px, py, pz + 0.3, tx, ty, tz + 0.6, 1, best.ped, 4)
 	if type(probe) == "number" and probe ~= 0 then
 		local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
 		nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
 		if buffer.readi32(hit, 0) ~= 0 then
-			FL.off = 1.0 -- a wall: looked again soon
+			FL.off = 1.0
 			return
 		end
 	end
 	local F = { t = 0.0, x = px, y = py, z = pz, tx = tx, ty = ty, tz = tz, len = math.clamp(best_d / 13.0, 0.5, 1.6), up = math.clamp(best_d * 0.09, 0.4, 1.4) } :: any
-	-- made under the floor, then it is in his hand
+
 	F.mx, F.my, F.mz = px, py, z - 3.0
 	F.old = Props.before(F.mx, F.my, F.mz, 1.0, FL.key)
 	if not Props.make(FL.key, F.mx, F.my, F.mz) then FL.off = 10.0 return end
@@ -368,7 +341,7 @@ function Squad.flash_look(step: number): () -- four times a second, from Squad.w
 	best.flash_wait = math.max(FL.off, tonumber(CFG.zone_flash_again) or 20.0)
 	if LOGS then flash_say(string.format("an officer throws one from %.0f m; bank=%s, he %s", best_d, tostring(best_Z.i), W.t <= 0.0 and "sees her" or string.format("saw her there %.0f s ago", W.t))) end
 end
-function Squad.flash_fly(dt: number): () -- every frame while one is in the air
+function Squad.flash_fly(dt: number): ()
 	for i = #Squad.flashes, 1, -1 do
 		local F = Squad.flashes[i]
 		F.wait = (F.wait or 0.0) + dt
@@ -391,28 +364,24 @@ function Squad.flash_fly(dt: number): () -- every frame while one is in the air
 		if F.t >= F.len + FL.fuse then
 			table.remove(Squad.flashes, i)
 			Props.kill(F.e)
-			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4) -- FIRE::ADD_EXPLOSION
+			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4)
 			if LOGS then flash_say(ok and "it went off" or "the game refused: " .. tostring(err)) end
 		end
 	end
 end
 
--- TWO WITH AN FF-50 IN THE HELICOPTER OF THE BIG BANK (wished by the user, 2026-12-31). They sit in the back and are handled like the officers with that rifle on the ground:
--- one round per reload, zone_big_ff50_shot_seconds, _accuracy and _range_feet (Squad.rifles in ZED_DeathSquad.luau). They only shoot while she is wanted and they see her.
--- Whether the game lets a passenger shoot this rifle out of a Buzzard was UNVERIFIED when written. So it is tried in this order, and vise.log says which one works ("gunners:"):
---   1. the game's own fighting order   2. its order to shoot out of a vehicle   3. the mod fires the game's own bullet of that rifle from his place
 local NOBODY = string.rep("\0", 16)
 local SEATED = { "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b" }
 local gun_lines = 0
--- 1 and 2 did nothing in the game for either of the two (vise.log, build .225), the shots of the mod did: they start with those, and go back to 1 should one ever shoot by himself
-local gun_way = 3 -- which of the three worked last, or was left over: the next one starts with it
+
+local gun_way = 3
 local function gun_say(text: string): ()
 	if gun_lines < 40 then
 		gun_lines += 1
 		if LOGS then log_("gunners: " .. text) end
 	end
 end
-function Squad.gun_reach(): number return math.clamp(tonumber(CFG.zone_big_helicopter_range_feet) or 600.0, 50.0, 3000.0) * 0.3048 end -- metres
+function Squad.gun_reach(): number return math.clamp(tonumber(CFG.zone_big_helicopter_range_feet) or 600.0, 50.0, 3000.0) * 0.3048 end
 function Squad.gunners_gone(H: any): ()
 	if H.gun_req then Squad.unit_adopt(H.gun_req) end
 	H.gun_req = nil
@@ -422,24 +391,24 @@ end
 local function gunner_shoots(H: any, O: any, her: any, d: number, x: number, y: number, z: number, hx: number, hy: number, hz: number): ()
 	local w = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
 	local tx, ty, tz = hx, hy, hz + 0.25
-	if math.random() * 100.0 >= math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100) then -- beside her
+	if math.random() * 100.0 >= math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100) then
 		local a, r = math.random() * 6.28, 0.9 + math.random() * 1.6
 		tx, ty = tx + math.cos(a) * r, ty + math.sin(a) * r
 	end
 	local dx, dy, dz = (tx - x) / d, (ty - y) / d, (tz - z) / d
 	if not Squad.fused("gunner shot") then return end
-	-- owned by nobody: a bullet that belongs to a person is never fired by this call (VISE, outfits-and-peds-tasks-1.0.2.1.md). It starts outside the helicopter
+
 	pcall(ncall, "0x389F90D37989AB34", "v3,v3,i32,b,u32,h,b,f32,b->", x + dx * 3.0, y + dy * 3.0, z + dz * 3.0, tx, ty, tz,
 		math.floor(math.clamp(tonumber(CFG.zone_big_helicopter_damage) or 45, 0, 500)), true, w, NOBODY, true, 300.0, false)
 	O.fired = (O.fired or 0) + 1
 	if O.fired <= 3 then if LOGS then gun_say(string.format("shot %d of the mod for him, from %.0f m", O.fired, d)) end end
 end
-function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame while the helicopter flies
+function Squad.gunners(Z: any, H: any, her: any, dt: number): ()
 	local want = math.clamp(math.floor(tonumber(CFG.zone_big_helicopter_gunners) or 2), 0, 2)
 	if want == 0 or H.down or not H.pilot or not X.exists(H.vehicle) then return end
 	H.gunners = H.gunners or {}
 	H.gun_t = (H.gun_t or 0.0) + dt
-	-- one after the other gets in
+
 	if #H.gunners < want and (H.gun_fails or 0) < 4 and H.gun_t >= 0.5 then
 		if not H.gun_req then
 			local x, y, z = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
@@ -451,11 +420,11 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			local state, ped = X.poll(H.gun_req)
 			if state == "ready" then
 				H.gun_req, H.gun_t = nil, 0.0
-				local seat = #H.gunners + 1 -- 1 and 2: the back, left and right. -1 is the pilot
+				local seat = #H.gunners + 1
 				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], ped, H.vehicle, seat)
 				pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], ped, true)
 				pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", ped, true)
-				for a, on in { [75] = false, [61] = true, [7] = true, [43] = true } do -- LeaveVehicles, DoDrivebys, AlwaysFight, DisableFleeFromCombat
+				for a, on in { [75] = false, [61] = true, [7] = true, [43] = true } do
 					pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", ped, a, on)
 				end
 				table.insert(H.gunners, { ped = ped, vehicle = H.vehicle, marksman = true, gunner = true, seat = seat, phase = "gunner", way = gun_way, t = 0.0, order = 0.0 })
@@ -476,14 +445,14 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		if O.look < 0.25 then continue end
 		local step = O.look
 		O.look = 0.0
-		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end -- not made again in the same helicopter
+		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end
 		if O.down or Squad.down(O.ped) then
 			if not O.down then if LOGS then gun_say("one of them is down") end end
 			O.down = true
 			continue
 		end
 		X.arm(Z, O, step)
-		-- does he sit? The first seat may be one this helicopter does not have
+
 		O.seat_t = (O.seat_t or 0.0) + step
 		if not O.seated and O.seat_t >= 0.6 then
 			O.seat_t = 0.0
@@ -510,19 +479,19 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		local d = math.max(1.0, dist(x, y, z, hx, hy, hz))
 		local sees = d <= reach and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true
 		O.order -= step
-		if O.way == 3 and not O.on then -- his rifle up and his eyes on her: the shots come from the mod
+		if O.way == 3 and not O.on then
 			O.on = true
 			pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
 		end
 		if O.way < 3 and (O.order <= 0.0 or not O.on) then
-			local fights = O.on and O.way == 1 and nat({ "PED::IS_PED_IN_COMBAT", "h,h->b" }, O.ped, her) == true -- at it: the order again would only make him start over
+			local fights = O.on and O.way == 1 and nat({ "PED::IS_PED_IN_COMBAT", "h,h->b" }, O.ped, her) == true
 			O.order, O.on = 6.0, true
 			if fights then
-				-- left alone
+
 			elseif O.way == 1 then pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
 			else pcall(ncall, "TASK::TASK_VEHICLE_SHOOT_AT_PED", "h,h,f32->", O.ped, her, 20.0) end
 		end
-		-- his own shots: counted by his rounds (Squad.marksman_fire), or the game says he is shooting
+
 		local shots = O.ammo and O.ammo.n or 0
 		if shots > (O.shots or 0) or nat(N.SHOOTING, O.ped) == true then
 			O.shots = shots
@@ -550,28 +519,22 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 end
 
 function Squad.heli_again(): number return math.clamp(tonumber(CFG.zone_big_helicopter_again) or 120.0, 5.0, 3600.0) end
--- THE BIG BANK: IS THERE A CHASE its helicopter has to join? She drives and somebody has her in sight (Z.road_car), or she is far from the bank and still wanted (Z.far).
+
 function Squad.big_chase(Z: any, her: any): boolean
 	if Z.i ~= 99 or not her or Z.no_more or (tonumber(nat(N.GET_WANTED, her)) or 0) <= 0 then return false end
 	return Z.road_car ~= nil or Z.far ~= nil
 end
--- THE HELICOPTER OF THE BIG BANK STAYS ON HER (reported by the user: it fled when she shot at it). Handed to the game's police AI the pilot climbed to 150 to 217 m and hung 200 m away,
--- out of reach of its own gunners (vise.log, build .225). So he keeps the kind of order that has always worked on patrol, round HER instead of the bank, and nothing that happens to
--- him breaks it: shots do not make him leave. Said again when she has moved on, once a second at most.
--- HOW HIGH AND WHERE (reported by the user, twice: "it disappears in the chase"). It was over her, but 200 to 580 m up (vise.log, builds .226 and .227): the pilot climbs over the highest
--- roof around, and the low patrol in ZED_DeathSquad.luau switched the game's height avoidance back on in every frame. So now: that one leaves it alone in a chase, the pilot only
--- turns the nose, and the way is flown here, never harder than a helicopter could. It flies along the way SHE has driven: over a street there is no house in the way, so it can stay low.
--- Only on the way to that street it goes over the roofs (asked for below).
-local ROOFS = { "0x12754704D63DB404", "f32,f32->f32" } -- PATH::GET_APPROX_HEIGHT_FOR_POINT
+
+local ROOFS = { "0x12754704D63DB404", "f32,f32->f32" }
 local function roof(x: number, y: number): number?
 	local h = nat(ROOFS, x, y)
 	return type(h) == "number" and h == h and h > -200.0 and h < 2000.0 and h or nil
 end
--- where she has been: a point every 6 m, the last 40
+
 local function her_way(H: any, x: number, y: number, z: number): any
 	local W = H.way
 	local last = W and W[#W]
-	if not W or (x - last.x) ^ 2 + (y - last.y) ^ 2 > 80.0 * 80.0 then -- new, or the game has put her somewhere else
+	if not W or (x - last.x) ^ 2 + (y - last.y) ^ 2 > 80.0 * 80.0 then
 		H.way = { { x = x, y = y, z = z } }
 		return H.way
 	end
@@ -590,7 +553,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	local wx, wy, wz = nat(SLOW.N_ENTITY_VELOCITY, H.vehicle, false)
 	if type(wx) ~= "number" then return end
 	local hers = math.sqrt(vx * vx + vy * vy)
-	-- the point it flies to: over her way, a little further on than the point of it that is nearest to it. Not near her way yet = straight to her
+
 	local W = her_way(H, x, y, z)
 	local near, nearest = nil :: any, 45.0 * 45.0
 	for i, P in ipairs(W) do
@@ -604,7 +567,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 		local P = W[math.min(#W, near + 1 + math.floor(math.sqrt(wx * wx + wy * wy) / 12.0))]
 		if P then tx, ty, tz = P.x, P.y, math.max(P.z, z) end
 	end
-	-- how high
+
 	local up = math.clamp(tonumber(CFG.zone_big_helicopter_follow_height) or 45.0, 25.0, 150.0)
 	tz += up
 	H.roof_t = (H.roof_t or 1.0) + dt
@@ -618,17 +581,17 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 		H.roof = most
 	end
 	if not near then tz = math.clamp(H.roof and H.roof + 15.0 or z + 90.0, tz, z + 250.0) end
-	if (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 < 55.0 * 55.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end -- over the tower of the bank
+	if (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 < 55.0 * 55.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end
 	if not near and nat(Squad.N_COLLIDED, H.vehicle) == true then H.touched = 3.0 end
 	H.touched = math.max(0.0, (H.touched or 0.0) - dt)
-	if H.touched > 0.0 then tz = math.max(tz, hz + 20.0) end -- it has touched something: up and over it
+	if H.touched > 0.0 then tz = math.max(tz, hz + 20.0) end
 	local under = nat(Squad.N_ABOVE_GROUND, H.vehicle, false)
-	if type(under) == "number" and under < 18.0 then tz = math.max(tz, hz + 10.0) end -- she is in a tunnel, or there is a hill
+	if type(under) == "number" and under < 18.0 then tz = math.max(tz, hz + 10.0) end
 	if H.low ~= true then
 		H.low = true
 		nat(Squad.N_NO_ROOF_HEIGHT, H.vehicle, true)
 	end
-	-- the order for the pilot: only which way his nose points, and that he does nothing else
+
 	H.follow_t = (H.follow_t or 99.0) + dt
 	local far = H.follow_x == nil or (x - H.follow_x) ^ 2 + (y - H.follow_y) ^ 2 >= 20.0 * 20.0 or math.abs(tz - (H.follow_z or tz)) > 12.0
 	if H.follow_t >= 8.0 or far and H.follow_t >= 1.0 then
@@ -637,14 +600,14 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 		if first then
 			pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
 			pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
-			for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end -- AlwaysFight, DisableFleeFromCombat
+			for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end
 		end
 		local speed = math.clamp(hers * 1.3 + 15.0, 25.0, 80.0)
 		local none = string.rep(string.char(0), 16)
 		pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, x, y, tz, 4, speed, 30.0, -1.0, math.max(20, math.floor(tz)), -1.0, 16,
 			0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 	end
-	-- the flight. C = the speed it has by our reckoning, so the pilot's climbing does not add up from frame to frame; thrown about by something = from what it really has
+
 	local C = H.fly
 	if not C or (C.x - wx) ^ 2 + (C.y - wy) ^ 2 > 15.0 * 15.0 or math.abs(C.z - wz) > 15.0 then
 		C = { x = wx, y = wy, z = math.clamp(wz, -20.0, 20.0) }
@@ -663,7 +626,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	C.x, C.y = C.x + ax, C.y + ay
 	C.z += math.clamp(math.clamp((tz - hz) * 0.6, -22.0, 14.0) - C.z, -16.0 * dt, 16.0 * dt)
 	pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", H.vehicle, C.x, C.y, C.z)
-	-- one line every ten seconds, to see in vise.log whether it does what it should
+
 	H.told_t = (H.told_t or 8.0) + dt
 	if H.told_t >= 10.0 and (H.told_n or 0) < 40 then
 		H.told_t, H.told_n = 0.0, (H.told_n or 0) + 1
@@ -671,8 +634,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 			near and "over her way" or "on the way to her", H.roof and string.format("%.0f m above her", H.roof - z) or "not told", math.sqrt(wx * wx + wy * wy) * 3.6)) end
 	end
 end
--- THE CRUISERS OF THE BIG BANK IN A CHASE (wished by the user): once she is away from it there are at most zone_big_chase_cruisers, and one new car every zone_big_chase_again seconds.
--- Back at the bank everything is as it was. true = none may be sent now. live = cars with somebody of the crew on his feet
+
 function Squad.chase_limit(Z: any, her: any, live: number, dt: number): boolean
 	local x, y = nil :: any, nil :: any
 	if her and X.exists(her) then x, y = nat(N.GET_ENTITY_COORDS, her, true) end

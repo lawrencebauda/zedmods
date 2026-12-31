@@ -1,50 +1,15 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank PROPS - the ONE place for every object of the mod: the drill, the breaching charge, the vault money, cards, card readers, their holders.
--- No other file calls the game about objects. They only ask here, so a change in one of them cannot break the objects of another; dev/make_release.py
--- refuses a release in which another file goes around this one. (Asked for by the user, 2026-12-31.)
---
---   local Props = require("ZED_Core/ZED_Props")
---
---   Props.KEY.drill                        which model: every model key of ours stands in the list below
---   Props.want(key)                        ask the game to load a model            Props.loaded(key)      is it there?
---   Props.load(key, frames)                ask and wait for it (only where waiting is allowed); true = there
---   Props.can_make()                       does this VISE know how?
---   Props.make(key, x, y, z)               make one; true = the game took the order. The object itself is there some frames later:
---   Props.new(x, y, z, r, key, old)        the new one, ours from now on; nil = not there yet     old = Props.before(x, y, z, r, key), asked for BEFORE make
---   Props.made(e)                          was it made by a script (not one of the game's own)?
---   Props.near(x, y, z, r, key, script)    the nearest one of this model
---   Props.is(model, key)                   is this model (as the game writes it) the one with this key?
---   Props.hold(e, true / false)            stays where it is / moves again        Props.show(e, true / false)   visible or not
---   Props.solid(e, true / false, keep)     can be bumped into or not; keep = its physics stay as well
---   Props.still(e)                         a thing to look at: does not move, nobody bumps into it
---   Props.ghost(e)                         the same and not to be seen (holders, copies)
---   Props.attach(e, to, bone, x, y, z, rx, ry, rz, carried)   angles in radians    Props.detach(e, a, b)    Props.attached(e)    Props.holder(e)
---   Props.tough(e)                         bullets do not damage it
---   Props.loose(e)                         belongs to the game's physics from now on
---   Props.takeable(e, on, way)             may the game's own prompt take it? way = 1 or 2, see Props.TAKE
---   Props.kill(e, person)                  deletes it if it is ours, else does nothing; true = deleted. Nothing else ever deletes an object.
---   Props.kill_all()                       everything of ours that is left, when the script stops
--- In the shared table Core.SLOW, for the older code: SLOW.MINE, SLOW.HID, SLOW.kill, SLOW.kill_all, SLOW.closest_old, SLOW.fresh_closest, SLOW.mine_pack
---   SLOW.MINE[entity] = true               it is ours (set the moment it is found after its creation)
---   SLOW.HID[entity] = true                the game's own, only made invisible by us; shown again when the script stops
---   SLOW.mine_pack()                       for the hot reload: the next version knows them again (Core.CFG.hot_state.mine)
--- Why a list of what is ours: things were looked for by model and place, so one of the game's could be taken for ours and deleted, and the game crashed later
--- (issue 14 of Bank Heist Mod). Adapted (changed) from Bank Heist Mod v1.1.5 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod).
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. People and cars are not here: ZED_NPC.luau, ZED_DeathSquad.luau.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local N, nat, SLOW = Core.N, Core.nat, Core.SLOW
 local Props = {}
 
--- WHICH MODELS
 Props.KEY = {
-	drill = Core.DRILL_PROP_KEY, -- the bank drill
-	charge = "0xB2B62A11DCDF59C3", -- the breaching charge, the game's own
-	charge_own = "0xB104056CCBBF555F", -- the breaching charge, our own model
-	cash = "0xBDC9610CA967B2BB", -- one bundle of the vault money
-	holder = "0x084638FBEBC5B0B0", -- what a pile of vault money hangs on, never seen
+	drill = Core.DRILL_PROP_KEY,
+	charge = "0xB2B62A11DCDF59C3",
+	charge_own = "0xB104056CCBBF555F",
+	cash = "0xBDC9610CA967B2BB",
+	holder = "0x084638FBEBC5B0B0",
 }
 local NO_HANDLE = "0x0000000000000000"
 N.ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" }
@@ -64,9 +29,8 @@ function Props.load(key: string, frames: number?): boolean
 	end
 	return Props.loaded(key)
 end
-function Props.can_make(): boolean -- false = VISE is older than 0.5.2
-	-- asked by its NAME: N.CREATE_OBJECT[1] is a hash after the start (ZED_Core.luau looks all names up once), and a hash cannot be looked up again. Asked with it,
-	-- the answer was always "no" and the small banks had no drill to see (builds .196 and .197, "not available" in vise.log).
+function Props.can_make(): boolean
+
 	local ok, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
 	return ok and res ~= nil and res ~= false
 end
@@ -90,26 +54,24 @@ end
 function Props.detach(e: any, a: boolean, b: boolean): () nat(N.DETACH, e, a, b) end
 function Props.attached(e: any): boolean return nat(N.IS_ATTACHED, e) == true end
 function Props.holder(e: any): any return nat(N.ATTACHED_TO, e) end
-function Props.tough(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+function Props.tough(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end
 function Props.loose(e: any): ()
 	Props.detach(e, true, true)
 	Props.solid(e, true)
 	Props.hold(e, false)
-	pcall(vise.native.call, "0x09931CBB0403BB8C", "h,b->", e, true) -- ENTITY::SET_ENTITY_DYNAMIC
-	pcall(vise.native.call, "0x0F1DF8CF8EFCEE52", "h->", e) -- PHYSICS::ACTIVATE_PHYSICS
+	pcall(vise.native.call, "0x09931CBB0403BB8C", "h,b->", e, true)
+	pcall(vise.native.call, "0x0F1DF8CF8EFCEE52", "h->", e)
 end
--- The first one worked in the game with the vault money (the user, build .195). With the second a bundle under others was taken (vise.log, build .195).
+
 Props.TAKE = { { "OBJECT::BLOCK_PICKUP_FROM_PLAYER_COLLECTION", "0x8F449242470AF9DF" }, { "ENTITY::_BLOCK_ENTITY_INTERACTION", "0x6B50ABCAE5A23505" } }
 function Props.takeable(e: any, on: boolean, way: number): ()
 	local T = Props.TAKE[way]
 	if T then pcall(vise.native.call, T[2], "h,b->", e, not on) end
 end
 
--- WHAT IS OURS. Only what stands on this list is ever deleted.
 SLOW.MINE = {} :: { [any]: boolean }
 SLOW.HID = {} :: { [any]: boolean }
 
--- an entity handle is 16 raw bytes; for the hand-over it is written as text
 function SLOW.mine_pack(): { string }
 	local list = {}
 	for e in pairs(SLOW.MINE) do
@@ -142,7 +104,6 @@ function SLOW.kill(e: any, person: boolean?): boolean
 	return true
 end
 
--- every object of ours that is left (the people are gone by then), without a pause
 function SLOW.kill_all(): number
 	local list, n = {}, 0
 	for e in pairs(SLOW.MINE) do list[#list + 1] = e end

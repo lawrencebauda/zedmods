@@ -6,7 +6,7 @@ import pathlib, sys
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
-root = pathlib.Path(__file__).resolve().parent.parent / "INSTALL_DEVELOPMENT/scripts"
+root = pathlib.Path(__file__).resolve().parent.parent / "DEVELOPMENT/scripts"
 ttf = sys.argv[1]
 f = TTFont(ttf)
 upm, cap_units = f["head"].unitsPerEm, f["OS/2"].sCapHeight

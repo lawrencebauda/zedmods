@@ -1,72 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: map/blip coordinates -> locations.txt, locations_surveyed.txt; prop model names -> objects.txt.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
-
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ZED_BankHeist map placements: bank responses, boundaries, blips and active red zones.
-local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS
 local Hud = require("ZED_Core/ZED_Hud")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 
@@ -79,7 +13,7 @@ function SLOW.response_clear(i: number)
 	SLOW.heist.responses[i] = nil
 	DeathSquad.delete(R)
 end
--- Time is up for units that came without a red zone (an alarm without a countdown): they leave like the others, they used to be forgotten here.
+
 function SLOW.response_retire(i: number)
 	local R = SLOW.heist.responses[i]
 	if not R then return end
@@ -91,8 +25,7 @@ function SLOW.response_retire(i: number)
 end
 function SLOW.response_make(i: number)
 	if not VAULTS[i] then return end
-	-- A response is single-flight per bank. Repeated alarm callbacks must not
-	-- discard an in-progress async spawn and start another cruiser request.
+
 	local existing = SLOW.heist.responses[i]
 	if existing then return existing end
 	local cx, cy, cz, r = SLOW.redzone_coords(i)
@@ -144,11 +77,8 @@ function SLOW.redzone_coords(i: number)
 	end
 	return cx, cy, cz, r
 end
--- PROTECTED RED-ZONE BLINK IMPLEMENTATION:
--- Keep the original BLIP_ADD_FOR_RADIUS handle for the full zone lifetime.
--- GTA VI's verified blip_modifier_hidden modifier hides/shows that same handle;
--- never remove/recreate the active wanted-radius circle during either blink.
-local REDZONE_HIDDEN_MODIFIER = 0xB946AEF0 -- joaat("blip_modifier_hidden")
+
+local REDZONE_HIDDEN_MODIFIER = 0xB946AEF0
 local function zone_blip_set_hidden(Z: any, hidden: boolean): boolean
 	if not Z or type(Z.blips) ~= "table" then return false end
 	local changed = false
@@ -189,7 +119,6 @@ function SLOW.zone_appear_blink(Z: any, dt: number)
 	end
 end
 
--- Blink the same active native radius blip during the final four seconds.
 function SLOW.zone_blink(Z: any, dt: number)
 	if not Z or type(Z.left) ~= "number" then return end
 	local start_at = math.max(0.0, tonumber(CFG.zone_blink_start) or 4.0)
@@ -221,24 +150,21 @@ function SLOW.zone_blink(Z: any, dt: number)
 		if LOGS then log_(string.format("red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs (same blip)", Z.i, Z.left, interval)) end
 	end
 end
--- DO NOT DISABLE THIS: creates the active red-zone state and its required minimap blip/circle.
+
 function SLOW.zone_make(i: number)
 	local v = VAULTS[i]
 	if not v or CFG.red_zone_seconds <= 0 then return end
-	-- Do not recreate an already-active zone: doing so resets its lifetime and
-	-- can keep the same red zone alive indefinitely when multiple events fire.
+
 	local existing = SLOW.heist.zones[i]
 	if existing and existing.retreating then
-		-- the units of the robbery before are still on their way home (or after her): they go on doing that under another number
+
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
 		if LOGS then log_("clean-up: bank " .. i .. " is robbed again, the units of the time before leave on their own") end
 	elseif existing then
 		return existing
 	end
-	-- Preserve a response that may already have an async cruiser/helicopter
-	-- request in flight. Remove it from the response registry before zone_clear
-	-- so single-zone cleanup cannot release its request IDs.
+
 	local pending_response = SLOW.heist.responses[i]
 	if pending_response then SLOW.heist.responses[i] = nil end
 	SLOW.zone_clear(if SLOW.fixed("multi_zone") then i else nil)
@@ -266,7 +192,7 @@ function SLOW.zone_make(i: number)
 		end
 		table.insert(Z.blips, id)
 		if LOGS then log_(string.format("red zone: %s %d, radius %.0f m, lifetime %.1f s", what, id, r, Z.left)) end
-		-- a name for the map's hover label (without one it shows an empty black box)
+
 		if not SLOW.zone_key then
 			local ok_key, key, why = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
 			if ok_key and type(key) == "number" then
@@ -279,17 +205,16 @@ function SLOW.zone_make(i: number)
 			pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key)
 		end
 	end
-	-- the game's own police wanted area style (blip_style_wanted_radius): a circle, no pin
-	-- DO NOT DISABLE THIS: the active red-zone minimap circle is required gameplay feedback.
+
 	Z.show = function()
 		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
 	end
 	Z.show()
-	-- Two initial hide/show cycles; cadence and count are configured in ZED_Alarms.luau.
+
 	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
 	Z.appear_blink_done = not Z.appear_blink_active
 	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
-	-- Expiry warning starts separately in the final four seconds.
+
 	Z.flip_t, Z.blink_hidden = 0, false
 	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
 	Z.spawn_cooldown = 0.0
@@ -297,7 +222,6 @@ function SLOW.zone_make(i: number)
 	if SLOW.save_heat then SLOW.save_heat() end
 end
 
--- The red circle of the big bank on the map, the same look as at the small ones.
 local function big_circle(Z: any): ()
 	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.r, false)
 	if ok and type(id) == "number" and id ~= 0 then
@@ -312,8 +236,7 @@ local function big_circle(Z: any): ()
 		if LOGS then log_("Big One red zone: native radius blip was not created: " .. tostring(id)) end
 	end
 end
--- HER STARS STAY (wished by the user): once she has them at the big bank they do not go while she is within 300 m of it, also when the red zone is over. Further away the game decides, as
--- everywhere: that is how she gets rid of them. Dead, arrested or suddenly somewhere else = it is over. A trainer that takes them away again and again wins.
+
 function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	if CFG.big_stars_stay == false or Z.quiet or Z.no_more then return end
 	local K = Z.kept or { most = 0, gone = 0.0, n = 0, t = 0.0 }
@@ -332,8 +255,7 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 	Core.nat(Core.N.SET_WANTED, SLOW.ped, K.most)
 	if K.n <= 2 or K.n == 5 then if LOGS then log_(string.format("red zone: big bank, her stars went from %d to %d near it, given back%s", K.most, wanted, K.n == 5 and " for the last time in this minute" or "")) end end
 end
--- Every tick of the active zone of the big bank. It stays as long as she is wanted near the bank (zone_big_hold), as the replacements for fallen officers do,
--- and then runs out with its last seconds of blinking. Once a second: is the circle still on the map? Taken away by the game = made again, three times.
+
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
 	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then
@@ -366,19 +288,16 @@ function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: nu
 	end
 end
 
--- Dedicated Big One red zone. It shares ZED's existing zone lifecycle and
--- cruiser/helicopter dispatcher, but never aliases a normal bank index or
--- calls zone_clear(), so the eight-bank scenarios remain untouched.
 function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius: number, px: number, py: number)
-	local lasts = tonumber(CFG.big_red_zone_seconds) or CFG.red_zone_seconds -- its own time (wished by the user)
+	local lasts = tonumber(CFG.big_red_zone_seconds) or CFG.red_zone_seconds
 	if lasts <= 0 then return nil end
 	local existing = SLOW.heist.zones[i]
 	if existing and existing.retreating then
-		if DeathSquad.after_her(existing) or existing.hunt == true then -- after her already, and the fallen are replaced
+		if DeathSquad.after_her(existing) or existing.hunt == true then
 			existing.hunt, existing.hunt_clear = true, 0.0
 			return existing
 		end
-		-- the units of the alarm before are on their way home: they go on doing that under another number, new ones come
+
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
 		existing.no_more = true

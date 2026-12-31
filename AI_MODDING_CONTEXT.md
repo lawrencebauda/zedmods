@@ -90,13 +90,13 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 ## Naming policy: `ZED_*`
 
-All our Luau files except the main script are in our own folder `INSTALL_DEVELOPMENT/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
+All our Luau files except the main script are in our own folder `DEVELOPMENT/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
 (`ZED_Core.luau`, `ZED_BigDoors.luau`); load them with the folder: `require("ZED_Core/ZED_Hud")`. VISE allows only letters, digits, `_`, `-`
 and `.` in these names, no brackets. The main script stays `ZED_DLC.luau`: VISE names its save file after it (`.data/ZED_DLC.json`) and
 `ZED_Bank.asi` reads that file. Renaming it means: rebuild `ZED_Bank.asi`, and take the old save file along (see its `main.cpp`). Menu ids and storage keys keep the `ZED_Bank` prefix; everything else is `ZED_*` (
-`INSTALL_DEVELOPMENT/scripts/ZED_Images/`, `INSTALL_DEVELOPMENT/scripts/ZED_Sounds/`, `INSTALL_DEVELOPMENT/plugins/ZED_Bank.asi`, `ZED_BigBank.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
+`DEVELOPMENT/scripts/ZED_Images/`, `DEVELOPMENT/scripts/ZED_Sounds/`, `DEVELOPMENT/plugins/ZED_Bank.asi`, `ZED_BigBank.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
 the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); built `INSTALL_DEVELOPMENT/plugins/*.asi` come from `plugin-src/build.sh` (MinGW-w64).
+`plugin-src/` (see its README); built `DEVELOPMENT/plugins/*.asi` come from `plugin-src/build.sh` (MinGW-w64).
 A new file/plugin/event/storage key without the prefix is a bug.
 
 ## Shared files: require them, do not copy
@@ -137,7 +137,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - Hands that are not free: `Animation.hands` (weapon away and back by the game), and with bags `Animation.OVER_CARRY` in the flags of the clip. `Animation.carried(ped)` says how many things are carried: 2 with two bags, 0 with a weapon (vise.log 2026-12-30, build .106).
 - Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.
-- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, readable), with every change: the owner wants both folders pushed together since build .230. It stops when one of the two rules above is broken, or when VISE would refuse the mod (120000 steps while loading).
+- Edit only `DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, readable), with every change: the owner wants both folders pushed together since build .230. It stops when one of the two rules above is broken, or when VISE would refuse the mod (120000 steps while loading).
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 60.
 
 ## Drilling at the eight small banks: finished, keep it

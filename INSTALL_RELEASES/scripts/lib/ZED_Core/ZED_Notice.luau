@@ -1,83 +1,50 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank NOTICES - every message of the mod stands here, with its look. Change a text here, save the file and reload the script.
---
---   All of them are the GAME'S OWN notices (upper left, one line). native = false gives one back the mod's own look (lower middle, over the pink line).
---   One notice:   name = { text = "The words.", seconds = 8, native = true },
---     text     what it says
---     seconds  how long it stays, fading included (3 when left out)
---     native   true = the GAME'S OWN notice (upper left), false or left out = the mod's own (lower middle, under the pink line)
---     Only for the mod's own look:   warn = true   a red line instead of a pink one       look = { size = 30, font = "plain" }   on top of Notice.LOOK.text
---              fade_in / fade_out   seconds until it is there / gone, 0 = at once (left out: fade_in_seconds, fade_out_seconds in ZED_Settings.luau)
---   %s and %d in a text are filled in by the mod (a name, a number): keep them, in the same order. %% shows a % sign.
---
---   The game's own notices always have the game's own font. The fonts below are for the mod's own look (bold = a heading, e.g. a name; text = the words).
---
---   In another file:   local Notice = require("ZED_Core/ZED_Notice")      Notice.show("recordings_gone")      Notice.show_next("name") = after the one on the screen
---                           Notice.show("doors_scanned", 12, 40, 3)
---   Not here: Yasmani's speech and phone messages (yasmani_words in ZED_Settings.luau), prompts (ZED_Prompts.luau), other languages of the big
---   bank (ZED_BigWords.luau: the English line is the key there, so change it in both files).
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
+local LOGS = Core.LOGS
 local log_ = Core.log
 local Notice = {} :: any
 
--- ===== EDIT HERE: fonts of the mod's own notices =====
--- font: "condensed" (narrow, for headings), "heavy" (thick), "bold", "plain" (thin)     size: height of a capital letter on a 1080 high screen
--- color: red, green, blue 0 to 255, then how solid 0 to 1     caps: true = ALL CAPITALS     spacing: room between the letters
 Notice.LOOK = {
 	bold = { font = "condensed", size = 22, color = { 249, 249, 249, 1 }, caps = true, spacing = 1.4 },
 	text = { font = "heavy", size = 13, color = { 235, 235, 240, 0.92 }, caps = true, spacing = 1.0 },
 }
 
--- ===== EDIT HERE: the notices =====
 Notice.LIST = {
-	-- Alarm and police
-	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
+
+	trouble = { text = "Someone's into trouble.", seconds = 8, native = true },
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
 
-	-- The very first time she walks into a bank, one after the other, only once. "" = nothing is shown.
-	-- Change one of them and they come once more at the next bank, so a new text can be looked at
 	bank_enter = { text = "", seconds = 6, native = true },
 	bank_enter_2 = { text = "", seconds = 6, native = true },
 
-	-- Mission 1: after the first of the three banks, one after the other
 	bank_first = { text = "Robbing banks may trigger unwanted attention.", seconds = 6, native = true },
 	bank_first_2 = { text = "Some may try to catch you, some may even help you.", seconds = 6, native = true },
 
-	-- Big bank: where she may not be
 	restricted = { text = "You are in a restricted area", seconds = 5, native = true },
 	restricted_witness = { text = "Anyone who sees you in here can report you and set off an alarm", seconds = 7, native = true },
 
-	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer", seconds = 8, native = true },
-	security_needed = { text = "You need the security card for the roof and the vault", seconds = 8, native = true }, -- in the lift
+	security_needed = { text = "You need the security card for the roof and the vault", seconds = 8, native = true },
 	card_taken = { text = "%s acquired", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
 	door_unlocked = { text = "Door unlocked", seconds = 8, native = true },
 	big_recordings_gone = { text = "Recordings destroyed", seconds = 8, native = true },
 
-	-- Big bank: vault door and getaway
 	charge_armed = { text = "Armed", seconds = 8, native = true },
 	big_vault_silent = { text = "The vault is open", seconds = 8, native = true },
 	getaway = { text = "The cameras recorded the robbery", seconds = 8, native = true },
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
-	-- Small banks: vault, security PC, recordings
 	security_off = { text = "Access status: Unrestricted.", seconds = 5, native = true },
 	hack_stopped = { text = "Hack interrupted", seconds = 5, native = true },
 	recordings_gone = { text = "Recordings destroyed", seconds = 5, native = true },
 	no_vault_door = { text = "No vault door found in front of the door spot.", seconds = 5, native = true },
 
-	-- Drilling
 	drill_jammed = { text = "The drill jammed!", seconds = 5, native = true },
 	drill_stopped = { text = "Drilling stopped", seconds = 5, native = true },
 	drill_stopped_why = { text = "Drilling stopped: %s.", seconds = 5, native = true },
 
-	-- Yasmani's shop
 	desk_closer = { text = "Get closer to the desk", seconds = 5, native = true },
 	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
 	no_balance = { text = "Purchase failed. Your BuckMe balance could not be read.", seconds = 5, native = true },
@@ -85,7 +52,6 @@ Notice.LIST = {
 	purchase_failed = { text = "The purchase did not go through.", seconds = 5, native = true },
 	list_failed = { text = "Yasmani's list did not open.", seconds = 5, native = true },
 
-	-- The mod's menu and keys
 	fixes_on = { text = "Bank Heist fixes are ON", seconds = 8, native = true },
 	fixes_off = { text = "Bank Heist fixes are OFF.", seconds = 8, native = true },
 	kit_there = { text = "You already have the vault kit (%d charges).", seconds = 8, native = true },
@@ -100,7 +66,6 @@ Notice.LIST = {
 	music_off = { text = "Big One vault music: off", seconds = 8, native = true },
 	music_picked = { text = "Big One vault music: %s", seconds = 8, native = true },
 
-	-- Only for making the mod: door scan and faults
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
 	dev_charge_game = { text = "The game's charge did not load. Pick our own one in F9.", seconds = 5, native = true },
 	dev_charge_own = { text = "The charge model is not loaded. Close the game completely and start it again.", seconds = 5, native = true },
@@ -109,42 +74,40 @@ Notice.LIST = {
 	dev_no_way = { text = "%s can't get to point %d.", seconds = 5, native = true },
 } :: { [string]: any }
 
--- ===== EDIT HERE: the short lines at the right ("+1 Drill Charge") =====
 Notice.LINES = {
-	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
+	item_charge = "Drill Charge",
 	item_charges = "Drill Charges",
-	breach_added = "+%d Breaching Charge added.", -- when she takes it from his counter; %d = how many
-	drill_added = "Bank drill added.", -- when she has taken the drill
-	no_funds = "Not enough funds", -- in red, its font and place: funds_* in Hud.LOOK (ZED_Hud.luau)
+	breach_added = "+%d Breaching Charge added.",
+	drill_added = "Bank drill added.",
+	no_funds = "Not enough funds",
 }
 
--- ===== nothing to edit from here on =====
-Notice.draw = nil :: any -- function(text, warn, seconds, look, fade_in, fade_out), from ZED_Hud.luau
-Notice.translate = nil :: any -- function(text), from ZED_BigAdapter.luau
-Notice.now = 0.0 -- seconds, counted up in ZED_BankState.luau
+Notice.draw = nil :: any
+Notice.translate = nil :: any
+Notice.now = 0.0
 local shown_at = {} :: { [string]: number }
 local shown_words = {} :: { [string]: string }
-local last = { name = "", id = nil, ends = 0.0 } :: any -- the game's own notice that is on the screen now
+local last = { name = "", id = nil, ends = 0.0 } :: any
 
 local function fill(line: string?, ...: any): string
 	if not line or line == "" then return "" end
 	if Notice.translate then line = Notice.translate(line) end
 	local ok, out = pcall(string.format, line :: string, ...)
-	return ok and out or line :: string -- a % too many in an edited text: show it as it is
+	return ok and out or line :: string
 end
--- the words of a notice, filled in
+
 function Notice.words(name: string, ...: any): string
 	local e = Notice.LIST[name]
 	return e and fill(e.text, ...) or ""
 end
--- the one that comes as soon as the game's notice on the screen now has gone
+
 local later = {} :: { string }
 function Notice.show_next(name: string): () later[#later + 1] = name end
-function Notice.tick(dt: number): () -- every frame, from ZED_BankState.luau
+function Notice.tick(dt: number): ()
 	Notice.now += dt
 	if #later > 0 and Notice.now >= last.ends + 0.3 then Notice.show(table.remove(later, 1) :: string) end
 end
--- the same notice once more, also when it still stands there (she asked for it with a button)
+
 function Notice.again(name: string, ...: any): ()
 	shown_at[name] = nil
 	Notice.show(name, ...)
@@ -156,8 +119,8 @@ function Notice.show(name: string, ...: any): ()
 	if LOGS then log_("notice: " .. text) end
 	local seconds = math.clamp(tonumber(e.seconds) or 3.0, 0.5, 60.0)
 	if e.native then
-		if Notice.now - (shown_at[name] or -99.0) < seconds and shown_words[name] == text then return end -- it still stands there: an alarm can have two causes at once
-		if last.id and Notice.now < last.ends then -- the new one is the one that counts: it does not wait until the one before is over
+		if Notice.now - (shown_at[name] or -99.0) < seconds and shown_words[name] == text then return end
+		if last.id and Notice.now < last.ends then
 			pcall(function() (vise :: any).gameui.cancel(last.id) end)
 			shown_at[last.name] = nil
 		end

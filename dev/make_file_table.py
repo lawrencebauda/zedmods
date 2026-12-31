@@ -6,7 +6,7 @@ import check_protected
 check_protected.check() # finished parts nobody may change by accident
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src = root / "INSTALL_DEVELOPMENT" / "scripts"
+src = root / "DEVELOPMENT" / "scripts"
 WHAT = {
  "The start": {
   "ZED_DLC": "The script VISE starts. Loads everything else and runs the main tick: countdown, red zones, alarm, stars, drilling, far-away sleep",

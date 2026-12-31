@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Does the mod still load? VISE stops a script that takes 120000 steps in one go, also while it loads. Loads a scripts folder with the real Luau and counts them.
-dev/make_release.py runs it and stops the release over MOST.   By hand: python3 dev/load_check.py INSTALL_DEVELOPMENT/scripts
+dev/make_release.py runs it and stops the release over MOST.   By hand: python3 dev/load_check.py DEVELOPMENT/scripts
 The first time it fetches Luau and VISE's script library and builds the checker (about a minute), into ~/.cache/zed_tools."""
 import io, pathlib, re, subprocess, sys, tarfile, urllib.request
 

@@ -1,16 +1,7 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank BIG ONE: LOOT - the money and gems in the vault: placing the stacks, taking them, what is gone, what comes back.
---   SLOW.vm_tick(...)  the piles on the tables        SLOW.stack_tick()  whole stacks taken        SLOW.hide_tick(...)  objects of the game that are in the way
---   SLOW.ray(ped, x, y, z, x2, y2, z2)  first object on a line        SLOW.model_of(entity)
--- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
--- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
--- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
--- ============================================================================
-local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
+local LOGS = require("ZED_Core/ZED_Core").LOGS
 local Input = require("ZED_Core/ZED_Input")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local Props = require("ZED_Core/ZED_Props")
 return function(E: any): ()
 local CFG = E.CFG
 local KIT = E.KIT
@@ -24,20 +15,17 @@ local nat = E.nat
 local player = E.player
 
 SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
--- FROM THE TOP DOWN (asked for by the user, 2026-12-31). The game's own prompt takes any bundle of a pile, from the middle as well. So a bundle with another one on
--- top of it is switched off for the prompt, and on again when it has become the top one. A switch on the object itself, set once, no call per frame.
--- The game has two calls for that (Props.TAKE), known only from reverse engineering. So it is checked: if a bundle that is switched off gets
--- taken all the same, the second one is used from then on. Loose bundles (shots, blasts) can all be taken.
+
 SLOW.vm_way = 1
 function SLOW.vm_block(o: any, on: boolean): ()
 	if not Props.TAKE[SLOW.vm_way] or (o.off == true) == on then return end
 	Props.takeable(o.e, not on, SLOW.vm_way)
 	o.off = on
 end
-function SLOW.vm_tops(g: any, left: any): () -- left = the bundles of this pile that are still there, the lowest first
+function SLOW.vm_tops(g: any, left: any): ()
 	for i, o in ipairs(left) do SLOW.vm_block(o, not g.free and i < #left) end
 end
-function SLOW.vm_taken(g: any, o: any): () -- a bundle is gone from its pile: was it one she could take?
+function SLOW.vm_taken(g: any, o: any): ()
 	if g.free or o.seen_gone or not Props.TAKE[SLOW.vm_way] then return end
 	o.seen_gone = true
 	if not o.off then
@@ -70,7 +58,7 @@ function SLOW.stack_tick(): ()
 		for _, o in ipairs(g) do
 			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
 				left[#left + 1] = o
-				if g.free then -- it may lie somewhere else by now
+				if g.free then
 					local ox, oy, oz = nat(N.GET_ENTITY_COORDS, o.e, true)
 					if type(ox) == "number" then o.x, o.y, o.z = ox, oy, oz end
 				end
@@ -131,13 +119,9 @@ function SLOW.vm_need(s: any): number
 	for _ in SLOW.vm_took[s.id] or {} do n -= 5 end
 	return n
 end
--- THE GAME'S OWN PHYSICS (asked for by the user, 2026-12-31). The piles stand still, attached to an invisible holder: 300 loose bundles would cost too much. A bundle
--- like that cannot fall over, and after a bullet it could not be taken any more (reported by the user). So: bullets do not damage them, and the pile she aims a
--- weapon at, or that stands in a blast, is let go BEFORE it is hit. From then on its bundles are ordinary objects of the game, the same as the cash in the
--- lockers: they fall, fly and lie around by the game's physics and are taken with the game's own prompt.
+
 function SLOW.vm_solid(e: any): () Props.tough(e) end
--- Never more than vault_money_loose loose bundles at a time (settings, big_one): each one costs physics and has a pick-up prompt of its own. When that many lie
--- around already the other piles stay where they are, they can be taken there; as soon as she takes loose ones there is room again.
+
 function SLOW.vm_loose(): number
 	local n = 0
 	for _, g in SLOW.sg or {} do if g.free then n += #g end end
@@ -180,7 +164,7 @@ function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
 		end
 	end
 	if #piles == 0 then return end
-	for spot, o in near do -- a blast at this table (FIRE::IS_EXPLOSION_IN_SPHERE, -1 = of any kind)
+	for spot, o in near do
 		local ok, boom = pcall(vise.native.call, "0x27D3446F29D227B9", "i32,v3,f32->b", -1, o.x, o.y, o.z, 4.0)
 		if ok and boom == true then
 			for _, g in piles do if g[1].spot == spot then SLOW.vm_release(g, "a blast") end end
@@ -189,7 +173,7 @@ function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	local gun = tonumber(nat(N.GET_SELECTED_WEAPON, ped)) or 0
 	if gun == 0 or gun == 0xA2719263 then return end
-	-- she really aims or fires; a weapon in her hand alone let go of every pile she looked at (vise.log, build .174)
+
 	if not (Input.focus() or nat(N.SHOOTING, ped) == true) then return end
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local rx, _, rz = nat(N.CAM_ROT, 2)
@@ -259,7 +243,7 @@ function SLOW.vm_wipe(ped, s: any): number
 		if SLOW.sg[i][1].spot == s.id then mine[#mine + 1] = table.remove(SLOW.sg, i) end
 	end
 	for _, g in mine do for _, o in ipairs(g) do del(o.e) end end
-	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 3.0) do -- loose ones of ours from before a reload
+	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 3.0) do
 		if Props.is(o.m, SLOW.VM_KEY) and SLOW.MINE[o.e] and not Props.attached(o.e) then
 			local known = false
 			for _, g in SLOW.sg or {} do for _, p in ipairs(g) do known = known or p.e == o.e end end
@@ -366,7 +350,7 @@ function SLOW.vm_put(ped, s: any): number
 	SLOW.sg = SLOW.sg or {}
 	local wiped = SLOW.vm_wipe(ped, s)
 	SLOW.vm_old = SLOW.vm_old or {}
-	local old = SLOW.vm_old[s.id] or SLOW.seen_near(ped, s.x, s.y, s.z, 3.0) -- the game's own things here, never ours
+	local old = SLOW.vm_old[s.id] or SLOW.seen_near(ped, s.x, s.y, s.z, 3.0)
 	SLOW.vm_old[s.id] = old
 	for _, k in { SLOW.VM_KEY, SLOW.VM_BASE } do Props.want(k) end
 	for _ = 1, 120 do
@@ -455,7 +439,7 @@ function SLOW.vm_check(ped, s: any): ()
 			for _, o in ipairs(g) do
 				all += 1
 				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
-				elseif g.free then -- she touched it already: it lies where the game lets it lie
+				elseif g.free then
 				elseif not Props.attached(o.e) then loose += 1
 				else
 					local ox, oy, oz = SLOW.vm_seat(s, o.pile, o.layer)
@@ -529,7 +513,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then return end -- not while she plays a puzzle: building the money stutters
+	if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then return end
 	for _, s in SLOW.vm_spots() do
 		if SLOW.vm_chk[s.id] and dist(x, y, z, s.x, s.y, s.z) < 20.0 then
 			SLOW.vm_busy = true
@@ -581,7 +565,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	-- the game has room for a fixed number of objects: with fewer than VM_KEEP left over the table waits
+
 	local room, all = SLOW.vm_room()
 	if room and room - SLOW.vm_need(best) - 1 < SLOW.VM_KEEP then
 		if SLOW.vm_tight ~= live then

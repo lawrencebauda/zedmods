@@ -1,68 +1,38 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
--- ============================================================================
--- ZED_Bank NPC - how everybody in the banks behaves: customers, tellers, office workers, guards, witnesses. All of it is in this file, the others call it.
--- NOT here: our police units, they have their own (ZED_DeathSquad.luau).
---
---   local NPC = require("ZED_Core/ZED_NPC")
--- 1. FOR EVERYBODY
---   NPC.ok(npc) / alive(npc)         there / there and not dead          NPC.down(npc)      dead, down, knocked out  NPC.falls(npc)   falling or on the floor
---   NPC.in_scenario(npc)             sits or stands in a pose of the game      NPC.fleeing(npc)       NPC.let_go(npc)   ends it softly
---   NPC.go(npc, x, y, z, pace)       walks there, around the furniture        NPC.guard_hunt(...)   a guard after the alarm: fights, searches, goes back
---   From one thing to the next without a jump: Animation.act in ZED_Animation.luau
--- 2. THE EIGHT SMALL BANKS
---   NPC.evacuate(bank)               the alarm went off: customers flee, tellers duck or flee, guards fight          NPC.evac[bank]   nil = nothing going on
---   NPC.evac_tick(dt)                every tick                          NPC.guards_tick(ped, x, y, z, stars, dt)   the guards after the alarm
--- 3. WITNESSES
---   NPC.witness_tick(ped, dt)        true = the bank's alarm may ring    NPC.witness         the case that is running, nil = nobody
--- 4. THE BIG BANK
---   NPC.big_one(E)                   once, from ZED_BigHeist.luau. Then:
---   NPC.tick(...) / eye_tick(...)    every tick: who is there, walks, sits / what they notice          NPC.CROWD.live   everybody who is there now
---   NPC.eye_alarm(ped, why, text, who)   sets off the alarm              NPC.eye_reset("why")   back to normal        NPC.eye_zone(x, y, z)   may she be here?
---   NPC.EYE                          what they know: .alarm .who .count  NPC.EYE_FREE        rooms where she may be
---
--- Switches in ZED_Settings.luau: civilian_* (small banks), wander_customers, ped_voices, guard_* (big_one). Places of the people: ZED_BigData.luau.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Parts adapted (changed) from Bank Heist Mod by SIEMIPIER
--- (https://github.com/SIEMIPIER/Bank-Heist-Mod).
--- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS -- ZED_Logs.luau is there
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
+local LOGS = Core.LOGS
+local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
-local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
+local NpcDirector = require("npc_director")
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local NPC = {} :: any
 
--- ===== 1. FOR EVERYBODY =====
--- NEVER ask TASK::IS_PED_IN_WRITHE (0xD91829BF21492ADE) or PED::GET_PED_BONE_COORDS (0xBF1794B1E83F8039) about other people: both crashed the game.
 function NPC.ok(e: any): boolean
 	return e ~= nil and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true
 end
-local function dead(e: any): any -- nil = the game did not answer
+local function dead(e: any): any
 	local ok, yes = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", e)
 	return if ok then yes == true else nil
 end
 function NPC.alive(e: any): boolean return type(e) == "string" and NPC.ok(e) and dead(e) == false end
--- knocked out: the game leaves him at health 10 and calls him neither dead nor incapacitated. An order would make him stand up again.
+
 function NPC.knocked(e: any): boolean
 	local ok, health = pcall(vise.native.call, "ENTITY::GET_ENTITY_HEALTH", "h->i32", e)
 	return ok and type(health) == "number" and health > 0 and health <= 10
 end
 function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true or NPC.knocked(e)) end
-function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end -- PED::IS_PED_RAGDOLL
-function NPC.in_scenario(e: any): boolean return nat({ "0x7F07AEBCA854B5CF", "h,b->b" }, e, false) == true end -- PED::IS_PED_USING_ANY_SCENARIO
+function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end
+function NPC.in_scenario(e: any): boolean return nat({ "0x7F07AEBCA854B5CF", "h,b->b" }, e, false) == true end
 function NPC.fleeing(e: any): boolean return nat({ "PED::IS_PED_FLEEING", "h->b" }, e) == true end
--- the soft one, the game blends out of what he does. NOT N.CLEAR_TASKS: that is CLEAR_PED_TASKS_IMMEDIATELY, which snaps.
+
 function NPC.let_go(e: any): () nat(N.CLEAR_TASKS_SOFT, e, false, false) end
-function NPC.go(e: any, x: number, y: number, z: number, pace: number): boolean -- TASK::TASK_GO_TO_COORD_ANY_MEANS
+function NPC.go(e: any, x: number, y: number, z: number, pace: number): boolean
 	return (pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", e, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0))
 end
--- DOES HE SEE HER? A free line from him to her (the game's own test) AND she is in front of him, or closer than 3 m. Both the lines the game offers for this
--- were tried in build .170 and cannot carry it alone (vise.log 2026-12-31): PED::_CAN_PED_SEE_TARGET_ENTITY never said yes, not even at 3 m, and
--- PED::CAN_PED_IN_COMBAT_SEE_TARGET said yes through a wall and no to a guard 5 m in front of her. (Up to build .169 a guard also "knew" that she was in the
--- bank: that was the noticing through walls.)
+
 function NPC.sees(e: any, her: any): boolean
 	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
 	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
@@ -73,19 +43,16 @@ function NPC.sees(e: any, her: any): boolean
 	local ok, clear = pcall(vise.native.call, "ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY", "h,h,b,b->b", e, her, true, true)
 	return ok and clear == true
 end
--- NO GUARD RUNS AWAY (reported by the user: the penthouse security). The game's guard models may be "overwhelmed" and flee when they are few (found by
--- Kerosene, src/bodyguards.cpp; the numbers: src/builds/b1794606036.h). Only his own combat settings, once; how he fights stays the game's business.
-NPC.BRAVE_ON = { 7, 17, 43, 48 } -- AlwaysFight, CanChaseTargetOnFoot, DisableFleeFromCombat, DisablePinnedDown
-NPC.BRAVE_OFF = { 8, 15, 90, 145, 161 } -- AlwaysFlee, CanBeOverwhelmed, QuitWhenTargetFlees..., FleeIfAmbientAndInDifferentInterior..., IntimidatedWhenDisarmed
+
+NPC.BRAVE_ON = { 7, 17, 43, 48 }
+NPC.BRAVE_OFF = { 8, 15, 90, 145, 161 }
 function NPC.brave(e: any): ()
 	for _, a in NPC.BRAVE_ON do pcall(vise.native.call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", e, a, true) end
 	for _, a in NPC.BRAVE_OFF do pcall(vise.native.call, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", e, a, false) end
-	pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", e, 8, 0.0) -- ChanceOfLastManFleeFromCombat
-	pcall(vise.native.call, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", e, 2) -- WillAdvance
+	pcall(vise.native.call, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", e, 8, 0.0)
+	pcall(vise.native.call, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", e, 2)
 end
--- WHAT HE HAS IN HIS HANDS, the same way as with our officers (Squad.keep_armed): read with WEAPON::GET_CURRENT_PED_WEAPON. The weapon of the guards is still on its
--- way when the alarm goes off, and not every model takes it. Owns he the pistol, he draws it; if not he gets one, and draws it at the next look: it needs a
--- moment to arrive. (Build .172 gave and drew it in the same moment, so he stood there with bare hands; vise.log 2026-12-31.)
+
 function NPC.guard_gun(G: any, name: string): ()
 	local out = buffer.create(8)
 	local ok, got = pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", G.e, out, 0, true)
@@ -113,20 +80,15 @@ function NPC.guard_gun(G: any, name: string): ()
 		if LOGS then log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(okg and took))) end
 	end
 end
--- A GUARD AFTER THE ALARM, the same in all banks: the game's own AI (as wished by the user, 2026-12-31). Four orders, each given once and all of them the game's:
---   he sees her (NPC.sees)                      TASK_COMBAT_PED. From here on fighting, cover, searching is the game's business, with or without sight of her
---   the alarm, and he does not see her          TASK_INVESTIGATE where it went off
---   the game has ended his fight                guard_lost_seconds later: TASK_INVESTIGATE where he himself saw her last
---   K.calm = red zone over and stars gone       back to his post
--- G = what we know of this guard. K = { name, home = {x,y,z}, calm, blind = he does not care for her now }. G.last = the last place HE knows, nobody tells him more.
-NPC.GUARD = {} :: any -- guard_* of ZED_Settings.luau (big_one), set in NPC.big_one
+
+NPC.GUARD = {} :: any
 function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: number, ex: number, ey: number, ez: number): ()
 	local R = NPC.GUARD
 	if K.calm and K.blind then
 		if G.mode ~= "post" then
 			if G.mode then if LOGS then log_("guards: " .. K.name .. ": it is over, back to his post") end end
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, false)
-			if G.firm then -- he may be startled again
+			if G.firm then
 				G.firm = nil
 				pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", G.e, false)
 			end
@@ -142,11 +104,11 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	end
 	local ok, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", G.e, ped)
 	local fights = ok and on == true
-	if not fights then -- with fists it is a fight as well
+	if not fights then
 		local okm, m = pcall(vise.native.call, "PED::IS_PED_IN_MELEE_COMBAT", "h->b", G.e)
 		fights = okm and m == true
 	end
-	NPC.guard_gun(G, K.name) -- since the alarm, also while he only goes and looks
+	NPC.guard_gun(G, K.name)
 	G.wait_t = math.max(0.0, (G.wait_t or 0.0) - 0.3)
 	local sees = not K.blind and dist(ex, ey, ez, x, y, z) < (tonumber(R.guard_sight_range) or 45.0) and NPC.sees(G.e, ped)
 	if sees then G.last = { x = x, y = y, z = z } end
@@ -156,11 +118,10 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	end
 	if sees then
 		if G.wait_t > 0.0 then return end
-		G.wait_t = (G.told_n or 0) < 3 and 6.0 or 12.0 -- the order needs a moment; and never again and again, that would restart it
+		G.wait_t = (G.told_n or 0) < 3 and 6.0 or 12.0
 		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", G.e, 3)
 		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, true)
-		-- He runs away although he has his order (vise.log of .177 and .180: guards 5, 10, 18, walking guard 2): the shots startle him again and again and the game puts
-		-- that before the order. He lets go of it, and from then on nothing startles him out of his fight. Only guards who really ran; ends with the alarm.
+
 		local fled = NPC.fleeing(G.e)
 		if fled then
 			G.firm = true
@@ -168,7 +129,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 			NPC.brave(G.e)
 			pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", G.e, true)
 		end
-		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0) -- 16: how VISE itself does it (npc_director.luau). With 0 the order was taken and he stood 2 m in front of her, 16 times
+		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0)
 		G.told_n = (G.told_n or 0) + 1
 		if G.told_n <= 5 then if LOGS then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
 			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(fled), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end end
@@ -181,17 +142,11 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	end
 	if G.mode ~= "looks" and G.last then
 		G.mode = "looks"
-		local oki, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", G.e, G.last.x, G.last.y, G.last.z, 0, 0) -- TASK::TASK_INVESTIGATE
+		local oki, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", G.e, G.last.x, G.last.y, G.last.z, 0, 0)
 		if LOGS then log_(string.format("guards: %s goes and looks, %.0f m (TASK_INVESTIGATE: %s)", K.name, dist(ex, ey, ez, G.last.x, G.last.y, G.last.z), oki and "accepted" or tostring(why))) end
 	end
 end
 
--- ===== 2. THE EIGHT SMALL BANKS =====
--- ============================================================================
--- Civilian bank-alarm evacuation (VISE v1.2.0 NPC behavior handling)
--- ============================================================================
--- Alarm activation is the ONLY entry point. Merely entering/loading a bank does
--- not start evacuation. Both bank security guard models are explicitly exempt.
 local SECURITY_GUARD_MODEL_HASHES: { [string]: boolean } = {}
 for _, model_name in {
 	"s_f_x_aa_securityguardbank_00",
@@ -203,8 +158,6 @@ for _, model_name in {
 	end
 end
 
--- Bank tellers (VISE ped catalog, "Service & Workers") are scripted counter staff:
--- at the alarm about a third of them duck, the others flee like the customers (NPC.DUCK).
 local BANK_TELLER_HASHES: { [string]: boolean } = {}
 for _, model_name in {
 	"s_f_x_aa_banktellerhigh_00", "s_f_x_aa_banktellerlow_00", "s_f_x_aa_banktellermid_00",
@@ -217,11 +170,6 @@ end
 
 NPC.evac = {} :: any
 
--- LEFT ALONE: whoever was hurt by her, knocked out, shot down or fell. No order at all: a knocked out person (health 10) stands up again as soon as
--- his tasks are cleared or he gets a new one (tested by Kerosene, research/sandbox/NOTES.md; seen here in build .85).
--- NPC.evac_fallen[ped] = why; it stays that way for the whole evacuation (the game's own flags go on and off while he lies there).
--- ONLY calls that are proven in the game: TASK::IS_PED_IN_WRITHE and PED::GET_PED_BONE_COORDS crashed inside the game on people of the bank, and it
--- froze right after (vise.log 2026-12-30, build .84). Never ask them about other people.
 NPC.evac_fallen = {} :: { [string]: string }
 local function evac_on_floor(ped: string): boolean
 	if NPC.evac_fallen[ped] then return true end
@@ -235,7 +183,7 @@ local function evac_on_floor(ped: string): boolean
 		if NPC.falls(ped) then
 			why = "fell"
 		elseif type(SLOW.ped) == "string" then
-			-- ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY
+
 			local okd, hit = pcall(vise.native.call, "0xEEBC537984918413", "h,h,b,b->b", ped, SLOW.ped, true, false)
 			if okd and hit == true then why = "hurt by her" end
 		end
@@ -247,7 +195,7 @@ local function evac_still(ped: string): boolean
 	local ok, speed = pcall(vise.native.call, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], ped)
 	return ok and type(speed) == "number" and speed < 0.3
 end
--- for the log: how many were left alone and why
+
 local function evac_alone(): string
 	local n, by = 0, {}
 	for _, why in pairs(NPC.evac_fallen) do n += 1; by[why] = (by[why] or 0) + 1 end
@@ -273,10 +221,6 @@ local function evac_is_teller(ped: string): boolean
 	return model ~= nil and BANK_TELLER_HASHES[Core.model_key(model)] == true
 end
 
--- Nav-mesh walk out of the bank (TASK::TASK_GO_TO_COORD_ANY_MEANS, h,v3,f32,h,b,u32,f32->, verified
--- in VISE's native table): unlike TASK_GO_STRAIGHT_TO_COORD it paths AROUND chairs, counters and
--- furniture, which is what left seated customers frozen in front of their chair and counter staff
--- at the till. Targets a point `distance` m past the bank door, away from the bank centre.
 function NPC.evac_walk_out(ped: string, v: any, distance: number): boolean
 	if not (v and v.door) then return false end
 	local cx, cy = SLOW.center(v, "bank")
@@ -293,10 +237,7 @@ function NPC.evac_walk_out(ped: string, v: any, distance: number): boolean
 	return ok
 end
 
--- ORDERS. Only the game's own tasks, nobody's animation is cut off (no CLEAR_PED_TASKS_IMMEDIATELY anywhere): the game plays the way out of a chair or
--- from the counter, and blends into running or walking by itself.
--- customers: away from her (TASK::TASK_FLEE_PED)
-NPC.DUCK = 0.35 -- how many tellers duck, the same as everybody at the big bank
+NPC.DUCK = 0.35
 local function evac_flee(ped: string, duck: boolean?): ()
 	if duck then
 		pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", ped, -1, SLOW.ped, 0)
@@ -305,7 +246,7 @@ local function evac_flee(ped: string, duck: boolean?): ()
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	pcall(NpcDirector.set_flee_from_player, ped, SLOW.ped, 0)
 end
--- first step for both: whoever sits or stands in a scenario ends it first, with the game's own exit; state.leaving = how long he has been at it
+
 local function evac_begin(ped: string, state: any): ()
 	pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, false)
 	if NPC.in_scenario(ped) then
@@ -315,7 +256,7 @@ local function evac_begin(ped: string, state: any): ()
 		evac_flee(ped, state.duck)
 	end
 end
--- customers and tellers, twice a second: true = he is out of here, no more orders
+
 local function evac_customer(ped: string, state: any, v: any, inside: boolean, elapsed: number): boolean
 	local flees = NPC.fleeing(ped)
 	if not inside then
@@ -327,7 +268,7 @@ local function evac_customer(ped: string, state: any, v: any, inside: boolean, e
 	end
 	state.age = (state.age or 0.0) + elapsed
 	if flees then
-		-- runs, but finds no way out of the building: show him the door, once
+
 		if state.age >= 12.0 and not state.door then
 			state.door = true
 			NPC.evac_walk_out(ped, v, 22.0)
@@ -342,8 +283,6 @@ local function evac_customer(ped: string, state: any, v: any, inside: boolean, e
 	return false
 end
 
--- THE GUARDS OF A SMALL BANK after its alarm: NPC.guard_hunt, like those of the big bank. They are the game's own people with their own weapons.
--- NPC.guards[ped] = what we know of each, from the alarm until he is back at his post. Nobody saw her yet: they check the vault first.
 NPC.guards = {} :: { [string]: any }
 NPC.guards_t, NPC.guards_clear = 0.0, 0.0
 local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
@@ -374,14 +313,14 @@ function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: numbe
 			NPC.guards[guard] = nil
 			continue
 		end
-		if NPC.falls(guard) or NPC.down(guard) then continue end -- on the floor: no orders
+		if NPC.falls(guard) or NPC.down(guard) then continue end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, guard, true)
 		if type(ex) ~= "number" then continue end
 		local Z = SLOW.heist.zones[G.bank]
 		local red = Z ~= nil and not Z.retreating
 		local near = red and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r or SLOW.in_bank(v, x, y, z)
 		local calm = not red and NPC.guards_clear >= (tonumber(NPC.GUARD.guard_calm_seconds) or 8.0)
-		-- outside and without stars she got away: he does not know that it was her
+
 		NPC.guard_hunt(ped, G, { name = G.name, home = G.home, calm = calm, blind = calm or not near and stars == 0 }, x, y, z, ex, ey, ez)
 		if calm and G.mode == "post" and (dist(ex, ey, ez, G.home.x, G.home.y, G.home.z) <= 2.0 or G.way > 45.0) then
 			NPC.guards[guard] = nil
@@ -397,11 +336,11 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if not E or E.peds[ped] or not NPC.alive(ped) then return end
 	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(px) ~= "number" then return end
-	-- The player and the responding police are never evacuated.
+
 	if ped == player() then return end
 	local model = nat(N.GET_ENTITY_MODEL, ped)
 	if DeathSquad.is_ours(model) then return end
-	-- The checks below ignore the height: nobody in the air over the bank (helicopters) or high up in a building.
+
 	local _, _, bank_z = SLOW.center(v, "bank")
 	if type(pz) == "number" and pz > bank_z + 12.0 then return end
 	local ZP = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
@@ -411,16 +350,15 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	local teller = evac_is_teller(ped)
 	local inside = SLOW.in_bank(v, px, py, pz) or evac_inside_active_zone(bank_index, px, py)
 	if not inside and teller then
-		-- Counter staff can stand just outside the walkable bank polygon (behind the counter):
-		-- a teller anywhere near the bank is still bank staff and must leave.
+
 		local cx, cy = SLOW.center(v, "bank")
 		inside = (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
 	end
-	-- Diagnostic (rate-limited by log_): what the discovery probes actually find.
+
 	if LOGS then log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
 		bank_index, Core.model_key(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside))) end
 	if not inside then return end
-	if evac_on_floor(ped) then return end -- looked at again at the next scan: when he got up by himself he leaves like the others
+	if evac_on_floor(ped) then return end
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if CFG.civilian_evacuation ~= true or E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	local state = { check = 0.0, teller = teller, duck = teller and math.random() < NPC.DUCK }
@@ -440,7 +378,7 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 		true, true, closest, false, false, false, false
 	)
 	if not ok_closest or found ~= true then
-		-- Fall back to the flag set used before (p4/p5 false) in case it reaches different peds.
+
 		ok_closest, found = pcall(
 			vise.native.call,
 			"PED::GET_CLOSEST_PED",
@@ -453,11 +391,8 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 	local seed = buffer.tostring(closest)
 	if not vise.native.handle_valid(seed) then return end
 
-	-- GTA VI entity handles are 16-byte scrGuids. GET_PED_NEARBY_PEDS writes
-	-- a capacity-prefixed array into this aligned VISE buffer.
 	local max_peds = math.min(64, math.max(1, CFG.civilian_evacuation_max_peds or 64))
-	-- The first i32 is the array capacity; returned 16-byte VISE handles
-	-- begin immediately after that 4-byte header (not at a padded 16-byte offset).
+
 	local nearby = buffer.create(4 + max_peds * 16)
 	buffer.writei32(nearby, 0, max_peds)
 	local ok_nearby, count = pcall(
@@ -468,10 +403,7 @@ local function evac_scan_seed(bank_index: number, v: any, x: number, y: number, 
 	)
 	if not ok_nearby or type(count) ~= "number" then return end
 	count = math.min(max_peds, math.max(0, math.floor(count)))
-	-- Bound expensive per-candidate validation/task work. Later scan passes
-	-- revisit the same seed and discover additional peds without one-frame bursts.
-	-- Already-tracked peds are skipped for free (they must not consume the
-	-- budget, or later peds - counter staff - are never reached).
+
 	local E = NPC.evac[bank_index]
 	local fresh = 0
 	for index = 0, count - 1 do
@@ -489,8 +421,7 @@ local function evac_scan_active_zone(bank_index: number, tile_index: number): ()
 	local Z = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
 	local v = VAULTS[bank_index]
 	if not Z or not v then return end
-	-- Spread the nine overlapping searches across scan intervals. This covers
-	-- the complete red-zone footprint without issuing nine native scans at once.
+
 	local radius = math.max(0.0, Z.r or 0.0) * 0.68
 	local offsets = {
 		{ 0.0, 0.0 }, { radius, 0.0 }, { -radius, 0.0 },
@@ -508,9 +439,7 @@ local function evac_scan_bank(bank_index: number): ()
 	local v = VAULTS[bank_index]
 	local E = NPC.evac[bank_index]
 	if not v or not E then return end
-	-- Build bank-relative seeds once, then scan one seed per interval. The old
-	-- implementation queried every boundary vertex in one tick and repeated
-	-- that entire sweep every 0.75s, producing large Luau/native-call bursts.
+
 	if not E.scan_points then
 		local cx, cy, cz = SLOW.center(v, "bank")
 		local points = { { x = cx, y = cy, z = cz } }
@@ -520,10 +449,7 @@ local function evac_scan_bank(bank_index: number): ()
 			end
 		end
 		table.insert(points, { x = v.door.x, y = v.door.y, z = v.door.z })
-		-- GET_CLOSEST_PED (and the nearby-ped array, which scripts cannot read) only
-		-- ever yields ONE ped per call, so a single wide seed finds just the nearest
-		-- civilian. Add a fine grid of small-radius probes over the bank footprint so
-		-- seated customers and counter staff are each the "closest ped" to some probe.
+
 		local minx, maxx, miny, maxy = cx - 10.0, cx + 10.0, cy - 10.0, cy + 10.0
 		for _, pt in ipairs(points) do
 			minx, maxx = math.min(minx, pt.x), math.max(maxx, pt.x)
@@ -545,11 +471,7 @@ local function evac_scan_bank(bank_index: number): ()
 	end
 	local points = E.scan_points
 	if #points == 0 then return end
-	-- Three probes per pass keeps native bursts small while covering the footprint
-	-- within the initial window and the red-zone scan cadence.
-	-- Small probe radius (2.2 m on a 3 m grid): the closest ped to a probe is then a DIFFERENT ped
-	-- from probe to probe, so already-ordered civilians stop shadowing the ones behind them.
-	-- The first sweep after the alarm runs 8 probes per pass, then 3 while the zone stays active.
+
 	for _ = 1, (E.scan_left or 0) > 0 and 8 or 3 do
 		local index = math.max(1, math.min(#points, E.scan_index or 1))
 		local point = points[index]
@@ -559,7 +481,7 @@ local function evac_scan_bank(bank_index: number): ()
 end
 
 function NPC.evacuate(bank_index: number): ()
-	if NPC.evac[bank_index] then return end -- with civilian_evacuation = false only the guards react
+	if NPC.evac[bank_index] then return end
 	if not VAULTS[bank_index] then return end
 	NPC.evac[bank_index] = {
 		peds = {},
@@ -573,12 +495,6 @@ function NPC.evacuate(bank_index: number): ()
 	evac_scan_bank(bank_index)
 end
 
--- Ped-pool sweep (replaces manual probing): VISE exposes the game's live ped pool through
--- VISE::_POOL_SNAPSHOT (i32 kind -> i32 count) and VISE::_POOL_SNAPSHOT_AT (i32 kind, i32 index -> h),
--- kind 0 = peds (the natives behind VISE's world_helpers.get_all_peds). Every ped near the bank is
--- tested against the bank boundary / red zone and evacuated, tellers and seated staff included;
--- security guards go to evac_alert_guard instead. A window of peds is processed per call so a busy
--- street never costs a frame. Returns false when the pool natives are unavailable (probe fallback).
 function NPC.evac_scan_pool(bank_index: number): boolean
 	if NPC.evac_pool_ok == false then return false end
 	local v = VAULTS[bank_index]
@@ -623,8 +539,7 @@ function NPC.evac_tick(dt: number): ()
 			NPC.evac[bank_index] = nil
 		else
 			local Z = SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index]
-			-- THE END: the red zone is over (or there was none, one minute after the alarm). Whoever is still on the way out goes back to normal
-			-- life. Without this the bank counted as being evacuated for good, and the next robbery there sent nobody out.
+
 			E.age = (E.age or 0.0) + step
 			if E.scan_left <= 0 and (Z ~= nil and Z.retreating or (Z == nil and E.age >= 60.0)) then
 				local left = 0
@@ -656,13 +571,9 @@ function NPC.evac_tick(dt: number): ()
 						bank_index, E.count, guards, E.pool_seen or 0, evac_alone())) end
 				end
 				if NPC.evac_scan_pool(bank_index) then
-					-- Ped-pool sweep covered the whole bank + red zone this pass; no probes needed.
+
 				elseif redzone_active then
-					-- Alternate bank and zone seeds: never sweep every bank vertex and
-					-- a red-zone tile in the same frame.
-					-- While the red zone is active the bank footprint is scanned every
-					-- other pass for good (not only during the discovery window), so
-					-- ambient peds that walk in are caught and ordered out again.
+
 					E.scan_turn = not E.scan_turn
 					if E.scan_turn then
 						evac_scan_bank(bank_index)
@@ -674,9 +585,7 @@ function NPC.evac_tick(dt: number): ()
 					evac_scan_bank(bank_index)
 				end
 			end
-			-- Spread entity validity/coordinate/task natives across frames. The
-			-- previous all-at-once 0.5s sweep could issue 100+ native calls in one
-			-- tick when 64 civilians were tracked.
+
 			local checked = 0
 			for ped, state in pairs(E.peds) do
 				state.check = (state.check or 0.0) + step
@@ -688,9 +597,9 @@ function NPC.evac_tick(dt: number): ()
 						E.peds[ped] = nil
 						E.count = math.max(0, E.count - 1)
 					elseif evac_on_floor(ped) then
-						state.still = 0.0 -- shot or fell on the way: he stays where he lies
+						state.still = 0.0
 					elseif state.leaving then
-						-- the game plays the way out of the chair or from the counter; then the order itself (or after 5 s, whatever he does)
+
 						state.leaving += elapsed
 						if not NPC.in_scenario(ped) or state.leaving >= 5.0 then
 							state.leaving = nil
@@ -701,9 +610,9 @@ function NPC.evac_tick(dt: number): ()
 						if type(px) == "number" then
 							local cx, cy = SLOW.center(v, "bank")
 							local inside = SLOW.in_bank(v, px, py, pz) or evac_inside_active_zone(bank_index, px, py)
-								or state.teller and (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0 -- behind the counter is outside the outline
+								or state.teller and (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
 							if state.duck then
-								-- he stays where he is until it is over
+
 							elseif evac_customer(ped, state, v, inside, elapsed) then
 								E.peds[ped] = nil
 								E.count = math.max(0, E.count - 1)
@@ -716,17 +625,11 @@ function NPC.evac_tick(dt: number): ()
 	end
 end
 
--- ===== 3. WITNESSES: who may ring the bank's alarm while the countdown runs =====
--- The rule: alarm cut at the security PC and the countdown running = the game's own alarm stays silent, unless somebody saw her and is about to report
--- it. Then the alarm is free. Kill or knock out that person before the report is through, and it stays silent again.
--- How it knows: LAW::ARE_WITNESSES_ACTIVE(ped) is true while somebody is about to report her. The people near the bank are noted at that moment;
--- when it turns false, one of them dead or incapacitated = stopped in time. New stars = the report got through.
 NPC.witness = nil :: any
 
-local NEAR = 60.0 -- m around the bank's centre
-local MOST = 96 -- people noted at most
+local NEAR = 60.0
+local MOST = 96
 
--- notes everybody near the bank who is still on their feet, 48 people of the pool per tick; starts over 2 s after it is through
 local function look_around(W: any, me: string, dt: number): ()
 	if W.n >= MOST then return end
 	if W.left <= 0 then
@@ -767,8 +670,6 @@ local function stopped(W: any): number
 	return n
 end
 
--- One case, for every bank. W = { x, y = the bank, stars = hers when it began, people, n, at, left, wait, gone }. Returns what became of it:
--- "through" (new stars), "seen" (somebody is still about to report), "stopped" (one of them is down), "nobody" (5 s and no report), "waits"
 function NPC.case_new(x: number, y: number, stars: number): any
 	return { x = x, y = y, stars = stars, people = {}, n = 0, at = 0, left = 1, wait = 0.0, gone = 0.0 }
 end
@@ -802,7 +703,7 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 	if not W then
 		if not seen then return false end
 		local at = SLOW.at
-		if not at or SLOW.to(VAULTS[vi], "leave", at.x, at.y, at.z) > Core.CFG.leave_radius then return false end -- somebody far from this bank
+		if not at or SLOW.to(VAULTS[vi], "leave", at.x, at.y, at.z) > Core.CFG.leave_radius then return false end
 		local cx, cy = SLOW.center(VAULTS[vi], "bank")
 		W = NPC.case_new(cx, cy, stars)
 		W.vi = vi
@@ -811,7 +712,7 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 	end
 	local what = NPC.case_tick(W, ped, seen, stars, dt)
 	if what == "through" then
-		-- ring the bank's alarm, the game's own try may have been held back a moment ago
+
 		W.reported = true
 		T.fires[vi] = T.fires[vi] or 1.2
 		if LOGS then log_(string.format("witness: the report got through (%d stars), the bank alarm rings", stars)) end
@@ -828,8 +729,6 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 	return true
 end
 
--- ===== 4. THE BIG BANK: people, what the guards see, warning, chasing, the alarm =====
--- E = what ZED_BigAdapter.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
 function NPC.big_one(E: any): ()
 local ACQ = E.ACQ
 local CFG = E.CFG
@@ -842,7 +741,7 @@ local dist = E.dist
 local log_ = E.log_
 local nat = E.nat
 NPC.GUARD = CFG
--- the person of the bank who stands nearest to a place: name, metres (for vise.log)
+
 function NPC.nearest(x: number, y: number, z: number): (string, number)
 	local best, bd = "nobody", 99.0
 	for n, L in NPC.CROWD.live do
@@ -886,9 +785,7 @@ function NPC.load(): any
 				table.insert(P.list, n)
 			end
 		end
-		-- Customers used to stand frozen where they spawned. Give each one a loop through the OTHER customers' spots
-		-- (all standing places in the lobby, so the nav-mesh path is known good) and back home. Tellers, guards and
-		-- office staff are untouched: tellers keep their banking posts. Switch: big_one.wander_customers.
+
 		if CFG.wander_customers ~= false then
 			local spots = {}
 			for _, n in P.list do
@@ -920,13 +817,13 @@ function NPC.drop(n: any): ()
 	NPC.CROWD.live[n] = nil
 	if L then Animation.free(L.e) SLOW.kill(L.e, true) end
 end
--- back to his place and what he did there, on his own feet
+
 function NPC.back(n: any, L: any): ()
 	local act = n.act or NPC.TYPES[n.kind][3]
 	Animation.act(L.e, { spot = { x = n.x, y = n.y, z = n.z, h = n.h }, scenario = act ~= "still" and act or nil,
 		order = act == "still" and function(e: any) SLOW.gar_call("0x126CE6A66E641EC1", "h,i32->", e, -1) end or nil })
 end
--- only for somebody who was just made: he is PUT there
+
 function NPC.place(n: any): ()
 	local L = NPC.CROWD.live[n]
 	if not L or not NPC.ok(L.e) then return end
@@ -1045,12 +942,12 @@ end
 function NPC.sit_again(n: any, L: any, now: boolean?): ()
 	if not L.sit or not L.dh or not NPC.ok(L.e) then return end
 	local prm = anim_params(L.dh, L.ch, { name = "sit", dur = -1, flags = NPC.SIT.way == 3 and 9 or 1 })
-	buffer.writef32(prm, 0x20, 0.6) -- the game let him do something else: sit down again slowly
+	buffer.writef32(prm, 0x20, 0.6)
 	if NPC.SIT.way == 3 then buffer.writef32(prm, 0x50, -1.0) end
 	if now then buffer.writef32(prm, 0x20, 0.0) buffer.writef32(prm, 0x50, 0.0) end
 	nat(N.PLAY_SCRIPTED_ANIM, L.e, prm)
 end
--- old = who stood there before we made ours: never one of them
+
 function NPC.find(ped, n: any, key: string, old: any): any
 	local function ours(e: any): boolean return SLOW.MINE[e] == true or old ~= nil and not old[e] end
 	local function taken(e: any): boolean
@@ -1109,7 +1006,7 @@ function NPC.spawn(ped, n: any): ()
 	Props.show(L.e, true)
 	SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", L.e, 255, false)
 	pcall(vise.native.call, "ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", L.e, true, true)
-	-- Everybody keeps the game's own reactions (greeting, provoking, being bumped), also on a chair: npc_tick seats them again when needed.
+
 	SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
 	NPC.place(n)
 end
@@ -1130,7 +1027,7 @@ function NPC.walk(n: any, L: any, dt: number): ()
 	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, L.e, true)
 	if type(ex) ~= "number" then return end
 	if L.wait > 0 then L.wait -= dt return end
-	if L.off then -- he is leaving what he did, the walk starts after it
+	if L.off then
 		if Animation.acting(L.e) then return end
 		L.off = nil
 		L.go, L.sx, L.sy = 0.0, ex, ey
@@ -1152,7 +1049,7 @@ function NPC.walk(n: any, L: any, dt: number): ()
 		if there and n.kind ~= "patrol" and n.kind ~= "guard" then
 			L.wait = 5.0 + math.random() * 9.0
 			local act = n.act or NPC.TYPES[n.kind][3]
-			-- his last steps first; at his own place he turns the way he stood
+
 			if act ~= "still" then Animation.act(L.e, { settle = true, scenario = act, spot = q == n and { x = n.x, y = n.y, z = n.z, h = n.h } or nil }) end
 		end
 	end
@@ -1160,9 +1057,7 @@ end
 NPC.EYE = { t = 0.0, shot = 0.0, count = 0, dead = {}, seen_t = 0.0, away = 0.0 } :: any
 NPC.EYE_FREE = { public = true, stairs = true, outside = true }
 NPC.EYE_GUARD = { guard = true, patrol = true, swat = true }
--- The ped's own voice: PLAY_PED_AMBIENT_SPEECH_NATIVE with the request layout from the VISE doc ambient-speech-1.0.2.1.md.
--- Contexts heard in game (doc, section 3): taunt 0x7544FF0B, insult 0xA2BF3AD2. The ped needs an ambient voice; a ped
--- whose voice bank lacks the context stays silent, which the game does not report.
+
 NPC.VOICE = { taunt = 0x7544FF0B, insult = 0xA2BF3AD2 } :: any
 function NPC.speak(who: any, context: number): any
 	if CFG.ped_voices == false then return nil end
@@ -1182,8 +1077,7 @@ function NPC.speak(who: any, context: number): any
 	if NPC.VOICE.n <= 6 then LOGN.n = 0 if LOGS then log_(string.format("people: %s speaks (context 0x%08X): call %s, answer %s", NPC.name(who), context, tostring(ok), tostring(res))) end end
 	return ok and res == true
 end
--- TALKING TO PEOPLE is left to the game (Greet / Provoke, its own answers, faces and gestures): no lines, subtitles or orders from the mod.
--- This only reads and logs, so a silent person can be explained: may he be talked to, has he a voice, did the game let him respond.
+
 NPC.TALK = { told = 0 } :: any
 function NPC.talk(ped, x: number, y: number, z: number): ()
 	local T, best, bd = NPC.TALK, nil, 3.0
@@ -1204,13 +1098,13 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 		T.told += 1
 		LOGN.n = 0
 		if LOGS then log_(string.format("people: %s: the game lets her talk to him: %s, voice: %s, speech off: %s", NPC.name(best),
-			tostring(SLOW.gar_call("0xFD2A24DE2B008690", "h->b", L.e)), -- _GET_IS_PED_ALLOWED_TO_INTERACT
-			tostring(SLOW.gar_call("0xAB0564C417F0A05F", "h->u64", L.e)), -- GET_AMBIENT_VOICE_NAME_HASH, zero = no voice
-			tostring(SLOW.gar_call("0x95D3C0006CD3D2F6", "h->b", L.e)))) end -- IS_AMBIENT_SPEECH_DISABLED
+			tostring(SLOW.gar_call("0xFD2A24DE2B008690", "h->b", L.e)),
+			tostring(SLOW.gar_call("0xAB0564C417F0A05F", "h->u64", L.e)),
+			tostring(SLOW.gar_call("0x95D3C0006CD3D2F6", "h->b", L.e)))) end
 	end
-	local how = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true and "greeting" -- GET_IS_PED_RESPONDING_TO_POSITIVE_INTERACTION
-		or SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true and "provocation" or nil -- ..._NEGATIVE_INTERACTION
-	local line = how and tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", L.e)) or 0 -- _GET_PLAYING_SPEECH_CONTEXT
+	local how = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true and "greeting"
+		or SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true and "provocation" or nil
+	local line = how and tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", L.e)) or 0
 	if how and (L.resp ~= how or (line ~= 0 and L.line ~= line)) then
 		T.told += 1
 		LOGN.n = 0
@@ -1219,7 +1113,7 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 	end
 	L.resp = how
 end
--- A warning is only the ped's own game voice (no subtitle): the harder line first when she was warned before.
+
 function NPC.eye_say(who: any, hard: boolean): ()
 	local V = NPC.VOICE
 	if not NPC.speak(who, hard and V.insult or V.taunt) then NPC.speak(who, hard and V.taunt or V.insult) end
@@ -1233,10 +1127,8 @@ function NPC.eye_reset(why: string): ()
 	LOGN.n = 0
 	if LOGS then log_("eyes: back to normal, " .. why) end
 end
--- MAY SHE BE HERE? Restricted is only what is mapped as restricted, on its own floor. Up to build .191 every place that is not on the map counted as restricted
--- unless it lay as high as the lobby, and a staff room reached 2.8 m above its floor: stairs between two floors and the moving elevator were "restricted"
--- (reported by the user).
-NPC.FLOOR = 1.3 -- metres above or below the floor of a room that still are this room; more = she is on some stairs
+
+NPC.FLOOR = 1.3
 function NPC.eye_zone(x: number, y: number, z: number): (boolean, string)
 	local E = NPC.EYE
 	if SLOW.LIFT and SLOW.LIFT.inside then E.last_free = true return true, "elevator" end
@@ -1245,7 +1137,7 @@ function NPC.eye_zone(x: number, y: number, z: number): (boolean, string)
 		E.last_free = NPC.EYE_FREE[r.kind] == true
 		return E.last_free, r.kind
 	end
-	-- not mapped: a doorway or a corner of the restricted room she was in still belongs to it, everything else is free
+
 	if E.last_free == false then
 		local near = SLOW.room_near(x, y, z)
 		if near and not NPC.EYE_FREE[near.kind] and math.abs(z - near.z) <= NPC.FLOOR then return false, near.kind end
@@ -1253,10 +1145,8 @@ function NPC.eye_zone(x: number, y: number, z: number): (boolean, string)
 	end
 	return true, "no room"
 end
--- Somebody who sits gets up, all of it through Animation.act: the clip blends out while he is lifted to standing height (he sat 0.94 m lower: up to build .171
--- he stood in the floor after that and was stuck in place, reported by the user), then one step out of the chair, to the right, the left or the back,
--- whichever works. The chair stops colliding meanwhile. L.rise = seconds he has been at it, nil = done; nobody gives him an order before that.
-NPC.OUT = { { 0.0, 0.8 }, { 0.0, -0.8 }, { -0.9, 0.0 } } -- metres ahead, to the right
+
+NPC.OUT = { { 0.0, 0.8 }, { 0.0, -0.8 }, { -0.9, 0.0 } }
 function NPC.rise_step(n: any, L: any, way: number): ()
 	local c, o = n.chair or n, NPC.OUT[way]
 	local fx, fy = -math.sin(c.h), math.cos(c.h)
@@ -1293,11 +1183,10 @@ end
 function NPC.eye_order(ped, n: any, L: any): ()
 	if not NPC.ok(L.e) then return end
 	local guard = NPC.EYE_GUARD[n.kind] == true
-	-- A guard still falling or on the floor after a punch is not ordered yet (the alarm loop asks again every 0.15 s):
-	-- clearing his tasks mid-fall made him snap upright. Once he is up, the combat task replaces his old one smoothly.
+
 	if guard and (NPC.falls(L.e) or NPC.down(L.e)) then return end
 	local sat = L.sit
-	if L.rise or NPC.rise(n, L, "alarm") then -- ordered as soon as he stands
+	if L.rise or NPC.rise(n, L, "alarm") then
 		L.calm = L.calm or sat
 		return
 	end
@@ -1312,8 +1201,8 @@ function NPC.eye_order(ped, n: any, L: any): ()
 			L.gun = true
 			pcall(vise.native.call, "WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED", "h,u32,u32->", L.e, 0xADBC0C67, 0x066532DD)
 		end
-		L.mode, L.lost, L.look, L.wait_t = "ready", 0.0, 0.0, 0.0 -- what he does now is decided in eye_hunt, by what he can see
-		L.last = NPC.EYE.last -- where the alarm went off
+		L.mode, L.lost, L.look, L.wait_t = "ready", 0.0, 0.0, 0.0
+		L.last = NPC.EYE.last
 	else
 		local cower = calm or math.random() < 0.35
 		Props.hold(L.e, false)
@@ -1323,8 +1212,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 		end })
 	end
 end
--- NOBODY IN THE SAME PLACE (reported by the user: some ducked at the same coordinates). After the alarm, twice a second: two who are not on the move and nearer to each other than
--- people_apart: the one who comes later in the list gets up, goes a step or two to a free place in the same room and ducks there. Three times at most for one person.
+
 function NPC.apart(ped: any, step: number): ()
 	local E, need = NPC.EYE, math.clamp(tonumber(CFG.people_apart) or 0.9, 0.0, 2.0)
 	E.apart_t = (E.apart_t or 0.0) - step
@@ -1370,17 +1258,17 @@ function NPC.apart(ped: any, step: number): ()
 		end
 	end
 end
--- a guard after the alarm: NPC.guard_hunt in part 1. Back at his post he only attacks in restricted areas.
+
 function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number, free: boolean): ()
 	local E = NPC.EYE
 	L.look = (L.look or 0) - step
 	if L.look > 0 then return end
 	L.look = 0.3
-	if NPC.falls(L.e) or NPC.down(L.e) then return end -- falling, on the floor, knocked out: no orders
-	-- as at the small banks: the red zone is over AND the stars are gone for guard_calm_seconds
+	if NPC.falls(L.e) or NPC.down(L.e) then return end
+
 	local Z = SLOW.heist.zones[99]
 	local calm = not (Z and not Z.retreating) and (E.clear or 0) >= (tonumber(CFG.guard_calm_seconds) or 8.0)
-	-- how well he aims (guard_accuracy, 1-100; 0 = the game decides). Read back now and then: the game puts its own value back
+
 	local aim = math.floor(math.clamp(tonumber(CFG.guard_accuracy) or 65, 0, 100))
 	L.aim_t = (L.aim_t or 0.0) - 0.3
 	if aim > 0 and L.aim_t <= 0 then
@@ -1396,8 +1284,7 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 	end
 	NPC.guard_hunt(ped, L, { name = NPC.name(n), home = n, calm = calm, blind = calm and free }, x, y, z, ex, ey, ez)
 end
--- The game's own robbery-site alarm (siren, bank lockdown) for the Big One, once per run, unless the alarm was cut at the
--- security PC. Same native the eight banks use (_TRIGGER_ROBBERY_SITE_ALARM, u32 site id from the nearest robbery site).
+
 function NPC.bank_alarm(): ()
 	local C = SLOW.cards
 	if C.native_alarm then return end
@@ -1414,16 +1301,16 @@ end
 function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	local E, P = NPC.EYE, NPC.CROWD
 	local cut = SLOW.cards.alarm_cut == true
-	DeathSquad.big_alarm(why, cut) -- every alarm, also the second one and also with the alarm box cut
-	SLOW.big_clock_set(nil) -- no countdown any more
+	DeathSquad.big_alarm(why, cut)
+	SLOW.big_clock_set(nil)
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)
 	E.clear, E.case = 0.0, nil
-	E.last = type(lx) == "number" and type(ly) == "number" and type(lz) == "number" and { x = lx, y = ly, z = lz } or nil -- the alarm tells where
+	E.last = type(lx) == "number" and type(ly) == "number" and type(lz) == "number" and { x = lx, y = ly, z = lz } or nil
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
 	if LOGS then log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and NPC.name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED)))) end
-	Notice.show("trouble") -- the game's own notice, the same as at the small banks; the reason stands in the log above
+	Notice.show("trouble")
 	if not cut then NPC.bank_alarm() end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
@@ -1445,12 +1332,12 @@ function NPC.eye_back(): ()
 		L.guards = nil
 		L.busy, L.go, L.off = nil, nil, nil
 		if not (NPC.CROWD.walk and n.route and #n.route > 0) and not n.chair and NPC.ok(L.e) then NPC.back(n, L) end
-		if L.up and NPC.ok(L.e) then -- he got up for her: keep watch next to the chair in the game's own guard stance
+		if L.up and NPC.ok(L.e) then
 			Animation.act(L.e, { settle = true, scenario = "stand_guard_unarmed" })
 		end
 	end
 end
-NPC.BLAST = 2.5 -- seconds from the blast of her charge to the alarm, for a guard who hears it (30 m); the others need a second more
+NPC.BLAST = 2.5
 NPC.EYE_STUN = {} :: any
 for _, w in { "weapon_stungun", "weapon_stungun_mp", "weapon_stungun_01", "weapon_taser", "weapon_pistol_stungun", "weapon_stun_gun" } do NPC.EYE_STUN[vise.joaat(w)] = true end
 function NPC.eye_quiet(ped): boolean
@@ -1463,8 +1350,7 @@ function NPC.eye_quiet(ped): boolean
 	end
 	return quiet
 end
--- The next three are adapted from Bank Heist Mod v1.1.5 by SIEMIPIER.
--- on the floor through her but not dead: he does not call anybody. Incapacitated or ragdoll. (IS_PED_IN_WRITHE, 0xD91829BF21492ADE, crashes inside the game, see NPC.evac_fallen.)
+
 function NPC.eye_down(ped, L: any): boolean
 	if not L.hit then
 		L.hit = SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true or nil
@@ -1476,7 +1362,7 @@ function NPC.eye_dirty(): boolean
 	local E = NPC.EYE
 	return E.alarm ~= nil or E.count > 0 or next(E.dead) ~= nil or E.case ~= nil
 end
--- she died, or is suddenly somewhere else: the people of the bank start over, nobody shoots on sight when she comes back
+
 NPC.EYE_LAST = {} :: any
 function NPC.eye_fell(ped, x: number, y: number): ()
 	local F = NPC.EYE_LAST
@@ -1490,15 +1376,14 @@ function NPC.eye_fell(ped, x: number, y: number): ()
 		F.down = nil
 	end
 end
--- She walks into a part of the bank where she may not be: two notices of the game, the second one when the first has faded out. Again after ten seconds
--- outside; the second one only once per visit. Nothing while she is wanted or the alarm is on: she knows by then.
+
 NPC.SIGN = { inside = false, out = 99.0, wait = nil, told = false } :: any
 NPC.SIGN_GAP = 1.0
 function NPC.eye_sign(free: boolean, loud: boolean, step: number): ()
 	local G = NPC.SIGN
 	if free then
 		G.out += step
-		G.wait = nil -- she is out again before the second one came
+		G.wait = nil
 		if G.out > 10.0 then G.inside = false end
 		return
 	end
@@ -1517,9 +1402,7 @@ function NPC.eye_sign(free: boolean, loud: boolean, step: number): ()
 		end
 	end
 end
--- GUARDS IN A RESTRICTED ROOM PROTECT IT (reported by the user: the penthouse security took no notice of her. They have no voice, so their warning was silent,
--- and nobody else did anything). Every guard who sees her there stops what he does and turns to her; the one who warns her walks up to her as well. They stay on her
--- until she has been out of their sight, or in an allowed room, for WATCH seconds, then they go back. The alarm takes over as before when she does not leave.
+
 NPC.WATCH = 3.0
 function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number): ()
 	if L.rise or L.sit or NPC.falls(L.e) or NPC.down(L.e) then return end
@@ -1537,7 +1420,7 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 	G.t = if sees then 0.0 else G.t + step
 	if G.t >= NPC.WATCH then
 		L.guards, L.busy = nil, nil
-		if NPC.EYE.who == n then L.busy = true return end -- he still warns her: NPC.eye_back sends him home
+		if NPC.EYE.who == n then L.busy = true return end
 		if not (NPC.CROWD.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
 		return
 	end
@@ -1547,7 +1430,7 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 	local dx, dy = x - ex, y - ey
 	local d = math.sqrt(dx * dx + dy * dy)
 	if NPC.EYE.who == n and d > 3.5 then
-		if G.go <= 0 then -- up to two metres in front of her
+		if G.go <= 0 then
 			G.go, G.turn = 1.5, 1.5
 			NPC.go(L.e, x - dx / d * 2.0, y - dy / d * 2.0, z, 1.0)
 		end
@@ -1580,9 +1463,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	E.t = 0.0
 	local shot, boom = E.shot > 0, E.boom
 	E.shot, E.boom = math.max(0, E.shot - step), nil
-	-- WHO MAY CALL THE POLICE: only the witnesses of the GAME, as at the small banks (wished by the user, 2026-12-31). A gun in her hand, shots, silenced ones,
-	-- people hurt, a body: whether somebody saw it and reports it is the game's business. The report got through = new stars = the alarm. Stopped before
-	-- that = silence. Ours are only: the warnings in restricted rooms, doors with alarm = true, the blast of her charge, the countdown (ZED_BigCards.luau).
+
 	local witness, stars = nat(N.WITNESSES, ped) == true, tonumber(nat(N.GET_WANTED, ped)) or 0
 	local home = SLOW.room_at(x, y, z) ~= nil
 	if not E.alarm and (E.case or witness and home) then
@@ -1598,12 +1479,12 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			E.case = nil
 		end
 	end
-	-- the game's own people run by themselves when they are scared: nobody orders them back to work meanwhile
+
 	if shot or witness or E.case then E.stir = 15.0 elseif E.stir then E.stir = E.stir > step and E.stir - step or nil end
 	local free, kind = NPC.eye_zone(x, y, z)
 	local seen, seen_d = nil :: any, 0.0
 	local hot = stars > 0 or SLOW.BANG.loud ~= nil
-	E.clear = stars > 0 and 0.0 or (E.clear or 0) + step -- how long the stars are gone
+	E.clear = stars > 0 and 0.0 or (E.clear or 0) + step
 	if not SLOW.REST.closed then NPC.eye_sign(free, hot or E.alarm ~= nil, step) end
 	for n, L in P.live do
 		if not NPC.ok(L.e) or E.dead[n] then continue end
@@ -1641,12 +1522,12 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		local guard = NPC.EYE_GUARD[n.kind] == true
 		local d = dist(x, y, z, ex, ey, ez)
-		-- who sits is held on the chair by our clip: let go, or the game could not make him run or fight
+
 		if L.sit and (shot and not E.quiet and d < 40.0 and math.abs(z - ez) < 6.0 or SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true) then
 			NPC.rise(n, L, "shots, or hurt")
 		end
 		if L.rise then
-			-- getting up: left alone
+
 		elseif E.stir and not guard then
 			if NPC.fleeing(L.e) then
 				if not L.scared then
@@ -1660,7 +1541,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		local eyes = not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped)
 		if eyes then
-			if seen == nil or guard and (NPC.EYE_GUARD[seen.kind] ~= true or d < seen_d) then seen, seen_d = n, d end -- the nearest guard warns her
+			if seen == nil or guard and (NPC.EYE_GUARD[seen.kind] ~= true or d < seen_d) then seen, seen_d = n, d end
 			if guard and L.sit then NPC.rise(n, L, "sees her") end
 		end
 		if guard then NPC.eye_guard(ped, n, L, eyes, x, y, z, ex, ey, ez, step) end
@@ -1699,7 +1580,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 		end
 		NPC.eye_say(seen, E.count > 1)
-		NPC.SIGN.wait = nil -- she finds out right now what the second notice says
+		NPC.SIGN.wait = nil
 		LOGN.n = 0
 		if LOGS then log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", NPC.name(seen), kind, E.count, E.grace)) end
 	elseif E.who then
@@ -1737,7 +1618,7 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	P.t -= 1
 	if P.t > 0 or NPC.adj then return end
-	-- Re-check every 3 frames (was 20): each pass spawns one person, so 20 frames made a 20-person bank take ~7 s to fill.
+
 	P.t = 3
 	local rank, order = {}, {}
 	for _, n in list do order[#order + 1] = { n = n, d = math.sqrt((x - n.x) ^ 2 + (y - n.y) ^ 2) + 3.0 * math.abs(z - (n.chair and n.chair.z + 1.0 or n.z)) } end

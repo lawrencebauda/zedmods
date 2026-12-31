@@ -177,7 +177,7 @@ No song is included. To hear music in the vault, put your own `vault_song.wav` i
 ## Settings
 **In the game:** open VISE's menu with **F4**, then *Extensions & Custom Menus* > **ZED_BankHeist**.
 
-**In a file:** open `scripts/lib/ZED_Core/ZED_Settings.luau` with Notepad. Change a number and save, it works right away.
+**In a file:** open `scripts/lib/ZED_Core/ZED_Settings.luau` with Notepad. Change a number and save, it works right away. What every setting does is explained [here](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau).
 These are the ones most players want:
 
 | Setting | Normal | What it does |

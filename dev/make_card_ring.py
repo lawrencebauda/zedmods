@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws INSTALL_DEVELOPMENT/scripts/ZED_Images/card_ring.png: the rings around the bank cards in Focus (Focus.draw, ZED_Focus.luau).
+"""Draws DEVELOPMENT/scripts/ZED_Images/card_ring.png: the rings around the bank cards in Focus (Focus.draw, ZED_Focus.luau).
 1024 x 1024, 4 x 4 cells of white with alpha, the mod gives them their colour. Columns = four different ones. Rows, as the game's own looks in a recording
 of the user (2026-12-31), measured frame by frame:
   0  the calm ring: a thin, slightly wavy line with a faint glow
@@ -128,6 +128,6 @@ for row, make in enumerate((calm, dissolved, burst, torn)):
         sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL] = a
 img = np.full((CELL * 4, CELL * 4, 4), 255, np.uint8)
 img[..., 3] = np.round(sheet * 255)
-to = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts", "ZED_Images", "card_ring.png")
+to = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DEVELOPMENT", "scripts", "ZED_Images", "card_ring.png")
 Image.fromarray(img).save(to, optimize=True)
 print(os.path.normpath(to), os.path.getsize(to), "bytes")

@@ -943,7 +943,7 @@ function ESP.frame(dt: number?): ()
 end
 
 -- ALL OF IT off, again: on ("ALL ESP" in the menu, esp_key, Numpad +), without touching the settings. Only where debug_esp = true, so only in
--- INSTALL_DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
+-- DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
 -- What comes back is what was on before. After a restart everything is as the settings say.
 ESP.hidden = false
 local SWITCHES = { "xyz_esp", "prop_esp", "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "redzone_esp" }
@@ -1112,7 +1112,7 @@ function ESP.start(): ()
 end
 
 -- ===== 2b. XYZ: numbers for moving borders and prompts (as wished by the user, 2026-12-31) =====
--- Always on in INSTALL_DEVELOPMENT (xyz_esp), off and on together with all the others by esp_key (Numpad +); never in INSTALL_RELEASES. xyz_save_key
+-- Always on in DEVELOPMENT (xyz_esp), off and on together with all the others by esp_key (Numpad +); never in INSTALL_RELEASES. xyz_save_key
 -- (Numpad *) writes the same numbers to vise.log, ready to paste. On the screen: where she stands, what the middle of the
 -- screen points at, and the nearest corners, places and prompts with their names. It takes what the other labels leave of the 400 letters a frame, the nearest first.
 --   "B3 PC"            bank 3 of ZED_Vaults.luau, its place "pc" (door, cancel, pc, leave, bank, box)      "B3 AREA 5" = corner 5 of its outline
