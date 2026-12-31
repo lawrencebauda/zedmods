@@ -13,6 +13,26 @@ def check_mono():
         sys.exit("not mono: " + ", ".join(bad) + " - run python3 dev/make_mono.py first")
 check_mono()
 
+# every object of the mod is made, moved and deleted in ZED_Props.luau alone (wished by the user): another file that calls the game about one is refused
+def check_props():
+    import glob, os, re, sys
+    scripts = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "INSTALL_DEVELOPMENT", "scripts")
+    names = "CREATE_OBJECT|DELETE_OBJECT|ATTACH|DETACH|REQ_MODEL|MODEL_LOADED|SET_VISIBLE|SET_COLLISION|FREEZE|IS_ATTACHED|ATTACHED_TO|CLOSEST_OBJ|IS_MISSION_ENT"
+    text = "".join(open(os.path.join(scripts, "lib", "ZED_Core", f), encoding="utf-8").read() for f in ("ZED_Core.luau", "ZED_Props.luau"))
+    hashes = [m.group(2) for m in re.finditer(r'\b(' + names + r') = \{ "([^"]+)"', text)]
+    assert len(set(hashes)) == 13, hashes
+    bad = []
+    for f in sorted(glob.glob(os.path.join(scripts, "**", "*.luau"), recursive=True)):
+        if os.path.basename(f) in ("ZED_Props.luau", "ZED_Core.luau"):
+            continue
+        for n, line in enumerate(open(f, encoding="utf-8"), 1):
+            code = line.split("--")[0]
+            if re.search(r"\bN\.(" + names + r")\b", code) or any('"' + h + '"' in code for h in hashes):
+                bad.append(f"{os.path.basename(f)}:{n}: {code.strip()[:90]}")
+    if bad:
+        sys.exit("objects are handled outside ZED_Props.luau:\n  " + "\n  ".join(bad))
+check_props()
+
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"

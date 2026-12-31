@@ -27,6 +27,7 @@ CustomPrompt.LOOK = {
 	key_color = { 92, 96, 100, 0.95 },
 	text_color = { 112, 110, 108, 1.0 },
 	ink_color = { 12, 12, 14, 0.9 }, -- letter in the box, outlines
+	lit_key = { 236, 238, 240, 1.0 }, lit_text = { 250, 250, 250, 1.0 }, -- the same, bright: for words the game leaves out
 	held = 0.45, -- brightness while the key is held (1 = no change, 0 = black)
 	fade_in = 0.15, fade_out = 0.4, -- seconds until it is there / gone (up to build .191 per frame: gone in 0.07 s, no fade to be seen)
 	range = 1.5, -- metres, when the settings have no faded_prompt_range
@@ -98,7 +99,8 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 	local h = spot.h or 0.0
 	local px, py = spot.x - math.sin(h) * ahead, spot.y + math.cos(h) * ahead
 	P.at = { x = px, y = py, z = spot.z + up, text = text } -- for the xyz ESP
-	if spot.grey == true and CFG.prompt_grey ~= "off" then -- "off" = looks normal, cannot be used either
+	-- spot.key = "R": only the WORDS for something the game itself does with that key (D22: the game takes the kick there but shows no words). Bright, not faded.
+	if spot.key ~= nil or spot.grey == true and CFG.prompt_grey ~= "off" then -- "off" = looks normal, cannot be used either
 		if P.id then CustomPrompt.drop(name) end
 		local F = P.fade
 		-- the same prompt goes on to another place (the next door): the one she leaves fades out where it was
@@ -107,6 +109,7 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 			P.old, P.fade = F, nil
 		end
 		P.fade = P.fade or {}
+		P.fade.key = spot.grey ~= true and spot.key or nil
 		-- left: HUD frames it stays without a new call. Loading people pauses the main tick (vise.wait); with 4 it blinked.
 		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90
 		return false
@@ -204,6 +207,7 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
 			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
 				local lit = 1.0 - (1.0 - L.held) * F.press -- darker as long as the key is held
+				local bright = F.key ~= nil
 				local function tint(c: any): any
 					return { c[1] * lit, c[2] * lit, c[3] * lit, c[4] * F.a }
 				end
@@ -214,14 +218,14 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 				local cx, cy = px * Draw.width(), py * Draw.height()
 				if not pad then
 					Draw.round_rect(cx - side / 2 - 2 * k, cy - side / 2 - 2 * k, side + 4 * k, side + 4 * k, 7 * k, ink)
-					Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, tint(L.key_color))
-					Draw.text(L.key, cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = ink })
+					Draw.round_rect(cx - side / 2, cy - side / 2, side, side, 5 * k, tint(bright and L.lit_key or L.key_color))
+					Draw.text(F.key or L.key, cx, cy - cap * 0.45, { size = heavy * 0.9, face = "heavy", align = "center", capline = true, color = ink })
 				end
 				local x, y = cx + side / 2 + L.gap * k, cy - cap / 2
 				for _, s in { { -o, -o }, { o, -o }, { -o, o }, { o, o } } do
 					Draw.text(F.text, x + s[1], y + s[2], { size = heavy, face = "heavy", capline = true, color = ink })
 				end
-				Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = tint(L.text_color) })
+				Draw.text(F.text, x, y, { size = heavy, face = "heavy", capline = true, color = tint(bright and L.lit_text or L.text_color) })
 				if F.said ~= F.text and CFG.logging ~= false then
 					F.said = F.text
 					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,

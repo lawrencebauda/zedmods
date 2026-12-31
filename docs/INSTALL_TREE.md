@@ -28,7 +28,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
     │   │   ├── ZED_BubbleFont.luau              [repo]  REQUIRED the letters of his speech bubble (made by dev/make_bubble_font.py)
     │   │   ├── ZED_Animation.luau               [repo]  REQUIRED walking to where an animation starts, props that turn smoothly in a hand, for every file of the mod
-    │   │   ├── ZED_Own.luau                     [repo]  REQUIRED the list of what the mod made itself; only that is ever deleted
+    │   │   ├── ZED_Props.luau                   [repo]  REQUIRED every object of the mod: made, moved, deleted only here
     │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill
     │   │   ├── ZED_Vaults.luau                  [repo]  REQUIRED the eight banks, their borders and vault doors
     │   │   ├── ZED_BankState.luau               [repo]  REQUIRED robbed banks, cooldown, heat, getaway, loaded saves

@@ -26,6 +26,7 @@ local Shop = require("ZED_Core/ZED_Shop")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Animation = require("ZED_Core/ZED_Animation")
 local Focus = require("ZED_Core/ZED_Focus")
+local Input = require("ZED_Core/ZED_Input")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local CFG, N, log_, nat, player = Core.CFG, Core.N, Core.log, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
@@ -798,7 +799,8 @@ function SLOW.gait_tick(ped: any): () -- four times a second
 		G.said, G.says = (id_in and 1 or 0) + (mapped and 2 or 0), (G.says or 0) + 1
 		log_(string.format("moving in the bank: the game says indoors: %s, our map: %s, flag on already: %s", tostring(id_in), tostring(mapped), tostring(gait_flag(ped))))
 	end
-	if not near or not (id_in or mapped) then
+	G.inside = near and (id_in or mapped) or false
+	if not G.inside then
 		if G.ped then SLOW.gait_free() end
 		G.no = 0 -- outside: the next visit tries again
 		return
@@ -810,6 +812,65 @@ function SLOW.gait_tick(ped: any): () -- four times a second
 	if took then G.ped, G.no = ped, 0 else G.no = (G.no or 0) + 1 end
 	G.n += 1
 	if G.n <= 6 then log_("in the bank: normal movement rules " .. (took and "on, she can sprint while shooting" or "refused by the game")) end
+end
+-- SHOOTING ON THE MOVE INDOORS, part two. With the flag on (vise.log, build .195) her legs ran while she stayed on the spot as soon as she fired from the hip
+-- (video of the user: 4 m/s before the first shot, then nothing). So exactly then, and only then - inside a bank, a movement key held, firing, not aiming - her
+-- speed is looked at; does she stand still, the game is asked to keep her at a run, and if that does not help either, she is moved the way she is
+-- steered. The game's collisions stay: no wall is passed. As soon as one of these is over nothing of it is left.
+SLOW.N_ENTITY_VELOCITY = { "0x95BE623A0D24F67E", "h,b->v3" } -- ENTITY::GET_ENTITY_SPEED_VECTOR, false = in the world
+local PACE = { fire = 0.0, stuck = 0.0, way = 0, t = 0.0, said = 0 } :: any
+function SLOW.pace_dir(): (number, number) -- where the player steers, on the ground, length 0 to 1
+	local sx, sy = 0.0, 0.0
+	if Input.device() == "pad" then sx, sy = Input.pad_axis("LX"), Input.pad_axis("LY")
+	else
+		sx = (Input.key_vk(0x44) and 1 or 0) - (Input.key_vk(0x41) and 1 or 0)
+		sy = (Input.key_vk(0x57) and 1 or 0) - (Input.key_vk(0x53) and 1 or 0)
+	end
+	local len = math.sqrt(sx * sx + sy * sy)
+	if len < 0.3 then return 0.0, 0.0 end
+	if len > 1 then sx, sy = sx / len, sy / len end
+	local _, _, rz = nat(N.CAM_ROT, 2)
+	if type(rz) ~= "number" then return 0.0, 0.0 end
+	if math.abs(rz) > 6.3 then rz = math.rad(rz) end
+	return sx * math.cos(rz) - sy * math.sin(rz), sx * math.sin(rz) + sy * math.cos(rz)
+end
+function SLOW.pace_end(ped: any): ()
+	if PACE.way > 0 and ped then
+		pcall(vise.native.call, "PED::_CLEAR_PED_MIN_MOVE_BLEND_RATIO", "h->", ped)
+	end
+	PACE.way, PACE.stuck, PACE.t = 0, 0.0, 0.0
+end
+function SLOW.pace_tick(ped: any, dt: number): () -- every frame, inside a bank
+	if not SLOW.GAIT.inside or not ped then
+		if PACE.way > 0 then SLOW.pace_end(ped) end
+		return
+	end
+	local pull = Input.key_vk(0x01) or Input.device() == "pad" and Input.pad_axis("RT") > 0.4
+	PACE.fire = pull and nat(N.SHOOTING, ped) == true and 0.7 or math.max(0.0, PACE.fire - dt)
+	local dx, dy = 0.0, 0.0
+	if PACE.fire > 0 and not Input.focus() and not (SLOW.big_puzzle or S.mode == "drilling") then dx, dy = SLOW.pace_dir() end
+	if dx == 0 and dy == 0 then
+		if PACE.way > 0 or PACE.stuck > 0 then SLOW.pace_end(ped) end
+		return
+	end
+	local speed = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, ped)) or 9.0
+	PACE.stuck = speed < 1.0 and PACE.stuck + dt or PACE.way < 2 and 0.0 or PACE.stuck
+	if PACE.way == 0 and PACE.stuck > 0.12 then
+		PACE.way, PACE.t, PACE.stuck = 1, 0.0, 0.0
+		pcall(vise.native.call, "PED::SET_PED_MIN_MOVE_BLEND_RATIO", "h,f32->", ped, 2.0)
+	elseif PACE.way == 1 then
+		PACE.t += dt
+		if PACE.t > 0.2 and PACE.stuck > 0.12 then PACE.way = 2 end
+	end
+	if PACE.said < 8 and PACE.way ~= PACE.told then
+		PACE.told, PACE.said = PACE.way, PACE.said + 1
+		log_(string.format("shooting on the move: %.1f m/s, %s", speed, PACE.way == 0 and "she moves by herself" or PACE.way == 1 and "the game is asked to keep her running" or "moved along the way she is steered"))
+	end
+	if PACE.way == 2 then
+		local v = 3.4
+		local _, _, vz = nat(SLOW.N_ENTITY_VELOCITY, ped, false)
+		pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", ped, dx * v, dy * v, type(vz) == "number" and math.clamp(vz, -5.0, 0.5) or 0.0)
+	end
 end
 vise.on_tick(function(dt: number)
 	dt = dt or 0
@@ -823,6 +884,7 @@ vise.on_tick(function(dt: number)
 	if vise.native.available() then
 		local fine, err = pcall(Focus.tick, player())
 		if not fine then log_("focus: " .. tostring(err)) end
+		pcall(SLOW.pace_tick, SLOW.watch_ped, dt)
 		if SLOW.code_music then pcall(SLOW.code_music, dt) end -- the music of the code puzzle
 		if SLOW.big_clock_tick then
 			fine, err = pcall(SLOW.big_clock_tick, player(), dt)

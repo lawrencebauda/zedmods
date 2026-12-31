@@ -95,12 +95,13 @@ local MOD_VERSION = "1.0.26"
 
 -- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
 local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill", "key_interact" }) do
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.195: BREACH at once, money from the top down, fallen officers and empty cars cleared away") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.196: ZED_Props.luau holds every object, the game's own kick on D22, shooting on the move indoors") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -496,7 +497,7 @@ vise.on_tick(function(dt: number)
 	for i = #OPENED, 1, -1 do
 		local r = OPENED[i]
 		if r.closing and r.hold and r.hold[3] == r.target then
-			nat(N.SET_COLLISION, r.ent, true, true, true)
+			Props.solid(r.ent, true, true)
 			table.remove(OPENED, i)
 		end
 	end
@@ -1216,7 +1217,7 @@ vise.on_unload(function(reason)
 	Sound.hack_stop()
 	pcall(Sound.puzzle, false, 0)
 	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
-	if vise.native.available() then pcall(SLOW.gait_free) end
+	if vise.native.available() then pcall(SLOW.gait_free) pcall(SLOW.pace_end, SLOW.watch_ped) end
 	SLOW.zone_clear()
 	if GUARD.hold and vise.native.available() then
 		pcall(vise.native.call, N.SET_MAX_WANTED[1], N.SET_MAX_WANTED[2], GUARD.max)
@@ -1225,8 +1226,8 @@ vise.on_unload(function(reason)
 		for i = 1, #OPENED do
 			local r = OPENED[i]
 			if r.hidden or r.hold then
-				pcall(vise.native.call, N.SET_COLLISION[1], N.SET_COLLISION[2], r.ent, true, true, true)
-				pcall(vise.native.call, N.SET_VISIBLE[1], N.SET_VISIBLE[2], r.ent, true)
+				Props.solid(r.ent, true, true)
+				Props.show(r.ent, true)
 			end
 		end
 	end

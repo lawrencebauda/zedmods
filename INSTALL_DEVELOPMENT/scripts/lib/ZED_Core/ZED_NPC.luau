@@ -24,6 +24,7 @@
 -- (https://github.com/SIEMIPIER/Bank-Heist-Mod).
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
@@ -937,7 +938,7 @@ function NPC.place(n: any): ()
 	nat(N.SET_COORDS, L.e, n.x, n.y, n.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, L.e, n.h)
 	local act = n.act or NPC.TYPES[n.kind][3]
-	nat(N.FREEZE, L.e, false)
+	Props.hold(L.e, false)
 	if act == "still" then
 		SLOW.gar_call("0x126CE6A66E641EC1", "h,i32->", L.e, -1)
 	else
@@ -995,7 +996,7 @@ function NPC.sit_pose(n: any, L: any): ()
 		local w = (first - 1 + k) % #ways + 1
 		if not NPC.ok(L.e) then return end
 		nat(N.CLEAR_TASKS, L.e, false, false)
-		nat(N.FREEZE, L.e, w == 1)
+		Props.hold(L.e, w == 1)
 		nat(N.SET_COORDS, L.e, n.x, n.y, n.z, false, false, false, 0.0)
 		nat(N.SET_ENTITY_HEADING, L.e, n.h)
 		local sure = NPC.SIT.way == w
@@ -1055,7 +1056,7 @@ function NPC.find(ped, n: any, key: string, old: any): any
 		return e == ped
 	end
 	for _, o in SLOW.scan_near(ped, n.x, n.y, n.z, 1.6, true) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == key and not taken(o.e) and ours(o.e) then return o.e end
+		if Props.is(o.m, key) and not taken(o.e) and ours(o.e) then return o.e end
 	end
 	local out = buffer.create(16)
 	local ok, hit = pcall(vise.native.call, "PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b", n.x, n.y, n.z, 1.6, true, true, out, false, false, false, false)
@@ -1073,12 +1074,12 @@ function NPC.spawn(ped, n: any): ()
 	local looks = NPC.looks(n)
 	local name = looks[((n.look or 1) - 1) % #looks + 1]
 	local key = "0x" .. string.upper(string.sub(tostring(vise.mm3_64(name)), 3))
-	nat(N.REQ_MODEL, key, false)
+	Props.want(key)
 	for _ = 1, 180 do
-		if nat(N.MODEL_LOADED, key) == true then break end
+		if Props.loaded(key) then break end
 		vise.wait(0)
 	end
-	local loaded, why = nat(N.MODEL_LOADED, key) == true, ""
+	local loaded, why = Props.loaded(key), ""
 	L.e = NPC.find(ped, n, key, L.old)
 	if loaded and not L.e then
 		L.old = L.old or SLOW.seen_near(ped, n.x, n.y, n.z, 6.0)
@@ -1103,7 +1104,7 @@ function NPC.spawn(ped, n: any): ()
 	end
 	if not L.e then return end
 	L.try = 0
-	nat(N.SET_VISIBLE, L.e, true)
+	Props.show(L.e, true)
 	SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", L.e, 255, false)
 	pcall(vise.native.call, "ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", L.e, true, true)
 	-- Everybody keeps the game's own reactions (greeting, provoking, being bumped), also on a chair: npc_tick seats them again when needed.
@@ -1276,10 +1277,10 @@ function NPC.rise(n: any, L: any, why: string): boolean
 	L.sit, L.rise, L.risen, L.up = nil, 0.0, nil, true
 	local c = n.chair
 	if c and c.m then
-		local seat = nat(N.CLOSEST_OBJ, c.x, c.y, c.z, 1.0, c.m, "0x0000000000000000", false)
+		local seat = Props.near(c.x, c.y, c.z, 1.0, c.m)
 		if seat ~= nil and vise.native.handle_valid(seat) then
-			nat(N.FREEZE, seat, true)
-			nat(N.SET_COLLISION, seat, false, false, false)
+			Props.hold(seat, true)
+			Props.solid(seat, false)
 		end
 	end
 	LOGN.n = 0
@@ -1303,7 +1304,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 	L.busy, L.sit, L.order_t = true, nil, 6.0
 	Animation.free(L.e)
 	if guard then
-		nat(N.FREEZE, L.e, false)
+		Props.hold(L.e, false)
 		SLOW.gar_call("0x9268240B607556B2", "h,b->", L.e, false)
 		if not L.gun then
 			L.gun = true
@@ -1313,7 +1314,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 		L.last = NPC.EYE.last -- where the alarm went off
 	else
 		local cower = calm or math.random() < 0.35
-		nat(N.FREEZE, L.e, false)
+		Props.hold(L.e, false)
 		Animation.act(L.e, { wait = 0.9, order = function(e: any)
 			if cower then pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
 			else pcall(vise.native.call, "TASK::TASK_FLEE_PED", "h,h,i32,u64->", e, ped, 0, "0x0000000000000000") end

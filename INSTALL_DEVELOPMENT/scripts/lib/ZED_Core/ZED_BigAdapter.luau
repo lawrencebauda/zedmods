@@ -66,7 +66,7 @@ local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives,
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
-require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
 local Focus = require("ZED_Core/ZED_Focus")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -159,8 +159,6 @@ return function(): any
 
 	local BIG_N = setmetatable({}, { __index = ROOT_N }) :: any
 	-- Exact upstream signatures for the six native entries absent from ZED's table.
-	BIG_N.ATTACHED_TO = { "0x75A99B7EA928EC77", "h->h" }
-	BIG_N.DETACH = { "0x4071352C9B321629", "h,b,b->" }
 	BIG_N.DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
 	BIG_N.DOOR_LOCK_STATE = { "0x1DE879FD25AF2169", "u64,i32->" }
 	-- Object scan (SLOW.scan_near). These six were never defined, so every scan at the Big One returned nothing: keycards,
@@ -172,8 +170,6 @@ return function(): any
 	BIG_N.ITEMSET_AT = { "0xF05489EDD8A5D1D3", "i32,u64->u64" }
 	BIG_N.ITEM_ENTITY = { "0x2B1050F111FB3F50", "u64->h" }
 	BIG_N.NEAR_POINT = { "0xF9ACE1E1A64A83B4", "v3,f32,u64,i32->i32" }
-	BIG_N.IS_ATTACHED = { "0x40A63F48119529C5", "h->b" }
-	BIG_N.IS_MISSION_ENT = { "0xB24B442EEC7E6F09", "h->b" }
 
 	local last_x, last_y, last_z = nil, nil, nil
 	local function big_nat(entry: any, ...): (any, any, any)
@@ -273,7 +269,7 @@ return function(): any
 	function BIG_SLOW.gar_tick(_ped: any, _x: number, _y: number, _z: number): () end
 	function BIG_SLOW.heist_doors(_x: number, _y: number, _z: number): () end
 
-	-- ours or the game's: one list for the whole mod, see ZED_Own.luau
+	-- ours or the game's: one list for the whole mod, see ZED_Props.luau
 	BIG_SLOW.MINE, BIG_SLOW.HID, BIG_SLOW.kill = Core.SLOW.MINE, Core.SLOW.HID, Core.SLOW.kill
 	BIG_SLOW.mine_pack = Core.SLOW.mine_pack
 	-- everything that is there already, before we make something: { [entity] = true }
@@ -425,8 +421,8 @@ function SLOW.fill_shot(p: any): ()
 	if #F.q < 20 then F.q[#F.q + 1] = { x = p.x, y = p.y, z = p.z, t = 1.0, tries = 0 } end
 	if not F.asked then
 		F.asked = true
-		nat(N.REQ_MODEL, F.cash, false)
-		nat(N.REQ_MODEL, F.gems, false)
+		Props.want(F.cash)
+		Props.want(F.gems)
 	end
 end
 function SLOW.fill_ray(ped, q: any, x: number, y: number, z: number): (string?, any, any)
@@ -482,13 +478,13 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	if not q.roll then log_("locker: stays empty, " .. where) return true end
 	local gems = q.gems
 	local key = gems and F.gems or F.cash
-	if nat(N.MODEL_LOADED, key) ~= true then log_("locker: model not loaded yet") q.t = 0.5 q.tries += 1 return q.tries >= 8 end
+	if not Props.loaded(key) then log_("locker: model not loaded yet") q.t = 0.5 q.tries += 1 return q.tries >= 8 end
 	local dx, dy = x - at.x, y - at.y
 	local d = math.max(0.1, math.sqrt(dx * dx + dy * dy))
 	local o = { x = at.x + dx / d * 0.15, y = at.y + dy / d * 0.15, z = at.z + 0.05, key = key, t = 0.3, n = 0 } :: any
 	if q.hole then o.x, o.y, o.z = (at.x + q.hole.x) / 2, (at.y + q.hole.y) / 2, at.z end
 	o.old = SLOW.seen_near(ped, o.x, o.y, o.z, 1.5)
-	local ok = nat(N.CREATE_OBJECT, key, o.x, o.y, o.z, false) == 1
+	local ok = Props.make(key, o.x, o.y, o.z)
 	log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where)
 	if ok then F.made[#F.made + 1] = o end
 	return true
@@ -937,8 +933,8 @@ end
 		-- what of the game's was only out of sight comes back
 		for e in pairs(BIG_SLOW.HID) do
 			if vise.native.handle_valid(e) and Core.nat(BIG_N.ENTITY_EXISTS, e) == true then
-				Core.nat(BIG_N.SET_VISIBLE, e, true)
-				Core.nat(BIG_N.SET_COLLISION, e, true, true, false)
+				Props.show(e, true)
+				Props.solid(e, true)
 			end
 		end
 		table.clear(BIG_SLOW.HID)

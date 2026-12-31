@@ -13,6 +13,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
@@ -272,7 +273,7 @@ local function find_door_by_model(door)
 	for i = 1, #DOOR_KEYS do
 		local k = DOOR_KEYS[i]
 		if nat(N.OBJ_EXISTS, door.x, door.y, door.z, 5.0, k, false) == true then
-			local ent = nat(N.CLOSEST_OBJ, door.x, door.y, door.z, 5.0, k, "0x0000000000000000", false)
+			local ent = Props.near(door.x, door.y, door.z, 5.0, k)
 			log_("door by model " .. k .. ": present, handle_valid=" .. tostring(ent ~= nil and vise.native.handle_valid(ent)))
 			if ent ~= nil and vise.native.handle_valid(ent) then return ent, k end
 		end
@@ -351,7 +352,7 @@ local function open_door(ped, door, v): boolean
 
 	local moved, nz = false, nil
 	if CFG.door_try_push then
-	nat(N.FREEZE, ent, false)
+	Props.hold(ent, false)
 	nat(N.SET_DYNAMIC, ent, true)
 	nat(N.ACT_PHYSICS, ent)
 	local rad = door.h
@@ -371,7 +372,7 @@ local function open_door(ped, door, v): boolean
 	end
 
 	end
-	if moved then nat(N.FREEZE, ent, true) end
+	if moved then Props.hold(ent, true) end
 	log_(string.format("door swing: yaw %.1f -> %s (moved=%s, model %s)", rz, tostring(nz), tostring(moved), tostring(model)))
 	if not moved and CFG.door_hold_open then
 		rec.hold = { rx, ry, rz }
@@ -379,13 +380,13 @@ local function open_door(ped, door, v): boolean
 		rec.base = rz
 		rec.vault = v
 		LAST_DOOR_REC = rec
-		nat(N.SET_COLLISION, ent, false, false, false)
+		Props.solid(ent, false)
 		log_("door: holding it open by re-applying the rotation every tick (test)")
 		return true
 	end
 	if not moved and CFG.door_hide_fallback then
-		nat(N.SET_COLLISION, ent, false, false, false)
-		nat(N.SET_VISIBLE, ent, false)
+		Props.solid(ent, false)
+		Props.show(ent, false)
 		rec.hidden = true
 		log_("door: swing did not stick - hidden and collision off")
 	end
@@ -500,9 +501,9 @@ function SLOW.shut_far(x: number, y: number, z: number): ()
 			if r.door_id then
 				nat(N.DOOR_SET_RATIO, r.door_id, 0.0, false, 2)
 			elseif vise.native.handle_valid(r.ent) and nat(N.ENTITY_EXISTS, r.ent) == true then
-				nat(N.FREEZE, r.ent, false)
-				nat(N.SET_COLLISION, r.ent, true, true, true)
-				nat(N.SET_VISIBLE, r.ent, true)
+				Props.hold(r.ent, false)
+				Props.solid(r.ent, true, true)
+				Props.show(r.ent, true)
 			end
 			table.remove(OPENED, i)
 			log_("vault door: you left the bank, it closes again")

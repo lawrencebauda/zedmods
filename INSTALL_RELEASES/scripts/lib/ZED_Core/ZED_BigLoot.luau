@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local Input = require("ZED_Core/ZED_Input")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 return function(E: any): ()
 local CFG = E.CFG
 local KIT = E.KIT
@@ -23,32 +24,30 @@ local player = E.player
 SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
 -- FROM THE TOP DOWN (asked for by the user, 2026-12-31). The game's own prompt takes any bundle of a pile, from the middle as well. So a bundle with another one on
 -- top of it is switched off for the prompt, and on again when it has become the top one. A switch on the object itself, set once, no call per frame.
--- The first call is only named by reverse engineering (VISE, discovered-unnamed-natives.md). So it is checked: if a bundle that is switched off gets
+-- The game has two calls for that (Props.TAKE), known only from reverse engineering. So it is checked: if a bundle that is switched off gets
 -- taken all the same, the second one is used from then on. Loose bundles (shots, blasts) can all be taken.
-SLOW.VM_BLOCK = { { "ENTITY::_BLOCK_ENTITY_INTERACTION", "0x6B50ABCAE5A23505" }, { "OBJECT::BLOCK_PICKUP_FROM_PLAYER_COLLECTION", "0x8F449242470AF9DF" } }
 SLOW.vm_way = 1
 function SLOW.vm_block(o: any, on: boolean): ()
-	local way = SLOW.VM_BLOCK[SLOW.vm_way]
-	if not way or (o.off == true) == on then return end
-	if on or o.off then pcall(vise.native.call, way[2], "h,b->", o.e, on) end
+	if not Props.TAKE[SLOW.vm_way] or (o.off == true) == on then return end
+	Props.takeable(o.e, not on, SLOW.vm_way)
 	o.off = on
 end
 function SLOW.vm_tops(g: any, left: any): () -- left = the bundles of this pile that are still there, the lowest first
 	for i, o in ipairs(left) do SLOW.vm_block(o, not g.free and i < #left) end
 end
 function SLOW.vm_taken(g: any, o: any): () -- a bundle is gone from its pile: was it one she could take?
-	if g.free or o.seen_gone or not SLOW.VM_BLOCK[SLOW.vm_way] then return end
+	if g.free or o.seen_gone or not Props.TAKE[SLOW.vm_way] then return end
 	o.seen_gone = true
 	if not o.off then
 		if not SLOW.vm_way_ok then
 			SLOW.vm_way_ok = true
 			LOGN.n = 0
-			log_("vault money: the top bundle was taken, " .. SLOW.VM_BLOCK[SLOW.vm_way][1])
+			log_("vault money: the top bundle was taken, " .. Props.TAKE[SLOW.vm_way][1])
 		end
 		return
 	end
 	LOGN.n = 0
-	log_(string.format("vault money: bundle %d was taken from under others, %s does not help%s", (o.layer or 0) + 1, SLOW.VM_BLOCK[SLOW.vm_way][1], SLOW.vm_way < #SLOW.VM_BLOCK and ", the other one from now on" or ""))
+	log_(string.format("vault money: bundle %d was taken from under others, %s does not help%s", (o.layer or 0) + 1, Props.TAKE[SLOW.vm_way][1], SLOW.vm_way < #Props.TAKE and ", the other one from now on" or ""))
 	for _, h in SLOW.sg do for _, q in ipairs(h) do if q ~= o then SLOW.vm_block(q, false) end end end
 	SLOW.vm_way, SLOW.vm_way_ok = SLOW.vm_way + 1, nil
 end
@@ -134,7 +133,7 @@ end
 -- like that cannot fall over, and after a bullet it could not be taken any more (reported by the user). So: bullets do not damage them, and the pile she aims a
 -- weapon at, or that stands in a blast, is let go BEFORE it is hit. From then on its bundles are ordinary objects of the game, the same as the cash in the
 -- lockers: they fall, fly and lie around by the game's physics and are taken with the game's own prompt.
-function SLOW.vm_solid(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+function SLOW.vm_solid(e: any): () Props.tough(e) end
 -- Never more than vault_money_loose loose bundles at a time (settings, big_one): each one costs physics and has a pick-up prompt of its own. When that many lie
 -- around already the other piles stay where they are, they can be taken there; as soon as she takes loose ones there is room again.
 function SLOW.vm_loose(): number
@@ -156,11 +155,7 @@ function SLOW.vm_release(g: any, why: string): ()
 	local n = 0
 	for _, o in g do
 		if type(o) == "table" and o.e and vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
-			nat(N.DETACH, o.e, true, true)
-			nat(N.SET_COLLISION, o.e, true, true, false)
-			nat(N.FREEZE, o.e, false)
-			pcall(vise.native.call, "0x09931CBB0403BB8C", "h,b->", o.e, true) -- ENTITY::SET_ENTITY_DYNAMIC
-			pcall(vise.native.call, "0x0F1DF8CF8EFCEE52", "h->", o.e) -- PHYSICS::ACTIVATE_PHYSICS
+			Props.loose(o.e)
 			n += 1
 		end
 	end
@@ -263,7 +258,7 @@ function SLOW.vm_wipe(ped, s: any): number
 	end
 	for _, g in mine do for _, o in ipairs(g) do del(o.e) end end
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 3.0) do -- loose ones of ours from before a reload
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and SLOW.MINE[o.e] and nat(N.IS_ATTACHED, o.e) ~= true then
+		if Props.is(o.m, SLOW.VM_KEY) and SLOW.MINE[o.e] and not Props.attached(o.e) then
 			local known = false
 			for _, g in SLOW.sg or {} do for _, p in ipairs(g) do known = known or p.e == o.e end end
 			if not known then del(o.e) end
@@ -272,7 +267,7 @@ function SLOW.vm_wipe(ped, s: any): number
 	local bases = {}
 	if SLOW.vm_base[s.id] then bases[1] = SLOW.vm_base[s.id] end
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z - 1.0, 0.4) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and SLOW.MINE[o.e] then
+		if Props.is(o.m, SLOW.VM_BASE) and SLOW.MINE[o.e] then
 			local mine = true
 			for id, b in SLOW.vm_base do if b == o.e and id ~= s.id then mine = false end end
 			if mine then bases[#bases + 1] = o.e end
@@ -280,8 +275,8 @@ function SLOW.vm_wipe(ped, s: any): number
 	end
 	for _, b in bases do
 		for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 1.0) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and nat(N.IS_ATTACHED, o.e) == true
-				and nat(N.ATTACHED_TO, o.e) == b then del(o.e) end
+			if Props.is(o.m, SLOW.VM_KEY) and Props.attached(o.e)
+				and Props.holder(o.e) == b then del(o.e) end
 		end
 		vise.wait(0)
 		del(b)
@@ -309,9 +304,9 @@ function SLOW.vm_reseat(s: any): ()
 	for _, g in SLOW.sg or {} do
 		if g[1].spot == s.id and not g.free then
 			for _, o in ipairs(g) do
-				if vise.native.handle_valid(o.e) and nat(N.IS_ATTACHED, o.e) == true then
+				if vise.native.handle_valid(o.e) and Props.attached(o.e) then
 					local ox, oy, oz, rz = SLOW.vm_seat(s, o.pile, o.layer)
-					nat(N.ATTACH, o.e, base, 0, ox, oy, oz, 0.0, 0.0, rz, false, false, false, false, 2)
+					Props.attach(o.e, base, 0, ox, oy, oz, 0.0, 0.0, rz)
 				end
 			end
 		end
@@ -346,8 +341,8 @@ function SLOW.hide_apply(ped, p: any): ()
 	pcall(vise.native.call, "0x04C3BBD9F967B74C", "v3,f32,u64,b,b->", p.x, p.y, p.z, SLOW.HIDE_R, p.m, true, false)
 	local e = SLOW.ray(ped, p.ax, p.ay, p.az, p.x + (p.x - p.ax) * 0.1, p.y + (p.y - p.ay) * 0.1, p.z + (p.z - p.az) * 0.1)
 	if e and SLOW.model_of(e) == p.m then
-		nat(N.SET_VISIBLE, e, false)
-		nat(N.SET_COLLISION, e, false, false, false)
+		Props.show(e, false)
+		Props.solid(e, false)
 		SLOW.hid_e[p.k] = e
 	end
 end
@@ -371,18 +366,18 @@ function SLOW.vm_put(ped, s: any): number
 	SLOW.vm_old = SLOW.vm_old or {}
 	local old = SLOW.vm_old[s.id] or SLOW.seen_near(ped, s.x, s.y, s.z, 3.0) -- the game's own things here, never ours
 	SLOW.vm_old[s.id] = old
-	for _, k in { SLOW.VM_KEY, SLOW.VM_BASE } do nat(N.REQ_MODEL, k, false) end
+	for _, k in { SLOW.VM_KEY, SLOW.VM_BASE } do Props.want(k) end
 	for _ = 1, 120 do
-		if nat(N.MODEL_LOADED, SLOW.VM_KEY) == true and nat(N.MODEL_LOADED, SLOW.VM_BASE) == true then break end
+		if Props.loaded(SLOW.VM_KEY) and Props.loaded(SLOW.VM_BASE) then break end
 		vise.wait(0)
 	end
 	local bz = s.z - 1.0
 	local base = nil
 	for try = 0, 59 do
-		if try % 15 == 0 then nat(N.CREATE_OBJECT, SLOW.VM_BASE, s.x, s.y, bz, false) end
+		if try % 15 == 0 then Props.make(SLOW.VM_BASE, s.x, s.y, bz) end
 		vise.wait(0)
 		for _, o in SLOW.scan_near(ped, s.x, s.y, bz, 0.4) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_BASE and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true then
+			if Props.is(o.m, SLOW.VM_BASE) and not old[o.e] and Props.made(o.e) then
 				local taken = false
 				for _, b in SLOW.vm_base do if b == o.e then taken = true end end
 				if not taken then base = o.e break end
@@ -393,9 +388,9 @@ function SLOW.vm_put(ped, s: any): number
 	if not base then log_("vault money: the holder did not spawn at table " .. s.id) return 0 end
 	SLOW.vm_base[s.id], SLOW.vm_old[s.id] = base, nil
 	SLOW.MINE[base] = true
-	nat(N.FREEZE, base, true)
-	nat(N.SET_COLLISION, base, false, false, false)
-	nat(N.SET_VISIBLE, base, false)
+	Props.hold(base, true)
+	Props.solid(base, false)
+	Props.show(base, false)
 	nat(N.SET_COORDS, base, s.x, s.y, bz, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, base, s.h)
 	local _, _, h = SLOW.vm_dims()
@@ -409,17 +404,17 @@ function SLOW.vm_put(ped, s: any): number
 		local g = {} :: { any }
 		SLOW.vm_trail(string.format("table %d, pile %d", s.id, pile + 1))
 		for round = 1, 6 do
-			for k = #g, 4 do nat(N.CREATE_OBJECT, SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01), false) end
+			for k = #g, 4 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
 			tries += 1
 			for _ = 1, 8 do
 				vise.wait(0)
 				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
-					if #g < 5 and "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and not old[o.e]
-						and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
+					if #g < 5 and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
+						and Props.made(o.e) and not Props.attached(o.e) then
 						SLOW.MINE[o.e] = true
 						SLOW.vm_solid(o.e)
 						local px, py, pz, rz = SLOW.vm_seat(s, pile, #g)
-						nat(N.ATTACH, o.e, base, 0, px, py, pz, 0.0, 0.0, rz, false, false, false, false, 2)
+						Props.attach(o.e, base, 0, px, py, pz, 0.0, 0.0, rz)
 						local t = {}
 						for b = 1, 16 do t[b] = string.format("%02X", string.byte(o.e, b) or 0) end
 						g[#g + 1] = { e = o.e, spot = s.id, pile = pile, layer = #g, x = wx, y = wy, z = s.z, item = SLOW.SG_ITEM.BDC9610CA967B2BB, hex = table.concat(t) }
@@ -436,7 +431,7 @@ function SLOW.vm_put(ped, s: any): number
 	SLOW.vm_trail("table " .. s.id .. " built")
 	local extra = 0
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 1.0) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
+		if Props.is(o.m, SLOW.VM_KEY) and not old[o.e] and Props.made(o.e) and not Props.attached(o.e) then
 			SLOW.MINE[o.e] = true
 			SLOW.kill(o.e)
 			extra += 1
@@ -459,7 +454,7 @@ function SLOW.vm_check(ped, s: any): ()
 				all += 1
 				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
 				elseif g.free then -- she touched it already: it lies where the game lets it lie
-				elseif nat(N.IS_ATTACHED, o.e) ~= true then loose += 1
+				elseif not Props.attached(o.e) then loose += 1
 				else
 					local ox, oy, oz = SLOW.vm_seat(s, o.pile, o.layer)
 					local x, y, z = nat(N.GET_ENTITY_COORDS, o.e, true)

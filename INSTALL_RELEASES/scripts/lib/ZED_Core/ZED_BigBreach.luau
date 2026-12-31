@@ -8,6 +8,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -33,7 +34,7 @@ local save_kit = E.save_kit
 local world_prompt = E.world_prompt
 local wp_drop = E.wp_drop
 
-SLOW.BANG = { id = "0x2CBB0CADF6E3B17B", key = "0xB2B62A11DCDF59C3", own = "0xB104056CCBBF555F", game = "0xB2B62A11DCDF59C3", secs = 10.0, chk = 0 } :: any
+SLOW.BANG = { id = "0x2CBB0CADF6E3B17B", key = Props.KEY.charge, own = Props.KEY.charge_own, game = Props.KEY.charge, secs = 10.0, chk = 0 } :: any
 function SLOW.breach_ready(quiet: boolean?): ()
 	local K = KIT :: any
 	K.big, K.soon = true, false
@@ -162,13 +163,13 @@ function SLOW.bang_safe(e: any): ()
 		{ "0x9DF182A4A313E57B", "h,b->", true }, -- PHYSICS::SET_DISABLE_BREAKING
 	} do pcall(vise.native.call, c[1], c[2], e, c[3]) end
 	pcall(vise.native.call, "0x9076F4470511F663", "h,u32,b->", e, 0xFF, false) -- ENTITY::SET_ENTITY_PROOFS: bullets, fire, blasts ...
-	nat(N.FREEZE, e, true)
-	nat(N.SET_COLLISION, e, false, false, false)
+	Props.hold(e, true)
+	Props.solid(e, false)
 end
 function SLOW.bang_find(ped, p: any): any
 	local old = SLOW.BANG.old
 	for _, o in SLOW.scan_near(ped, p.x, p.y, p.z, 0.8, true) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.BANG.key and (SLOW.MINE[o.e] or old and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true) then
+		if Props.is(o.m, SLOW.BANG.key) and (SLOW.MINE[o.e] or old and not old[o.e] and Props.made(o.e)) then
 			SLOW.MINE[o.e] = true
 			return o.e
 		end
@@ -210,17 +211,17 @@ function SLOW.bang_ghost(ped, m: any): ()
 	V.at = p
 	SLOW.bang_look()
 	local how = ""
-	nat(N.REQ_MODEL, V.key, false)
+	Props.want(V.key)
 	for _ = 1, 90 do
-		if nat(N.MODEL_LOADED, V.key) == true then break end
+		if Props.loaded(V.key) then break end
 		vise.wait(0)
 	end
-	V.loaded = nat(N.MODEL_LOADED, V.key) == true
+	V.loaded = Props.loaded(V.key)
 	if V.loaded then
 		V.ent = SLOW.bang_find(ped, p)
 		if not V.ent then
 			V.old = V.old or SLOW.seen_near(ped, p.x, p.y, p.z, 2.0)
-			nat(N.CREATE_OBJECT, V.key, p.x, p.y, p.z, false)
+			Props.make(V.key, p.x, p.y, p.z)
 			for _ = 1, 30 do
 				vise.wait(0)
 				V.ent = SLOW.bang_find(ped, p)

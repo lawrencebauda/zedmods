@@ -84,12 +84,11 @@
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local N, nat, log_, SLOW = Core.N, Core.nat, Core.log, Core.SLOW
 
 local Input = require("ZED_Core/ZED_Input")
 local Animation = {}
-local ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" } -- ENTITY::ATTACH_ENTITY_TO_ENTITY, angles in radians
 
 local function mul(a: any, b: any): any
 	return { a[1] * b[1] - a[2] * b[2] - a[3] * b[3] - a[4] * b[4], a[1] * b[2] + a[2] * b[1] + a[3] * b[4] - a[4] * b[3],
@@ -144,7 +143,7 @@ local TRY = { math.rad(-15), math.rad(-135), math.rad(15) }
 
 local Hand = {}
 local function attach(self: any, ent: any, p: any, x: number, y: number, z: number): ()
-	nat(ATTACH, ent, self.ped, self.bone, p[1], p[2], p[3], x, y, z, false, false, false, true, 2)
+	Props.attach(ent, self.ped, self.bone, p[1], p[2], p[3], x, y, z, true)
 end
 -- place and turn of an object in the world
 local function read(self: any, ent: any): (any, any)
@@ -255,14 +254,14 @@ end
 function Animation.hidden_prop(model: string, place: any, frames: number?): any
 	local x, y, z = place[1], place[2], place[3]
 	local old = SLOW.closest_old(x, y, z, 0.9, model)
-	if nat(N.CREATE_OBJECT, model, x, y, z, false) ~= 1 then return nil end
+	if not Props.make(model, x, y, z) then return nil end
 	for _ = 1, frames or 45 do
 		vise.wait(0)
 		local e = SLOW.fresh_closest(x, y, z, 0.9, model, old)
 		if e then
-			nat(N.SET_VISIBLE, e, false)
-			nat(N.SET_COLLISION, e, false, false, false)
-			nat(N.FREEZE, e, true)
+			Props.show(e, false)
+			Props.solid(e, false)
+			Props.hold(e, true)
 			return e
 		end
 	end
@@ -273,13 +272,13 @@ function Animation.hand(ped: any, bone: number, model: string, hidden: any): any
 	if type(bone) ~= "number" or bone < 1 then return nil end
 	local x, y, z = hidden[1], hidden[2], hidden[3]
 	local old = SLOW.closest_old(x, y, z, 0.9, model)
-	if nat(N.CREATE_OBJECT, model, x, y, z, false) ~= 1 then return nil end
+	if not Props.make(model, x, y, z) then return nil end
 	for _ = 1, 45 do
 		vise.wait(0)
 		local e = SLOW.fresh_closest(x, y, z, 0.9, model, old)
 		if e then
-			nat(N.SET_VISIBLE, e, false)
-			nat(N.SET_COLLISION, e, false, false, false)
+			Props.show(e, false)
+			Props.solid(e, false)
 			local self = { ped = ped, bone = bone, ent = e, frames = 0 } :: any
 			for name, f in pairs(Hand) do self[name] = f end
 			attach(self, e, { 0, 0, 0 }, 0, 0, 0)
@@ -614,7 +613,7 @@ end
 local function clip_on(e: any, c: any): boolean return c ~= nil and nat(N.IS_PLAYING_ANIM, e, c[1], c[2], 3) == true end
 function Animation.free(e: any): ()
 	if e == nil then return end
-	if acts[e] and acts[e].lift then nat(N.FREEZE, e, false) end
+	if acts[e] and acts[e].lift then Props.hold(e, false) end
 	acts[e] = nil
 end
 function Animation.acting(e: any): boolean return e ~= nil and acts[e] ~= nil end
@@ -629,7 +628,7 @@ function Animation.act(e: any, o: any): ()
 	if clip_on(e, o.clip) then
 		nat(CARRY.stop, e, o.clip[1], o.clip[2], o.clip[3] or 0.8)
 		local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
-		if o.up and type(z) == "number" and o.up > z then A.lift = { x = x, y = y, z = z } else nat(N.FREEZE, e, false) end
+		if o.up and type(z) == "number" and o.up > z then A.lift = { x = x, y = y, z = z } else Props.hold(e, false) end
 	elseif in_scenario(e) then
 		nat(N.CLEAR_TASKS_SOFT, e, false, false) -- the game plays the way out
 	else
@@ -642,7 +641,7 @@ local function act_step(e: any, A: any, dt: number): boolean
 	if not vise.native.handle_valid(e) or nat(N.ENTITY_EXISTS, e) ~= true then return true end
 	local okd, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", e)
 	if okd and dead == true then
-		if A.lift then nat(N.FREEZE, e, false) end
+		if A.lift then Props.hold(e, false) end
 		return true
 	end
 	A.all += dt
@@ -655,7 +654,7 @@ local function act_step(e: any, A: any, dt: number): boolean
 		nat(N.SET_COORDS, e, A.lift.x, A.lift.y, A.lift.z + (o.up - A.lift.z) * p * p * (3 - 2 * p), false, false, false, 0.0)
 		if p < 1.0 then return false end
 		A.lift = nil
-		nat(N.FREEZE, e, false)
+		Props.hold(e, false)
 	end
 	if A.step == "end" then
 		if A.t < (o.wait or 2.5) and (clip_on(e, o.clip) or in_scenario(e)) then return false end

@@ -9,6 +9,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
@@ -241,7 +242,7 @@ function SLOW.keypad_find(ped, m: any): any
 	end
 	for k in SLOW.KEYPADS do
 		if nat(N.OBJ_EXISTS, m.x, m.y, m.z, 2.6, k, false) == true then
-			local e = nat(N.CLOSEST_OBJ, m.x, m.y, m.z, 2.6, k, "0x0000000000000000", false)
+			local e = Props.near(m.x, m.y, m.z, 2.6, k)
 			if e ~= nil and vise.native.handle_valid(e) then
 				local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
 				if type(ex) == "number" then return { e = e, x = ex, y = ey, z = ez, m = k, how = "closest" } end
@@ -347,9 +348,9 @@ function SLOW.keypad_show(ped, P: any, on: boolean): ()
 		pcall(vise.native.call, "0x04C3BBD9F967B74C", "v3,f32,u64,b,b->", P.ox, P.oy, P.oz, 0.6, P.m, true, false)
 	end
 	for _, o in SLOW.scan_near(ped, P.ox, P.oy, P.oz, 0.5) do
-		if "0x" .. string.upper(string.sub(o.m, 3)) == P.m and nat(N.IS_MISSION_ENT, o.e) ~= true then
-			nat(N.SET_VISIBLE, o.e, on)
-			nat(N.SET_COLLISION, o.e, on, on, false)
+		if Props.is(o.m, P.m) and not Props.made(o.e) then
+			Props.show(o.e, on)
+			Props.solid(o.e, on)
 		end
 	end
 end
@@ -366,7 +367,7 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 			for _, m in R.was do if k == m then ours = true end end
 			for _, Q in SLOW.cards.pad do if Q.copy == o.e then ours = false end end
 			if not ours or o.e == keep or o.e == old then continue end
-			local mis = nat(N.IS_MISSION_ENT, o.e) == true
+			local mis = Props.made(o.e)
 			local mx, my, mz = SLOW.model_mid(k, o.x, o.y, o.z, tonumber(nat(N.GET_ENTITY_HEADING, o.e)) or 0.0)
 			local d = math.min(dist(mx, my, mz, P.x, P.y, P.z), dist(o.x, o.y, o.z, P.x, P.y, P.z))
 			if not mis and (d > 0.09 or k == P.m) then continue end
@@ -374,8 +375,8 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 				more = true
 			elseif not SLOW.HID[o.e] then -- the game's own: never deleted, only out of sight
 				SLOW.HID[o.e] = true
-				nat(N.SET_VISIBLE, o.e, false)
-				nat(N.SET_COLLISION, o.e, false, false, false)
+				Props.show(o.e, false)
+				Props.solid(o.e, false)
 			end
 			if not (P.hid and P.hid[o.e]) then
 				P.hid = P.hid or {}
@@ -401,10 +402,10 @@ function SLOW.keypad_swap(ped, P: any, open: boolean): string
 		return "our reader is not installed or did not spawn, the game's keypad stays"
 	end
 	P.tries = (P.tries or 0) + 1
-	nat(N.REQ_MODEL, key, false)
+	Props.want(key)
 	local loaded = false
 	for _ = 1, 120 do
-		loaded = nat(N.MODEL_LOADED, key) == true
+		loaded = Props.loaded(key)
 		if loaded then break end
 		vise.wait(0)
 	end
@@ -422,11 +423,11 @@ function SLOW.keypad_swap(ped, P: any, open: boolean): string
 	local old = P.copy
 	local found = nil
 	P.old = P.old or SLOW.seen_near(ped, x, y, z, 2.5)
-	nat(N.CREATE_OBJECT, key, x, y, z, false)
+	Props.make(key, x, y, z)
 	for _ = 1, 45 do
 		vise.wait(0)
 		for _, o in SLOW.scan_near(ped, x, y, z, 1.5, true) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == key and not P.old[o.e] and not SLOW.MINE[o.e] and nat(N.IS_MISSION_ENT, o.e) == true then
+			if Props.is(o.m, key) and not P.old[o.e] and not SLOW.MINE[o.e] and Props.made(o.e) then
 				found = o.e
 				SLOW.MINE[found] = true
 				break
@@ -439,7 +440,7 @@ function SLOW.keypad_swap(ped, P: any, open: boolean): string
 	SLOW.keypad_clean(ped, P, found, old)
 	if old ~= found then SLOW.kill(old) end
 	P.copy, P.copy_key, P.tries = found, key, 0
-	nat(N.FREEZE, found, true)
+	Props.hold(found, true)
 	if key == SLOW.READER.game then
 		SLOW.reader_pose({ copy = found, copy_key = key, x = x, y = y, z = z, h = P.h })
 	else
@@ -461,7 +462,7 @@ end
 function SLOW.pad_second(ped, m: any, first: any): any
 	for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 3.2) do
 		local k = "0x" .. string.upper(string.sub(o.m, 3))
-		if not SLOW.KEYPADS[k] or nat(N.IS_MISSION_ENT, o.e) == true then continue end
+		if not SLOW.KEYPADS[k] or Props.made(o.e) then continue end
 		local h = tonumber(nat(N.GET_ENTITY_HEADING, o.e)) or 0.0
 		local x, y, z = SLOW.model_mid(k, o.x, o.y, o.z, h)
 		if math.cos(h - first.h) > -0.7 or dist(x, y, z, first.x, first.y, first.z) > 2.2 then continue end
@@ -532,21 +533,21 @@ function SLOW.card_spawn(ped, m: any): ()
 	-- 90-frame wait for them for the rest of the session and go straight to the game's keycard.
 	local own_skip = SLOW.CARD_LOOKS[SLOW.card_look(m)].own and SLOW.CARD_OWN_MISSING == true
 	if not own_skip then
-		nat(N.REQ_MODEL, key, false)
+		Props.want(key)
 		for _ = 1, 90 do
-			if nat(N.MODEL_LOADED, key) == true then break end
+			if Props.loaded(key) then break end
 			vise.wait(0)
 		end
 	end
-	if SLOW.CARD_LOOKS[SLOW.card_look(m)].own and (own_skip or nat(N.MODEL_LOADED, key) ~= true) then
+	if SLOW.CARD_LOOKS[SLOW.card_look(m)].own and (own_skip or not Props.loaded(key)) then
 		SLOW.CARD_OWN_MISSING = true
 		LOGN.n = 0
 		log_("cards: our own model for " .. m.kind .. " did not load, using the game's keycard")
 		C.fall[m.kind] = true
 		key = SLOW.CARD_LOOKS[SLOW.CARD_PLAN_B][1]
-		nat(N.REQ_MODEL, key, false)
+		Props.want(key)
 		for _ = 1, 90 do
-			if nat(N.MODEL_LOADED, key) == true then break end
+			if Props.loaded(key) then break end
 			vise.wait(0)
 		end
 	end
@@ -555,7 +556,7 @@ function SLOW.card_spawn(ped, m: any): ()
 	local function find(): any
 		local old = C.old[m.kind]
 		for _, o in SLOW.scan_near(ped, m.x, m.y, m.z, 0.6, true) do
-			if "0x" .. string.upper(string.sub(o.m, 3)) == key and (SLOW.MINE[o.e] or old and not old[o.e] and nat(N.IS_MISSION_ENT, o.e) == true) then
+			if Props.is(o.m, key) and (SLOW.MINE[o.e] or old and not old[o.e] and Props.made(o.e)) then
 				SLOW.MINE[o.e] = true
 				return o.e
 			end
@@ -569,10 +570,10 @@ function SLOW.card_spawn(ped, m: any): ()
 		end
 	end
 	local e = find()
-	local made, loaded_now = nil, nat(N.MODEL_LOADED, key) == true
+	local made, loaded_now = nil, Props.loaded(key)
 	if not e then
 		C.old[m.kind] = C.old[m.kind] or SLOW.seen_near(ped, m.x, m.y, m.z, 1.5)
-		made = nat(N.CREATE_OBJECT, key, m.x, m.y, m.z + 0.02, false)
+		made = Props.make(key, m.x, m.y, m.z + 0.02)
 		-- The create call only queues the object: look for it for a moment.
 		local waited = 0
 		for f = 1, 30 do
@@ -592,8 +593,8 @@ function SLOW.card_spawn(ped, m: any): ()
 	end
 	if e then
 		C.ent[m.kind], C.old[m.kind] = e, nil
-		nat(N.FREEZE, e, true)
-		nat(N.SET_COLLISION, e, false, false, false)
+		Props.hold(e, true)
+		Props.solid(e, false)
 		SLOW.card_pose(m, e)
 	end
 	LOGN.n = 0

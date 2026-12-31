@@ -15,7 +15,7 @@
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
-require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -76,8 +76,7 @@ end
 
 local function spawn_drill_prop(ped): ()
 	if not CFG.drill_prop then return end
-	local okr, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
-	if not okr or not res then
+	if not Props.can_make() then
 		log_("drill prop: VISE::_CREATE_OBJECT not available (VISE older than 0.5.2)")
 		return
 	end
@@ -130,7 +129,7 @@ local function spawn_drill_prop(ped): ()
 		end
 	end
 	local old = SLOW.closest_old(px, py, pz, 0.3, DRILL_PROP_KEY)
-	if nat(N.CREATE_OBJECT, DRILL_PROP_KEY, px, py, pz, false) ~= 1 then
+	if not Props.make(DRILL_PROP_KEY, px, py, pz) then
 		log_("drill prop: spawn request refused")
 		return
 	end
@@ -139,9 +138,9 @@ local function spawn_drill_prop(ped): ()
 		local h = SLOW.fresh_closest(px, py, pz, 0.3, DRILL_PROP_KEY, old)
 		if h then
 			PROP.ent, PROP.at = h, { px, py, pz }
-			nat(N.FREEZE, h, true)
+			Props.hold(h, true)
 			apply_drill_rot(h, Drilling.anchor.h)
-			nat(N.SET_COLLISION, h, false, false, false)
+			Props.solid(h, false)
 			nat(N.PLAY_SCRIPTED_ANIM, h, anim_params(j32(DRILL_DICT), j32(DRILL_PROP_CLIP), { name = "loop", dur = -1, flags = 1 }))
 			log_(string.format("drill prop: placed at (%.2f, %.2f, %.2f)", px, py, pz))
 			for _ = 1, 10 do vise.wait(0) end

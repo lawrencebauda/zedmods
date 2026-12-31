@@ -501,8 +501,8 @@ return {
 		--   prompt    "OPEN" (or any words) = the words shown once she may open the door; using it opens the door. The other switches still count:
 		--             keycard = true: "... NEEDED" until she has the card, then OPEN. After that the door stays unlocked.
 		--             keycard, snap_gun, kick, rammable all false: OPEN from the start, nothing needed. Needs locked = true.
-		--   breach_prompt = true: the game shows no words for its kick on this door (D22): the mod shows its own BREACH there (words: ZED_Prompts.luau, door_breach),
-		--             she runs into the door and it gives way. Needs kick = true; alarm = true rings as with any kick.
+		--   breach_prompt = true: the game kicks this door (D22) but shows no words for it: the mod writes them there (ZED_Prompts.luau, door_breach). Needs
+		--             kick = true and snap_gun = false; everything else is the game's own kick, as on the other doors.
 		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Without its card it is dead and shows locked_prompt;
 		--             with the card the game's own OPEN is there, and once opened the door stays unlocked. keycard = false: anyone may use it.
 		--             prompt, snap_gun, kick, rammable do nothing on such a door. A sticky bomb or breaching charge opens it in any case.

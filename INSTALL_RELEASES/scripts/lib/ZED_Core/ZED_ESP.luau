@@ -21,6 +21,7 @@
 -- (https://github.com/SIEMIPIER/Bank-Heist-Mod).
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Hud = require("ZED_Core/ZED_Hud")
 local Notice = require("ZED_Core/ZED_Notice")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
@@ -808,7 +809,7 @@ function ESP.doors_find(ped, x: number, y: number, z: number): ()
 		local rec = D.all[D.next]
 		local m = rec.m
 		if not rec.e and type(m.model) == "string" and #m.model > 3 and dist(x, y, z, m.x, m.y, m.z) < 45.0 then
-			ESP.door_claim(nat(N.CLOSEST_OBJ, m.x, m.y, m.z, 2.6, m.model, "0x0000000000000000", false), rec)
+			ESP.door_claim(Props.near(m.x, m.y, m.z, 2.6, m.model), rec)
 			if not rec.e then
 				local h = tonumber(m.h) or 0.0
 				ESP.door_claim((SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x - math.sin(h) * 4, m.y + math.cos(h) * 4, m.z + 0.3)), rec)

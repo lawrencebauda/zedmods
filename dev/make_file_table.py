@@ -22,7 +22,7 @@ WHAT = {
   "ZED_Sound": "Every sound of the bank robberies",
   "ZED_Hud": "What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker",
   "ZED_BubbleFont": "The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`)",
-  "ZED_Own": "The list of what the mod made itself; only that is ever deleted",
+  "ZED_Props": "Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here",
  },
  "Police, people, alarm": {
   "ZED_DeathSquad": "**All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up",

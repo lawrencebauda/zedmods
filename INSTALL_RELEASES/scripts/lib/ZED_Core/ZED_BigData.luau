@@ -136,6 +136,7 @@ SLOW.BUILT.heist_lift = {grey=false,id=636500556,level=5}
 SLOW.BUILT.garage_prop = {h=5.9341,id="0x1E595BE4F4838117",model="0xB2EFDA3CC04CCBD2",size_h=4.478,x=-959.277,y=-1215.243,z=-2.063}
 SLOW.BUILT.heist_fix_levels = true
 SLOW.BUILT.keypad_mode = "swap"
-SLOW.VM_KEY, SLOW.VM_BASE = "0xBDC9610CA967B2BB", "0x084638FBEBC5B0B0"
+local Props = require("ZED_Core/ZED_Props")
+SLOW.VM_KEY, SLOW.VM_BASE = Props.KEY.cash, Props.KEY.holder
 SLOW.VM_MAX, SLOW.vm_took = 300, {} :: any
 end

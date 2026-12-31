@@ -18,7 +18,7 @@
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
-require("ZED_Core/ZED_Own") -- SLOW.MINE, SLOW.kill, SLOW.fresh_closest
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Animation = require("ZED_Core/ZED_Animation")
@@ -352,7 +352,6 @@ local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -
 end
 N.PED_BONE = { "0x41A551CEC0BD72F7", "h,i32->i32" }
 N.BONE_BY_NAME = { "0x3893EDB145357016", "h,u32->i32" }
-N.ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" }
 local HAND = { ent = nil :: any, bone = -1, grab = false :: any, mode = "carry",
 	fits = {
 		carry = { x = -0.10, y = 0.0, z = 0.35, rx = -75, ry = -15, rz = 30 },
@@ -375,7 +374,7 @@ local function hand_bone(ped): number
 	return pick
 end
 local function attach_hold(ent: any, ped, m: any): () -- m = COUNTER.hold_take / hold_put, in degrees; the native takes radians
-	nat(N.ATTACH, ent, ped, HAND.bone, m.x, m.y, m.z, math.rad(m.rx), math.rad(m.ry), math.rad(m.rz), false, false, false, true, 2)
+	Props.attach(ent, ped, HAND.bone, m.x, m.y, m.z, math.rad(m.rx), math.rad(m.ry), math.rad(m.rz), true)
 end
 local function hand_attach(ped): ()
 	if not HAND.ent or HAND.bone < 1 then return end
@@ -384,7 +383,7 @@ local function hand_attach(ped): ()
 		attach_hold(HAND.ent, ped, HAND.custom)
 		return
 	end
-	nat(N.ATTACH, HAND.ent, ped, HAND.bone, f.x, f.y, f.z, f.rx, f.ry, f.rz, false, false, false, true, 2)
+	Props.attach(HAND.ent, ped, HAND.bone, f.x, f.y, f.z, f.rx, f.ry, f.rz, true)
 end
 local function hand_use(mode: string, ped): ()
 	HAND.mode = mode
@@ -441,8 +440,8 @@ end
 local function drills_sweep(x: number, y: number, z: number, r: number): number
 	local n = 0
 	for _ = 1, 10 do
-		local h = nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", false)
-			or nat(N.CLOSEST_OBJ, x, y, z, r, DRILL_PROP_KEY, "0x0000000000000000", true)
+		local h = Props.near(x, y, z, r, DRILL_PROP_KEY)
+			or Props.near(x, y, z, r, DRILL_PROP_KEY, true)
 		if not SLOW.kill(h) then break end
 		n += 1
 		vise.wait(0)
@@ -459,14 +458,14 @@ COUNTER.spawn = function(ped): boolean
 	if not p then return false end
 	twin_remove()
 	drills_sweep(p.x, p.y, p.z + 0.5, 4.0)
-	nat(N.REQ_MODEL, DRILL_PROP_KEY, false)
+	Props.want(DRILL_PROP_KEY)
 	for _ = 1, 120 do
-		if nat(N.MODEL_LOADED, DRILL_PROP_KEY) == true then break end
+		if Props.loaded(DRILL_PROP_KEY) then break end
 		vise.wait(0)
 	end
 	local old = SLOW.closest_old(p.x, p.y, p.z + 1.0, 1.5, DRILL_PROP_KEY)
-	local r = nat(N.CREATE_OBJECT, DRILL_PROP_KEY, p.x, p.y, p.z + 1.0, false)
-	if r ~= 1 then
+	local r = Props.make(DRILL_PROP_KEY, p.x, p.y, p.z + 1.0)
+	if not r then
 		COUNTER.fails = (COUNTER.fails or 0) + 1
 		if COUNTER.fails == 1 or COUNTER.fails % 20 == 0 then
 			log_(string.format("pickup: VISE refused the counter drill spawn (%s), try %d", tostring(r), COUNTER.fails))
@@ -480,8 +479,8 @@ COUNTER.spawn = function(ped): boolean
 			COUNTER.ent = h
 			COUNTER.kit = true
 			COUNTER.base = p
-			nat(N.SET_COLLISION, h, false, false, false)
-			nat(N.FREEZE, h, true)
+			Props.solid(h, false)
+			Props.hold(h, true)
 			counter_pose(ped)
 			twin_make(45)
 			log_("pickup: the drill is on Yasmani's counter")
@@ -493,7 +492,7 @@ COUNTER.spawn = function(ped): boolean
 end
 -- THE BREACHING CHARGE ON HIS DESK, where the drill lay: there while one waits for her. Called every tick by ZED_BigAdapter.luau; one step a tick, no
 -- vise.wait in here. Model and pose from Bank Heist Mod v1.1.0 (COUNTER.fits.charge): it stands on the table top like the drill lies on it.
-local LIES = { key = "0xB2B62A11DCDF59C3", fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
+local LIES = { key = Props.KEY.charge, fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
 	old = nil :: any, step = "load" }
 function Shop.charge_on_desk(want: boolean, dt: number): ()
 	local L, p = LIES, PICK_SPOT
@@ -511,11 +510,11 @@ function Shop.charge_on_desk(want: boolean, dt: number): ()
 	if L.ent or L.fails >= 5 or not p then return end
 	L.t += dt
 	if L.step == "load" then
-		nat(N.REQ_MODEL, L.key, false)
-		if nat(N.MODEL_LOADED, L.key) ~= true then return end
+		Props.want(L.key)
+		if not Props.loaded(L.key) then return end
 		L.old = SLOW.closest_old(p.x, p.y, p.z + 1.0, 1.5, L.key)
 		L.t = 0.0
-		if nat(N.CREATE_OBJECT, L.key, p.x, p.y, p.z + 1.0, false) == 1 then
+		if Props.make(L.key, p.x, p.y, p.z + 1.0) then
 			L.step = "find"
 		else
 			L.step, L.fails = "rest", L.fails + 1
@@ -532,8 +531,8 @@ function Shop.charge_on_desk(want: boolean, dt: number): ()
 		end
 		L.step = "load"
 		if not want then SLOW.kill(h) return end
-		nat(N.SET_COLLISION, h, false, false, false)
-		nat(N.FREEZE, h, true)
+		Props.solid(h, false)
+		Props.hold(h, true)
 		if not L.up then -- how high: the lowest point of the drill as it lies there, plus how far the charge reaches below its middle
 			local function dims(key: string): (number?, number?)
 				local a, b = buffer.create(32), buffer.create(32)
@@ -591,11 +590,11 @@ local function pickup_scene(ped, hands: any): any
 			if twin and vise.native.handle_valid(twin) and nat(N.ENTITY_EXISTS, twin) == true then
 				HAND.ent = twin
 				hand_use("look", ped) -- hold_take, exactly
-				nat(N.SET_VISIBLE, twin, true)
-				if h then nat(N.SET_VISIBLE, h, false) end
+				Props.show(twin, true)
+				if h then Props.show(h, false) end
 				SLOW.kill(h)
 			elseif h then
-				nat(N.FREEZE, h, false)
+				Props.hold(h, false)
 				HAND.ent = h
 				hand_use("look", ped)
 			end
@@ -608,7 +607,7 @@ local function pickup_scene(ped, hands: any): any
 		if hands then hands:empty() end
 		local carry = hands ~= nil and hands:carrying() > 0
 		if COUNTER.twin and HAND.bone >= 1 then -- in her hand already, still invisible: at the swap nothing has to move
-			nat(N.FREEZE, COUNTER.twin, false)
+			Props.hold(COUNTER.twin, false)
 			attach_hold(COUNTER.twin, ped, COUNTER.hold_take)
 		end
 		if natural then
@@ -657,7 +656,7 @@ local function pickup_scene(ped, hands: any): any
 		COUNTER.ent = nil
 		COUNTER.kit = false
 		if h then
-			nat(N.FREEZE, h, false)
+			Props.hold(h, false)
 			HAND.ent = h
 			hand_use(TOOL.lift_fit, ped)
 		end
