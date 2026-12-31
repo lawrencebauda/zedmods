@@ -342,12 +342,25 @@ Squad.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTIT
 Squad.N_ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
 -- dead, shot down and not dead yet (GTA VI lets a shot officer lie "incapacitated" first), or knocked out: then the game leaves him at health 10 and calls him
 -- neither dead nor incapacitated, so he kept his map icon (reported by the user, build .181)
+-- IN A CAR one of these alone is not believed while the car drives: five officers and the pilot were "down" in the same second of a chase, lost their icons and were
+-- deleted out of their cars, which drove on (reported by the user, vise.log of build .208). At the wheel he is down when the game calls him dead AND his health
+-- says so too, or when his car stands.
+Squad.readings = "" -- what the last "down" was made of, for the log
+function Squad.car_speed(ped: any): number? -- of the car he sits in; nil = he sits in none
+	if nat(SLOW.N_IN_VEHICLE, ped, false) ~= true then return nil end
+	return tonumber(nat(SLOW.N_GET_ENTITY_SPEED, ped)) or 0.0
+end
 function Squad.down(ped: any): boolean
 	if ped == nil then return false end
 	local ok, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-	if (ok and dead == true) or nat(N.INCAPACITATED, ped) == true then return true end
+	dead = ok and dead == true
+	local hurt = not dead and nat(N.INCAPACITATED, ped) == true
 	local okh, health = pcall(ncall, "ENTITY::GET_ENTITY_HEALTH", "h->i32", ped)
-	return okh and type(health) == "number" and health > 0 and health <= 10
+	local low = okh and type(health) == "number" and health <= 10
+	if not dead and not hurt and not (low and health > 0) then return false end
+	local speed = Squad.car_speed(ped)
+	Squad.readings = string.format("dead=%s, incapacitated=%s, health=%s, %s", tostring(dead), tostring(hurt), tostring(okh and health), speed and string.format("in a car at %.0f km/h", speed * 3.6) or "not in a car")
+	return speed == nil or speed < 1.5 or dead and low
 end
 local function wrecked(vehicle: any): boolean
 	local ok, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", vehicle)
@@ -362,6 +375,8 @@ local function metres_from_her(ent: any): number
 	return dist(x, y, z, px, py, pz)
 end
 -- may be taken away without her seeing it vanish
+-- nobody is taken out of a car that drives: it would go on without a driver
+local function rides(ped: any): boolean return (Squad.car_speed(ped) or 0.0) > 1.0 end
 local function unseen(ent: any, metres: number): boolean
 	return metres_from_her(ent) >= metres and nat(Squad.N_ON_SCREEN, ent) == false
 end
@@ -369,6 +384,18 @@ end
 local function officer_down(Z: any, O: any, dt: number): boolean
 	if O.down then
 		O.down_t += dt
+		-- wrongly taken for down, or on his feet again: he goes on (two looks in a row, one second)
+		O.up_look = (O.up_look or 0.0) + dt
+		if O.up_look >= 0.5 then
+			O.up_look = 0.0
+			O.up_n = zone_entity_exists(O.ped) and not Squad.down(O.ped) and (O.up_n or 0) + 1 or 0
+			if O.up_n >= 2 then
+				O.down, O.down_t, O.up_n, O.phase, O.pursuing, O.board = false, 0.0, 0, "combat", nil, nil
+				Squad.fallen[O.ped] = nil
+				log_(string.format("clean-up: an officer who was down is up again, he goes on; bank=%s", tostring(Z.i)))
+				return false
+			end
+		end
 		return true
 	end
 	O.down_look = (O.down_look or 0.0) - dt
@@ -376,7 +403,7 @@ local function officer_down(Z: any, O: any, dt: number): boolean
 	O.down_look = 0.5
 	if not Squad.down(O.ped) then return false end
 	O.down, O.down_t, O.phase = true, 0.0, "down"
-	log_(string.format("clean-up: %s is down, no more orders for him; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i)))
+	log_(string.format("clean-up: %s is down, no more orders for him (%s); bank=%s", O.partner and "a backup officer" or "an officer", Squad.readings, tostring(Z.i)))
 	return true
 end
 
@@ -751,7 +778,7 @@ local function tidy_up(Z: any): () -- every half second, at most one body and on
 			local px, py, pz = nat(N.GET_ENTITY_COORDS, player(), true)
 			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, oldest.ped, true)
 			local other_floor = type(pz) == "number" and type(ez) == "number" and math.abs(pz - ez) > 2.8
-			gone = unseen(oldest.ped, other_floor and 6.0 or 15.0)
+			gone = not rides(oldest.ped) and unseen(oldest.ped, other_floor and 6.0 or 15.0)
 		end
 		if gone then
 			if oldest.partner_rec then oldest.partner_rec.partner, oldest.partner_rec.leader = false, nil end -- his partner takes the wheel
@@ -1631,7 +1658,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		if zone_entity_exists(O.ped) and officer_down(Z, O, math.max(0.0, tonumber(step) or 0.0)) then
 			O.pursuing = false
 			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
-			if distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0)) then
+			if not rides(O.ped) and (distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0))) then
 				delete_entity(O.ped)
 				table.remove(Z.officers, idx)
 				log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i))
@@ -2008,7 +2035,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		local assigned = false
 		for _, O in ipairs(Z.officers or {}) do assigned = assigned or O.ped == ped end
 		if not zone_entity_exists(ped) or distance_from_player(ped) >= threshold
-			or (not assigned and (overdue or Squad.down(ped)) and unseen(ped, 40.0)) then
+			or (not assigned and (overdue or Squad.down(ped)) and not rides(ped) and unseen(ped, 40.0)) then
 			delete_entity(ped); table.remove(Z.cops, idx)
 		else
 			pending = true
@@ -2479,7 +2506,17 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 			if not hers or not Z.gears or not zone_entity_exists(hers) then continue end
 			local H = nil :: any
 			for car, G in pairs(Z.gears) do
-				if G.order and G.away_now and G.away_now < 300.0 and zone_entity_exists(car) then
+				-- only with a man at the wheel: without one nothing pushes or steers the car any more, and it has no extra pull
+				local man = G.man
+				if man and (man.down or not zone_entity_exists(man.ped)) then
+					G.man, G.order, G.away_now, G.pit, G.lines, G.n = nil, nil, nil, nil, false, 0
+					if zone_entity_exists(car) then
+						pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+						log_(string.format("chase: a car of bank %s has no driver any more (%s), %.0f km/h: it is left alone", tostring(Z.i), man.down and "he is down" or "HE IS GONE",
+							(tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6))
+					end
+				end
+				if G.man and G.order and G.away_now and G.away_now < 300.0 and zone_entity_exists(car) then
 					if not H then
 						local x, y, z = nat(N.GET_ENTITY_COORDS, hers, true)
 						local fx, fy = nat(FORWARD, hers)
@@ -2581,6 +2618,7 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 				end
 				-- who sits at the wheel: the first man, or the second when the first is down
 				local lead = O.leader
+				if not O.partner or not lead or lead.down or not zone_entity_exists(lead.ped) then G.man = O end
 				if after and road and not O.board and (not O.partner or not lead or lead.down) then
 					Squad.wheel(Z, O, G, her, away, tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0, dt)
 				elseif G.order then
@@ -2593,7 +2631,8 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 					G.log = 0.0
 					Squad.chase_lines += 1
 					local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0
-					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, %s", Z.i, away, g.name, v * 3.6, fast * 3.6, G.slides or 0,
+					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, driver %s, %s", Z.i, away, g.name, v * 3.6, fast * 3.6, G.slides or 0,
+						nat({ "0x805BFB3500369134", "h->b" }, O.ped) == false and "INVISIBLE" or "there", -- ENTITY::IS_ENTITY_VISIBLE
 						G.away and (away < G.away and "catching up" or "falling behind") or "first look"))
 					G.away = away
 				end
