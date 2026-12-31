@@ -42,6 +42,7 @@
 --   scene:stop()                     ALWAYS at the end: the clip blends out, she can walk, the weapon comes back. Also while she still walks there
 --   Example: the PC, the camera rack and the roof alarm of the big bank (ZED_BigPuzzles.luau, SLOW.place).
 --   Animation.job(f)                 runs f in that tick; f may wait (vise.wait)
+--   Animation.walk_into(ped, spot, metres, {...})  walks up and comes back during the last step, for a clip that follows out of the walk (at_place: flow = metres)
 --   Animation.settle(ped, spot, clock, seconds)   the last centimetres onto the exact spot, in a soft curve; before a clip that has to fit (the drill of the small banks)
 --
 -- 4. OTHER PEOPLE (NPCs): from one thing to the next without a jump
@@ -565,6 +566,42 @@ function Animation.settle(ped: any, spot: any, clock: any, seconds: number, canc
 	end
 	return true
 end
+-- For a clip that follows straight out of a walk: the game's own walk order, and back here while she still takes her last step, metres_before the spot. Waiting until she
+-- stood still cost 1.4 s, and by then she was 20 cm too far and had to be moved back (recording of the user, build .202).
+-- nil = she got stuck on the way: do it the slow way. info.flow = she is walking.
+function Animation.walk_into(ped: any, spot: any, metres_before: number, o: any): any
+	local fx, fy = -math.sin(spot.h), math.cos(spot.h)
+	local function look(): (number, number, number)
+		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+		if type(x) ~= "number" then return 9.0, 9.0, 9.0 end
+		local dx, dy = spot.x - x, spot.y - y
+		return dx * fx + dy * fy, dx * fy - dy * fx, math.sqrt(dx * dx + dy * dy)
+	end
+	local start = select(3, look())
+	if start > 2.5 then return nil end
+	Animation.walk_straight(ped, spot, 1.0, 0.0)
+	local t0, still, last, lc = o.clock(), 0.0, start, o.clock()
+	for _ = 1, 900 do
+		vise.wait(0)
+		local ahead, side, d = look()
+		local now = o.clock()
+		local flow = ahead <= metres_before and d < 0.6
+		local gone = o.cancel()
+		if flow or gone then
+			if gone then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end
+			local h = nat(N.GET_ENTITY_HEADING, ped)
+			local turn = type(h) == "number" and math.deg(math.atan2(math.sin(spot.h - h), math.cos(spot.h - h))) or 0.0
+			if not gone and math.abs(turn) > 45.0 then -- came from the side: the game's own turn first, the clip cannot hide that much
+				gone = not Animation.face(ped, { x = spot.x + fx * 50.0, y = spot.y + fy * 50.0, z = spot.z }, { clock = o.clock, cancel = o.cancel })
+			end
+			return { start = start, gap = d, off = turn, turn = turn, ahead = ahead, side = side, cancelled = gone, flow = not gone, walked = now - t0 }
+		end
+		still = math.abs(d - last) > 0.03 * (now - lc) and 0.0 or still + (now - lc)
+		last, lc = d, now
+		if still > 0.7 or now - t0 > 5.0 then return nil end
+	end
+	return nil
+end
 function Animation.at_place(ped: any, spot: any, o: any): any
 	local self = { ped = ped, state = "walks", blend = o.blend or 0.5, clock = o.clock } :: any
 	for name, f in pairs(Scene) do self[name] = f end
@@ -590,7 +627,9 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 			info = { start = start, gap = type(x1) == "number" and math.sqrt((x1 - spot.x) ^ 2 + (y1 - spot.y) ^ 2) or 0.0, off = turn,
 				turn = o.face and math.deg(turn_to(ped, o.face)) or 0.0, ahead = 0.0, side = 0.0, cancelled = not ok }
 		else
-			ok, info = Animation.walk_to(ped, Animation.stand_back(spot, o.back or 0.0), { clock = o.clock, cancel = off })
+			if o.flow then info = Animation.walk_into(ped, spot, o.flow, { clock = o.clock, cancel = off }) ok = info ~= nil and not info.cancelled end
+			if not info then ok, info = Animation.walk_to(ped, Animation.stand_back(spot, o.back or 0.0), { clock = o.clock, cancel = off }) end
+			if info.flow then o.face = nil end -- she is still walking: the clip takes over now and turns her the last bit
 		end
 		if ok and self.state ~= "over" then
 			hands:empty()

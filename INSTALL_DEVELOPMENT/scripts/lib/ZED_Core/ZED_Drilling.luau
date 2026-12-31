@@ -120,18 +120,25 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 	local stay = nil :: number?
 	if not CFG.enter_anim then
 		local near, ahead, side = Drilling.nearest(ped, spot)
-		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then spot, stay = near, 0.8 end -- at the door already: she does not walk
+		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then stay = 0.7 end -- at the door already: she does not walk
+		spot = near
 		log_(string.format("drill: %.2f m to go to the door, %.2f m to the right: %s", ahead, side, stay and "she stays there" or "she walks up"))
 	end
 	Drilling.going = true
+	nat(N.REQ_ANIM_DICT, j32(DRILL_DICT)) -- loaded while she walks, or she would wait for it at the door
 	Drilling.at = Animation.at_place(ped, spot, {
-		clock = Drilling.clock, blend = 0.3, stay = stay, -- a point far behind the door: she looks straight at it wherever she stands, not sideways at its middle
+		clock = Drilling.clock, blend = 0.3, stay = stay, flow = not CFG.enter_anim and 0.15 or nil, -- a point far behind the door: she looks straight at it wherever she stands, not sideways at its middle
 		face = { x = spot.x - math.sin(spot.h) * 50.0, y = spot.y + math.cos(spot.h) * 50.0, z = spot.z },
 		done = function(ok: boolean, info: any)
 			if ok then
 				log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found"))
 				if CFG.enter_anim or not CFG.drill_anim then Animation.settle(ped, spot, Drilling.clock, 0.3)
-				elseif not stay then Animation.settle(ped, (Drilling.nearest(ped, spot)), Drilling.clock, 0.5) end
+				else
+					ANIM_STATE.kneel_h = spot.h
+					local to, ahead = Drilling.nearest(ped, spot)
+					if not stay and not info.flow and math.abs(ahead) > 0.08 then Animation.settle(ped, to, Drilling.clock, 0.4) end
+					if info.flow then log_(string.format("drill: out of the walk into the kneeling after %.1f s, %.2f m before the spot, %.0f degrees to turn", info.walked, ahead, info.turn)) end
+				end
 				local fine, err = pcall(start)
 				if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
 			else

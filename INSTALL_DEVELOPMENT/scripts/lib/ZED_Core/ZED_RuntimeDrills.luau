@@ -135,6 +135,9 @@ local function kneel_down(ped, dh: number): boolean -- false = the clip did not 
 	local cut = math.max(from + 0.02, tonumber(CFG.enter_cut) or 0.35)
 	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 	local h = nat(N.GET_ENTITY_HEADING, ped)
+	local to = ANIM_STATE.kneel_h -- looks straight at the door; turned along with the kneeling
+	ANIM_STATE.kneel_h = nil
+	local turn = type(h) == "number" and to and math.atan2(math.sin(to - h), math.cos(to - h)) or 0.0
 	local p = anim_params(dh, eh, { dur = -1, flags = 2, blend = 0.3, over = -1.0 })
 	buffer.writef32(p, 0x10, from) -- where in the clip it begins
 	nat(N.PLAY_SCRIPTED_ANIM, ped, p)
@@ -142,7 +145,10 @@ local function kneel_down(ped, dh: number): boolean -- false = the clip did not 
 	local first, last, seen = nil :: any, nil :: any, false
 	for f = 1, 400 do
 		vise.wait(0)
-		if type(h) == "number" then nat(N.SET_ENTITY_HEADING, ped, h) end
+		if type(h) == "number" then
+			local k = math.min(1.0, ((ANIM_STATE.clock or 0) - t0) / 0.5)
+			nat(N.SET_ENTITY_HEADING, ped, h + turn * k * k * (3 - 2 * k))
+		end
 		if nat(N.IS_PLAYING_ANIM, ped, dh, eh, 3) == true then
 			seen = true
 			local ph = nat(N.ANIM_TIME, ped, dh, eh)
