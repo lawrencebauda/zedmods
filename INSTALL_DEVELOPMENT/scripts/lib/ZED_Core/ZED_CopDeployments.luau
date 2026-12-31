@@ -84,6 +84,10 @@ return {
 	zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 	zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
+	zone_driver_skill = true, -- ALL BANKS: our officers drive as well as the game lets anybody drive; false = like any driver
+	zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
+	zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
+	zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
 	zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
 	zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 	zone_cruiser_despawn_distance = 175.0, -- despawn each withdrawing cruiser and its driver at this distance

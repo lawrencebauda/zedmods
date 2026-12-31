@@ -451,6 +451,7 @@ function armor_checks_tick(dt: number): ()
 			C.t = 0.0
 			C.looks = (C.looks or 0) + 1
 			local ok_n, total = cruiser_tune(C.vehicle)
+			Squad.regear[C.vehicle] = true -- it has the usual power again: Squad.drive_tick says that of the chase anew
 			for _, part in ipairs(C.parts) do pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false) end
 			if C.looks >= 3 then
 				local ok1, burst = pcall(ncall, "VEHICLE::GET_VEHICLE_TYRES_CAN_BURST", "h->b", C.vehicle)
@@ -2126,6 +2127,78 @@ function Squad.hidden_spot(Z: any, angle: number, radius: number, lift: number, 
 	end
 	return nil
 end
+-- HOW WELL THEY DRIVE (reported by the user: they cannot keep up with a fast player). Who drives where is the game's own police AI; this only makes him a better driver:
+--   every officer, once:  the game's driver ability and boldness. Up to build .203 nobody had set them.
+--   every car, once a second:  braking, throttle and the speed he takes corners at (1 = the game's usual, it gives careful drivers 0.8; the game sets its own at
+--     times, so it is said again. Found by Kerosene, https://github.com/ACDevkit/Kerosene, MIT, src/autodrive.cpp)
+--   the further behind her, the more power; next to her he has the usual power again. Only said when it changes.
+Squad.N_DRIVER_TUNE = { "0x1B9C1D158B720C17", "h,f32,f32,f32->" }
+Squad.GEARS = { -- metres behind her from which it counts, power in percent (MODIFY_VEHICLE_TOP_SPEED), more torque on top, corner speed
+	{ from = 0.0, name = "close", power = 0.0, torque = 0.0, corner = 1.10 },
+	{ from = 45.0, name = "behind", power = 20.0, torque = 0.2, corner = 1.20 },
+	{ from = 120.0, name = "far behind", power = 40.0, torque = 0.4, corner = 1.30 },
+}
+Squad.chase_lines = 0
+Squad.regear = {} :: any
+function Squad.drive_tick(Z: any, her: any, step: number): ()
+	Z.drive_t = (Z.drive_t or 0.0) + step
+	if Z.drive_t < 1.0 then return end
+	local dt = Z.drive_t
+	Z.drive_t = 0.0
+	if CFG.zone_driver_skill == false then return end
+	local hx, hy, hz, fast, wanted = nil :: any, nil :: any, nil :: any, 0.0, false
+	if her and zone_entity_exists(her) then
+		hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true)
+		fast = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, her)) or 0.0
+		wanted = stars_for(Z, her) > 0
+	end
+	local seen = {}
+	for _, O in ipairs(Z.officers or {}) do
+		if not O.down and zone_entity_exists(O.ped) then
+			if not O.drives then
+				O.drives = true
+				pcall(ncall, "PED::SET_DRIVER_ABILITY", "h,f32->", O.ped, 1.0)
+				pcall(ncall, "PED::SET_DRIVER_AGGRESSIVENESS", "h,f32->", O.ped, math.clamp(tonumber(CFG.zone_driver_boldness) or 1.0, 0.0, 1.0))
+			end
+			local car = O.vehicle
+			if car and not seen[car] and officer_in_cruiser(O) then
+				seen[car] = true
+				Z.gears = Z.gears or {}
+				local G = Z.gears[car] or { n = 0, log = 0.0 }
+				Z.gears[car] = G
+				local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+				local after = wanted and (O.phase == "combat" or O.pursuing == true) and type(x) == "number" and type(hx) == "number"
+				local away = after and math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2) or 0.0
+				local n = 1
+				if after and CFG.zone_cruiser_catch_up ~= false then
+					for i, g in ipairs(Squad.GEARS) do
+						if away >= g.from - (i <= G.n and 10.0 or 0.0) then n = i end -- 10 m less to fall back again, or it would change to and fro
+					end
+				end
+				local g = Squad.GEARS[n]
+				if n ~= G.n or Squad.regear[car] then
+					Squad.regear[car] = nil
+					G.n = n
+					pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0))
+					pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, g.torque)
+				end
+				pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.1, 1.0, g.corner * math.clamp(tonumber(CFG.zone_driver_corners) or 1.0, 0.5, 1.5))
+				G.log += dt
+				if after and fast > 8.0 and G.log >= 5.0 and Squad.chase_lines < 80 then
+					G.log = 0.0
+					Squad.chase_lines += 1
+					local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0
+					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, %s", Z.i, away, g.name, v * 3.6, fast * 3.6,
+						G.away and (away < G.away and "catching up" or "falling behind") or "first look"))
+					G.away = away
+				end
+			end
+		end
+	end
+	for car in pairs(Z.gears or {}) do
+		if not seen[car] and not zone_entity_exists(car) then Z.gears[car] = nil end
+	end
+end
 local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, late: any): ()
 	if not CFG.zone_patrol_enabled then return end
 	Z.cruisers = Z.cruisers or {}
@@ -2141,6 +2214,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 			if not O.arm_done and not O.down and zone_entity_exists(O.ped) then cop_arm_tick(Z, O, math.max(0.0, step or 0.0)) end
 		end
 	end
+	Squad.drive_tick(Z, player_ped, math.max(0.0, step or 0.0))
 	Z.spawn_cooldown = math.max(0, (Z.spawn_cooldown or 0) - math.max(0, step or 0))
 	for idx = #Z.cruisers, 1, -1 do
 		if not zone_entity_exists(Z.cruisers[idx]) then table.remove(Z.cruisers, idx) end

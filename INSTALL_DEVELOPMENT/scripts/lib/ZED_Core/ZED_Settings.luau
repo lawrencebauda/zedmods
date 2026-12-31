@@ -382,6 +382,10 @@ return {
 		zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
 		zone_cruiser_upgrade = true, -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
 		zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
+		zone_driver_skill = true, -- ALL BANKS: our officers drive as well as the game lets anybody drive; false = like any driver
+		zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
+		zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
+		zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
 		zone_cruiser_fuel_protection = true, -- fuel tank takes no damage and cannot catch fire

@@ -76,7 +76,7 @@ https://github.com/sanjooo-wav/zedmods: taking the drill from Yasmani's desk (ZE
 https://github.com/letilav0/VISE. The two plugins are built with its headers. Copyright (c) 2026 letilav0, MIT License, text below.
 
 ## Kerosene
-https://github.com/ACDevkit/Kerosene: lists used for looking things up, and the switch that lets you sprint indoors (found by Daniel210191). Copyright (c) 2026
+https://github.com/ACDevkit/Kerosene: lists used for looking things up, how to tune the driving of the game's own drivers, and the switch that lets you sprint indoors (found by Daniel210191). Copyright (c) 2026
 ACDevkit and the Kerosene contributors, MIT License, text below.
 
 ## Inter
