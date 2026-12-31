@@ -92,11 +92,12 @@ local function anim_params(dict: number, clip: number, var): buffer
 	buffer.writef32(p, 0x10, 0.0)
 	buffer.writef32(p, 0x14, 1.0)
 	buffer.writef32(p, 0x18, 1.0)
-	buffer.writef32(p, 0x20, ANIM_BLEND)
-	buffer.writef32(p, 0x24, ANIM_BLEND)
+	local blend = var.blend or ANIM_BLEND
+	buffer.writef32(p, 0x20, blend)
+	buffer.writef32(p, 0x24, blend)
 	buffer.writei32(p, 0x28, var.dur)
 	buffer.writeu32(p, 0x38, var.flags)
-	buffer.writef32(p, 0x50, ANIM_BLEND)
+	buffer.writef32(p, 0x50, blend)
 	return p
 end
 
@@ -155,7 +156,8 @@ local function play_drill_anim(ped): boolean
 	for _, clip in ipairs(DRILL_CLIPS) do
 		local chash = j32(clip)
 		for _, var in ipairs(order) do
-			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, var))
+			-- without the clip before it she goes from standing straight into the kneeling one: the game blends the two, over a longer time so that it looks like kneeling down
+			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, blend = not CFG.enter_anim and 0.7 or nil }))
 			for _ = 1, 12 do vise.wait(0) end
 			if nat(N.IS_PLAYING_ANIM, ped, dh, chash, 3) == true then
 				log_("drill anim: " .. clip .. " playing (variant " .. var.name .. ")")

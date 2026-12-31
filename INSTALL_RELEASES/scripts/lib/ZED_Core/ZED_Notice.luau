@@ -47,7 +47,7 @@ Notice.LIST = {
 	bank_first_2 = { text = "Some may try to catch you, some may even help you.", seconds = 6, native = true },
 
 	-- Big bank: where she may not be
-	restricted = { text = "You in a restricted area", seconds = 5, native = true },
+	restricted = { text = "You are in a restricted area", seconds = 5, native = true },
 	restricted_witness = { text = "Anyone who sees you in here can report you and set off an alarm", seconds = 7, native = true },
 
 	-- Big bank: cards, doors, puzzles

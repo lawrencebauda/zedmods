@@ -63,7 +63,9 @@ function Props.load(key: string, frames: number?): boolean
 	return Props.loaded(key)
 end
 function Props.can_make(): boolean -- false = VISE is older than 0.5.2
-	local ok, res = pcall(vise.native.resolve, N.CREATE_OBJECT[1])
+	-- asked by its NAME: N.CREATE_OBJECT[1] is a hash after the start (ZED_Core.luau looks all names up once), and a hash cannot be looked up again. Asked with it,
+	-- the answer was always "no" and the small banks had no drill to see (builds .196 and .197, "not available" in vise.log).
+	local ok, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
 	return ok and res ~= nil and res ~= false
 end
 function Props.make(key: string, x: number, y: number, z: number): boolean return nat(N.CREATE_OBJECT, key, x, y, z, false) == 1 end
