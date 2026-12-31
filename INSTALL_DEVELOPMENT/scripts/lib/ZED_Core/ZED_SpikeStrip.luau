@@ -30,6 +30,10 @@ local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0, flat = 
 Spikes.MODEL = "prop_am_ld_stinger_01a" -- Kerosene's list of the props in the game (data/objects.txt)
 Spikes.WIDE = 4.6 -- metres of road it covers: as many pieces side by side as that takes, three at most
 Spikes.AHEAD = { secs = 0.9, min = 16.0, max = 45.0 } -- so far in front of her it is dropped
+-- WHERE IT LANDS (to change the place, change these): metres behind the middle of the car, and metres above the road (minus = into it). How high the road is there the
+-- game itself says, for every piece: ground() below. No physics: it is put there and stays.
+Spikes.BEHIND = 2.7
+Spikes.LIFT = 0.01
 Spikes.STAY = { still = 30.0, hit = 10.0 } -- seconds it lies there: untouched, driven over. Never taken away while she looks at it from near
 -- where the wheels of a car are from its middle: to the right, forwards; and the number the game has for the tyre
 Spikes.WHEELS = { { -0.82, 1.45, 0 }, { 0.82, 1.45, 1 }, { -0.82, -1.40, 4 }, { 0.82, -1.40, 5 } }
@@ -39,6 +43,8 @@ local CAN_BURST = { "0x04A118052839F2CC", "h->b" } -- VEHICLE::GET_VEHICLE_TYRES
 local IS_BURST = { "0x0522993D57192214", "h,i32,b->b" } -- VEHICLE::IS_VEHICLE_TYRE_BURST
 local BURST = { "0x7EBEF0D1E7E88C8D", "h,i32,b,f32->" } -- VEHICLE::SET_VEHICLE_TYRE_BURST
 local ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
+local GROUND = { "0x9CE61954D5D63565", "v3,buf,buf->b" } -- MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD
+local ON_GROUND = { "0x11DF055CA757AF15", "h,b,b->b" } -- OBJECT::PLACE_OBJECT_ON_GROUND_PROPERLY
 local ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
 
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
@@ -46,7 +52,7 @@ local NEAREST = { "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h" } -- 1 
 local function there(e: any): boolean return e ~= nil and nat(N.ENTITY_EXISTS, e) == true end
 local said = 0
 local function say(text: string): ()
-	if said < 60 then
+	if said < 150 then
 		said += 1
 		log_("spikes: " .. text)
 	end
@@ -145,18 +151,44 @@ local function make(L: any, dt: number): boolean
 	return all
 end
 
--- a piece where it belongs: q = 0 folded up behind the car, 1 = lies across the lane
+-- THE ROAD under a point, looked for downwards from zfrom: its height and which way it leans (the normal). nil = none found.
+-- Up to build .219 the height was worked out from the car: its middle minus the game's "height above ground". That put the strip deep under the road (reported by the user).
+local function ground(x: number, y: number, zfrom: number): (number?, number, number, number)
+	local out, n = buffer.create(16), buffer.create(16)
+	if nat(GROUND, x, y, zfrom, out, n) ~= true then return nil, 0.0, 0.0, 1.0 end
+	local z, nx, ny, nz = buffer.readf32(out, 0), buffer.readf32(n, 0), buffer.readf32(n, 4), buffer.readf32(n, 8)
+	if math.abs(z - zfrom) > 6.0 then return nil, 0.0, 0.0, 1.0 end
+	if nz < 0.5 then nx, ny, nz = 0.0, 0.0, 1.0 end
+	return z, nx, ny, nz
+end
+-- a piece where it belongs: q = 0 folded up behind the car, 1 = lies across the lane, each piece on its own bit of road
 local function put(L: any, q: number): ()
 	local m = L.m
+	local count = #L.parts
 	for i, e in ipairs(L.parts) do
-		local off = (i - (#L.parts + 1) / 2) * m.len * q
-		local x, y = L.x + L.ax * off, L.y + L.ay * off
+		local at = (i - (count + 1) / 2) * m.len
+		local G = L.road[i]
+		if not G then
+			local z, nx, ny, nz = ground(L.x + L.ax * at, L.y + L.ay * at, L.from)
+			-- how much the road rises forwards and to the right
+			G = { z = z or L.z, found = z ~= nil, f = -(nx * L.fx + ny * L.fy) / nz, a = -(nx * L.ax + ny * L.ay) / nz }
+			L.road[i] = G
+		end
+		local x, y = L.x + L.ax * at * q, L.y + L.ay * at * q
 		local h = L.h + (m.turned and math.pi / 2 or 0.0)
 		local c, s = math.cos(h), math.sin(h)
 		x, y = x - (m.mx * c - m.my * s), y - (m.mx * s + m.my * c)
-		local z = L.z - m.low + 0.01 + 0.45 * (1 - q) ^ 2
+		local z = L.z + (G.z - L.z) * q - m.low + Spikes.LIFT + 0.45 * (1 - q) ^ 2
+		local f, a = math.clamp(math.atan(G.f), -0.5, 0.5), math.clamp(math.atan(G.a), -0.5, 0.5)
 		nat(N.SET_COORDS, e, x, y, z, false, false, false, 0.0)
-		nat(N.SET_ROT, e, m.turned and 0.0 or L.pitch, m.turned and -L.pitch or 0.0, h % (2 * math.pi), 2, false)
+		if m.turned then nat(N.SET_ROT, e, -a, -f, h % (2 * math.pi), 2, false) else nat(N.SET_ROT, e, f, -a, h % (2 * math.pi), 2, false) end
+		if q >= 1.0 and not G.done then
+			G.done = true
+			if not G.found then nat(ON_GROUND, e, false, false) end -- no road found: the game puts it down itself
+			local _, _, now = nat(N.GET_ENTITY_COORDS, e, true)
+			say(string.format("piece %d lies at %.2f %.2f %.2f, the road there is at %s, the car's middle was at %.2f, \"height above ground\" %.2f", i, x, y, tonumber(now) or z,
+				G.found and string.format("%.2f", G.z) or "not found", L.car_z, L.up))
+		end
 	end
 end
 
@@ -164,13 +196,12 @@ end
 local function drop(car: any, m: any): any -- the strip, nil = it did not work
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
-	local up = nat(ABOVE_GROUND, car, false)
-	local pitch = nat(N.GET_ROT, car, 2)
 	if type(x) ~= "number" or type(fx) ~= "number" then return nil end
 	local h = math.atan2(-fx, fy) -- the way its nose points
-	pitch = math.clamp(tonumber(pitch) or 0.0, -0.4, 0.4)
-	up = math.clamp(tonumber(up) or 0.5, 0.0, 1.5)
-	local L = { parts = {}, m = m, t = 0.0, pitch = pitch, h = h, x = x - fx * 2.7, y = y - fy * 2.7, z = z - up - 2.7 * math.tan(pitch), cars = {}, hit = 0 } :: any
+	local bx, by = x - fx * Spikes.BEHIND, y - fy * Spikes.BEHIND
+	local from = z + 1.0 -- looked for from here downwards: under a bridge it is not the road above
+	local road = ground(bx, by, from) or ground(x, y, from) or z
+	local L = { parts = {}, m = m, t = 0.0, h = h, x = bx, y = by, z = road, from = from, road = {}, car_z = z, up = tonumber(nat(ABOVE_GROUND, car, false)) or -1.0, cars = {}, hit = 0, check = {} } :: any
 	L.fx, L.fy = -math.sin(h), math.cos(h) -- along the road
 	L.ax, L.ay = math.cos(h), math.sin(h) -- across it
 	L.half = m.n * m.len / 2
@@ -301,7 +332,25 @@ local function wheels(L: any, car: any, hers: boolean): ()
 			C.proof = true
 		else
 			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
-			say(string.format("%s tyre %d is over them, burst now: %s", whose, w[3], tostring(nat(IS_BURST, car, w[3], false))))
+			table.insert(L.check, { car = car, tyre = w[3], t = 0.0, n = 1, whose = whose })
+		end
+	end
+end
+-- IS THE TYRE REALLY FLAT? The game needs a moment, so it is asked 0.3 s later (asked at once it nearly always said no, vise.log of build .219). Not flat: once more, harder.
+local AGAIN = { { false, 1.0 }, { true, 1000.0 } } -- down to the rim or not, how much damage
+local function check(L: any, dt: number): ()
+	for i = #L.check, 1, -1 do
+		local C = L.check[i]
+		C.t += dt
+		if C.t < 0.3 then continue end
+		local flat = there(C.car) and nat(IS_BURST, C.car, C.tyre, false) == true
+		local more = not flat and there(C.car) and AGAIN[C.n]
+		if more then
+			C.t, C.n = 0.0, C.n + 1
+			pcall(vise.native.call, BURST[1], BURST[2], C.car, C.tyre, more[1], more[2])
+		else
+			table.remove(L.check, i)
+			say(string.format("%s tyre %d was over them: %s (try %d)", C.whose, C.tyre, flat and "flat" or "NOT flat", C.n))
 		end
 	end
 end
@@ -366,7 +415,10 @@ function Spikes.tick(her: any, dt: number): ()
 	player_tick(dt)
 	for car in pairs(Spikes.flat) do if not there(car) then Spikes.flat[car] = nil end end
 	for Z, J in pairs(Spikes.going) do -- a job whose zone or car is gone, or that nobody goes on with
-		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then J.car, J.off = nil, 5.0 end
+		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then
+			J.car, J.off = nil, 5.0
+			say("he gave it up: the chase order ended, or he was far behind")
+		end
 		if (J.stamp or 0) < (SLOW.frames or 0) - 3600 then Spikes.going[Z] = nil end
 	end
 	for i = #Spikes.down, 1, -1 do
@@ -389,6 +441,7 @@ function Spikes.tick(her: any, dt: number): ()
 		L.t += dt
 		if L.t < 0.35 + dt then put(L, math.clamp(L.t / 0.35, 0.0, 1.0)) end
 		if L.hit_t then L.hit_t += dt end
+		check(L, dt)
 		if there(her) then wheels(L, her, true) end
 		if L.mine then others(L, her, dt) end
 		if L.t > Spikes.STAY.still or (L.hit_t or 0.0) > Spikes.STAY.hit then
