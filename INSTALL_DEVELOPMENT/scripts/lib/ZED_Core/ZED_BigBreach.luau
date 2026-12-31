@@ -297,6 +297,7 @@ function SLOW.bang_place(ped, m: any): ()
 	local s = V.at and V.at.s or 0.0
 	local h = m.h or 0.0
 	local stand = { x = m.x + math.cos(h) * s, y = m.y + math.sin(h) * s, z = m.z, h = h }
+	nat(N.REQ_ANIM_DICT, vise.joaat("gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct")) -- it comes while she walks: no pause before the clip
 	SLOW.place(ped, stand, nil, function()
 		V.at = V.at or V.plate or SLOW.bang_spot(ped, m)
 		-- the whole clip, to its end: the weapon is still holstered, it comes back after the scene

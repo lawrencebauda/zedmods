@@ -44,6 +44,13 @@ return function(COUNTER, c)
 	-- The drill turns smoothly from the desk into hold_take and from there into hold_put (below, set by eye and unchanged), see ZED_Animation.luau.
 	local hand = nil :: any
 	local function blend_out(): number return math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0) end
+	COUNTER.early_stop = function(): () -- the helper that was made early is not needed
+		local E = COUNTER.early
+		COUNTER.early = nil
+		if not E then return end
+		E.over = true
+		if E.done and E.hand then E.hand:stop() end
+	end
 	COUNTER.hold_end = function(): ()
 		if hand then hand:stop() end
 		hand = nil
@@ -55,6 +62,7 @@ return function(COUNTER, c)
 		local taken = false
 		local function off(): boolean
 			if taken or not (cancel and cancel()) then return false end
+			COUNTER.early_stop()
 			if carry then
 				if now_clip ~= 0 then Animation.stop_clip(ped, now_dict, now_clip, blend_out()) end -- clearing her tasks could end the carrying too
 			else
@@ -80,7 +88,7 @@ return function(COUNTER, c)
 			vise.wait(0)
 			if off() then return false, "cancelled" end
 		end
-		if not ready then log_("pickup: the pick-up clips did not load") return false end
+		if not ready then COUNTER.early_stop() log_("pickup: the pick-up clips did not load") return false end
 		local function reach(): number?
 			if not COUNTER.ent or HAND.bone < 1 then return nil end
 			local ok, bx, by, bz = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
@@ -89,7 +97,16 @@ return function(COUNTER, c)
 			return dist(bx, by, bz, dx, dy, dz)
 		end
 		COUNTER.hold_end()
-		if PICK_SPOT then hand = Animation.hand(ped, HAND.bone, c.key, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 2.0 }) end
+		if COUNTER.early then -- asked for while she walked up (COUNTER.walk_up)
+			for _ = 1, 45 do
+				if COUNTER.early.done then break end
+				vise.wait(0)
+			end
+			hand = COUNTER.early.hand
+			COUNTER.early.taken, COUNTER.early = true, nil
+		elseif PICK_SPOT then
+			hand = Animation.hand(ped, HAND.bone, c.key, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 2.0 })
+		end
 		if off() then return false, "cancelled" end
 		for i, st in ipairs(steps) do
 			local last = i == #steps
@@ -268,6 +285,27 @@ return function(COUNTER, c)
 			-- THE GAME WALKS HER, see Animation.walk_to. She stands a little further back than the spot the drill is placed from: there she walked against the
 			-- desk, stopped 0.06 to 0.24 m short of it in every log and kept pushing. The drill itself stays where it is.
 			load_clips("pickup", "stand_enter", "stand_exit_withprop")
+			-- NO PAUSE at the desk (asked for by the user, build .225): the helper at her hand is made while she walks, the clip takes over during her last step and she is
+			-- eased onto the spot under it. Stuck on the way, or too far = as before, below
+			if CFG.flow_animations ~= false and cancel then
+				local E = {} :: any
+				COUNTER.early_stop()
+				COUNTER.early = E
+				Animation.side(function()
+					E.hand = Animation.hand(ped, HAND.bone, c.key, { spot.x, spot.y, spot.z - 2.0 })
+					E.done = true
+					if E.over and E.hand then E.hand:stop() end
+				end)
+				local clock = function(): number return ANIM_STATE.clock or 0 end
+				local to = Animation.stand_back(spot, stand_back())
+				local w = Animation.walk_into(ped, to, 0.15, { clock = clock, cancel = cancel })
+				if w then
+					log_(string.format("pickup: up to the desk without a pause, %.1f s, %.2f m before the spot, %.0f degrees to turn%s", w.walked, w.gap, w.turn, w.cancelled and "; the player moved her, cancelled" or ""))
+					if w.cancelled then COUNTER.early_stop() return false, "cancelled" end
+					Animation.ease(ped, { x = to.x, y = to.y, h = to.h }, clock, 0.35)
+					return true
+				end
+			end
 			local ok, w = Animation.walk_to(ped, Animation.stand_back(spot, stand_back()), {
 				clock = function(): number return ANIM_STATE.clock or 0 end,
 				frame = function(): () watch(ped, "on the way to the desk") end,
@@ -276,11 +314,12 @@ return function(COUNTER, c)
 			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk%s",
 				w.start, w.walked, w.orders, w.gap, w.off, w.away, w.turn, w.ahead, w.side, stand_back(),
 				w.cancelled and "; the player moved her, cancelled" or ""))
+			if not ok then COUNTER.early_stop() end
 			if ok then -- she looks at the drill (its prompt) before she reaches for it
 				local there, off = Animation.face(ped, { x = spot.x - math.sin(spot.h) * COUNTER.fit.fwd, y = spot.y + math.cos(spot.h) * COUNTER.fit.fwd, z = spot.z },
 					{ clock = function(): number return ANIM_STATE.clock or 0 end, cancel = cancel })
 				log_(string.format("pickup: facing the drill, %.0f degrees off", off))
-				if not there then return false, "cancelled" end
+				if not there then COUNTER.early_stop() return false, "cancelled" end
 			end
 			return ok, w.cancelled and "cancelled" or nil
 		end

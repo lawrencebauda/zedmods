@@ -75,6 +75,7 @@ return {
 		dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
 		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
 		map_key = "F9", -- opens the mapping menu (F7 is the game's first-person switch)
+		flow_animations = true, -- no pause between her last step and an animation (cards, PC, roof alarm, breaching charge, drill at Yasmani's); false = she stops first, as before
 		pause_in_missions = true, -- during a game (story) mission the mod stays out of the way; a robbery already running goes on
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		pro_points = 3, -- SMALL BANKS: points towards "Professional" in the game's criminal profile (10 at most) for a clean getaway: vault robbed and away without any wanted level; 0 = none
@@ -489,6 +490,7 @@ return {
 		zone_big_helicopter_stays = true, -- BIG BANK only: ours stays when the game's own police helicopter comes; false = it leaves, as at the small banks
 		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim, range and time between shots: zone_big_ff50_*
 		zone_big_helicopter_damage = 45, -- BIG BANK only: damage of their shots, only used when the game does not let them shoot by themselves and the mod does it for them
+		zone_big_helicopter_altitude = 75.0, -- BIG BANK only: how high above the street it patrols (55 to 200). The roof is about 50 m high; lower than that it flew into the building
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
 		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)

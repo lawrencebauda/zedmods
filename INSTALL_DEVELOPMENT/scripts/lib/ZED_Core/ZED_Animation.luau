@@ -45,6 +45,13 @@
 --   Animation.walk_into(ped, spot, metres, {...})  walks up and comes back during the last step, for a clip that follows out of the walk (at_place: flow = metres)
 --   Animation.settle(ped, spot, clock, seconds)   the last centimetres onto the exact spot, in a soft curve; before a clip that has to fit (the drill of the small banks)
 --
+-- 3b. NO PAUSE BETWEEN THE WALK AND THE CLIP (asked for by the user for EVERY scene, build .225; first made for the drill of the small banks). Use these, not at_place / walk_to + face:
+--   Animation.flow_place(ped, spot, o)   as at_place, the same o: the clip takes over during her last step and she is eased onto the exact spot while it blends in
+--   Animation.ease(ped, { x, y, h }, clock, seconds, { alive = f, keep = true })   moves and turns her softly NEXT TO whatever else goes on, comes back at once. keep = turned back
+--                                    whenever something turns her away, as long as alive() is true
+--   Animation.side(f)                gets something ready while she walks (a prop, a helper at the hand): f may wait, nothing waits for it
+--   The rule: whatever a clip needs is asked for BEFORE she walks; nothing may wait between the walk and the clip. flow_animations = false = the old way, for comparing
+--
 -- 4. OTHER PEOPLE (NPCs): from one thing to the next without a jump
 --   Animation.act(npc, o)            comes back at once; all people run side by side, a new call for the same person takes the place of the one before.
 --                                    The steps, each one waits for the one before: 1. he ends what he does (the game plays the way out of a scenario, a clip
@@ -717,6 +724,68 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 end
 -- [END PROTECTED: walking up to it]
 
+-- ===== no pause: what goes on next to the clip =====
+
+local CFG = Core.CFG
+local sides = {} :: { any }
+function Animation.side(f: any): () table.insert(sides, f) end
+vise.on_tick(function(_dt: number)
+	local f = table.remove(sides, 1)
+	if not f then return end
+	local ok, err = pcall(f)
+	if not ok then log_("animation: beside it: " .. tostring(err)) end
+end)
+local eases = {} :: { [any]: any }
+function Animation.ease(ped: any, to: any, clock: any, seconds: number, o: any?): ()
+	eases[ped] = { to = to, clock = clock, len = math.max(0.05, seconds), t0 = clock(), alive = o and o.alive, keep = o and o.keep }
+end
+vise.on_tick(function(_dt: number)
+	if next(eases) == nil then return end
+	for ped, E in pairs(table.clone(eases)) do
+		if E.alive and not E.alive() then eases[ped] = nil continue end
+		if not E.h then -- first look: from where
+			local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+			local h = nat(N.GET_ENTITY_HEADING, ped)
+			if type(x) ~= "number" or type(h) ~= "number" then eases[ped] = nil continue end
+			local d = (E.to.h or h) - h
+			E.x, E.y, E.z, E.h, E.d = x, y, z, h, math.atan2(math.sin(d), math.cos(d))
+			local gap = E.to.x and math.sqrt((E.to.x - x) ^ 2 + (E.to.y - y) ^ 2) or 0.0
+			E.moves = gap > 0.03 and gap < 0.7
+			E.len = math.max(E.len, E.moves and gap / 0.6 or 0.0, math.abs(E.d) / 2.5) -- never faster than a step
+		end
+		local k = math.min(1.0, (E.clock() - E.t0) / E.len)
+		if not E.there then
+			local s = k * k * (3 - 2 * k)
+			if E.moves then nat(N.SET_COORDS, ped, E.x + (E.to.x - E.x) * s, E.y + (E.to.y - E.y) * s, E.z, true, true, false, 0.0) end -- as in settle: keeps what she is doing
+			if math.abs(E.d) > 0.01 then nat(N.SET_ENTITY_HEADING, ped, E.h + E.d * s) end
+			if k >= 1.0 then
+				if not E.keep or not E.to.h then eases[ped] = nil continue end
+				E.there, E.look = true, E.clock()
+			end
+		elseif E.clock() - E.look >= 0.1 then
+			E.look = E.clock()
+			local h = nat(N.GET_ENTITY_HEADING, ped)
+			if type(h) == "number" and math.abs(math.atan2(math.sin(E.to.h - h), math.cos(E.to.h - h))) > math.rad(4) then
+				eases[ped] = { to = { h = E.to.h }, clock = E.clock, len = 0.15, t0 = E.clock(), alive = E.alive, keep = true }
+			end
+		end
+	end
+end)
+function Animation.flow_place(ped: any, spot: any, o: any): any
+	if CFG.flow_animations == false then return Animation.at_place(ped, spot, o) end
+	local to = Animation.stand_back(spot, o.back or 0.0)
+	local t0 = o.clock()
+	local self = nil :: any
+	self = Animation.at_place(ped, to, { clock = o.clock, dict = o.dict, clip = o.clip, blend = o.blend, face = o.face, flow = 0.15, done = function(ok: boolean, info: any)
+		if ok and info.flow then
+			Animation.ease(ped, { x = to.x, y = to.y, h = to.h }, o.clock, 0.4, { keep = o.dict ~= nil, alive = function(): boolean return self == nil or self.state == "there" end })
+			log_(string.format("animation: no pause, the clip took over %.1f s after the button, %.2f m before the spot, %.0f degrees to turn", o.clock() - t0, info.gap, info.turn))
+		end
+		if o.done then o.done(ok, info) end
+	end })
+	return self
+end
+
 -- ===== her hands at work: taking a card, holding it to a reader =====
 
 local PICK = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
@@ -781,7 +850,7 @@ local function chain(ped: any, steps: any, clock: any, off: any, free: any, each
 	return true
 end
 -- both scenes: hands free, up to the thing, look at it, then the clips
-local function hands_on(ped: any, o: any, what: string, scene: any): ()
+local function hands_on(ped: any, o: any, what: string, prepare: any, scene: any): () -- prepare(T) = the props, made while she walks
 	Animation.job(function()
 		local hands = Animation.hands(ped)
 		local hit, ok = false, false
@@ -799,19 +868,46 @@ local function hands_on(ped: any, o: any, what: string, scene: any): ()
 			hands:holster()
 			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 			if type(x) ~= "number" then ok = true act() return end
-			local dx, dy = o.point.x - x, o.point.y - y
-			local d = math.sqrt(dx * dx + dy * dy)
-			if d > (o.touch and 1.35 or Animation.REACH + 0.35) then -- (at a door she stands right already: a step there only twisted her about)
-				-- too far for her arm: a step or two up to it. Furniture in the way: she reaches from where she gets to
-				local spot = { x = o.point.x - dx / d * Animation.REACH, y = o.point.y - dy / d * Animation.REACH, z = o.point.z, h = math.atan2(-dx, dy) }
-				local there, info = Animation.walk_to(ped, spot, { clock = o.clock, cancel = off })
-				if not there and info and info.cancelled then return end
-			end
-			if not Animation.face(ped, o.point, { clock = o.clock, cancel = off }) and off() then return end
-			hands:empty()
+			-- everything the clips need is asked for now, it comes while she walks
+			for _, c in pairs(Animation.CLIPS) do nat(N.REQ_ANIM_DICT, vise.joaat(c[1])) end
 			local bone = nat(HAND_BONE, ped, 28422) -- PH_R_Hand
 			tidy = { bone = type(bone) == "number" and bone > 0 and bone or nil }
-			ok = scene(tidy, off, function(): boolean return not hit end, full > 0 and Animation.OVER_CARRY or 0, act)
+			local T = tidy
+			if prepare and T.bone then
+				Animation.side(function()
+					if not T.over then prepare(T) end
+					T.ready = true
+					if T.over then T.clean() end -- she was faster, or walked on
+				end)
+			else
+				T.ready = true
+			end
+			local t0, flow = o.clock(), CFG.flow_animations ~= false
+			local dx, dy = o.point.x - x, o.point.y - y
+			local d = math.sqrt(dx * dx + dy * dy)
+			local spot = nil :: any
+			if d > (o.touch and 1.35 or Animation.REACH + 0.35) then -- (at a door she stands right already: a step there only twisted her about)
+				-- too far for her arm: a step or two up to it. Furniture in the way: she reaches from where she gets to
+				spot = { x = o.point.x - dx / d * Animation.REACH, y = o.point.y - dy / d * Animation.REACH, z = o.point.z, h = math.atan2(-dx, dy) }
+				local info = flow and Animation.walk_into(ped, spot, 0.2, { clock = o.clock, cancel = off }) or nil
+				if info and info.cancelled then return end
+				if not info then
+					local there, w = Animation.walk_to(ped, spot, { clock = o.clock, cancel = off })
+					if not there and w and w.cancelled then return end
+					spot = nil
+				end
+			end
+			if flow and (spot or math.abs(turn_to(ped, o.point)) < math.rad(45)) then
+				-- the rest of the turn and the last centimetres while the first clip blends in
+				local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
+				local h = spot and spot.h or type(px) == "number" and math.atan2(-(o.point.x - px), o.point.y - py) or nil
+				Animation.ease(ped, { x = spot and spot.x, y = spot and spot.y, h = h }, o.clock, 0.35, { alive = function(): boolean return not T.over end })
+			elseif not Animation.face(ped, o.point, { clock = o.clock, cancel = off }) and off() then
+				return
+			end
+			hands:empty()
+			log_(string.format("animation: %s: the clip starts %.1f s after the button", what, o.clock() - t0))
+			ok = scene(T, off, function(): boolean return not hit end, full > 0 and Animation.OVER_CARRY or 0, act)
 		end)
 		if not fine then
 			log_("animation: " .. what .. ": " .. tostring(err))
@@ -820,8 +916,13 @@ local function hands_on(ped: any, o: any, what: string, scene: any): ()
 		end
 		if ok then act() end
 		if tidy then
-			if tidy.hand then tidy.hand:stop() end
-			if tidy.prop then SLOW.kill(tidy.prop) end
+			tidy.over = true
+			tidy.clean = function(): ()
+				if tidy.hand then tidy.hand:stop() end
+				if tidy.prop then SLOW.kill(tidy.prop) end
+				tidy.hand, tidy.prop = nil, nil
+			end
+			if tidy.ready then tidy.clean() end -- else at the end of Animation.side above
 		end
 		hands:draw()
 		log_(string.format("animation: %s: %s", what, hit and "done" or "the player walked on"))
@@ -829,9 +930,10 @@ local function hands_on(ped: any, o: any, what: string, scene: any): ()
 	end)
 end
 function Animation.grab(ped: any, o: any): ()
-	hands_on(ped, o, "takes it", function(T: any, off: any, free: any, over: number, act: any): boolean
+	hands_on(ped, o, "takes it", o.prop and o.model and function(T: any): ()
+		T.hand = Animation.hand(ped, T.bone, o.model, { o.point.x, o.point.y, o.point.z - 3.0 })
+	end, function(T: any, off: any, free: any, over: number, act: any): boolean
 		local function each(): () if T.hand then T.hand:tick(o.clock()) end end
-		if o.prop and T.bone and o.model then T.hand = Animation.hand(ped, T.bone, o.model, { o.point.x, o.point.y, o.point.z - 3.0 }) end
 		return chain(ped, {
 			{ clip = Animation.CLIPS.reach, leave = 0.62 },
 			{ clip = Animation.CLIPS.lift, at = 0.06, leave = 0.26, fn = function()
@@ -851,17 +953,25 @@ function Animation.grab(ped: any, o: any): ()
 	end)
 end
 function Animation.tap(ped: any, o: any): ()
-	hands_on(ped, o, "holds the card to the reader", function(T: any, off: any, free: any, over: number, act: any): boolean
-		if o.model and T.bone and Props.load(o.model, 30) then T.prop = Animation.hidden_prop(o.model, { o.point.x, o.point.y, o.point.z - 3.0 }, 20) end
-		if T.prop then
-			local H = Animation.CARD_HOLD
-			Props.hold(T.prop, false)
-			Props.attach(T.prop, ped, T.bone, H.x, H.y, H.z, math.rad(H.rx), math.rad(H.ry), math.rad(H.rz), true)
-		end
+	hands_on(ped, o, "holds the card to the reader", o.model and function(T: any): ()
+		local e = Props.load(o.model, 30) and Animation.hidden_prop(o.model, { o.point.x, o.point.y, o.point.z - 3.0 }, 20) or nil
+		if not e then return end
+		local H = Animation.CARD_HOLD
+		Props.hold(e, false)
+		Props.attach(e, ped, T.bone, H.x, H.y, H.z, math.rad(H.rx), math.rad(H.ry), math.rad(H.rz), true)
+		T.prop = e
+		if T.shows and not T.over then Props.show(e, true) end -- her arm is up already
+	end, function(T: any, off: any, free: any, over: number, act: any): boolean
 		return chain(ped, {
-			{ clip = Animation.CLIPS.reach, at = 0.25, leave = 0.62, fn = function() if T.prop then Props.show(T.prop, true) end end }, -- it comes out as the arm goes forward
+			{ clip = Animation.CLIPS.reach, at = 0.25, leave = 0.62, fn = function()
+				T.shows = true
+				if T.prop then Props.show(T.prop, true) end
+			end }, -- it comes out as the arm goes forward
 			{ clip = Animation.CLIPS.lift, at = 0.05, leave = 0.24, fn = act },
-			{ clip = Animation.CLIPS.pocket, at = 0.5, leave = 0.9, fn = function() if T.prop then Props.show(T.prop, false) end end },
+			{ clip = Animation.CLIPS.pocket, at = 0.5, leave = 0.9, fn = function()
+				T.shows = nil
+				if T.prop then Props.show(T.prop, false) end
+			end },
 		}, o.clock, off, free, function() end, over)
 	end)
 end

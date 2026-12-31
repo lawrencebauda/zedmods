@@ -185,7 +185,7 @@ function ESP.frame(dt: number?): ()
 			if CFG.zone_helicopter_path_esp == true then
 				local multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 				local orbit_radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * multiplier)
-				local altitude = DeathSquad.heli_altitude()
+				local altitude = DeathSquad.heli_altitude(R)
 				local segments = math.clamp(math.floor(tonumber(CFG.zone_helicopter_path_segments) or 36), 8, 72)
 				local two_pi = math.pi * 2.0
 				for dot = 0, segments - 1 do

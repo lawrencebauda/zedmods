@@ -94,7 +94,8 @@ do
 	local ok, v = pcall(vise.storage.get, "native_heli_height")
 	if ok and type(v) == "table" and type(v.n) == "number" and type(v.h) == "number" then NATIVE.n, NATIVE.h = v.n, v.h end
 end
-function Squad.heli_altitude(): number
+function Squad.heli_altitude(Z: any?): number
+	if Z and Z.i == 99 then return math.clamp(tonumber(CFG.zone_big_helicopter_altitude) or 75.0, 55.0, 200.0) end -- its roof is about 50 m high
 	local most = math.max(12.0, tonumber(CFG.zone_helicopter_altitude) or 18.0)
 	if CFG.zone_helicopter_match_native == true and NATIVE.n >= 3 then return math.clamp(NATIVE.h, 12.0, most) end
 	return most
@@ -3388,19 +3389,19 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	if H.flight_mode == "orbit" then return true end
 	pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true) -- on patrol nothing breaks his flight order
 	local null_handle = string.rep(string.char(0), 16)
-	local tx, ty, tz = Z.x, Z.y, Z.z + Squad.heli_altitude()
+	local tx, ty, tz = Z.x, Z.y, Z.z + Squad.heli_altitude(Z)
 	local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 	local radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * range_multiplier)
 	local speed = CFG.zone_helicopter_speed or 20.0
 	-- the task has a flight height of its own next to the target point: both go down together
-	local max_height = math.max(20, math.floor(math.max(tonumber(CFG.zone_helicopter_max_height) or 30, Squad.heli_altitude() + 10.0)))
+	local max_height = math.max(20, math.floor(math.max(tonumber(CFG.zone_helicopter_max_height) or 30, Squad.heli_altitude(Z) + 10.0)))
 	local ok, err = pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz, 4, speed, radius, -1.0, max_height, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 	if not ok then
 		log_("Buzzard orbit mission failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
 		return false
 	end
 	H.flight_mode, H.target_ped, H.patrol_timer = "orbit", nil, 0.0
-	log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), Squad.heli_altitude(), max_height))
+	log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), Squad.heli_altitude(Z), max_height))
 	return true
 end
 
@@ -3716,7 +3717,7 @@ function Squad.game_heli(her: any, dt: number): boolean
 	G.far = (not away or away > reach + 200.0) and G.far + dt or 0.0
 	if not G.on and G.near >= 1.0 then
 		G.on = true
-		log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves", away or 0.0))
+		log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves (not the one of the big bank)", away or 0.0))
 	elseif G.far >= 10.0 or not wanted and G.on and G.near == 0.0 and G.far > 3.0 then
 		if G.on then log_("helicopter: the game's own police helicopter is gone") end
 		G.on, G.car, G.far = false, nil, 0.0
@@ -3972,7 +3973,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
 	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
 	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
-	if CFG.zone_helicopter_low_patrol ~= false then
+	if CFG.zone_helicopter_low_patrol ~= false and Z.i ~= 99 then -- the big bank is a tower: low between the houses it was wrecked (vise.log, build .224)
 		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 		if type(bx) == "number" then
 			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0

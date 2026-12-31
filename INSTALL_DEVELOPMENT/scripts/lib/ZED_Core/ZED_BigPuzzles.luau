@@ -132,7 +132,7 @@ function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
 	SLOW.place_end()
 	P.on = true
 	local h = m.h or 0.0
-	P.scene = Animation.at_place(ped, { x = m.x, y = m.y, z = m.z, h = h }, {
+	P.scene = Animation.flow_place(ped, { x = m.x, y = m.y, z = m.z, h = h }, {
 		face = { x = m.x - math.sin(h) * 0.6, y = m.y + math.cos(h) * 0.6, z = m.z }, -- all prompts of these places hang there
 		clock = E.clock, dict = dict, clip = dict and "base" or nil, back = math.clamp(tonumber(CFG.puzzle_stand_back) or 0.11, 0.0, 0.4), blend = 0.5,
 		done = function(ok: boolean, _info: any)
