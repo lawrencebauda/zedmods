@@ -4,8 +4,8 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
-> **This is the private workshop of the mod.** Players get it from the public page: **[ZED_BankHeist](https://github.com/lawrencebauda/ZED_BankHeist)**, file
-> `INSTALL_RELEASES.zip` on its [releases page](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest). Newest build: **.229**.
+### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
+Build **.229**, the only file you need for playing. This repo is the workshop of the mod: the testing version, the tools and the notes. How to play in detail: [ZED_BankHeist](https://github.com/lawrencebauda/ZED_BankHeist).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -15,18 +15,28 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 ## Install
 You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
-1. Download this repo as a ZIP and open it.
-2. Pick **one** folder. Both are the same mod:
+1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
+2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
+3. Open `INSTALL_RELEASES.zip` and go into the folder `INSTALL_RELEASES`. Put the files in the matching folders:
+
+   | From the ZIP | Into your launcher's folder |
+   | :--- | :--- |
+   | everything inside `scripts` | `scripts` |
+   | everything inside `plugins` | `plugins` |
+
+   Choose **Replace** if Windows asks.
+4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
+
+**Two versions of the mod** are in this repo, install only one:
 
    | Folder | For | Countdown, small banks | Red zone, small banks |
    | :--- | :--- | :--- | :--- |
-   | **`INSTALL_RELEASES`** | Playing, without any testing tools | 80 seconds | 5 minutes |
+   | **`INSTALL_RELEASES`** (the ZIP above) | Playing, without any testing tools | 80 seconds | 5 minutes |
    | **`INSTALL_DEVELOPMENT`** | Testing, with labels on the screen and a log | 13 seconds | 1 minute |
 
    The Big One is the same in both: 3 minutes and 10 minutes.
 
-3. Drag **what is inside it** (`scripts` and `plugins`) into your VISE folder, the one with `vise.ini`, and choose **Replace**.
-4. Start the game.
+**Start over from zero?** Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
 
 **Updating?** Do the same again. It replaces `ZED_Settings.luau`, so write down your own numbers first. Your progress is kept.
 

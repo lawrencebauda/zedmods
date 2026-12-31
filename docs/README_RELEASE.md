@@ -4,7 +4,7 @@
 
 Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you.
 
-### [⬇️ Download the latest version](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest)
+### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
 
 > 🥚 **There's an Easter egg.** I won't tell you what, though.
 
@@ -43,14 +43,21 @@ The mod is completely separate from your game files. Install it, remove it, and 
 **You need**
 - Grand Theft Auto VI, version **1.0.2.1**
 - [VISE](https://github.com/letilav0/VISE), version **1.2.0 or newer**
+- Yasmani unlocked in the story, or you can't enter his shop
 
-**Steps**
-1. Download **`INSTALL_RELEASES.zip`** from the [latest release](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest). It is the only file you need, not "Source code".
-   **You need build 229 or newer: build 228 does not start.** Is `INSTALL_RELEASES.zip` not there? Click the green **Code** button at the top of this page, then **Download ZIP**.
-2. Open the ZIP and go into the folder `INSTALL_RELEASES`.
-3. Drag the two folders inside it, `scripts` and `plugins`, into your VISE folder. That is the folder with `vise.ini` in it.
-4. If Windows asks, choose **Replace**.
-5. Start the game.
+**Download [INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)** (build 229). It is the only file you need, not "Source code". **Build 228 does not start**, replace it if you have it.
+
+1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
+2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
+3. Open `INSTALL_RELEASES.zip` and go into the folder `INSTALL_RELEASES`. Put the files in the matching folders:
+
+   | From the ZIP | Into your launcher's folder |
+   | :--- | :--- |
+   | everything inside `scripts` | `scripts` |
+   | everything inside `plugins` | `plugins` |
+
+   Choose **Replace** if Windows asks.
+4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
 
 <details>
 <summary><b>Check that your download is the real one</b> (build 229)</summary>
@@ -65,13 +72,12 @@ It has to say this (capital letters are fine). If it doesn't, delete the file an
 ```
 </details>
 
-About 20 seconds after you first move your character, Yasmani writes to you. Then the mod works. To enter his shop, you must have unlocked him in the story.
 
 | I want to… | Do this |
 | :--- | :--- |
 | **Update** | Close the game and do the same steps again. Your progress is kept. If you changed `ZED_Settings.luau`, write down your numbers first, the file is replaced |
 | **Remove the mod** | Close the game. Delete `scripts/ZED_DLC.luau`, `scripts/lib/ZED_Core/`, the folders `ZED_Images`, `ZED_Sounds` and `ZED_Licenses` in `scripts/`, and `ZED_Bank.asi` and `ZED_BigBank.asi` in `plugins/` |
-| **Start over from zero** | Close the game and also delete `scripts/.data/ZED_DLC.json`. That is your progress |
+| **Start over from zero** | Close the game and delete `scripts/.data/ZED_DLC.json`. That deletes your whole inventory of this mod (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. There is no way back. Your GTA VI save is not touched |
 
 ⚠️ Don't use it together with another mod that changes the same banks, such as the original Bank Heist Mod.
 
