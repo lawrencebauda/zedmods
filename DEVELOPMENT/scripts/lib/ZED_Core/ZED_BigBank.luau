@@ -51,6 +51,7 @@ local CFG = { kit_required = true, leave_radius = 120.0, status_badges = false, 
 do
 	local ok, settings = pcall(require, "ZED_Core/ZED_Settings")
 	if ok and type(settings) == "table" and type(settings.big_one) == "table" then for key, value in pairs(settings.big_one) do CFG[key] = value end end
+	for _, text in require("ZED_Core/ZED_DoorList").read(CFG.doors) do vise.log("[ZED_BankHeist] doors: " .. text) end
 	if Core.Debug then for key, value in pairs(Core.Debug.BIG) do CFG[key] = value end end -- the labels, only with ZED_Debug.luau
 	local music = load("zed_big_music")
 	if type(music) == "table" then

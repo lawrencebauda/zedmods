@@ -24,7 +24,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigBank, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, CriminalProfile, DLC, Debug, Drilling, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
 | `ZED_Debug` | **Everything only for testing, may be deleted:** unit labels, doors, rooms, card finder, bank borders, props, debug menu, position editor, testing times (not in INSTALL_RELEASES) | CustomPrompt, DeathSquad, DoorList, Focus, Hud, Input, NPC, Notice, Props, Shop | BankState, BigDoors, BigLoot, BigRooms, DLC, Menu, RuntimeMapPlacements, Vaults | - |
 | `ZED_Logs` | **Everything that writes to vise.log, may be deleted** (not in INSTALL_RELEASES) | - | - | - |
-| `ZED_DoorList` | the list of all doors of the big bank with their objects | - | BigData, BigDoors | BigDoors, Debug |
+| `ZED_DoorList` | the list of all doors of the big bank with their objects | - | BigData, BigDoors | BigBank, BigDoors, Debug |
 | `ZED_Animation` | Walking to a spot, blending into and out of animations, props in a hand, full hands | Input, Props | - | BankState, BigBank, BigDoors, BigPuzzles, DLC, Drilling, NPC, Pickup, Shop |
 | `ZED_Focus` | Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards) | - | - | BankState, BigBank, BigCards, BigDoors, Debug |
 | `ZED_Prompts` | **The words of every prompt**, the names of the cards, what a key does | - | - | BigBank, BigBreach, BigCards, BigDoors, BigPuzzles, DLC, Hud, SpikeStrip |
@@ -66,7 +66,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_BigBank` | **The big bank:** its state, what is saved, closed after a robbery, language and music keys, and what runs when (its own tick) | , Animation, BigWords, CriminalProfile, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Prompts, Props, RuntimeDrills, Settings, Shop, Sound | BankState, BigBreach, BigCards, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
+| `ZED_BigBank` | **The big bank:** its state, what is saved, closed after a robbery, language and music keys, and what runs when (its own tick) | , Animation, BigWords, CriminalProfile, CustomPrompt, DeathSquad, DoorList, Focus, Hud, Input, NPC, Notice, Prompts, Props, RuntimeDrills, Settings, Shop, Sound | BankState, BigBreach, BigCards, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
 | `ZED_BigHeist` | The lift, the vault music and the mark on the map | Notice | BigData, BigPuzzles, BigRooms | - |
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | Props | - | - |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, DoorList, Focus, Input, NPC, Notice, Prompts | BigBank, BigCards, BigData, BigLoot, BigPuzzles, BigRooms, Props | - |

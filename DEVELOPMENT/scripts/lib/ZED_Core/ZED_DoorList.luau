@@ -8,6 +8,44 @@
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local DoorList = {} :: any
+-- THE LINES OF THE DOOR LIST (ZED_Settings.luau), once after loading. A line has one property for each question (build .244); in here the answers stand apart, so the doors ask what they always
+-- asked: card = false -> keycard; locked = "open" -> is_open; kick = "relock" -> rammable; alarm = "blast" -> blast_alarm; mod_words -> breach_prompt, own_prompt, snap_own.
+-- Old lines have those already and stay as they are. Returns what it did not understand.
+function DoorList.read(list: any): { string }
+	local wrong = {}
+	if type(list) ~= "table" then return wrong end
+	for _, d in list do
+		if type(d) ~= "table" or type(d.id) ~= "string" or d.keycard ~= nil then continue end
+		local function word(key: string, known: string?, other: any): boolean -- is it this word? Something nobody knows becomes "other"
+			local v = d[key]
+			if type(v) ~= "string" then return false end
+			if v == known then return true end
+			wrong[#wrong + 1] = string.format('%s: %s = "%s" is not known, it counts as %s', tostring(d.name or d.id), key, v, tostring(other))
+			d[key] = other
+			return false
+		end
+		d.keycard = d.card ~= false
+		if d.card == false then d.card = 1 elseif d.card ~= nil and d.card ~= 1 and d.card ~= 2 and d.card ~= "any" then
+			wrong[#wrong + 1] = string.format("%s: card = %s is not known, it counts as 1", tostring(d.name or d.id), tostring(d.card))
+			d.card = 1
+		end
+		if word("locked", "open", true) then d.locked, d.is_open = false, true end
+		word("snap_gun", nil, false)
+		if d.rammable == nil then
+			d.rammable = word("kick", "relock", false)
+			if d.rammable then d.kick = false end
+		end
+		if word("alarm", "blast", false) then d.alarm, d.blast_alarm = false, true end
+		local drawn = d.mod_words == "drawn"
+		local own = not drawn and word("mod_words", "game", nil)
+		if own or drawn then d.breach_prompt = d.kick ~= false end
+		if own then
+			d.own_prompt, d.snap_own = true, d.snap_gun ~= false
+			d.snap_gun = false
+		end
+	end
+	return wrong
+end
 function DoorList.big_one(E: any): ()
 local CFG, SLOW = E.CFG, E.SLOW
 DoorList.DOORS = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any

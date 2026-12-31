@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-31.243: door D22 asks for the security card on both sides (handle2); D22 and the roof door D25 open with the security card only") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-31.244: the door list has one property for each question, the doors behave as before") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
