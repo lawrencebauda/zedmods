@@ -3600,8 +3600,8 @@ end
 -- THE GAME'S OWN POLICE HELICOPTER TAKES OVER (wished by the user): once it is on the scene and after her, ours flies away and is taken away out of her sight, and no
 -- new one of ours comes as long as the game's is there. On the scene = in the air, a police pilot at the stick (the same person model as ours, seen in the game),
 -- not one of ours, within 250 m of her for three seconds while she has stars. Gone = dead, down or 500 m away for ten seconds.
--- All cars and helicopters of the game are looked through, 48 in a tick, a new round every 2 s; the one that is found is simply asked where it is.
-Squad.GAME_HELI = { car = nil :: any, near = 0.0, far = 0.0, on = false, at = -1, count = 0, wait = 0.0, models = {} :: { [any]: boolean }, stamp = -1 }
+-- All people of the game are looked through for a police pilot, 48 in a tick, a new round every 2 s; the one that is found is simply asked where it is.
+Squad.GAME_HELI = { car = nil :: any, near = 0.0, far = 0.0, on = false, at = -1, count = 0, wait = 0.0, stamp = -1 }
 function Squad.game_heli(her: any, dt: number): boolean
 	local G = Squad.GAME_HELI
 	if CFG.zone_helicopter_relief == false or not her or SLOW.paused then G.on = false return false end
@@ -3632,21 +3632,19 @@ function Squad.game_heli(her: any, dt: number): boolean
 		G.wait -= dt
 		if G.wait > 0.0 then return G.on end
 		G.wait = 2.0
-		local ok, count = pcall(ncall, "VISE::_POOL_SNAPSHOT", "i32->i32", 1)
+		local ok, count = pcall(ncall, "VISE::_POOL_SNAPSHOT", "i32->i32", 0) -- 0 = people, as the evacuation does it. Never 2 (objects): that crashed the game
 		if not ok or type(count) ~= "number" or count < 1 then return G.on end
 		G.at, G.count = 0, count
 	end
 	for _ = 1, 48 do
 		if G.at >= G.count then G.at = -1 break end
-		local ok, v = pcall(ncall, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 1, G.at)
+		local ok, pilot = pcall(ncall, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, G.at)
 		G.at += 1
-		if not ok or type(v) ~= "string" or not vise.native.handle_valid(v) then continue end
+		if not ok or type(pilot) ~= "string" or not vise.native.handle_valid(pilot) or not Squad.is_pilot(pilot) or nat(SLOW.N_IN_VEHICLE, pilot, false) ~= true then continue end
+		local okv, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", pilot, false)
+		if not okv or not zone_entity_exists(v) then continue end
 		local model = nat(N.GET_ENTITY_MODEL, v)
-		if model == nil then continue end
-		if G.models[model] == nil then G.models[model] = nat({ "VEHICLE::IS_THIS_MODEL_A_HELI", "u64->b" }, model) == true end
-		if not G.models[model] then continue end
-		local pilot = nat({ "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }, v, -1)
-		if not pilot or not zone_entity_exists(pilot) or not Squad.is_pilot(pilot) then continue end
+		if model == nil or nat({ "VEHICLE::IS_THIS_MODEL_A_HELI", "u64->b" }, model) ~= true then continue end
 		local ours = false
 		for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 			for _, Z in pairs(list) do

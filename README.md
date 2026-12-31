@@ -109,7 +109,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 | Puzzle: find the code | Arrow keys, Enter, Backspace to leave | D-pad, A, B |
 | Puzzles: wires, mirrors | W A S D, Enter, Backspace to leave | D-pad, A, B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
-| Testing version: all labels off and on | Numpad + | |
+| Testing version: menu with a switch for every label | Numpad +, then Numpad 8 2 4 6 5 | |
 | Testing version: write the x, y, z numbers to the log | Numpad * | |
 
 Vault music is off and no song is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
@@ -208,7 +208,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | **Status badges** | On, at the top right | Off, can be switched on |
 | **Settings** | In the script, and many in VISE's menu | One settings file that works as soon as you save it, a few in the menu |
 | **Installing** | Installer | Copy one folder |
-| **For testing** | A mapping menu | A second folder with labels, map icons and a log. Numpad + hides them |
+| **For testing** | A mapping menu | A second folder with labels, map icons and a log. Numpad + opens a menu for them |
 | **Files** | 3 scripts | About 40 small ones, sorted by topic |
 
 ### What only the original has

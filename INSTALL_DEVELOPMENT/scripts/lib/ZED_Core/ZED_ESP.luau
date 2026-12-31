@@ -5,7 +5,7 @@
 --   local ESP = require("ZED_Core/ZED_ESP")
 --   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
---   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off (esp_key, Numpad +)
+--   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off; the menu with a switch for each: esp_key, Numpad +
 --   (xyz_esp)                    numbers of her place, her aim, the nearest corners and prompts, always on for development; xyz_save_key writes them to vise.log
 --   (prop_esp)                   every object around her: name, id, place and offset from her; xyz_save_key writes the whole list to vise.log
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
@@ -230,7 +230,7 @@ function ESP.frame(dt: number?): ()
 	ESP.path = heli_path_items
 end
 
--- THE KEY FOR ALL OF IT (esp_key, Numpad +): everything in this file off, again: on, without touching the settings. Only where debug_esp = true, so only in
+-- ALL OF IT off, again: on ("ALL ESP" in the menu, esp_key, Numpad +), without touching the settings. Only where debug_esp = true, so only in
 -- INSTALL_DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
 -- What comes back is what was on before. After a restart everything is as the settings say.
 ESP.hidden = false
@@ -246,7 +246,7 @@ local function turn(cfg: any, names: { string }, on: boolean): ()
 		end
 	end
 end
-function ESP.all(on: boolean): ()
+function ESP.all(on: boolean, quiet: boolean?): ()
 	if CFG.debug_esp ~= true or on == not ESP.hidden then return end
 	ESP.hidden = not on
 	turn(CFG, SWITCHES, on)
@@ -257,7 +257,7 @@ function ESP.all(on: boolean): ()
 		ESP.circles_clear()
 	end
 	log_("all ESP " .. (on and "on" or "off"))
-	Notice.show(on and "esp_on" or "esp_off")
+	if not quiet then Notice.show(on and "esp_on" or "esp_off") end -- the menu shows it itself
 end
 
 -- ===== 2. ON THE SCREEN: units, doors, rooms, cards =====
@@ -542,13 +542,15 @@ local function xyz_start(near: any): ()
 end
 
 -- ===== 2c. PROPS: every object around her (as wished by the user, 2026-12-31) =====
--- prop_esp, off and on with all the others by esp_key (Numpad +); never in INSTALL_RELEASES. A dot on every object within prop_esp_range. The game shows 400 letters a
+-- prop_esp, switched in the menu (esp_key, Numpad +); never in INSTALL_RELEASES. A dot on every object within prop_esp_range. The game shows 400 letters a
 -- frame for all scripts, so not every object can have all its numbers at once: the one nearest to the middle of the screen has name, id, place and offset, the next ones
 -- their name and distance. xyz_save_key (Numpad *) writes ALL of them with everything to vise.log.
 --   OFF = where it is from her, turned with her: right, forwards, up in metres (minus = left, behind, below)     ORANGE = made by this mod
--- The objects come from VISE's list of the game's object pool: a new list every second, 60 of it in a frame.
+-- The table of all objects of the game (27,500 places) is only READ, with vise.memory, as for the door scan further down: a read cannot crash the game.
+-- NEVER VISE::_POOL_SNAPSHOT with 2 (objects): it has the game make a handle for every object of the map, and the game stopped itself (build .216, a few seconds after the
+-- start, launcher.log: 0x80000003 in the game's function that makes handles, called by VISE). Only the prop in the middle of the screen gets one, for its heading.
 ESP.props = {} :: { any }
-local PROP = { at = -1, n = 0, wait = 0.0, found = {} :: { any }, names = nil :: any, todo = nil :: any, sizes = {} :: any }
+local PROP = { at = -1, n = 0, wait = 0.0, found = {} :: { any }, names = nil :: any, todo = nil :: any, models = {} :: any, heads = {} :: any } :: any
 local function prop_id(m: any): string return "0x" .. string.upper(string.sub(tostring(m), 3)) end
 local function prop_names(): () -- the ids of the known names, 150 in a frame
 	if PROP.names == nil then
@@ -570,59 +572,230 @@ local function prop_offset(p: any): (number, number, number)
 	local dx, dy, c, s = p.x - at.x, p.y - at.y, math.cos(at.h), math.sin(at.h)
 	return dx * c + dy * s, -dx * s + dy * c, p.z - at.z
 end
+local GROUP = 15 -- objects of 0x110 bytes in one read of at most 4096
+local function prop_table(): boolean -- where the table is; false = not in this game version
+	if not PROP.base then
+		local ok, v = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
+		PROP.base = ok and type((vise :: any).memory) == "table" and tonumber(v) or nil
+	end
+	local pool = PROP.base and ESP.mem(PROP.base + 0xABBE2E8, 8)
+	local head = pool and ESP.mem(ESP.mem_ptr(pool, 0), 0x38)
+	if head then
+		PROP.items, PROP.stride, PROP.cap = ESP.mem_ptr(head, 0), buffer.readu32(head, 8), buffer.readu32(head, 12)
+		PROP.slots, PROP.mask = ESP.mem_ptr(head, 0x28), buffer.readu32(head, 0x30)
+	end
+	if not head or PROP.stride ~= 0x110 or PROP.cap < 1 or PROP.cap > 65536 or PROP.items < 65536 or PROP.slots < 65536 then
+		PROP.wait = 5.0 -- perhaps the game is not ready yet
+		if not PROP.told then PROP.told = true log_("prop ESP: the table of the objects is not there (yet), tried again every 5 s") end
+		return false
+	end
+	return true
+end
 function ESP.props_scan(dt: number): ()
 	prop_names()
-	local at, range = ESP.here, math.clamp(tonumber(CFG.prop_esp_range) or 15.0, 1.0, 100.0)
+	local M = ESP.prop_menu
+	local at, range = ESP.here, M.range
 	if PROP.at < 0 then
 		PROP.wait -= dt
-		if PROP.wait > 0.0 then return end
-		local ok, n = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 2) -- 2 = objects
-		PROP.wait = 1.0
-		if not ok or type(n) ~= "number" or n < 1 then
-			if not PROP.told then PROP.told = true log_("prop ESP: no list of the objects (" .. tostring(n) .. ")") end
-			return
-		end
-		PROP.at, PROP.n, PROP.found = 0, n, {}
+		if not M.now and (not M.auto or PROP.wait > 0.0) then return end
+		PROP.wait, M.now = 0.7, false
+		if not prop_table() then return end
+		PROP.at, PROP.n, PROP.found, PROP.models = 0, 0, {}, {}
 	end
-	for _ = 1, 60 do
-		if PROP.at >= PROP.n then -- the round is over
-			PROP.at = -1
-			for _, p in ipairs(PROP.found) do p.d = dist(at.x, at.y, at.z, p.x, p.y, p.z) end
-			table.sort(PROP.found, function(a, b) return a.d < b.d end)
-			ESP.props = PROP.found
-			return
-		end
-		local ok, e = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 2, PROP.at)
-		PROP.at += 1
-		if ok and type(e) == "string" and vise.native.handle_valid(e) then
-			local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
-			if type(x) == "number" and math.abs(x - at.x) <= range and math.abs(y - at.y) <= range and math.abs(z - at.z) <= range and dist(at.x, at.y, at.z, x, y, z) <= range then
-				local m = nat(N.GET_ENTITY_MODEL, e)
-				if m ~= nil then
-					local id = prop_id(m)
-					table.insert(PROP.found, { e = e, id = id, name = PROP.names[id], x = x, y = y, z = z, h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0, ours = SLOW.MINE[e] == true })
+	for _ = 1, 60 do -- 900 places in a frame, all of them in half a second; only what is near her is kept
+		if PROP.at >= PROP.cap then break end
+		local n = math.min(GROUP, PROP.cap - PROP.at)
+		local s = ESP.mem(PROP.slots + PROP.at * 4, n * 4)
+		local any = false
+		for k = 0, n - 1 do any = any or s ~= nil and bit32.band(buffer.readu32(s, k * 4), PROP.mask) == PROP.mask end
+		local b = any and ESP.mem(PROP.items + PROP.at * PROP.stride, n * PROP.stride)
+		if s and b then
+			for k = 0, n - 1 do
+				local o = k * PROP.stride
+				if bit32.band(buffer.readu32(s, k * 4), PROP.mask) == PROP.mask and buffer.readu8(b, o + 0x30) == 4 then
+					PROP.n += 1
+					local x = buffer.readf32(b, o + 0x70) + 32.0 * buffer.readi16(b, o + 0x7C)
+					local y = buffer.readf32(b, o + 0x74) + 32.0 * buffer.readi16(b, o + 0x7E)
+					local z = buffer.readf32(b, o + 0x78)
+					if math.abs(x - at.x) <= range and math.abs(y - at.y) <= range and math.abs(z - at.z) <= range and dist(at.x, at.y, at.z, x, y, z) <= range then
+						local info = ESP.mem_ptr(b, o + 0x20)
+						local id = PROP.models[info]
+						if id == nil then
+							local m = info > 65536 and ESP.mem(info + 0x60, 8)
+							id = m and string.format("0x%08X%08X", buffer.readu32(m, 4), buffer.readu32(m, 0)) or "?"
+							PROP.models[info] = id
+						end
+						table.insert(PROP.found, { id = id, name = PROP.names[id], x = x, y = y, z = z, slot = PROP.at + k })
+					end
 				end
 			end
 		end
+		PROP.at += n
+	end
+	if PROP.at < PROP.cap then return end
+	PROP.at = -1 -- the round is over
+	local ours = {}
+	for e in pairs(SLOW.MINE) do
+		local x, y, z = nil, nil, nil
+		if exists(e) then x, y, z = nat(N.GET_ENTITY_COORDS, e, true) end
+		if type(x) == "number" then ours[#ours + 1] = { x, y, z } end
+	end
+	for _, p in ipairs(PROP.found) do
+		p.d = dist(at.x, at.y, at.z, p.x, p.y, p.z)
+		for _, o in ours do if dist(p.x, p.y, p.z, o[1], o[2], o[3]) < 0.05 then p.ours = true end end
+		local h = PROP.heads[p.slot]
+		if h and h.id == p.id and dist(h.x, h.y, h.z, p.x, p.y, p.z) < 0.05 then p.h = h.h end
+	end
+	table.sort(PROP.found, function(a, b) return a.d < b.d end)
+	ESP.props = PROP.found
+	M.age, M.total = 0.0, PROP.n
+	if not PROP.said then
+		PROP.said = true
+		log_(string.format("prop ESP: %d objects in the game, %d within %.0f m", PROP.n, #ESP.props, range))
+	end
+	-- the heading of the one in the middle of the screen, asked once: the game's own search by model and place gives its handle
+	local m = ESP.prop_mid
+	if m and m.h == nil and m.id ~= "?" then
+		local e = Props.near(m.x, m.y, m.z, 0.3, m.id)
+		local h = e and vise.native.handle_valid(e) and tonumber(nat(N.GET_ENTITY_HEADING, e)) or false
+		m.h = h
+		PROP.heads[m.slot] = { id = m.id, x = m.x, y = m.y, z = m.z, h = h }
 	end
 end
 function ESP.props_write(): ()
 	if CFG.prop_esp ~= true or not ESP.here then return end
-	log_(string.format("props: %d within %.0f m of her at %.3f, %.3f, %.3f, heading %.4f", #ESP.props, tonumber(CFG.prop_esp_range) or 15.0, ESP.here.x, ESP.here.y, ESP.here.z, ESP.here.h))
+	log_(string.format("props: %d within %.0f m of her at %.3f, %.3f, %.3f, heading %.4f", #ESP.props, ESP.prop_menu.range, ESP.here.x, ESP.here.y, ESP.here.z, ESP.here.h))
 	for i, p in ipairs(ESP.props) do
 		local r, f, u = prop_offset(p)
-		log_(string.format("props: %d %s id %s { x = %.3f, y = %.3f, z = %.3f, h = %.4f } %.2f m, offset right %+.3f forward %+.3f up %+.3f%s", i, p.name or "(name not known)", p.id, p.x, p.y, p.z, p.h,
+		log_(string.format("props: %d %s id %s { x = %.3f, y = %.3f, z = %.3f%s } %.2f m, offset right %+.3f forward %+.3f up %+.3f%s", i, p.name or "(name not known)", p.id, p.x, p.y, p.z, p.h and string.format(", h = %.4f", p.h) or "",
 			p.d, r, f, u, p.ours and ", OURS" or ""))
 	end
 end
+-- THE MENU OF ALL ESP (esp_key, Numpad +, opens and closes it; wished by the user): every one with its own switch, all at once, and for the props how far, look again by
+-- hand or by itself. Numpad 8 / 2 = up / down, 4 / 6 = change, 5 = press. The arrows and letters belong to the game. What is switched here stays until the game or the
+-- script starts again, then ZED_Settings.luau counts; only how far and by itself or by hand are remembered.
+ESP.prop_menu = { open = false, row = 1, range = 15.0, auto = true, now = false, age = 0.0, total = 0 } :: any
+local STEPS = { 1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100 }
+local function menu_load(): ()
+	local M = ESP.prop_menu
+	M.range = math.clamp(tonumber(CFG.prop_esp_range) or 15.0, 1.0, 100.0)
+	local ok, v = pcall(vise.storage.get, "zed_prop_esp")
+	if ok and type(v) == "table" then
+		if type(v.range) == "number" then M.range = math.clamp(v.range, 1.0, 100.0) end
+		if type(v.auto) == "boolean" then M.auto = v.auto end
+	end
+end
+local function menu_keep(): () pcall(vise.storage.set, "zed_prop_esp", { range = ESP.prop_menu.range, auto = ESP.prop_menu.auto }) end
+-- one switch: its table (the big bank has its own settings, nil = it is not loaded yet), and what has to be tidied up when it goes off
+local function switch(name: string, key: string, big: boolean?, off: any?): any
+	local function cfg(): any
+		if big then return ESP.big_cfg end
+		return CFG
+	end
+	return {
+		name = name,
+		value = function(): string
+			local c = cfg()
+			if not c then return "NOT LOADED" end
+			return (not ESP.hidden and c[key] == true) and "ON" or "OFF"
+		end,
+		use = function(): ()
+			local c = cfg()
+			if not c then return end
+			local on = ESP.hidden or c[key] ~= true
+			if ESP.hidden then -- all of it was off: only this one comes on
+				ESP.all(true, true)
+				for _, k in ipairs(SWITCHES) do CFG[k] = false end
+				if ESP.big_cfg then for _, k in ipairs(BIG_SWITCHES) do ESP.big_cfg[k] = false end end
+				ESP.borders = false
+			end
+			c[key] = on
+			if not on and off then off() end
+			log_("ESP menu: " .. name .. (on and " on" or " off"))
+		end,
+	}
+end
+local function units_off(): ()
+	ESP.units_clear()
+	ESP.units_empty()
+end
+local ROWS = {
+	{ name = "ALL ESP", value = function() return ESP.hidden and "OFF" or "ON" end, use = function() ESP.all(ESP.hidden, true) end },
+	switch("POSITION", "xyz_esp"),
+	switch("PROPS", "prop_esp"),
+	{ name = "- RANGE", value = function() return string.format("%d M", ESP.prop_menu.range) end, step = function(more: boolean)
+		local M = ESP.prop_menu
+		local new = M.range
+		if more then
+			for _, s in ipairs(STEPS) do if s > M.range + 0.01 then new = s break end end
+		else
+			for k = #STEPS, 1, -1 do if STEPS[k] < M.range - 0.01 then new = STEPS[k] break end end
+		end
+		if new == M.range then return end
+		M.range, M.now = new, true
+		PROP.at = -1 -- a round that is under way still has the old one
+		menu_keep()
+	end },
+	{ name = "- AUTO SCAN", value = function() return ESP.prop_menu.auto and "ON" or "OFF" end, use = function()
+		ESP.prop_menu.auto = not ESP.prop_menu.auto
+		menu_keep()
+	end },
+	{ name = "- SCAN NOW", value = function() return string.format("%d FOUND", #ESP.props) end, press = function() ESP.prop_menu.now, ESP.prop_menu.flash, PROP.at = true, 0.4, -1 end },
+	switch("POLICE", "responding_unit_esp", false, units_off),
+	switch("KILLS", "show_officer_count"),
+	switch("HELI ROUTE", "zone_helicopter_path_esp"),
+	switch("BANK CIRCLES", "redzone_esp", false, function() ESP.circles_clear() end),
+	{ name = "BANK BORDERS", value = function() return (ESP.borders and not ESP.hidden) and "ON" or "OFF" end, use = function() if not ESP.hidden then ESP.borders = not ESP.borders end end },
+	switch("BIG DOORS", "door_esp", true),
+	switch("BIG CARDS", "card_esp", true),
+	switch("BIG ROOMS", "room_esp", true),
+	{ name = "SAVE TO LOG", press = function() xyz_write() end },
+} :: { any }
+function ESP.menu_tick(dt: number): () -- every frame, also while all of it is off
+	local M = ESP.prop_menu
+	M.flash = math.max(0.0, (M.flash or 0.0) - dt)
+	if CFG.esp_key ~= "" and SLOW.key_just(CFG.esp_key) then M.open = not M.open end
+	if not M.open then return end
+	if SLOW.key_just("NUMPAD8") then M.row = (M.row - 2) % #ROWS + 1 end
+	if SLOW.key_just("NUMPAD2") then M.row = M.row % #ROWS + 1 end
+	local less, more, press = SLOW.key_just("NUMPAD4"), SLOW.key_just("NUMPAD6"), SLOW.key_just("NUMPAD5")
+	local R = ROWS[M.row]
+	if R.step then
+		if less or more or press then R.step(not less) end
+	elseif R.use then
+		if less or more or press then R.use() end
+	elseif press and R.press then R.press() end
+end
+local function menu_draw(Draw: any): ()
+	local M = ESP.prop_menu
+	local x, y, w, row = 30, 95, 250, 23 -- top left: the map is below, the position numbers under it
+	local size = Draw.cap_size and Draw.cap_size(11, "condensed") or 16
+	local WHITE, GREY, PINK, GREEN, RED = { 245, 245, 250, 1 }, { 170, 170, 185, 1 }, { 255, 130, 220, 1 }, { 110, 235, 140, 1 }, { 240, 110, 110, 1 }
+	local function text(s: string, tx: number, ty: number, c: any, align: string): () Draw.text(s, tx, ty, { size = size, face = "condensed", capline = true, align = align, color = c }) end
+	Draw.rect(x, y, w, 34 + #ROWS * row + 26, { 12, 12, 18, 0.9 })
+	Draw.rect(x, y, w, 3, PINK)
+	text("ESP", x + 12, y + 13, PINK, "left")
+	for k, R in ipairs(ROWS) do
+		local ry, on = y + 32 + (k - 1) * row, M.row == k
+		if on then Draw.rect(x + 5, ry, w - 10, row - 2, { 255, 130, 220, (M.flash or 0.0) > 0.0 and 0.75 or 0.3 }) end
+		text(R.name, x + 13, ry + 5, on and WHITE or GREY, "left")
+		local v = R.value and R.value()
+		if v then text(v, x + w - 13, ry + 5, v == "ON" and GREEN or v == "OFF" and RED or on and WHITE or GREY, "right") end
+	end
+	text("NUM 8 2 / 4 6 / 5", x + 13, y + 32 + #ROWS * row + 6, GREY, "left")
+end
 local function props_start(): ()
+	menu_load()
 	if not UI then return end
+	UI.hud(function(_dt: number)
+		if ESP.prop_menu.open and CFG.debug_esp == true and not SLOW.big_puzzle and not (UI.busy and UI.busy()) then menu_draw(UI.draw) end
+	end)
 	UI.hud(function(_dt: number)
 		if #ESP.props == 0 or not ESP.here or CFG.prop_esp ~= true or CFG.debug_esp ~= true or ESP.hidden or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
 		local Draw = UI.draw
 		local okc, used = pcall(function() return (Draw :: any).count() end)
 		local left = math.clamp(350 - (okc and type(used) == "number" and used or 250), 0, 200) -- what the others have left
-		if left < 20 then return end
+		if left < 20 then ESP.prop_mid = nil return end
 		local W, size = Draw.width(), Draw.cap_size and Draw.cap_size(11, "condensed") or 16
 		local bx, by, seen, mid, best = buffer.create(4), buffer.create(4), {}, nil, 1e9
 		for i, p in ipairs(ESP.props) do
@@ -648,6 +821,7 @@ local function props_start(): ()
 			left -= 1
 			Draw.shape("circle", s.x - r, s.y - r, r * 2, r * 2, s.p.ours and ORANGE or PINK)
 		end
+		ESP.prop_mid = mid and mid.p or nil
 		if mid then -- all about the one in the middle
 			local p = mid.p
 			local r, f, u = prop_offset(p)
@@ -655,7 +829,7 @@ local function props_start(): ()
 			text(p.name or "NAME NOT KNOWN", mid.x, mid.y + 12, p.ours and ORANGE or PINK)
 			text("ID " .. p.id, mid.x, mid.y + 28, WHITE)
 			text(string.format("OFF %.2f %.2f %.2f", r, f, u), mid.x, mid.y + 44, WHITE)
-			text(string.format("%.2f %.2f %.2f H %.2f", p.x, p.y, p.z, p.h), mid.x, mid.y + 60, WHITE)
+			text(string.format("%.2f %.2f %.2f%s", p.x, p.y, p.z, p.h and string.format(" H %.2f", p.h) or ""), mid.x, mid.y + 60, WHITE)
 		end
 		for _, s in ipairs(seen) do if s ~= mid and left > 0 then dot(s, 3) end end
 		local boxes = mid and { { mid.x, mid.y + 36, 60 } } or {}
@@ -679,7 +853,7 @@ function ESP.overlay(nearest_vault: any): ()
 	props_start()
 	vise.on_tick(function(dt: number)
 		xyz_tick(dt)
-		if CFG.debug_esp == true and SLOW.key_just(CFG.esp_key) then ESP.all(ESP.hidden) end
+		if CFG.debug_esp == true then ESP.menu_tick(dt or 0.0) end
 		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
 			ESP.borders = not ESP.borders
 			log_("boundary overlay " .. (ESP.borders and "on" or "off"))

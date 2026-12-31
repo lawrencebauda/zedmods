@@ -82,10 +82,10 @@ return {
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
-		esp_key = "ADD", -- Numpad +: ALL debug ESP off / on while you play. Only works with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
-		xyz_esp = true, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
-		prop_esp = true, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
-		prop_esp_range = 15.0, -- metres around you (1 to 100)
+		esp_key = "ADD", -- Numpad +: opens / closes the ESP MENU, with a switch for every ESP and for all of them (Numpad 8 / 2 = up / down, 4 / 6 = change, 5 = press). Only with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
+		xyz_esp = true, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
+		prop_esp = true, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
+		prop_esp_range = 15.0, -- metres around you (1 to 100) until you change it in the ESP menu
 		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers, and every prop, to vise.log, ready to paste
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
