@@ -550,16 +550,16 @@ end
 -- NEVER VISE::_POOL_SNAPSHOT with 2 (objects): it has the game make a handle for every object of the map, and the game stopped itself (build .216, a few seconds after the
 -- start, launcher.log: 0x80000003 in the game's function that makes handles, called by VISE). Only the prop in the middle of the screen gets one, for its heading.
 ESP.props = {} :: { any }
-local PROP = { at = -1, n = 0, wait = 0.0, found = {} :: { any }, names = nil :: any, todo = nil :: any, models = {} :: any, heads = {} :: any } :: any
+local PROP = { at = 0, wait = 0.0, round = 0, known = {} :: any, names = nil :: any, todo = nil :: any, models = {} :: any } :: any
 local function prop_id(m: any): string return "0x" .. string.upper(string.sub(tostring(m), 3)) end
-local function prop_names(): () -- the ids of the known names, 150 in a frame
+local function prop_names(): () -- the ids of the known names, 40 in a frame
 	if PROP.names == nil then
 		PROP.names = {}
 		local ok, text = pcall(require, "ZED_Core/ZED_PropNames")
 		if ok and type(text) == "string" then PROP.todo = string.gmatch(text, "%S+") end
 	end
 	if not PROP.todo then return end
-	for _ = 1, 150 do
+	for _ = 1, 40 do
 		local n = PROP.todo()
 		if not n then PROP.todo = nil return end
 		n = string.gsub(n, "^%*", "prop_am_")
@@ -572,7 +572,6 @@ local function prop_offset(p: any): (number, number, number)
 	local dx, dy, c, s = p.x - at.x, p.y - at.y, math.cos(at.h), math.sin(at.h)
 	return dx * c + dy * s, -dx * s + dy * c, p.z - at.z
 end
-local GROUP = 15 -- objects of 0x110 bytes in one read of at most 4096
 local function prop_table(): boolean -- where the table is; false = not in this game version
 	if not PROP.base then
 		local ok, v = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
@@ -591,75 +590,130 @@ local function prop_table(): boolean -- where the table is; false = not in this 
 	end
 	return true
 end
-function ESP.props_scan(dt: number): ()
-	prop_names()
-	local M = ESP.prop_menu
-	local at, range = ESP.here, M.range
-	if PROP.at < 0 then
-		PROP.wait -= dt
-		if not M.now and (not M.auto or PROP.wait > 0.0) then return end
-		PROP.wait, M.now = 0.7, false
-		if not prop_table() then return end
-		PROP.at, PROP.n, PROP.found, PROP.models = 0, 0, {}, {}
-	end
-	for _ = 1, 60 do -- 900 places in a frame, all of them in half a second; only what is near her is kept
-		if PROP.at >= PROP.cap then break end
-		local n = math.min(GROUP, PROP.cap - PROP.at)
-		local s = ESP.mem(PROP.slots + PROP.at * 4, n * 4)
-		local any = false
-		for k = 0, n - 1 do any = any or s ~= nil and bit32.band(buffer.readu32(s, k * 4), PROP.mask) == PROP.mask end
-		local b = any and ESP.mem(PROP.items + PROP.at * PROP.stride, n * PROP.stride)
-		if s and b then
-			for k = 0, n - 1 do
-				local o = k * PROP.stride
-				if bit32.band(buffer.readu32(s, k * 4), PROP.mask) == PROP.mask and buffer.readu8(b, o + 0x30) == 4 then
-					PROP.n += 1
-					local x = buffer.readf32(b, o + 0x70) + 32.0 * buffer.readi16(b, o + 0x7C)
-					local y = buffer.readf32(b, o + 0x74) + 32.0 * buffer.readi16(b, o + 0x7E)
-					local z = buffer.readf32(b, o + 0x78)
-					if math.abs(x - at.x) <= range and math.abs(y - at.y) <= range and math.abs(z - at.z) <= range and dist(at.x, at.y, at.z, x, y, z) <= range then
-						local info = ESP.mem_ptr(b, o + 0x20)
-						local id = PROP.models[info]
-						if id == nil then
-							local m = info > 65536 and ESP.mem(info + 0x60, 8)
-							id = m and string.format("0x%08X%08X", buffer.readu32(m, 4), buffer.readu32(m, 0)) or "?"
-							PROP.models[info] = id
-						end
-						table.insert(PROP.found, { id = id, name = PROP.names[id], x = x, y = y, z = z, slot = PROP.at + k })
-					end
-				end
-			end
-		end
-		PROP.at += n
-	end
-	if PROP.at < PROP.cap then return end
-	PROP.at = -1 -- the round is over
+-- One read costs up to half a millisecond in the game: 60 to 120 of them in every frame took 36 to 125 ms and halved the frames (vise.log, build .217). So now a frame has
+-- BUDGET seconds for all of this, measured, and at most READS reads. What was read is remembered: from the second round on only new objects and those near her are read again.
+local BUDGET, READS = 0.0008, 3
+local WINDOW = 15 -- objects of 0x110 bytes in one read of at most 4096
+local function clock(): number
+	local ok, t = pcall(function() return (vise :: any).time.clock() end)
+	return ok and type(t) == "number" and t or 0.0
+end
+local function prop_round_end(at: any, range: number): ()
+	local M, list, total = ESP.prop_menu, {}, 0
 	local ours = {}
 	for e in pairs(SLOW.MINE) do
 		local x, y, z = nil, nil, nil
 		if exists(e) then x, y, z = nat(N.GET_ENTITY_COORDS, e, true) end
 		if type(x) == "number" then ours[#ours + 1] = { x, y, z } end
 	end
-	for _, p in ipairs(PROP.found) do
-		p.d = dist(at.x, at.y, at.z, p.x, p.y, p.z)
-		for _, o in ours do if dist(p.x, p.y, p.z, o[1], o[2], o[3]) < 0.05 then p.ours = true end end
-		local h = PROP.heads[p.slot]
-		if h and h.id == p.id and dist(h.x, h.y, h.z, p.x, p.y, p.z) < 0.05 then p.h = h.h end
+	for slot, o in pairs(PROP.known) do
+		if o.round ~= PROP.round then PROP.known[slot] = nil continue end -- not there any more
+		total += 1
+		if o.x and math.abs(o.x - at.x) <= range and math.abs(o.y - at.y) <= range and math.abs(o.z - at.z) <= range then
+			local d = dist(at.x, at.y, at.z, o.x, o.y, o.z)
+			if d <= range then
+				local p = { id = o.id, name = PROP.names[o.id], x = o.x, y = o.y, z = o.z, d = d, h = o.h, o = o }
+				for _, q in ours do if dist(p.x, p.y, p.z, q[1], q[2], q[3]) < 0.05 then p.ours = true end end
+				list[#list + 1] = p
+			end
+		end
 	end
-	table.sort(PROP.found, function(a, b) return a.d < b.d end)
-	ESP.props = PROP.found
-	M.age, M.total = 0.0, PROP.n
+	table.sort(list, function(a, b) return a.d < b.d end)
+	ESP.props = list
+	M.age, M.total = 0.0, total
 	if not PROP.said then
 		PROP.said = true
-		log_(string.format("prop ESP: %d objects in the game, %d within %.0f m", PROP.n, #ESP.props, range))
+		log_(string.format("prop ESP: %d objects in the game, %d within %.0f m, first look took %.1f s", total, #list, range, PROP.took))
 	end
+end
+function ESP.props_scan(dt: number): ()
+	prop_names()
+	local M, at = ESP.prop_menu, ESP.here
 	-- the heading of the one in the middle of the screen, asked once: the game's own search by model and place gives its handle
 	local m = ESP.prop_mid
-	if m and m.h == nil and m.id ~= "?" then
+	if m and m.h == nil and m.id and m.id ~= "?" then
 		local e = Props.near(m.x, m.y, m.z, 0.3, m.id)
-		local h = e and vise.native.handle_valid(e) and tonumber(nat(N.GET_ENTITY_HEADING, e)) or false
-		m.h = h
-		PROP.heads[m.slot] = { id = m.id, x = m.x, y = m.y, z = m.z, h = h }
+		m.h = e and vise.native.handle_valid(e) and tonumber(nat(N.GET_ENTITY_HEADING, e)) or false
+		m.o.h = m.h
+	end
+	if PROP.phase == nil then -- resting
+		PROP.wait -= dt
+		if not M.now and (not M.auto or PROP.wait > 0.0) then return end
+		if not prop_table() then return end
+		M.now = false
+		PROP.phase, PROP.at, PROP.todo_list, PROP.done, PROP.took = "slots", 0, {}, 0, 0.0
+		PROP.round += 1
+	end
+	PROP.took += dt
+	local start, reads = clock(), 0
+	local keep = M.range + 25.0
+	while reads < READS and (reads == 0 or clock() - start < BUDGET) do
+		if PROP.phase == "slots" then -- which places are taken, 1024 in one read
+			local n = math.min(1024, PROP.cap - PROP.at)
+			local b = ESP.mem(PROP.slots + PROP.at * 4, n * 4)
+			reads += 1
+			if b then
+				local band, get, mask = bit32.band, buffer.readu32, PROP.mask
+				for k = 0, n - 1 do
+					local word = get(b, k * 4)
+					if word ~= 0 and band(word, mask) == mask then
+						local slot = PROP.at + k
+						local o = PROP.known[slot]
+						if o and o.word == word then
+							o.round = PROP.round
+							-- one that is near her may have moved, the others now and then
+							if o.x and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep or (slot + PROP.round) % 10 == 0 then table.insert(PROP.todo_list, slot) end
+						else
+							PROP.known[slot] = { word = word, round = PROP.round }
+							table.insert(PROP.todo_list, slot)
+						end
+					end
+				end
+			end
+			PROP.at += n
+			if PROP.at >= PROP.cap then PROP.phase = "objects" end
+		elseif PROP.done < #PROP.todo_list then -- where they are and what they are
+			local first = PROP.todo_list[PROP.done + 1]
+			local last = first
+			local stop = PROP.done + 1
+			while stop < #PROP.todo_list and PROP.todo_list[stop + 1] - first < WINDOW do
+				stop += 1
+				last = PROP.todo_list[stop]
+			end
+			local b = ESP.mem(PROP.items + first * PROP.stride, (last - first) * PROP.stride + 0x80)
+			reads += 1
+			for k = PROP.done + 1, stop do
+				local slot = PROP.todo_list[k]
+				local o, q = PROP.known[slot], (slot - first) * PROP.stride
+				if o and b and buffer.readu8(b, q + 0x30) == 4 then
+					local x = buffer.readf32(b, q + 0x70) + 32.0 * buffer.readi16(b, q + 0x7C)
+					local y = buffer.readf32(b, q + 0x74) + 32.0 * buffer.readi16(b, q + 0x7E)
+					local z = buffer.readf32(b, q + 0x78)
+					if o.x and dist(o.x, o.y, o.z, x, y, z) > 0.05 then o.h = nil end -- it moved
+					o.x, o.y, o.z = x, y, z
+					local info = ESP.mem_ptr(b, q + 0x20)
+					if o.info ~= info then o.info, o.id = info, nil end
+				end
+			end
+			PROP.done = stop
+		else -- the ids: only of those near her, each kind of object once
+			local want = nil
+			for _, o in pairs(PROP.known) do
+				if o.x and not o.id and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep then
+					o.id = PROP.models[o.info]
+					if not o.id then want = o break end
+				end
+			end
+			if not want then
+				PROP.phase, PROP.wait = nil, 1.0
+				prop_round_end(at, M.range)
+				return
+			end
+			local v = want.info > 65536 and ESP.mem(want.info + 0x60, 8)
+			reads += 1
+			want.id = v and string.format("0x%08X%08X", buffer.readu32(v, 4), buffer.readu32(v, 0)) or "?"
+			PROP.models[want.info] = want.id
+		end
 	end
 end
 function ESP.props_write(): ()
@@ -733,14 +787,14 @@ local ROWS = {
 		end
 		if new == M.range then return end
 		M.range, M.now = new, true
-		PROP.at = -1 -- a round that is under way still has the old one
+		PROP.phase = nil -- a round that is under way still has the old one
 		menu_keep()
 	end },
 	{ name = "- AUTO SCAN", value = function() return ESP.prop_menu.auto and "ON" or "OFF" end, use = function()
 		ESP.prop_menu.auto = not ESP.prop_menu.auto
 		menu_keep()
 	end },
-	{ name = "- SCAN NOW", value = function() return string.format("%d FOUND", #ESP.props) end, press = function() ESP.prop_menu.now, ESP.prop_menu.flash, PROP.at = true, 0.4, -1 end },
+	{ name = "- SCAN NOW", value = function() return string.format("%d FOUND", #ESP.props) end, press = function() ESP.prop_menu.now, ESP.prop_menu.flash, PROP.phase = true, 0.4, nil end },
 	switch("POLICE", "responding_unit_esp", false, units_off),
 	switch("KILLS", "show_officer_count"),
 	switch("HELI ROUTE", "zone_helicopter_path_esp"),
@@ -754,17 +808,21 @@ local ROWS = {
 function ESP.menu_tick(dt: number): () -- every frame, also while all of it is off
 	local M = ESP.prop_menu
 	M.flash = math.max(0.0, (M.flash or 0.0) - dt)
-	if CFG.esp_key ~= "" and SLOW.key_just(CFG.esp_key) then M.open = not M.open end
+	if CFG.esp_key ~= "" and SLOW.key_just(CFG.esp_key) then
+		M.open, M.drawn = not M.open, false
+		log_("ESP menu: " .. (M.open and "opened" or "closed"))
+	end
 	if not M.open then return end
-	if SLOW.key_just("NUMPAD8") then M.row = (M.row - 2) % #ROWS + 1 end
-	if SLOW.key_just("NUMPAD2") then M.row = M.row % #ROWS + 1 end
-	local less, more, press = SLOW.key_just("NUMPAD4"), SLOW.key_just("NUMPAD6"), SLOW.key_just("NUMPAD5")
+	-- with Num Lock off Windows calls the numpad keys arrows
+	if SLOW.key_just("NUMPAD8") or SLOW.key_just("UP") then M.row = (M.row - 2) % #ROWS + 1 end
+	if SLOW.key_just("NUMPAD2") or SLOW.key_just("DOWN") then M.row = M.row % #ROWS + 1 end
+	local less, more, press = SLOW.key_just("NUMPAD4") or SLOW.key_just("LEFT"), SLOW.key_just("NUMPAD6") or SLOW.key_just("RIGHT"), SLOW.key_just("NUMPAD5")
 	local R = ROWS[M.row]
 	if R.step then
 		if less or more or press then R.step(not less) end
 	elseif R.use then
 		if less or more or press then R.use() end
-	elseif press and R.press then R.press() end
+	elseif (press or more) and R.press then R.press() end
 end
 local function menu_draw(Draw: any): ()
 	local M = ESP.prop_menu
@@ -783,6 +841,11 @@ local function menu_draw(Draw: any): ()
 		if v then text(v, x + w - 13, ry + 5, v == "ON" and GREEN or v == "OFF" and RED or on and WHITE or GREY, "right") end
 	end
 	text("NUM 8 2 / 4 6 / 5", x + 13, y + 32 + #ROWS * row + 6, GREY, "left")
+	if not M.drawn then
+		M.drawn = true
+		local okc, used = pcall(function() return (Draw :: any).count() end)
+		log_("ESP menu: on the screen, pieces in this frame " .. tostring(okc and used))
+	end
 end
 local function props_start(): ()
 	menu_load()
