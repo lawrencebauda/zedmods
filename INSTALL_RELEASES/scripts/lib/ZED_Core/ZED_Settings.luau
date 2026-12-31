@@ -455,6 +455,11 @@ return {
 		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.
 		room_esp = false, -- true/false
 		room_esp_range = 25.0, -- metres: dots closer than this are shown
+		-- RADIUS of the three minigames, in metres
+		puzzle_pc_radius = 1.3, -- how near the security PC you must be for its prompt (code minigame), 0.5 to 5
+		puzzle_server_radius = 1.4, -- the same at the camera rack in the server room (mirrors)
+		puzzle_roof_radius = 1.4, -- the same at the alarm box on the roof (wires)
+		puzzle_leave_radius = 2.5, -- how far you may walk away before a minigame closes, up to 10; always at least 0.5 more than the numbers above
 		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
 		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle opens, in seconds; no time runs meanwhile; 0 = none
 		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave the code puzzle with Backspace (B), in seconds; 0 = none

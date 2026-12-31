@@ -137,6 +137,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `units_open_doors` | true | Big One: officers and guards open locked doors |
 | `zone_big_harder_seconds` | 45 | Big One: seconds inside until the next, harder level |
 | `zone_big_ff50_chance` / `_max` | 0.45 / 3 | Big One: chance of an FF-50, and how many at once |
+| `puzzle_pc_radius` / `puzzle_leave_radius` | 1.3 / 2.5 | Big One: metres to the PC for its prompt, and how far you can walk before the puzzle closes |
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 

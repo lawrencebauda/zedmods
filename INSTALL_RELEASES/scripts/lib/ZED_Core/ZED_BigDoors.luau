@@ -813,7 +813,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 	end
 	local box = C.box
-	if box and not C.alarm_cut and math.abs(z - box.z) < 1.5 and math.sqrt((x - box.x) ^ 2 + (y - box.y) ^ 2) < 1.4 then
+	if box and not C.alarm_cut and math.abs(z - box.z) < 1.5 and math.sqrt((x - box.x) ^ 2 + (y - box.y) ^ 2) < SLOW.puzzle_near("roof") then
 		local fx, fy = -math.sin(box.h or 0), math.cos(box.h or 0)
 		local key = SLOW.try_locked("big_wire") and "system_locked" or "cut_alarm"
 		if world_prompt("card", 91, { x = box.x + fx * 0.6, y = box.y + fy * 0.6, z = box.z, h = 0.0, grey = Prompts.faded(key) }, 0.0, 0.25, Prompts.get(key), 1 / 60) and not SLOW.try_locked("big_wire") then
@@ -822,7 +822,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		return
 	end
 	local rack = C.rack
-	if rack and not C.wiped and math.abs(z - rack.z) < 1.5 and math.sqrt((x - rack.x) ^ 2 + (y - rack.y) ^ 2) < 1.4 then
+	if rack and not C.wiped and math.abs(z - rack.z) < 1.5 and math.sqrt((x - rack.x) ^ 2 + (y - rack.y) ^ 2) < SLOW.puzzle_near("server") then
 		local fx, fy = -math.sin(rack.h or 0), math.cos(rack.h or 0)
 		local key = SLOW.try_locked("big_cctv") and "system_locked" or "wipe_recordings"
 		if world_prompt("card", 92, { x = rack.x + fx * 0.6, y = rack.y + fy * 0.6, z = rack.z, h = 0.0, grey = Prompts.faded(key) }, 0.0, 0.25, Prompts.get(key), 1 / 60) and not SLOW.try_locked("big_cctv") then
@@ -840,7 +840,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		return
 	end
 	local off = C.office
-	if off and not C.have.card2 and math.abs(z - off.z) < 1.5 and math.sqrt((x - off.x) ^ 2 + (y - off.y) ^ 2) < 1.3 then
+	if off and not C.have.card2 and math.abs(z - off.z) < 1.5 and math.sqrt((x - off.x) ^ 2 + (y - off.y) ^ 2) < SLOW.puzzle_near("pc") then
 		local fx, fy = -math.sin(off.h or 0), math.cos(off.h or 0)
 		local say = SLOW.try_locked("big_card") and "locked after three failed tries" or C.have.blank and "she has the blank card, it can be written" or "she has no blank card"
 		if C.said_pc ~= say then

@@ -50,8 +50,12 @@ end
 function SLOW.nav(G: any, dt: number, every: number, arrows: boolean?): (boolean, boolean, boolean, boolean)
 	G.hold = G.hold or {}
 	local lx, ly = pad_axis("LX"), pad_axis("LY")
+	-- VISE plays a controller for the keyboard: W A S D come in as its left stick. With the arrow keys alone (code puzzle) that must not move the marker
+	-- (reported by the user, build .189).
+	local keyboard = arrows == true and Input.device() ~= "pad"
+	if keyboard then lx, ly = 0.0, 0.0 end
 	local function go(n: string, vk1: number, vk2: number, b: string, stick: boolean): boolean
-		if not (vise.input.is_key_down(vk1) == true or vise.input.is_key_down(vk2) == true or pad_down(b) or stick) then
+		if not (vise.input.is_key_down(vk1) == true or vise.input.is_key_down(vk2) == true or not keyboard and pad_down(b) or stick) then
 			G.hold[n] = nil
 			return false
 		end
@@ -149,7 +153,9 @@ function SLOW.place_end(): ()
 end
 -- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. Backspace ends the puzzle.
 -- (leave_now: Backspace or B on a controller; the key drawn on the screen stands in the three SLOW.hints lines)
-function SLOW.leave_now(): boolean return Input.key_just("BACKSPACE") or pad_just("B") end
+-- only a real controller's buttons: VISE makes A of Shift and B of R as well
+function SLOW.pad_press(b: string): boolean return pad_just(b) and Input.device() == "pad" end
+function SLOW.leave_now(): boolean return Input.key_just("BACKSPACE") or SLOW.pad_press("B") end
 -- walk = true (code puzzle, played with the arrow keys): walking, running, crouching and jumping stay hers. Only while one of the arrows is down everything that may lie on
 -- it is off: movement (for who has bound it there), the phone and the context buttons (VISE, mnk-controls.md: Up = phone, Right = context action). With a
 -- controller the stick moves the marker, so she stands still as in the other puzzles.
@@ -231,6 +237,14 @@ function SLOW.try_far(x: number, y: number, z: number): ()
 			SLOW.try_save()
 		end
 	end
+end
+-- how near she must be for the prompt of a puzzle ("pc", "server", "roof"), and how far she may walk from it before it closes: puzzle_*_radius in the settings
+local START = { pc = 1.3, server = 1.4, roof = 1.4 }
+function SLOW.puzzle_near(what: string): number
+	return math.clamp(tonumber(CFG["puzzle_" .. what .. "_radius"]) or START[what], 0.5, 5.0)
+end
+function SLOW.puzzle_far(what: string): number -- always half a metre more than the start, or it would close at once
+	return math.clamp(tonumber(CFG.puzzle_leave_radius) or 2.5, SLOW.puzzle_near(what) + 0.5, 10.0)
 end
 SLOW.CODE = { on = false, lost = 0, cols = 5, rows = 6, time = 60.0 } :: any
 -- its music; every frame from ZED_BankState.luau, because the Big One's own tick stands still while models load
@@ -382,9 +396,9 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	local away = math.abs(x - G.at.x) + math.abs(y - G.at.y)
+	local away = math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2)
 	if MAP.on or away > 12.0 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
-	if away > 2.5 and not G.outro then SLOW.code_cancel(ped) end -- walked away: that is leaving it, too
+	if away > SLOW.puzzle_far("pc") and not G.outro then SLOW.code_cancel(ped) end -- walked away: that is leaving it, too
 	if not G.on then return end
 	SLOW.hold_still(true)
 	if SLOW.PLACE.scene and Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() then SLOW.place_end() end -- she walks: the pose at the PC lets go
@@ -415,7 +429,7 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		return
 	end
-	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
 	if SLOW.leave_now() then SLOW.code_cancel(ped) return end
 	G.bad = math.max(0, G.bad - dt)
 	SLOW.code_field(dt)
@@ -613,7 +627,7 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.WIRE
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
 	SLOW.hold_still()
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
@@ -642,7 +656,7 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 	end
 	G.flash = math.max(0, G.flash - dt)
-	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
 	if SLOW.leave_now() then SLOW.wire_stop(ped) return end
 	local up, down = SLOW.nav(G, dt, 0.16)
 	if up then G.sel = (G.sel - 2) % 5 + 1 end
@@ -872,7 +886,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.MIR
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("server") or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
 	if G.state == "loading" then
 		if SLOW.leave_now() then SLOW.mir_stop(ped) return end
 		local ready = false
@@ -907,7 +921,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if win and done then done() end
 		return
 	end
-	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
 	if SLOW.leave_now() then SLOW.mir_stop(ped) return end
 	local to = nil
 	local up, down, left, right = SLOW.nav(G, dt, 0.18)

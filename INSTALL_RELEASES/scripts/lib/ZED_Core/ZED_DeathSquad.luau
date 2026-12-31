@@ -2271,6 +2271,10 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		end
 		return
 	end
+	if Z.helicopter and not Z.helicopter.pilot or not Squad.room_for_more("cruiser") then
+		Z.spawn_cooldown = Z.helicopter and not Z.helicopter.pilot and 1.0 or 10.0
+		return
+	end
 	local vehicle_model = CRUISER_MODELS[1]
 	local lead_ff50 = marksman_roll(Z)
 	local cop_model = lead_ff50 and marksman_model() or next_cop_model(Z)
@@ -2787,6 +2791,22 @@ local function native_heli_look(dt: number): ()
 	end
 end
 
+-- HOW FULL THE GAME IS, looked at before each car or helicopter of ours: its tables hold 600 people and 700 vehicles (VISE, entity-lifecycle-1.0.2.1.md). Nearly
+-- full = we wait. Written to vise.log every time, so a crash right after one of our cars can be judged (build .189: the game stopped itself a few frames after
+-- a helicopter was asked for, with nothing of ours in the call stack).
+function Squad.room_for_more(what: string): boolean
+	local function count(kind: number, usual: number): (number, number) -- _POOL_GET_COUNT and not _POOL_SNAPSHOT: that one would swap the list ZED_NPC.luau walks through
+		local ok, n = pcall(ncall, "VISE::_POOL_GET_COUNT", "i32->i32", kind)
+		local ok2, most = pcall(ncall, "VISE::_POOL_GET_CAPACITY", "i32->i32", kind)
+		return ok and type(n) == "number" and n or -1, ok2 and type(most) == "number" and most > 0 and most or usual
+	end
+	local peds, peds_most = count(0, 600)
+	local cars, cars_most = count(1, 700)
+	local fine = peds < peds_most * 0.9 and cars < cars_most * 0.9
+	Squad.spawn_n = (Squad.spawn_n or 0) + 1
+	log_(string.format("spawn %d: %s, the game holds %d of %d people and %d of %d vehicles%s", Squad.spawn_n, what, peds, peds_most, cars, cars_most, fine and "" or ": too full, waiting"))
+	return fine
+end
 local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if not CFG.zone_helicopter_enabled then return end
 	if not Z.retreating then Squad.heli_wrecks(Z, math.max(0.0, step or 0.0)) end
@@ -2801,6 +2821,10 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local sx, sy, sz, how = Squad.hidden_spot(Z, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
 		if not sx then
 			Z.helicopter_cooldown = 0.5
+			return
+		end
+		if Z.spawn_state or not Squad.room_for_more("helicopter") then -- never while a car of ours is still being made
+			Z.helicopter_cooldown = Z.spawn_state and 1.0 or 10.0
 			return
 		end
 		local toward = math.atan2(Z.y - (sy :: number), Z.x - (sx :: number))
