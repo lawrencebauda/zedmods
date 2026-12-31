@@ -9,6 +9,8 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
+local Animation = require("ZED_Core/ZED_Animation")
+local Input = require("ZED_Core/ZED_Input")
 local Notice = require("ZED_Core/ZED_Notice")
 local ESP = require("ZED_Core/ZED_ESP") -- the list of all doors, their labels
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
@@ -783,9 +785,10 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
-		local to = pad or q
-		nat(N.SET_ENTITY_HEADING, ped, math.atan2(-(to.x - x), to.y - y) % (2 * math.pi))
-		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true)
+		-- she turns to the prompt; whoever walks on meanwhile gets the door open without the animation
+		local fine, faces = pcall(Animation.face, ped, spot, { clock = E.clock, cancel = Input.move_watch(E.clock) })
+		if not fine then log_("cards: turning to the reader: " .. tostring(faces)) end
+		if fine and faces then pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true) end
 		if not C.open[best.door_id] then unlock() end
 		LOGN.n = 0
 		Notice.show("door_unlocked")

@@ -36,6 +36,9 @@
 --                                    puts the weapon away, walks there, faces spot.h, blends into the clip and loops it. It comes back at once and works in a
 --                                    tick of its own, so nothing else has to wait. done(true) = the clip plays, start your part now; done(false, info) = not
 --                                    there, info.cancelled = the player walked on. dict and clip may be left out: only the walk. back = metres back from the spot
+--                                    face = { x, y } where the PROMPT is: she looks at it before the clip starts. ALWAYS give it (rule of the user, 2026-12-31)
+--   Animation.face(ped, { x, y }, { clock = f, cancel = f })   turns somebody who stands to a point, without a jump, and waits for it; in a coroutine. Before
+--                                    every clip of ours that belongs to a prompt. false = the player walked on
 --   scene:stop()                     ALWAYS at the end: the clip blends out, she can walk, the weapon comes back. Also while she still walks there
 --   Example: the PC, the camera rack and the roof alarm of the big bank (ZED_BigPuzzles.luau, SLOW.place).
 --   Animation.job(f)                 runs f in that tick; f may wait (vise.wait)
@@ -456,6 +459,53 @@ function Animation.walk_to(ped: any, spot: any, o: any): (boolean, any)
 	return ok, { cancelled = cancelled, start = start, walked = walked, orders = tries, gap = gap, off = off, away = left, turn = math.deg(turn_left()), ahead = ahead, side = side }
 end
 
+-- ===== facing what the prompt is on =====
+
+-- how far the person still has to turn to look at point (x, y), in radians, + = to the left
+local function turn_to(ped: any, point: any): number
+	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+	local h = nat(N.GET_ENTITY_HEADING, ped)
+	if type(x) ~= "number" or type(h) ~= "number" then return 0.0 end
+	local dx, dy = point.x - x, point.y - y
+	if dx * dx + dy * dy < 0.01 then return 0.0 end -- stands on it: every direction is right
+	local d = math.atan2(-dx, dy) - h
+	return math.atan2(math.sin(d), math.cos(d))
+end
+local function ease_turn(ped: any, point: any, clock: any, cancel: any): ()
+	local h0, d, t0 = nat(N.GET_ENTITY_HEADING, ped), turn_to(ped, point), clock()
+	if type(h0) ~= "number" then return end
+	local len = math.clamp(math.abs(d) / 2.5, 0.15, 1.2)
+	for _ = 1, 300 do
+		if cancel and cancel() then return end
+		local k = math.min(1.0, (clock() - t0) / len)
+		nat(N.SET_ENTITY_HEADING, ped, h0 + d * k * k * (3 - 2 * k))
+		if k >= 1.0 then return end
+		vise.wait(0)
+	end
+end
+local FACING = math.rad(4)
+function Animation.face(ped: any, point: any, o: any): (boolean, number)
+	local clock, cancel = o.clock, o.cancel
+	if math.abs(turn_to(ped, point)) > FACING then
+		-- the game's own turn first. In some of our logs it did not turn her at all (52 degrees off, build .148), then eased by hand, never in one frame
+		pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_COORD", "h,v3,i32->", ped, point.x, point.y, point.z or 0.0, 1500)
+		local t0, last, still = clock(), turn_to(ped, point), clock()
+		for _ = 1, 400 do
+			vise.wait(0)
+			if cancel and cancel() then return false, math.deg(turn_to(ped, point)) end
+			local now, d = clock(), turn_to(ped, point)
+			if math.abs(d - last) > 0.01 then last, still = d, now end
+			if math.abs(d) <= FACING or now - still > 0.35 or now - t0 > 1.6 then break end
+		end
+		if math.abs(turn_to(ped, point)) > FACING then
+			nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- the turn must not work against it
+			ease_turn(ped, point, clock, cancel)
+			if cancel and cancel() then return false, math.deg(turn_to(ped, point)) end
+		end
+	end
+	return true, math.deg(turn_to(ped, point))
+end
+
 -- ===== a whole scene at a place =====
 
 local Scene = {}
@@ -489,6 +539,18 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 			if dh then
 				local t0 = o.clock()
 				while nat(N.ANIM_DICT_LOADED, dh) ~= true and o.clock() - t0 < 3.0 do vise.wait(0) end
+			end
+			local before, after = 0.0, 0.0
+			if o.face then -- the last thing before the clip: nothing waits between the two
+				before = math.deg(turn_to(ped, o.face))
+				ok, after = Animation.face(ped, o.face, { clock = o.clock, cancel = function(): boolean return self.state == "over" or moved() end })
+				if not ok then
+					info.cancelled = true
+					nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- the turn is off, she goes where the player wants
+				end
+				log_(string.format("scene: facing the prompt, %.0f degrees off before, %.0f now%s", before, after, ok and "" or "; the player walked on"))
+			end
+			if ok and dh then
 				local p = buffer.create(0x200) -- ScriptedAnimParams, see anim_params in ZED_RuntimeDrills.luau
 				buffer.writeu32(p, 0x08, dh)
 				buffer.writeu32(p, 0x0C, ch)
@@ -502,8 +564,9 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 				nat(N.PLAY_SCRIPTED_ANIM, ped, p)
 				self.dh, self.ch = dh, ch
 			end
-			self.state = "there"
-		else
+			if ok and self.state ~= "over" then self.state = "there" end
+		end
+		if not ok or self.state ~= "there" then
 			ok = false
 			self.state = "over"
 			hands:draw()
@@ -511,6 +574,22 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 		log_(string.format("scene: %s, started %.2f m away, stopped %.2f m and %.0f degrees off, now %.0f degrees; the spot was %.2f m ahead, %.2f m to the right%s",
 			ok and "there" or "NOT there", info.start, info.gap, info.off, info.turn, info.ahead, info.side, info.cancelled and "; the player walked on" or ""))
 		if o.done then o.done(ok, info) end
+		-- as long as the scene goes on: the clip blending in or the player's keys can turn her away from it (seen at the PC of the big bank). Turned back.
+		if ok and dh and o.face then
+			local t0, n = o.clock(), 0
+			while self.state == "there" do
+				vise.wait(0)
+				if o.clock() - t0 >= 0.1 then
+					t0 = o.clock()
+					local off = math.abs(math.deg(turn_to(ped, o.face)))
+					if off > 4.0 and self.state == "there" then
+						n += 1
+						if n <= 3 then log_(string.format("scene: turned %.0f degrees away from the prompt during the clip, turned back", off)) end
+						ease_turn(ped, o.face, o.clock, function(): boolean return self.state ~= "there" end)
+					end
+				end
+			end
+		end
 	end)
 	return self
 end

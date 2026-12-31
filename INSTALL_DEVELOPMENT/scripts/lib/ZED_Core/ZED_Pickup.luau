@@ -276,6 +276,12 @@ return function(COUNTER, c)
 			log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk%s",
 				w.start, w.walked, w.orders, w.gap, w.off, w.away, w.turn, w.ahead, w.side, stand_back(),
 				w.cancelled and "; the player moved her, cancelled" or ""))
+			if ok then -- she looks at the drill (its prompt) before she reaches for it
+				local there, off = Animation.face(ped, { x = spot.x - math.sin(spot.h) * COUNTER.fit.fwd, y = spot.y + math.cos(spot.h) * COUNTER.fit.fwd, z = spot.z },
+					{ clock = function(): number return ANIM_STATE.clock or 0 end, cancel = cancel })
+				log_(string.format("pickup: facing the drill, %.0f degrees off", off))
+				if not there then return false, "cancelled" end
+			end
 			return ok, w.cancelled and "cancelled" or nil
 		end
 		local function clock(): number return ANIM_STATE.clock or 0 end
