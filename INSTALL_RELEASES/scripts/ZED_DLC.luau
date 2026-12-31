@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.161: cards in Focus without aiming too, ring tests in the menu") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.162: cards glow in both Focus views") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

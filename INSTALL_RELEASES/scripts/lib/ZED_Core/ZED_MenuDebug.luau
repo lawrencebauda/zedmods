@@ -81,18 +81,11 @@ return function(page: any): ()
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_loud) end)
 		page:add_action("yasmani_banks", "Show Yasmani's message (three banks)",
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_banks) end)
-		local function step(id: string, label: string, help: string, words: any): ()
-			page:add_action(id, label, help, function()
+		page:add_action("card_focus", "Bank cards in Focus: next look",
+			"Goes through the 35 looks the game has for Focus. Tell which number fits, or set card_focus_look.", function()
 				if not Core.SLOW.card_focus_next then return end
-				local text = words()
-				pcall(function() page:set_label(id, text) end)
+				local n = Core.SLOW.card_focus_next()
+				pcall(function() page:set_label("card_focus", "Bank cards in Focus: look " .. n) end)
 			end)
-		end
-		step("card_ring", "Bank cards in Focus: next ring test", "Six ways to ask the game for the pulsing ring, one at a time. Stand near a card, wait 2 seconds, use Focus. Tell which number shows it.",
-			function() return "Bank cards in Focus: ring test " .. Core.SLOW.card_ring_next() .. " of 6" end)
-		step("card_focus", "Bank cards in Focus: next look", "Goes through the 35 looks the game has for Focus. Tell which number fits, or set card_focus_look.",
-			function() return "Bank cards in Focus: look " .. Core.SLOW.card_focus_next() end)
-		step("card_always", "Bank cards: look always on", "Shows the look without Focus as well, only to see what it does then.",
-			function() return "Bank cards: look always " .. (Core.SLOW.card_focus_always() and "ON" or "off") end)
 	end
 end

@@ -55,58 +55,15 @@ SLOW.cards = { all = {}, pick = {}, swept = {}, t = 0, have = {}, open = {}, shu
 -- gives people and things then, also through walls. Natives: VISE docs, re-shards/hud-ui-camera and combat-weapons-law.
 -- card_focus_look = number of the look in the game's list (CPlayerFocusSpecialAbility, EntityMaskProfiles): 1 default, 2 interactable, 3 discoverable,
 -- 4 studied, 5 enemy ... 35; 0 = off. Look 2 is SEEN in game (build .160, slow motion while aiming).
--- WHICH FOCUS: aiming in slow motion is the special ability, slot 0 (seen). The dark blue view without aiming is not; which of the other signals says
--- so is not known yet, so all of them are asked and written to the log. One that is true from the start does not count until it was false once.
-local FOCUS_ON, FOCUSING = { "PLAYER::IS_SPECIAL_ABILITY_ACTIVE", "h,i32->b" }, { "PLAYER::_IS_PLAYER_INTERACTIVE_FOCUSING", "i32->b" }
+-- WHICH FOCUS: special ability slot 0 = slow motion while aiming, slot 1 = the dark blue view without aiming. Both seen in game (vise.log, build .161).
+-- THE RING that pulses around some things there: not possible so far. It belongs to the game (EntityVFXConfig in the same file, or the sound a thing makes);
+-- neither its effect name nor the names of the game's sounds are known. Tried on the cards in build .161, taken by the game, no ring:
+-- PLAYER::_REGISTER_ENTITY_INTERACTIVE_FOCUS, ENTITY::_REGISTER_LOOTABLE_ENTITY, OBJECT::_SET_OBJECT_TARGETTABLE_FOCUS, ENTITY::_SET_CARRIABLE_PICKUP_LIGHT,
+-- ENTITY::_SET_ENTITY_OBJECT_INTERACTION_FLAG, GRAPHICS::_SET_HIGHLIGHT_FOR_ENTITY, ENTITY::_SET_ENTITY_IS_FOCUS_TARGET.
+local FOCUS_ON = { "PLAYER::IS_SPECIAL_ABILITY_ACTIVE", "h,i32->b" }
 local MASK_ADD, MASK_OFF = { "GRAPHICS::_ADD_ENTITY_TO_ENTITY_MASK", "h,i32->" }, { "GRAPHICS::_REMOVE_ENTITY_FROM_ENTITY_MASK", "h->" }
 local FOCUS_TARGET = { "ENTITY::_SET_ENTITY_IS_FOCUS_TARGET", "h,b->" }
-SLOW.CARD_FOCUS = { on = {}, ringed = {}, active = false, said = 0, sig = {} } :: any -- on[card] = the look it has now
-local SIGNALS = {
-	{ "special ability 0 (aiming)", function(ped: any): any return nat(FOCUS_ON, ped, 0) end },
-	{ "special ability 1", function(ped: any): any return nat(FOCUS_ON, ped, 1) end },
-	{ "special ability 2", function(ped: any): any return nat(FOCUS_ON, ped, 2) end },
-	{ "special ability 3", function(ped: any): any return nat(FOCUS_ON, ped, 3) end },
-	{ "interactive focus", function(_: any): any return nat(FOCUSING, 0) end },
-} :: any
-local function focus_view(ped: any): boolean
-	local F, any_ = SLOW.CARD_FOCUS, false
-	for n, s in ipairs(SIGNALS) do
-		local G = F.sig[n]
-		if not G then G = { armed = n == 1, was = nil, said = 0 } F.sig[n] = G end
-		local now = s[2](ped) == true
-		if not now then G.armed = true end
-		if now ~= G.was and G.said < 6 and (now or G.was ~= nil) then
-			G.said += 1
-			LOGN.n = 0
-			log_("cards: focus signal " .. s[1] .. (now and " on" or " off") .. (now and not G.armed and " (from the start, does not count)" or ""))
-		end
-		G.was = now
-		any_ = any_ or now and G.armed
-	end
-	return any_
-end
--- THE RING that pulses around some things in Focus is an effect the game itself puts on them (EntityVFXConfig in the same file: seen up to 10 m). No native is
--- documented that asks for it, so these are candidates: what they do to a card is NOT known yet. card_focus_ring = 0 (none) to 6. The testing version's
--- menu goes through them, each one on a freshly made card; the name is in the log before the call.
-local RINGS = {
-	{ "PLAYER::_REGISTER_ENTITY_INTERACTIVE_FOCUS", "h->u32" },
-	{ "ENTITY::_REGISTER_LOOTABLE_ENTITY", "h->b" },
-	{ "OBJECT::_SET_OBJECT_TARGETTABLE_FOCUS", "h,b,b->", true, false },
-	{ "ENTITY::_SET_CARRIABLE_PICKUP_LIGHT", "h,b->", true },
-	{ "ENTITY::_SET_ENTITY_OBJECT_INTERACTION_FLAG", "h,b->", true },
-	{ "GRAPHICS::_SET_HIGHLIGHT_FOR_ENTITY", "h,b,v3->", true, 0.6, 0.5, 1.0 },
-} :: any
-local function ring_on(e: any): ()
-	local F = SLOW.CARD_FOCUS
-	local n = math.clamp(math.floor(tonumber(F.ring or CFG.card_focus_ring) or 0), 0, #RINGS)
-	if n == 0 or F.ringed[e] == n then return end
-	F.ringed[e] = n
-	local R = RINGS[n]
-	LOGN.n = 0
-	log_(string.format("cards: ring test %d, %s", n, R[1]))
-	local ok, got = pcall(vise.native.call, R[1], R[2], e, table.unpack(R, 3))
-	log_(string.format("cards: ring test %d: %s, %s", n, ok and "taken" or "refused", tostring(got)))
-end
+SLOW.CARD_FOCUS = { on = {}, active = false, said = 0 } :: any -- on[card] = the look it has now
 local function focus_off(e: any): ()
 	local F = SLOW.CARD_FOCUS
 	if e == nil or not F.on[e] then return end
@@ -119,19 +76,13 @@ Core.SLOW.card_focus = function(ped: any): () -- every frame, from ZED_BankState
 	local F, C = SLOW.CARD_FOCUS, SLOW.cards
 	if next(C.ent) == nil and next(F.on) == nil then return end
 	local look = math.clamp(math.floor(tonumber(F.look or CFG.card_focus_look) or 2), 0, 35)
-	local active = look > 0 and ped ~= nil and next(C.ent) ~= nil and (focus_view(ped) or F.always == true)
+	local active = look > 0 and ped ~= nil and next(C.ent) ~= nil and (nat(FOCUS_ON, ped, 1) == true or nat(FOCUS_ON, ped, 0) == true)
 	if active ~= F.active then
 		F.active = active
 		F.said += 1
 		if F.said <= 6 then
 			LOGN.n = 0
 			log_("cards: focus " .. (active and "on, the cards get look " .. look or "off"))
-		end
-	end
-	for _, e in pairs(C.ent) do
-		if F.ringed[e] == nil or F.ring then
-			if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then ring_on(e) end
-			F.ringed[e] = F.ringed[e] or 0
 		end
 	end
 	if not active then
@@ -155,25 +106,10 @@ Core.SLOW.card_focus_next = function(): number -- the next look
 	log_("cards: look in focus is now " .. F.look)
 	return F.look
 end
-Core.SLOW.card_focus_always = function(): boolean -- the look without any focus
-	local F = SLOW.CARD_FOCUS
-	F.always = not F.always
-	LOGN.n = 0
-	log_("cards: look always on: " .. tostring(F.always))
-	return F.always
-end
-Core.SLOW.card_ring_next = function(): number -- the next candidate for the ring, on new cards; 0 = none
-	local F = SLOW.CARD_FOCUS
-	F.ring = (math.floor(tonumber(F.ring or CFG.card_focus_ring) or 0) + 1) % (#RINGS + 1)
-	table.clear(F.ringed)
-	for _, kind in { "s1_card", "s3_card" } do if SLOW.cards.ent[kind] then SLOW.card_drop(kind) end end
-	return F.ring
-end
 function SLOW.card_drop(kind: string): ()
 	local C = SLOW.cards
 	local e = C.ent[kind]
 	focus_off(e)
-	if e ~= nil then SLOW.CARD_FOCUS.ringed[e] = nil end
 	C.ent[kind], C.try[kind] = nil, nil
 	if C.old then C.old[kind] = nil end
 	SLOW.kill(e)
