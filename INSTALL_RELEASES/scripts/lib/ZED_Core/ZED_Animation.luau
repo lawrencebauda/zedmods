@@ -1,4 +1,4 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*49+220)%256) end for s in string.gmatch((string.gsub("2\233af\217vd\1492\029a\149\024\029\0032\190\132\024L\217\132L\1492\008\132\029G\132v\217\149\008\132\139\029\024L\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\132\217vv\003v\153GdP\132\024\003\003\132a\2337L\190\132\212v\003\212G\1327L\1492\123\217\132\024L\217\029v\132L\003\144\008\132\149\024\132\00327\217d\1492\029a\149\024\029\0032\190\1322\003\132L\217\144\212\217v\132\149\024\132\024L\217\132L\1492\008P\132\212v\003\212G\1327L\1492\123\217\132\024L\217\029v\132L\003\144\008\132\149\024\132\00327\217d\148\092\023\21666\023\138\216\216\232F\138\023\216\237K\138d\148\092\148u\007\237\138\232\007FF\148\023\023KK\237\216dL\033\002\233\0076d\148\0926F\138e\169\138\138\169z\028\148\148\023\237\169\185dLP\233\0076P\233\0076P\170\0076\033\002dk\185u\180\227\018\190\190\044u\039\243\180\185\232\243\091\227\248\243k\185u\180\227\018dLP\233\0076P\029\0076Pf\033\002fd\148\092u\028\232z\237\148\237F\232\138\237\028K\185\023\232d\233\0076\033\002fdL\1492\008G\190\132\139\217\149\212\0032\132\148\092\153\148\028\060\132\029G\1322\003\132\144\0032\123\217v\132L\217vG\132\149\170\024\217v\190\132\153GdL\1492\008G\190\132\139\217\149\212\0032\132\148\092\153\148\028\060\132\212\233\024\132\149\139\149\045\132\153GP\1327\1492\132f\217\132L\003\144G\024\217v\217\008\190\132\153Gd\149\024\132\00327\217P\132\029\024\132\139\149G\132G\024\029\144\144\132\0292\132\024L\217\132L\1492\008\132\149\170\024\217v\132\024L\217\132\139\149\144\191df\045\132\024L\217\132\123\149a\217d\212\233\024\024\0292\123\132\029\024\132\149\139\149\045d7\149vv\045\0292\123\132G\003a\217\024L\0292\123\1321\132\153GP\132\170\029\144\144\217\008\1327\149vv\045\132G\144\003\024G\1321\132\153GdL\1492\008G\190\132d\024L\217\132G7\2172\217d\154\253\039\185\190\190\243\091\253\154\185\243\253\248\185A\243\248\227\243\180\185\232dLP\233\0076P\029\0076\033\002\029\0076d\1492\029a\149\024\029\0032\190\132d\148\092\153\148\028\060\153\148\028\060d\148\092F\148\185e\237\148K\2166\028\237\216u\028\216FdLP\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216\033\002d\1492\029a\149\024\029\0032\190\132G\024v\149\029\123L\024\132\139\149\144\191\132v\217\170\233G\217\008\190\132d\248u\039\159\190\190\248u\039\159\243\248\201V\018\243\180\185\232\243\248\227\243\138u\023\185\243\023\227\227V\232dLP\186\007P\029\0076\033\002dG7\2172\217\190\132\170\1497\0292\123\132\024L\217\132\212v\003a\212\024P\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\170\132f\217\170\003v\217P\132\153\242\148\170\1322\003\139\153Gd\143\132\024L\217\132\212\144\149\045\217v\132\139\149\144\191\217\008\132\0032dG7\2172\217\190\132\153GP\132G\024\149v\024\217\008\132\153\2426\170\132a\132\149\139\149\045P\132G\024\003\212\212\217\008\132\153\2426\170\132a\132\1492\008\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\170P\1322\003\139\132\153\242\148\170\132\008\217\123v\217\217G\143\132\024L\217\132G\212\003\024\132\139\149G\132\153\2426\170\132a\132\149L\217\149\008P\132\153\2426\170\132a\132\024\003\132\024L\217\132v\029\123L\024\153Gd\018\227\248\132\024L\217v\217dG7\2172\217\190\132\024\233v2\217\008\132\153\242\148\170\132\008\217\123v\217\217G\132\149\139\149\045\132\170v\003a\132\024L\217\132\212v\003a\212\024\132\008\233v\0292\123\132\024L\217\1327\144\029\212P\132\024\233v2\217\008\132f\1497\191dG7\2172\217\190\132d\148\092K\138\148Ku\185F\023u\028\169\216F\169\023\138dLPf\033\002fd\185\018\248\253\248\013\190\190\091\185\248\243\185\018\248\253\248\013\243\039\180\185\185\232dL\033\002\170\0076d\148\092uK\185\007u\216uuF\028eFez\028\028d\185\018\248\253\248\013\190\190\253\039\243\185\018\248\253\248\013\243\232\185u\232d\148\092\185\232\232z\185uF\148u\232F\216uF\023\237dLP\233\0076P\029\0076PfP\233\0076P\170\0076Pf\033\002d\1492\029a\149\024\029\0032\190\1322\2127\190\132\2172\008\217\008\132\139L\149\024\132L\217\132\008\029\008\132\0292\132\153\242e\170\132GP\132\139\149\144\191\217\008\132\153\242e\170\132aP\132\024\233v2\217\008\132\153\242\148\170\132\008\217\123v\217\217GP\132\024L\2172\132\153GdL\029G\1322\217\092\024\132\003v\008\217vd\1492\029a\149\024\029\0032\190\1322\2127\190\132d",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Props')local c
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*49+220)%256) end for s in string.gmatch((string.gsub("2\233af\217vd\1492\029a\149\024\029\0032\190\132\024L\217\132L\1492\008\132\029G\132v\217\149\008\132\139\029\024L\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\132\217vv\003v\153GdP\132\024\003\003\132a\2337L\190\132\212v\003\212G\1327L\1492\123\217\132\024L\217\029v\132L\003\144\008\132\149\024\132\00327\217d\1492\029a\149\024\029\0032\190\1322\003\132L\217\144\212\217v\132\149\024\132\024L\217\132L\1492\008P\132\212v\003\212G\1327L\1492\123\217\132\024L\217\029v\132L\003\144\008\132\149\024\132\00327\217d\148\092\023\21666\023\138\216\216\232F\138\023\216\237K\138d\148\092\148u\007\237\138\232\007FF\148\023\023KK\237\216dL\033\002\233\0076d\148\0926F\138e\169\138\138\169z\028\148\148\023\237\169\185dLP\233\0076P\233\0076P\170\0076\033\002dk\185u\180\227\018\190\190\044u\039\243\180\185\232\243\091\227\248\243k\185u\180\227\018dLP\233\0076P\029\0076Pf\033\002fd\148\092u\028\232z\237\148\237F\232\138\237\028K\185\023\232d\233\0076\033\002fdL\1492\008G\190\132\139\217\149\212\0032\132\148\092\153\148\028\060\132\029G\1322\003\132\144\0032\123\217v\132L\217vG\132\149\170\024\217v\190\132\153GdL\1492\008G\190\132\139\217\149\212\0032\132\148\092\153\148\028\060\132\212\233\024\132\149\139\149\045\132\153GP\1327\1492\132f\217\132L\003\144G\024\217v\217\008\190\132\153Gd\149\024\132\00327\217P\132\029\024\132\139\149G\132G\024\029\144\144\132\0292\132\024L\217\132L\1492\008\132\149\170\024\217v\132\024L\217\132\139\149\144\191df\045\132\024L\217\132\123\149a\217d\212\233\024\024\0292\123\132\029\024\132\149\139\149\045d7\149vv\045\0292\123\132G\003a\217\024L\0292\123\1321\132\153GP\132\170\029\144\144\217\008\1327\149vv\045\132G\144\003\024G\1321\132\153GdL\1492\008G\190\132d\024L\217\132G7\2172\217d\154\253\039\185\190\190\243\091\253\154\185\243\253\248\185A\243\248\227\243\180\185\232dLP\233\0076P\029\0076\033\002\029\0076d\1492\029a\149\024\029\0032\190\132d\148\092\153\148\028\060\153\148\028\060d\148\092F\148\185e\237\148K\2166\028\237\216u\028\216FdLP\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216P\233z\216\033\002d\1492\029a\149\024\029\0032\190\132G\024v\149\029\123L\024\132\139\149\144\191\132v\217\170\233G\217\008\190\132d\248u\039\159\190\190\248u\039\159\243\248\201V\018\243\180\185\232\243\248\227\243\138u\023\185\243\023\227\227V\232dLP\186\007P\029\0076\033\002dG7\2172\217\190\132\170\1497\0292\123\132\024L\217\132\212v\003a\212\024P\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\170\132f\217\170\003v\217P\132\153\242\148\170\1322\003\139\153Gd\143\132\024L\217\132\212\144\149\045\217v\132\139\149\144\191\217\008\132\0032dG7\2172\217\190\132\153GP\132G\024\149v\024\217\008\132\153\2426\170\132a\132\149\139\149\045P\132G\024\003\212\212\217\008\132\153\2426\170\132a\132\1492\008\132\153\242\148\170\132\008\217\123v\217\217G\132\003\170\170P\1322\003\139\132\153\242\148\170\132\008\217\123v\217\217G\143\132\024L\217\132G\212\003\024\132\139\149G\132\153\2426\170\132a\132\149L\217\149\008P\132\153\2426\170\132a\132\024\003\132\024L\217\132v\029\123L\024\153Gd\018\227\248\132\024L\217v\217dG7\2172\217\190\132\024\233v2\217\008\132\153\242\148\170\132\008\217\123v\217\217G\132\149\139\149\045\132\170v\003a\132\024L\217\132\212v\003a\212\024\132\008\233v\0292\123\132\024L\217\1327\144\029\212P\132\024\233v2\217\008\132f\1497\191dG7\2172\217\190\132d\1492\029a\149\024\029\0032\190\132f\217G\029\008\217\132\029\024\190\132d\1492\029a\149\024\029\0032\190\1322\003\132\212\149\233G\217P\132\024L\217\1327\144\029\212\132\024\003\003\191\132\003\186\217v\132\153\242e\170\132G\132\149\170\024\217v\132\024L\217\132f\233\024\024\0032P\132\153\2426\170\132a\132f\217\170\003v\217\132\024L\217\132G\212\003\024P\132\153\242\148\170\132\008\217\123v\217\217G\132\024\003\132\024\233v2d\149af\029\2172\024\164G7\2172\149v\029\003G\1647\149vv\045\164\212\0297\191\233\212\164L\149aa\217v\1647\003\2332\024\217v\164a\149\144\217\243\149\164\149\186\217v\149\123\217\164dG\024\1492\008\243\2172\024\217vd\2172\024\217v\243f\1497\191\243v\170dG\024\1492\008\243\217\092\029\024\243\139\029\024L\212v\003\212d\217\092\029\024\243\170v\0032\024d\149af\029\2172\024\164\029\024\217a\0292\024\217v\1497\024\029\0032\164\0292G\212\2177\024\029\0032\164a\029G7\164L\149v\008\008v\029\186\217\164v\029\123L\024L\1492\008\164\170\217a\149\144\217\1646Ld\212\233\024\149\139\149\045d\149af\029\2172\024\164G7\2172\149v\029\003G\164G\024\1492\008\1647\003\2332\024\217v\1647\003a\212\233\024\217v\164\170\217a\149\144\217\243\149\164\149\186\217v\149\123\217\164f\149G\217d\148\092\216eu\169\169e\023\185\023\148F\232K6\138KdLP\029\0076\033\002\029\0076d\148\092ze\232KK\169\028\023\237\232\028u\232\138\023KdLP\233\0076P\233\0076\033\002\170\0076d\1492\029a\149\024\029\0032\190\132\024L\217\1327\144\029\212G\132\170\003v\132L\217v\132L\1492\008G\132\008\029\008\1322\003\024\132\144\003\149\008d\132\008\029\008\1322\003\024\132\212\144\149\045d\1492\029a\149\024\029\0032\190\132\153G\190\132\024L\217\1327\144\029\212\132G\024\149v\024G\132\153\242e\170\132G\132\149\170\024\217v\132\024L\217\132f\233\024\024\0032d\1492\029a\149\024\029\0032\190\132\153G\190\132\153Gd\024L\217\132\212\144\149\045\217v\132\139\149\144\191\217\008\132\0032d\024\149\191\217G\132\029\024dL\003\144\008G\132\024L\217\1327\149v\008\132\024\003\132\024L\217\132v\217\149\008\217vd\148\092K\138\148Ku\185F\023u\028\169\216F\169\023\138dLPf\033\002fd\185\018\248\253\248\013\190\190\091\185\248\243\185\018\248\253\248\013\243\039\180\185\185\232dL\033\002\170\0076d\148\092uK\185\007u\216uuF\028eFez\028\028d\185\018\248\253\248\013\190\190\253\039\243\185\018\248\253\248\013\243\232\185u\232d\148\092\185\232\232z\185uF\148u\232F\216uF\023\237dLP\233\0076P\029\0076PfP\233\0076P\170\0076Pf\033\002d\1492\029a\149\024\029\0032\190\1322\2127\190\132\2172\008\217\008\132\139L\149\024\132L\217\132\008\029\008\132\0292\132\153\242e\170\132GP\132\139\149\144\191\217\008\132\153\242e\170\132aP\132\024\233v2\217\008\132\153\242\148\170\132\008\217\123v\217\217GP\132\024L\2172\132\153GdL\029G\1322\217\092\024\132\003v\008\217vd\1492\029a\149\024\029\0032\190\1322\2127\190\132d",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Props')local c
 ,d,e,f=a.N,a.nat,a.log,a.SLOW local g=require('ZED_Core/ZED_Input')local h={}
 local function i(j,k)return{j[1]*k[1]-j[2]*k[2]-j[3]*k[3]-j[4]*k[4],j[1]*k[2]+j[
 2]*k[1]+j[3]*k[4]-j[4]*k[3],j[1]*k[3]-j[2]*k[4]+j[3]*k[1]+j[4]*k[2],j[1]*k[4]+j[
@@ -200,54 +200,153 @@ _ZS[35]
 end end h.job(function()local J,K=pcall(I)if J then return end e(_ZS[36]..
 tostring(K))F.state='over'd(c.CLEAR_TASKS_SOFT,ae,false,false)if F.hands then F.
 hands:draw()end if ag.done and not H then ag.done(false,{})end end)return F end
-local ae={}local af={_ZS[37],_ZS[38]}local ag={
-_ZS[39],_ZS[40]}local F={_ZS[41],'h->b'}local G
-,H=0.35,math.rad(12)local I=0 local function J(K)return d(af,K,false)==true end
-local function K(L,M)local N,O=d(c.GET_ENTITY_COORDS,L,true)local P=M and type(N
-)==_ZS[1]and math.sqrt((N-M.x)^2+(O-M.y)^2)or 0 local Q=M and M.h and M.h-(
-tonumber(d(c.GET_ENTITY_HEADING,L))or M.h)or 0 return P,math.abs(math.atan2(math
-.sin(Q),math.cos(Q)))end local function L(M,N)return N~=nil and d(c.
-IS_PLAYING_ANIM,M,N[1],N[2],3)==true end function h.free(M)if M==nil then return
-end if ae[M]and ae[M].lift then b.hold(M,false)end ae[M]=nil end function h.
-acting(M)return M~=nil and ae[M]~=nil end function h.act(M,N)if M==nil then
-return end h.free(M)if N.spot and not N.clip and not N.settle and N.scenario and
-J(M)then local O,P=K(M,N.spot)if O<=G and P<=H then return end end local O={o=N,
-step='end',t=0,all=0,still=0,walked=0,turned=0}if L(M,N.clip)then d(z.stop,M,N.
-clip[1],N.clip[2],N.clip[3]or 0.8)local P,Q,R=d(c.GET_ENTITY_COORDS,M,true)if N.
-up and type(R)==_ZS[1]and N.up>R then O.lift={x=P,y=Q,z=R}else b.hold(M,false)
-end elseif J(M)then d(c.CLEAR_TASKS_SOFT,M,false,false)else O.step='stop'end ae[
-M]=O end local function M(N,O,P)if not vise.native.handle_valid(N)or d(c.
-ENTITY_EXISTS,N)~=true then return true end local Q,R=pcall(vise.native.call,
-_ZS[42],'h->b',N)if Q and R==true then if O.lift then b.hold(N,
-false)end return true end O.all+=P if O.all>40 then return true end if d(F,N)==
-true then return false end local S=O.o O.t+=P if O.step=='end'and O.lift then
-local T=math.min(1,O.t/(S.clip[3]or 0.8))d(c.SET_COORDS,N,O.lift.x,O.lift.y,O.
-lift.z+(S.up-O.lift.z)*T*T*(3-2*T),false,false,false,0)if T<1 then return false
-end O.lift=nil b.hold(N,false)end if O.step=='end'then if O.t<(S.wait or 2.5)and
-(L(N,S.clip)or J(N))then return false end O.left,O.step,O.t=O.t,'stop',0 end if
-O.step=='stop'then if S.settle then local T=tonumber(d(ag,N))or 0 O.still=T<0.15
-and O.still+P or 0 if O.still<0.2 and O.t<2.5 then return false end end local T=
-K(N,S.spot)if T>G then O.walked=T if T>2.5 then d(c.GO_TO_COORD,N,S.spot.x,S.
-spot.y,S.spot.z,S.pace or 1,string.rep('\0',16),0,786603,0)else h.walk_straight(
-N,{x=S.spot.x,y=S.spot.y,z=S.spot.z,h=S.spot.h or tonumber(d(c.
-GET_ENTITY_HEADING,N))or 0},S.pace or 1,0.25)O.last=true end end O.step,O.t,O.
-still='walk',0,0 end if O.step=='walk'then if O.walked>0 then local T=K(N,S.spot
-)local U=tonumber(d(ag,N))or 0 O.still=U<0.15 and O.still+P or 0 if O.t<20 and O
-.still<(T<=G and 0.2 or 1.5)then return false end if not O.last and T>G and T<
-2.5 then O.last,O.t,O.still=true,0,0 h.walk_straight(N,{x=S.spot.x,y=S.spot.y,z=
-S.spot.z,h=S.spot.h or 0},S.pace or 1,0.25)return false end end local T,U=K(N,S.
-spot)if U>H then O.turned=math.deg(U)local V,W,X=d(c.GET_ENTITY_COORDS,N,true)if
-type(V)==_ZS[1]then pcall(vise.native.call,_ZS[29]
-,_ZS[30],N,V-math.sin(S.spot.h)*5,W+math.cos(S.spot.h)*5,X,2500)end end O.
-step,O.t='turn',0 end if O.turned>0 and O.t<2.8 then local T,U=K(N,S.spot)if U>H
-then return false end end if S.order then local T,U=pcall(S.order,N)if not T
-then e(_ZS[24]..tostring(U))end elseif S.scenario then d({
-_ZS[43],_ZS[44]},N,vise.joaat(S.scenario),-1,true
-,0,tonumber(d(c.GET_ENTITY_HEADING,N))or 0,false)end if I<15 and(O.left or O.
-walked>0 or O.turned>0)then I+=1 e(string.format(
-_ZS[45]
-,O.left or 0,O.walked,O.turned,S.scenario or _ZS[46]))end return true
-end function h.people(N)if next(ae)==nil or not vise.native.available()then
-return end for O,P in pairs(table.clone(ae))do if ae[O]==P then local Q,R=pcall(
-M,O,P,N)if not Q then e(_ZS[47]..tostring(R))end if(not Q or R)and ae
-[O]==P then ae[O]=nil end end end end return h
+local ae=a.CFG local af={}function h.side(ag)table.insert(af,ag)end vise.
+on_tick(function(ag)local F=table.remove(af,1)if not F then return end local G,H
+=pcall(F)if not G then e(_ZS[37]..tostring(H))end end)local ag=
+{}function h.ease(F,G,H,I,J)ag[F]={to=G,clock=H,len=math.max(0.05,I),t0=H(),
+alive=J and J.alive,keep=J and J.keep}end vise.on_tick(function(F)if next(ag)==
+nil then return end for G,H in pairs(table.clone(ag))do if H.alive and not H.
+alive()then ag[G]=nil continue end if not H.h then local I,J,K=d(c.
+GET_ENTITY_COORDS,G,true)local L=d(c.GET_ENTITY_HEADING,G)if type(I)~=_ZS[1]or
+type(L)~=_ZS[1]then ag[G]=nil continue end local M=(H.to.h or L)-L H.x,H.y,H.z
+,H.h,H.d=I,J,K,L,math.atan2(math.sin(M),math.cos(M))local N=H.to.x and math.
+sqrt((H.to.x-I)^2+(H.to.y-J)^2)or 0 H.moves=N>0.03 and N<0.7 H.len=math.max(H.
+len,H.moves and N/0.6 or 0,math.abs(H.d)/2.5)end local I=math.min(1,(H.clock()-H
+.t0)/H.len)if not H.there then local J=I*I*(3-2*I)if H.moves then d(c.SET_COORDS
+,G,H.x+(H.to.x-H.x)*J,H.y+(H.to.y-H.y)*J,H.z,true,true,false,0)end if math.abs(H
+.d)>0.01 then d(c.SET_ENTITY_HEADING,G,H.h+H.d*J)end if I>=1 then if not H.keep
+or not H.to.h then ag[G]=nil continue end H.there,H.look=true,H.clock()end
+elseif H.clock()-H.look>=0.1 then H.look=H.clock()local J=d(c.GET_ENTITY_HEADING
+,G)if type(J)==_ZS[1]and math.abs(math.atan2(math.sin(H.to.h-J),math.cos(H.to.
+h-J)))>math.rad(4)then ag[G]={to={h=H.to.h},clock=H.clock,len=0.15,t0=H.clock(),
+alive=H.alive,keep=true}end end end end)function h.flow_place(F,G,H)if ae.
+flow_animations==false then return h.at_place(F,G,H)end local I=h.stand_back(G,H
+.back or 0)local J=H.clock()local K=nil K=h.at_place(F,I,{clock=H.clock,dict=H.
+dict,clip=H.clip,blend=H.blend,face=H.face,flow=0.15,done=function(L,M)if L and
+M.flow then h.ease(F,{x=I.x,y=I.y,h=I.h},H.clock,0.4,{keep=H.dict~=nil,alive=
+function()return K==nil or K.state=='there'end})e(string.format(
+_ZS[38]
+,H.clock()-J,M.gap,M.turn))end if H.done then H.done(L,M)end end})return K end
+local F=_ZS[39]h.CLIPS
+={reach={F.._ZS[40],_ZS[41]},lift={F.._ZS[42],
+_ZS[43]},pocket={
+_ZS[44],
+_ZS[45]},work={
+_ZS[46],'base'}}h.
+CARD_HOLD={x=0,y=0,z=0,rx=0,ry=0,rz=0}h.REACH=0.57 local G={_ZS[47]
+,_ZS[48]}local H={_ZS[49],_ZS[50]}local I=0.35 local 
+function J(K,L,M,N,O,P,Q)local R=M()for S,T in ipairs(L)do d(c.REQ_ANIM_DICT,
+vise.joaat(T.clip[1]))end while true do local S=true for T,U in ipairs(L)do S=S
+and d(c.ANIM_DICT_LOADED,vise.joaat(U.clip[1]))==true end if S then break end if
+M()-R>3 then e(_ZS[51])return true end
+if N()then return false end vise.wait(0)end for S,T in ipairs(L)do local U,V,W=
+vise.joaat(T.clip[1]),vise.joaat(T.clip[2]),S==#L local X=buffer.create(0x200)
+buffer.writeu32(X,0x8,U)buffer.writeu32(X,0xc,V)buffer.writef32(X,0x14,1)buffer.
+writef32(X,0x18,1)buffer.writef32(X,0x20,I)buffer.writef32(X,0x24,I)buffer.
+writei32(X,0x28,-1)buffer.writeu32(X,0x38,(W and 0 or 2)+Q)buffer.writef32(X,
+0x50,I)d(c.PLAY_SCRIPTED_ANIM,K,X)local Y,Z,_=M(),false,T.fn==nil while M()-Y<4
+do vise.wait(0)P()if O()and N()then if Q>0 then h.stop_clip(K,U,V,I)else d(c.
+CLEAR_TASKS_SOFT,K,false,false)end return false end if d(c.IS_PLAYING_ANIM,K,U,V
+,3)==true then Z=true local ah=tonumber(d(H,K,U,V))or 0 if not _ and ah>=(T.at
+or 0.5)then _=true T.fn()end if _ and ah>=(T.leave or 0.97)then break end elseif
+Z or M()-Y>0.6 then break end end if not _ then T.fn()end if not Z then e(
+_ZS[24]..T.clip[2].._ZS[52])break end end return true end local 
+function ah(K,L,M,N,O)h.job(function()local P=h.hands(K)local Q,R=false,false
+local S=nil local function T()if Q then return end Q=true local U,V=pcall(L.take
+or L.touch)if not U then e(_ZS[24]..M..': '..tostring(V))end end local ai,
+aj=pcall(function()local U=g.move_watch(L.clock)local V=h.carried(K)if V>=2 then
+R=true T()return end P:holster()local W,X=d(c.GET_ENTITY_COORDS,K,true)if type(W
+)~=_ZS[1]then R=true T()return end for Y,Z in pairs(h.CLIPS)do d(c.
+REQ_ANIM_DICT,vise.joaat(Z[1]))end local Y=d(G,K,28422)S={bone=type(Y)==_ZS[1]
+and Y>0 and Y or nil}local Z=S if N and Z.bone then h.side(function()if not Z.
+over then N(Z)end Z.ready=true if Z.over then Z.clean()end end)else Z.ready=true
+end local _,ai=L.clock(),ae.flow_animations~=false local aj,ak=L.point.x-W,L.
+point.y-X local al=math.sqrt(aj*aj+ak*ak)local am=nil if al>(L.touch and 1.35 or
+h.REACH+0.35)then am={x=L.point.x-aj/al*h.REACH,y=L.point.y-ak/al*h.REACH,z=L.
+point.z,h=math.atan2(-aj,ak)}local an=ai and h.walk_into(K,am,0.2,{clock=L.clock
+,cancel=U})or nil if an and an.cancelled then return end if not an then local ao
+,ap=h.walk_to(K,am,{clock=L.clock,cancel=U})if not ao and ap and ap.cancelled
+then return end am=nil end end if ai and(am or math.abs(aa(K,L.point))<math.rad(
+45))then local an,ao=d(c.GET_ENTITY_COORDS,K,true)local ap=am and am.h or type(
+an)==_ZS[1]and math.atan2(-(L.point.x-an),L.point.y-ao)or nil h.ease(K,{x=am
+and am.x,y=am and am.y,h=ap},L.clock,0.35,{alive=function()return not Z.over end
+})elseif not h.face(K,L.point,{clock=L.clock,cancel=U})and U()then return end P:
+empty()e(string.format(_ZS[53],
+M,L.clock()-_))R=O(Z,U,function()return not Q end,V>0 and h.OVER_CARRY or 0,T)
+end)if not ai then e(_ZS[24]..M..': '..tostring(aj))d(c.CLEAR_TASKS_SOFT,K
+,false,false)R=true end if R then T()end if S then S.over=true S.clean=function(
+)if S.hand then S.hand:stop()end if S.prop then f.kill(S.prop)end S.hand,S.prop=
+nil,nil end if S.ready then S.clean()end end P:draw()e(string.format(
+_ZS[54],M,Q and'done'or _ZS[55]))if L.done then pcall(
+L.done,Q)end end)end function h.grab(ai,aj)ah(ai,aj,_ZS[56],aj.prop and aj.
+model and function(ak)ak.hand=h.hand(ai,ak.bone,aj.model,{aj.point.x,aj.point.y,
+aj.point.z-3})end,function(ak,al,am,an,ao)local function ap()if ak.hand then ak.
+hand:tick(aj.clock())end end return J(ai,{{clip=h.CLIPS.reach,leave=0.62},{clip=
+h.CLIPS.lift,at=0.06,leave=0.26,fn=function()ao()if not aj.prop or not vise.
+native.handle_valid(aj.prop)or d(c.ENTITY_EXISTS,aj.prop)~=true then return end
+ak.prop=aj.prop local K=h.CARD_HOLD if ak.bone then b.hold(aj.prop,false)if not(
+ak.hand and ak.hand:take(aj.prop,K,0.2,aj.clock()))then b.attach(aj.prop,ai,ak.
+bone,K.x,K.y,K.z,math.rad(K.rx),math.rad(K.ry),math.rad(K.rz),true)end else b.
+show(aj.prop,false)end end},{clip=h.CLIPS.pocket,at=0.5,leave=0.9,fn=function()
+if ak.prop then b.show(ak.prop,false)end end}},aj.clock,al,am,ap,an)end)end
+function h.tap(ai,aj)ah(ai,aj,_ZS[57],aj.model and
+function(ak)local al=b.load(aj.model,30)and h.hidden_prop(aj.model,{aj.point.x,
+aj.point.y,aj.point.z-3},20)or nil if not al then return end local am=h.
+CARD_HOLD b.hold(al,false)b.attach(al,ai,ak.bone,am.x,am.y,am.z,math.rad(am.rx),
+math.rad(am.ry),math.rad(am.rz),true)ak.prop=al if ak.shows and not ak.over then
+b.show(al,true)end end,function(ak,al,am,an,ao)return J(ai,{{clip=h.CLIPS.reach,
+at=0.25,leave=0.62,fn=function()ak.shows=true if ak.prop then b.show(ak.prop,
+true)end end},{clip=h.CLIPS.lift,at=0.05,leave=0.24,fn=ao},{clip=h.CLIPS.pocket,
+at=0.5,leave=0.9,fn=function()ak.shows=nil if ak.prop then b.show(ak.prop,false)
+end end}},aj.clock,al,am,function()end,an)end)end local ai={}local aj={
+_ZS[58],_ZS[59]}local ak={_ZS[60],_ZS[61]}
+local al={_ZS[62],'h->b'}local am,an=0.35,math.rad(12)local ao=0
+local function ap(K)return d(aj,K,false)==true end local function K(L,M)local N,
+O=d(c.GET_ENTITY_COORDS,L,true)local P=M and type(N)==_ZS[1]and math.sqrt((N-M
+.x)^2+(O-M.y)^2)or 0 local Q=M and M.h and M.h-(tonumber(d(c.GET_ENTITY_HEADING,
+L))or M.h)or 0 return P,math.abs(math.atan2(math.sin(Q),math.cos(Q)))end local 
+function L(M,N)return N~=nil and d(c.IS_PLAYING_ANIM,M,N[1],N[2],3)==true end
+function h.free(M)if M==nil then return end if ai[M]and ai[M].lift then b.hold(M
+,false)end ai[M]=nil end function h.acting(M)return M~=nil and ai[M]~=nil end
+function h.act(M,N)if M==nil then return end h.free(M)if N.spot and not N.clip
+and not N.settle and N.scenario and ap(M)then local O,P=K(M,N.spot)if O<=am and
+P<=an then return end end local O={o=N,step='end',t=0,all=0,still=0,walked=0,
+turned=0}if L(M,N.clip)then d(z.stop,M,N.clip[1],N.clip[2],N.clip[3]or 0.8)local
+P,Q,R=d(c.GET_ENTITY_COORDS,M,true)if N.up and type(R)==_ZS[1]and N.up>R then
+O.lift={x=P,y=Q,z=R}else b.hold(M,false)end elseif ap(M)then d(c.
+CLEAR_TASKS_SOFT,M,false,false)else O.step='stop'end ai[M]=O end local function 
+M(N,O,P)if not vise.native.handle_valid(N)or d(c.ENTITY_EXISTS,N)~=true then
+return true end local Q,R=pcall(vise.native.call,_ZS[63],'h->b'
+,N)if Q and R==true then if O.lift then b.hold(N,false)end return true end O.all
++=P if O.all>40 then return true end if d(al,N)==true then return false end
+local S=O.o O.t+=P if O.step=='end'and O.lift then local T=math.min(1,O.t/(S.
+clip[3]or 0.8))d(c.SET_COORDS,N,O.lift.x,O.lift.y,O.lift.z+(S.up-O.lift.z)*T*T*(
+3-2*T),false,false,false,0)if T<1 then return false end O.lift=nil b.hold(N,
+false)end if O.step=='end'then if O.t<(S.wait or 2.5)and(L(N,S.clip)or ap(N))
+then return false end O.left,O.step,O.t=O.t,'stop',0 end if O.step=='stop'then
+if S.settle then local T=tonumber(d(ak,N))or 0 O.still=T<0.15 and O.still+P or 0
+if O.still<0.2 and O.t<2.5 then return false end end local T=K(N,S.spot)if T>am
+then O.walked=T if T>2.5 then d(c.GO_TO_COORD,N,S.spot.x,S.spot.y,S.spot.z,S.
+pace or 1,string.rep('\0',16),0,786603,0)else h.walk_straight(N,{x=S.spot.x,y=S.
+spot.y,z=S.spot.z,h=S.spot.h or tonumber(d(c.GET_ENTITY_HEADING,N))or 0},S.pace
+or 1,0.25)O.last=true end end O.step,O.t,O.still='walk',0,0 end if O.step==
+'walk'then if O.walked>0 then local T=K(N,S.spot)local U=tonumber(d(ak,N))or 0 O
+.still=U<0.15 and O.still+P or 0 if O.t<20 and O.still<(T<=am and 0.2 or 1.5)
+then return false end if not O.last and T>am and T<2.5 then O.last,O.t,O.still=
+true,0,0 h.walk_straight(N,{x=S.spot.x,y=S.spot.y,z=S.spot.z,h=S.spot.h or 0},S.
+pace or 1,0.25)return false end end local T,U=K(N,S.spot)if U>an then O.turned=
+math.deg(U)local V,W,X=d(c.GET_ENTITY_COORDS,N,true)if type(V)==_ZS[1]then
+pcall(vise.native.call,_ZS[29],_ZS[30],N,V-math
+.sin(S.spot.h)*5,W+math.cos(S.spot.h)*5,X,2500)end end O.step,O.t='turn',0 end
+if O.turned>0 and O.t<2.8 then local T,U=K(N,S.spot)if U>an then return false
+end end if S.order then local T,U=pcall(S.order,N)if not T then e(_ZS[24]
+..tostring(U))end elseif S.scenario then d({_ZS[64],
+_ZS[65]},N,vise.joaat(S.scenario),-1,true,0,tonumber(d(c.
+GET_ENTITY_HEADING,N))or 0,false)end if ao<15 and(O.left or O.walked>0 or O.
+turned>0)then ao+=1 e(string.format(
+_ZS[66]
+,O.left or 0,O.walked,O.turned,S.scenario or _ZS[67]))end return true
+end function h.people(N)if next(ai)==nil or not vise.native.available()then
+return end for O,P in pairs(table.clone(ai))do if ai[O]==P then local Q,R=pcall(
+M,O,P,N)if not Q then e(_ZS[68]..tostring(R))end if(not Q or R)and ai
+[O]==P then ai[O]=nil end end end end return h

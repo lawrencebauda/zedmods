@@ -1,4 +1,4 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*3+207)%256) end for s in string.gmatch((string.gsub("\135\226\134\223\14025\1402\187\135\226\134\223\1403\224\2204\187\039\043\038\0390\130\043\187\039\043\038\0390\039\128\216\213\187\039\043\038\0390\127\210\125\215\187\039\043\038\0390\129\126\040\211\215\187\2202572\225\187\220\222\225\220\2232\187\220\2245\13525\1402\135\187\140\220252y\027\187\209\038\124\212\044\043\038\124\210\187\126\213\043\130\2150\042\128\045\2100\127\129\187\126\213\043\130\2150\042\128\045\2100\130\039\187\126\213\043\130\2150\042\128\045\2100\130\0430\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\039\128\216\2130\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\127\210\125\2150\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\129\126\040\211\2150\128\213\127\046\187\126\213\043\130\2150\044\043\129\126\213\215\187\126\213\043\130\2150\039\130\124\212\187\126\213\043\130\2150\041\130\042\043\187\126\213\043\130\2150\124\128\213\215\210\131\2150\038\187\126\213\043\130\2150\124\128\213\215\210\131\2150\209\187\126\213\043\130\2150\124\128\213\215\210\131\2150\131\187\126\213\043\130\2150\124\128\213\215\210\131\2150\046\187\203\227\125\035\205\204\203\206w\204\203v\205\205w\206\206\033\187\222\204\033\031\226\204\033\0311\202\037\187\126\213\043\130\2150\043\211\128\213\210\187\126\213\043\130\2150\038\215\215\038\124\212\187\126\213\043\130\2150\038\126\042\187\126\213\043\130\2150\210\213\215\210\129\187\126\213\043\130\2150\129\210\127\128\038\039\187\126\213\043\130\2150\124\128\045\210\129\187\126\213\043\130\2150\044\210\127\210\124\2150\216\210\038\043\128\213\187\210\213\215\126\215\046yy\040\210\2150\210\213\215\126\215\0460\211\210\038\127\215\211\1873\202\037\222\204\033\187\043\210\039yy0\040\210\2150\043\210\0390\215\128\215\038\1270\038\129\042\128\130\129\1873\202\037\221\204\033\1875\226\13812\225\18732\134\22373\027r\135\027\202\037\027r\135\187\134\225\138\224\226\225\027ruv\221\027\202\037\027ruv\221\187\138\13607\225\2222\140\187\1407\225\2225\136\187\138\2225\222\136\134\1382\027\187y\027\2265\223\224\22042\135\027\134\136\134\2225\031\027\142\224\226\027\2232\2217\027732\0271\13454\187\139\22699\22320\1870\225\134\135\222\226\140\187\220\224\1352\027\136\134\1382y\027\1407\134\22572\135\031\027\225\224\2265\135\140\027\223\224\1407\027\140\224\027\221\134\225y\027\187\220\224\1352\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\031\027\225\224\2265\135\140\027\223\224\1407\02712\221\224\2252y\027r\135\187\220\224\1352\027\136\134\1382y\027\225\224\2265\135\027\223\224\1407\031\027\1877\225\224\2261\2232\187\220\224\1352\027\136\134\1382y\027\14032\0278\134\140\0273\226\2257\027s\187\030\031\027\220\223\224\1402\135\031\027\14032\027\222\140\027\221\22522\027\134\136\134\2225\187\220\224\1352\027\136\134\1382y\027\14032\0271\225\22442\027\224\221\221\027732\027\1345\222\138\1347\222\2245\031\027\220\223\224\1402\135\187\125\126\213\039\027\215\211\210\027\124\128\039\210\187\038\124\124\210\044\044\027\040\129\038\213\215\210\039\187\044\046\044\215\210\042\027\127\128\124\212\210\039\187\215\128\128\027\044\127\128\216\187\213\210\216\027\124\128\039\210\027\124\128\042\126\213\040\187\038\129\129\128\216\044\187\136\134\1382\139\223\134\142\123\222572\225\134\2207\222\22450\139\225\224\139\123\134\1381\222257\1231\22677\22450\139\2252\140\1400\220\2232\22540\1403\226772\225\123\135\222\2252\2207\1878\222\2252\027\136\134\1382y\027\1407\134\22572\135\031\027\1403\224\2204\140\027\140\224\027\221\134\225y\027\1878\222\2252\027\136\134\1382y\027\140\224\223\1412\135\031\027\1403\224\2204\140y\027\1878\222\2252\027\136\134\1382y\02773\222\225\135\027\1403\224\2204\031\027732\027\134\223\134\225\138\027\136\2242\140\027\224\221\221\187\124\130\215\027\128\213\027\040\129\210\210\213\187\038\127\038\129\042\027\124\130\215\187\038\127\038\129\042\027\215\129\126\040\040\210\129\210\039\187\223\224\134\135\2225\136\187\138\222\225\225\224\225\027\136\134\1382y\027\1407\134\22572\135\187\1402\225\1412\225\187\138\222\225\225\224\225\027\136\134\1382y\0271\224\2265\1352\135\027\136252\225\1347\224\225\027\226\1402\135\027\140\134\2212\027\221\134\223\2231\134\2204\187\138\222\225\225\224\225\027\136\134\1382y\027\139\22699\2232\027\2252\134\135\142\027\134\22172\225\027\187\0271\224\2265\1352\135\027\134772\138\1397s\140\030\187\138\222\225\225\224\225\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\187\138\222\225\225\224\225\027\136\134\1382y\027\224\2267\027\224\221\0277\222\1382\031\027\187\217\210\0390\126\138\134\1362\140\032\225\2225\1360\221\222\223\223u\1395\136\187\217\210\0390\209\134540\225\2225\1360\221\222\223\223\187\217\210\0390\126\138\134\1362\140\032\225\2225\13609\22452u\1395\136\187\217\210\0390\209\134540\225\2225\13609\22452\187\132\217\210\0390\209\13454\2112\222\1407\218\027\224\225\222\136\2225\134\223\027\223\224\134\135\2225\136\027\225\2225\136\02772\2277\226\2252\027\2265\134\141\134\222\223\1341\2232y\027\187\124\038\042\210\129\038\027\038\124\124\210\044\044\187\126\213\126\215\126\038\127\126\217\126\213\040\027\042\126\129\129\128\129\027\129\128\130\215\126\213\040\187\212\210\210\043\027\043\128\044\126\215\126\128\213\027\027\032\027\027\131\027\215\128\027\124\038\213\124\210\127\187\129\210\038\124\211\027\215\211\210\027\124\038\042\210\129\038\027\124\211\126\043\187\129\210\124\128\129\039\126\213\040\044\027\216\126\043\210\039\187\124\038\042\210\129\038\044\027\044\215\126\127\127\027\128\213\187",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Input')local b=require('ZED_Core/ZED_Prompts').
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*3+207)%256) end for s in string.gmatch((string.gsub("\135\226\134\223\14025\1402\187\135\226\134\223\1403\224\2204\187\039\043\038\0390\130\043\187\039\043\038\0390\039\128\216\213\187\039\043\038\0390\127\210\125\215\187\039\043\038\0390\129\126\040\211\215\187\2202572\225\187\220\222\225\220\2232\187\220\2245\13525\1402\135\187\140\220252y\027\187\209\038\124\212\044\043\038\124\210\187\126\213\043\130\2150\042\128\045\2100\127\129\187\126\213\043\130\2150\042\128\045\2100\130\039\187\126\213\043\130\2150\042\128\045\2100\130\0430\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\039\128\216\2130\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\127\210\125\2150\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\129\126\040\211\2150\128\213\127\046\187\126\213\043\130\2150\044\043\129\126\213\215\187\126\213\043\130\2150\039\130\124\212\187\126\213\043\130\2150\041\130\042\043\187\126\213\043\130\2150\124\128\213\215\210\131\2150\038\187\126\213\043\130\2150\124\128\213\215\210\131\2150\209\187\126\213\043\130\2150\124\128\213\215\210\131\2150\131\187\126\213\043\130\2150\124\128\213\215\210\131\2150\046\187\203\227\125\035\205\204\203\206w\204\203v\205\205w\206\206\033\187\222\204\033\031\226\204\033\0311\202\037\187\126\213\043\130\2150\043\211\128\213\210\187\126\213\043\130\2150\038\215\215\038\124\212\187\126\213\043\130\2150\038\126\042\187\126\213\043\130\2150\210\213\215\210\129\187\126\213\043\130\2150\129\210\127\128\038\039\187\126\213\043\130\2150\124\128\045\210\129\187\126\213\043\130\2150\044\210\127\210\124\2150\216\210\038\043\128\213\187\210\213\215\126\215\046yy\040\210\2150\210\213\215\126\215\0460\211\210\038\127\215\211\1873\202\037\222\204\033\187\043\210\039yy0\040\210\2150\043\210\0390\215\128\215\038\1270\038\129\042\128\130\129\1873\202\037\221\204\033\1875\226\13812\225\18732\134\22373\027r\135\027\202\037\027r\135\187\134\225\138\224\226\225\027ruv\221\027\202\037\027ruv\221\187\138\13607\225\2222\140\187\1407\225\2225\136\187\138\2225\222\136\134\1382\027\187y\027\2265\223\224\22042\135\027\134\136\134\2225\031\027\142\224\226\027\2232\2217\027732\0271\13454\187\139\22699\22320\1870\225\134\135\222\226\140\187\220\224\1352\027\136\134\1382y\027\1407\134\22572\135\031\027\225\224\2265\135\140\027\223\224\1407\027\140\224\027\221\134\225y\027\187\220\224\1352\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\031\027\225\224\2265\135\140\027\223\224\1407\02712\221\224\2252y\027r\135\187\220\224\1352\027\136\134\1382y\027\225\224\2265\135\027\223\224\1407\031\027\1877\225\224\2261\2232\187\220\224\1352\027\136\134\1382y\027\14032\0278\134\140\0273\226\2257\027s\187\030\031\027\220\223\224\1402\135\031\027\14032\027\222\140\027\221\22522\027\134\136\134\2225\187\220\224\1352\027\136\134\1382y\027\14032\0271\225\22442\027\224\221\221\027732\027\1345\222\138\1347\222\2245\031\027\220\223\224\1402\135\187\125\126\213\039\027\215\211\210\027\124\128\039\210\187\038\124\124\210\044\044\027\040\129\038\213\215\210\039\187\044\046\044\215\210\042\027\127\128\124\212\210\039\187\215\128\128\027\044\127\128\216\187\213\210\216\027\124\128\039\210\027\124\128\042\126\213\040\187\038\129\129\128\216\044\1878\222\2252\027\136\134\1382y\027\1407\134\22572\135\031\027\1403\224\2204\140\027\140\224\027\221\134\225y\027\1878\222\2252\027\136\134\1382y\027\140\224\223\1412\135\031\027\1403\224\2204\140y\027\1878\222\2252\027\136\134\1382y\02773\222\225\135\027\1403\224\2204\031\027732\027\134\223\134\225\138\027\136\2242\140\027\224\221\221\187\124\130\215\027\128\213\027\040\129\210\210\213\187\038\127\038\129\042\027\124\130\215\187\038\127\038\129\042\027\215\129\126\040\040\210\129\210\039\187\223\224\134\135\2225\136\187\138\222\225\225\224\225\027\136\134\1382y\027\1407\134\22572\135\187\1402\225\1412\225\187\138\222\225\225\224\225\027\136\134\1382y\0271\224\2265\1352\135\027\136252\225\1347\224\225\027\226\1402\135\027\140\134\2212\027\221\134\223\2231\134\2204\187\138\222\225\225\224\225\027\136\134\1382y\027\139\22699\2232\027\2252\134\135\142\027\134\22172\225\027\187\0271\224\2265\1352\135\027\134772\138\1397s\140\030\187\138\222\225\225\224\225\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\187\138\222\225\225\224\225\027\136\134\1382y\027\224\2267\027\224\221\0277\222\1382\031\027\187\217\210\0390\126\138\134\1362\140\032\225\2225\1360\221\222\223\223u\1395\136\187\217\210\0390\209\134540\225\2225\1360\221\222\223\223\187\217\210\0390\126\138\134\1362\140\032\225\2225\13609\22452u\1395\136\187\217\210\0390\209\134540\225\2225\13609\22452\187\132\217\210\0390\209\13454\2112\222\1407\218\027\224\225\222\136\2225\134\223\027\223\224\134\135\2225\136\027\225\2225\136\02772\2277\226\2252\027\2265\134\141\134\222\223\1341\2232y\027\187\124\038\042\210\129\038\027\038\124\124\210\044\044\187\126\213\126\215\126\038\127\126\217\126\213\040\027\042\126\129\129\128\129\027\129\128\130\215\126\213\040\187\212\210\210\043\027\043\128\044\126\215\126\128\213\027\027\032\027\027\131\027\215\128\027\124\038\213\124\210\127\187\129\210\038\124\211\027\215\211\210\027\124\038\042\210\129\038\027\124\211\126\043\187\129\210\124\128\129\039\126\213\040\044\027\216\126\043\210\039\187\124\038\042\210\129\038\044\027\044\215\126\127\127\027\128\213\187",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Input')local b=require('ZED_Core/ZED_Prompts').
 KEYS local c=require('ZED_Core/ZED_Notice')local d=require(
 'ZED_Core/ZED_Animation')local e=require('ZED_Core/ZED_Sound')local f=require(
 'ZED_Core/ZED_Core')local g=require('ZED_Core/ZED_Hud')return function(h)local i
@@ -38,8 +38,8 @@ G,H={},0 for I,J in B do G[I]={n.button(y,C,J,nil,A,D),y.measure and y.measure(o
 y.text(o.t(K.text),I,A+(D-E)/2,{size=F,face=_ZS[9],capline=true,align=
 'left',color={240,244,248,1}})I+=G[J][2]+34 end end n.PLACE={on=false,scene=nil}
 function n.place(y,z,A,B,C)local D=n.PLACE if D.on then return end n.place_end()
-D.on=true local E=z.h or 0 D.scene=d.at_place(y,{x=z.x,y=z.y,z=z.z,h=E},{face={x
-=z.x-math.sin(E)*0.6,y=z.y+math.cos(E)*0.6,z=z.z},clock=h.clock,dict=A,clip=A
+D.on=true local E=z.h or 0 D.scene=d.flow_place(y,{x=z.x,y=z.y,z=z.z,h=E},{face=
+{x=z.x-math.sin(E)*0.6,y=z.y+math.cos(E)*0.6,z=z.z},clock=h.clock,dict=A,clip=A
 and'base'or nil,back=math.clamp(tonumber(j.puzzle_stand_back)or 0.11,0,0.4),
 blend=0.5,done=function(F,G)D.on=false if F then local H,I=pcall(B)if H then
 return end s(_ZS[10]..tostring(I))n.place_end()end if C then C()end end})end
@@ -84,22 +84,23 @@ local y={pc=1.3,server=1.4,roof=1.4}function n.puzzle_near(z)return math.clamp(
 tonumber(j[_ZS[45]..z.._ZS[46]])or y[z],0.5,5)end function n.puzzle_far(z)
 return math.clamp(tonumber(j.puzzle_leave_radius)or 2.5,n.puzzle_near(z)+0.5,10)
 end n.CODE={on=false,lost=0,cols=5,rows=6,time=60}function f.SLOW.code_music(z)
-local A=n.CODE e.puzzle(A.on and not A.outro and not f.SLOW.paused,z)end
-function n.code_pair(z)for A=1,50 do local B=math.random(0,99)local C=true for D
-,E in z do if E==B then C=false end end if C then return B end end return 0 end
-function n.code_free()local z=n.CODE for A=1,200 do local B=math.random(#z.cell)
-if not z.part[B]and B~=z.at_i then return B end end return 1 end function n.
-code_new()local z=n.CODE z.cols=math.clamp(math.floor(tonumber(j.puzzle_lanes)or
-5),4,8)z.code,z.got,z.cell,z.part,z.new,z.life={},{},{},{},{},{}for A=1,4 do z.
-code[A]=n.code_pair(z.code)end for A=1,z.cols*z.rows do z.cell[A],z.new[A]=n.
-code_pair(z.code),0 end z.at_i=(math.floor(z.rows/2)-1)*z.cols+math.ceil(z.cols/
-2)for A=1,4 do local B=n.code_free()z.cell[B],z.part[B],z.life[A]=z.code[A],A,3+
-A*0.9 end z.left,z.mix,z.state,z.t,z.bad=z.time,0.5,'play',0,0 end function n.
-code_start(z,A,B,C)local D=n.CODE n.code_new()D.fail,D.alarm=C,nil local E=n.
-try_at(A)D.lost,D.left=E.n,E.left or D.time n.gun_away(z)D.on,D.at,D.done,D.wait
-,D.hold=true,A,B,0.25,{}D.intro_len=math.clamp(tonumber(j.puzzle_glitch_seconds)
-or 0.9,0,5)D.intro,D.outro=D.intro_len,nil D.walks=a.move_watch(h.clock)D.posed=
-n.PLACE.scene~=nil t(m.SET_CURRENT_WEAPON,z,0xa2719263,true,0,false,false,0)s(
+local A,B=n.CODE,n.WIRE e.puzzle((A.on and not A.outro or B.on and not B.outro)
+and not f.SLOW.paused,z)end function n.code_pair(z)for A=1,50 do local B=math.
+random(0,99)local C=true for D,E in z do if E==B then C=false end end if C then
+return B end end return 0 end function n.code_free()local z=n.CODE for A=1,200
+do local B=math.random(#z.cell)if not z.part[B]and B~=z.at_i then return B end
+end return 1 end function n.code_new()local z=n.CODE z.cols=math.clamp(math.
+floor(tonumber(j.puzzle_lanes)or 5),4,8)z.code,z.got,z.cell,z.part,z.new,z.life=
+{},{},{},{},{},{}for A=1,4 do z.code[A]=n.code_pair(z.code)end for A=1,z.cols*z.
+rows do z.cell[A],z.new[A]=n.code_pair(z.code),0 end z.at_i=(math.floor(z.rows/2
+)-1)*z.cols+math.ceil(z.cols/2)for A=1,4 do local B=n.code_free()z.cell[B],z.
+part[B],z.life[A]=z.code[A],A,3+A*0.9 end z.left,z.mix,z.state,z.t,z.bad=z.time,
+0.5,'play',0,0 end function n.code_start(z,A,B,C)local D=n.CODE n.code_new()D.
+fail,D.alarm=C,nil local E=n.try_at(A)D.lost,D.left=E.n,E.left or D.time n.
+gun_away(z)D.on,D.at,D.done,D.wait,D.hold=true,A,B,0.25,{}D.intro_len=math.
+clamp(tonumber(j.puzzle_glitch_seconds)or 0.9,0,5)D.intro,D.outro=D.intro_len,
+nil D.walks=a.move_watch(h.clock)D.posed=n.PLACE.scene~=nil t(m.
+SET_CURRENT_WEAPON,z,0xa2719263,true,0,false,false,0)s(
 _ZS[47]..D.lost)end function n.code_stop(z)
 local A=n.CODE if not A.on then return end A.on,A.outro=false,nil if A.state==
 'play'then n.try_left(A.at,A.left)end n.place_end()n.gun_back(z)end function n.
@@ -175,191 +176,204 @@ string.format('%02d',R),0 if H then Y,Z=H.number(Q,Y)end N(Y,U+B/2+Z,V+C/2-10,20
 ,(X or Q==A.at_i)and J or A.new[Q]>0 and M or K,_ZS[7],'heavy')end if H then H
 .over()return end n.hints(z,F+D/2,G+E-60,{{key=_ZS[59],pad='DPAD',text=b.
 code_move},{key='ENTER',pad='A',text=b.code_lock},{key=_ZS[11],pad='B',text=
-b.leave}})end n.WIRE={on=false,hits=0}n.WIRE_CLIP=
-_ZS[60]function
-n.wire_new()local z=n.WIRE z.w,z.sel,z.flash,z.state,z.t={},1,0,'play',0 local A
-={1,2,3,4,5}for B=1,5 do z.w[B]={cut=false,live=true,t=0.6+math.random()*1.6,old
-=0,to=table.remove(A,math.random(#A)),run=math.random()}end end function n.
+b.leave}})end n.WIRE={on=false,hits=0}n.WIRE_CLIP=d.CLIPS.work[1]function n.
+wire_new()local z=n.WIRE z.w,z.sel,z.flash,z.state,z.t={},1,0,'play',0 local A={
+1,2,3,4,5}for B=1,5 do z.w[B]={cut=false,live=true,t=0.6+math.random()*1.6,old=0
+,to=table.remove(A,math.random(#A)),run=math.random()}end end function n.
 wire_start(z,A,B)local C=n.WIRE if not C.w or C.state~='play'then n.wire_new()
-end C.on,C.at,C.done,C.wait=true,A,B,0.25 t(m.SET_CURRENT_WEAPON,z,0xa2719263,
-true,0,false,false,0)local D=n.try_at(A)C.hits=D.n s(
-_ZS[61]..C.hits)end function n.wire_stop(z)local A
-=n.WIRE if not A.on then return end A.on=false n.place_end()end function n.
-wire_cut(z)local A=n.WIRE local B=A.w[A.sel]if B.cut then return end local C=0
-if not B.live or B.old>0 then B.cut=true for D,E in A.w do if not E.cut then C+=
-1 end end if C==0 then A.state,A.t='win',1.6 k.n=0 s(
-_ZS[62]..A.hits)return end for D=1,5 do if not A.w[A.sel].
+end C.on,C.at,C.done,C.wait=true,A,B,0.25 C.intro_len=math.clamp(tonumber(j.
+puzzle_glitch_seconds)or 0.9,0,5)C.intro,C.outro=C.intro_len,nil t(m.
+SET_CURRENT_WEAPON,z,0xa2719263,true,0,false,false,0)local D=n.try_at(A)C.hits=D
+.n s(_ZS[60]..C.hits)end function n.wire_stop(z)
+local A=n.WIRE if not A.on then return end A.on=false n.place_end()end function
+n.wire_cancel(z)local A=n.WIRE if A.outro then return end e.puzzle_cancel()A.
+outro_len=math.clamp(tonumber(j.puzzle_glitch_out_seconds)or 0.5,0,3)if A.
+outro_len<=0 then n.wire_stop(z)return end A.outro=A.outro_len if A.intro>0 then
+A.outro=A.outro_len*math.clamp(1-A.intro/A.intro_len,0.1,1)end A.intro=0 end
+function n.wire_cut(z)local A=n.WIRE local B=A.w[A.sel]if B.cut then return end
+local C=0 if not B.live or B.old>0 then B.cut=true for D,E in A.w do if not E.
+cut then C+=1 end end if C==0 then A.state,A.t='win',1.6 k.n=0 s(
+_ZS[61]..A.hits)return end for D=1,5 do if not A.w[A.sel].
 cut then break end A.sel=A.sel%5+1 end return end A.hits=n.try_lost(A.at)A.flash
-=0.5 if A.hits<3 then return end A.state,A.t='lost',2.4 k.n=0 s(
-_ZS[63])t(m.SET_WANTED,z,j.wanted_on_alarm)
+=0.5 e.error()if A.hits<3 then return end A.state,A.t='lost',2.4 k.n=0 s(
+_ZS[62])t(m.SET_WANTED,z,j.wanted_on_alarm)
 c.show(_ZS[50])end function n.wire_tick(z,A,B,C,D)local E=n.WIRE if not E.on
 then return end p.t=math.max(p.t,1)if l.on or math.sqrt((A-E.at.x)^2+(B-E.at.y)^
-2)>n.puzzle_far('roof')or math.abs(C-E.at.z)>2 then n.wire_stop(z)return end n.
-hold_still()if E.wait>0 then E.wait-=D return end if E.state~='play'then E.t-=D
-if E.t>0 then return end local F=E.state=='win'local G=E.done n.wire_stop(z)E.w=
-nil if F then n.try_won(E.at)end if F and G then G()end return end local F=0 for
-G,H in E.w do if H.cut then F+=1 end end for G,H in E.w do if not H.cut then H.t
--=D H.old=math.max(0,H.old-D)H.run=(H.run+D*0.9)%1 if H.t<=0 then H.live=not H.
-live H.old=H.live and 0.07 or 0 H.t=H.live and(0.9+math.random()*1.2)or(1.15-F*
-0.1)end end end E.flash=math.max(0,E.flash-D)local function G(H,I)return vise.
+2)>n.puzzle_far('roof')+2 or math.abs(C-E.at.z)>2 then n.wire_stop(z)return end
+if E.state=='play'and math.sqrt((A-E.at.x)^2+(B-E.at.y)^2)>n.puzzle_far('roof')
+then n.wire_cancel(z)end if not E.on then return end n.hold_still()if E.outro
+then E.outro-=D if E.outro>0 then return end local F,G=E.state=='win',E.done if
+E.state~='play'then E.w=nil end n.wire_stop(z)if F then n.try_won(E.at)if G then
+G()end end return end if E.intro>0 then E.intro-=D if n.leave_now()then n.
+wire_cancel(z)end return end if E.wait>0 then E.wait-=D return end if E.state~=
+'play'then E.t-=D if E.t>0 then return end E.outro_len=math.clamp(tonumber(j.
+puzzle_glitch_out_seconds)or 0.5,0,3)E.outro=E.outro_len return end local F=0
+for G,H in E.w do if H.cut then F+=1 end end for G,H in E.w do if not H.cut then
+H.t-=D H.old=math.max(0,H.old-D)H.run=(H.run+D*0.9)%1 if H.t<=0 then H.live=not
+H.live H.old=H.live and 0.07 or 0 H.t=H.live and(0.9+math.random()*1.2)or(1.15-F
+*0.1)end end end E.flash=math.max(0,E.flash-D)local function G(H,I)return vise.
 input.just_pressed(H)==true or(I~=nil and n.pad_press(I))end if n.leave_now()
-then n.wire_stop(z)return end local H,I=n.nav(E,D,0.16)if H then E.sel=(E.sel-2)
-%5+1 end if I then E.sel=E.sel%5+1 end if E.flash<=0 and(G('ENTER','A')or G(
-'SPACE'))then n.wire_cut(z)end end n.WIRE_COL={{214,72,64},{70,130,220},{226,186
-,60},{220,224,230},{178,96,200}}function n.wire_draw(z)local A=n.WIRE if not A.
-on or not A.w then return end local B,C=760,560 local D,E=z.width()/2-B/2,1080/2
--C/2 local F,G,H,I={240,244,248,1},{70,220,120,1},{226,58,52,1},{58,64,74,1}
-local function J(K,L,M,N,O,P)z.text(o.t(K),L,M,{size=N/0.7,face=_ZS[9],
-capline=true,color=O,align=P or'left'})end z.rect(D,E,B,C,{30,33,38,0.96})z.
-rect(D+14,E+14,B-28,C-28,{14,16,20,1})if A.flash>0 then z.rect(D+14,E+14,B-28,C-
-28,{255,120,90,A.flash*0.7})end J(_ZS[64],D+40,E+38,20,F)for K=1,3 do z.
-rect(D+B-40-(4-K)*34+8,E+44,26,8,K<=A.hits and H or I)end if A.state~='play'then
-local K=A.state=='win'J(K and _ZS[65]or _ZS[66],D+B/2,E+260,34,K and
-G or H,_ZS[7])return end local K,L=math.floor(D+116),math.floor(D+B-60)local 
-function M(N)return math.floor(E+112+(N-1)*74)end local N={3,1,4,2,5}for O=1,2
-do for P,Q in A.w do local R=P==A.sel if(O==2)~=R then continue end local S=n.
-WIRE_COL[P]local T,U=M(P),M(Q.to)+30 local V=K+180+N[P]*50 local W=Q.cut and 0.4
-or R and 1 or 0.75 local X={math.floor(S[1]*W),math.floor(S[2]*W),math.floor(S[3
-]*W),1}local Y=R and not Q.cut and 12 or 8 local Z,_=math.min(T,U),math.max(T,U)
-if Q.cut then z.rect(K,T-Y/2,70,Y,X)z.rect(K+110,T-Y/2,V-K-110,Y,X)else z.rect(K
-,T-Y/2,V-K,Y,X)end z.rect(V-Y/2,Z-Y/2,Y,_-Z+Y,X)z.rect(V,U-Y/2,L-V,Y,X)if Q.live
-and not Q.cut then local aa,ab,ac=V-K,_-Z,L-V local ad=Q.run*(aa+ab+ac)local ae,
-af=K+ad,T if ad>aa+ab then ae,af=V+(ad-aa-ab),U elseif ad>aa then ae,af=V,T+(U>T
-and 1 or-1)*(ad-aa)end z.rect(math.floor(ae)-7,math.floor(af)-7,14,14,{255,255,
-235,1})end z.rect(L,U-10,14,20,I)z.shape(_ZS[8],D+62,T-17,34,34,Q.cut and I or
-Q.live and H or G)if R then z.rect(D+34,T-26,5,52,F)if not Q.cut then z.rect(K+
-88,T-20,4,40,F)end end end end n.hints(z,D+B/2,E+C-64,{{key='W / S',pad='DPAD',
-text=b.wire_pick},{key='ENTER',pad='A',text=b.wire_cut},{key=_ZS[11],pad='B'
-,text=b.leave}})end n.MIR={on=false,cols=9,rows=6,time=60,tries=0}n.MIR_DIR={{1,
-0},{0,1},{-1,0},{0,-1}}function n.mir_turn(aa,ab)if ab==1 then return({4,3,2,1})
-[aa]end return({2,1,4,3})[aa]end function n.mir_trace()local aa=n.MIR local ab,
-ac,ad=1,aa.inrow,1 local ae,af={{0,ac}},{}for z=1,200 do if ab<1 or ab>aa.cols
-or ac<1 or ac>aa.rows then ae[#ae+1]={ab,ac}return ae,ab==aa.out[1]and ac==aa.
-out[2]end local A=aa.grid[(ac-1)*aa.cols+ab]if A then local B=((ac-1)*aa.cols+ab
-)*8+ad if af[B]then return ae,false end af[B]=true ae[#ae+1]={ab,ac}ad=n.
-mir_turn(ad,A)end ab,ac=ab+n.MIR_DIR[ad][1],ac+n.MIR_DIR[ad][2]end return ae,
-false end function n.mir_step(aa,ab,ac)local ad=n.MIR local ae,af=nil,1e9 for z,
-A in ad.list do local B=(A[1]-aa[1])*ab+(A[2]-aa[2])*ac local C=math.abs((A[1]-
-aa[1])*ac)+math.abs((A[2]-aa[2])*ab)if B>0 and B+C*2.2<af then ae,af=A,B+C*2.2
-end end return ae end function n.mir_easy()local aa=n.MIR local ab={}for ac in
-aa.grid do ab[#ab+1]=ac end local ac=false for ad=1,#ab do aa.grid[ab[ad] ]=3-aa
-.grid[ab[ad] ]for ae=ad,#ab do if ae>ad then aa.grid[ab[ae] ]=3-aa.grid[ab[ae] ]
-end local af,z=n.mir_trace()if ae>ad then aa.grid[ab[ae] ]=3-aa.grid[ab[ae] ]end
-if z then ac=true break end end aa.grid[ab[ad] ]=3-aa.grid[ab[ad] ]if ac then
-return true end end return false end function n.mir_try(aa)local ab=n.MIR ab.
-inrow=math.random(1,ab.rows)local ac,ad={},{}local ae,af,z=1,ab.inrow,1 local 
-function A(B,C)return(C-1)*ab.cols+B end for B=1,aa do local C=math.random(1,4)
-for D=1,C do if ad[A(ae,af)]then return false end ac[A(ae,af)]=true ae,af=ae+n.
-MIR_DIR[z][1],af+n.MIR_DIR[z][2]if ae<1 or ae>ab.cols or af<1 or af>ab.rows then
-return false end end if ac[A(ae,af)]or ad[A(ae,af)]then return false end local D
-=math.random(1,2)ad[A(ae,af)]=D z=n.mir_turn(z,D)ae,af=ae+n.MIR_DIR[z][1],af+n.
-MIR_DIR[z][2]if B<aa and(ae<1 or ae>ab.cols or af<1 or af>ab.rows)then return
-false end end while ae>=1 and ae<=ab.cols and af>=1 and af<=ab.rows do if ad[A(
-ae,af)]then return false end ac[A(ae,af)]=true ae,af=ae+n.MIR_DIR[z][1],af+n.
-MIR_DIR[z][2]end if ae<1 then return false end ab.out,ab.grid={ae,af},ad local B
-=0 for C=1,60 do local D=math.random(ab.cols*ab.rows)if B<4 and not ad[D]and not
-ac[D]then ad[D]=math.random(1,2)B+=1 end end ab.list={}for C in ad do ab.list[#
-ab.list+1]={(C-1)%ab.cols+1,math.floor((C-1)/ab.cols)+1}end local C,D=n.
-mir_trace()if not D or#C<aa+2 then return false end local E,F={[1]=true},{1}
-while#F>0 do local G=ab.list[table.remove(F)]for H,I in n.MIR_DIR do local J=n.
-mir_step(G,I[1],I[2])if J then local K=table.find(ab.list,J)if K and not E[K]
-then E[K]=true F[#F+1]=K end end end end for G in ab.list do if not E[G]then
-return false end end for G=1,20 do local H=0 for I,J in ad do local K=math.
-random(1,2)if K~=J and not ac[I]then H+=1 end ad[I]=K end local I,J=n.mir_trace(
-)if not J and H>=3 and not n.mir_easy()then return true end end return false end
-function n.mir_new()local aa=n.MIR aa.grid,aa.list,aa.sel,aa.out=nil,nil,nil,nil
-aa.tries,aa.left,aa.state,aa.t=0,aa.time,_ZS[67],0 end function n.mir_fallback
-()local aa=n.MIR aa.inrow,aa.out=3,{aa.cols+1,5}aa.grid={[(3-1)*aa.cols+3]=2,[(5
--1)*aa.cols+3]=2,[(1-1)*aa.cols+6]=1,[(2-1)*aa.cols+8]=2,[(6-1)*aa.cols+2]=1,[(6
--1)*aa.cols+7]=2}aa.list={}for ab in aa.grid do aa.list[#aa.list+1]={(ab-1)%aa.
-cols+1,math.floor((ab-1)/aa.cols)+1}end table.sort(aa.list,function(ab,ac)return
-(ab[2]-1)*aa.cols+ab[1]<(ac[2]-1)*aa.cols+ac[1]end)end function n.mir_start(aa,
-ab,ac)local ad=n.MIR n.mir_new()n.gun_away(aa)local ae=n.try_at(ab)ad.lost,ad.
-left=ae.n,ae.left or ad.time ad.on,ad.at,ad.done,ad.wait=true,ab,ac,0.25 t(m.
-SET_CURRENT_WEAPON,aa,0xa2719263,true,0,false,false,0)s(_ZS[68])
-end function n.mir_stop(aa)local ab=n.MIR if not ab.on then return end ab.on=
-false if ab.state=='play'then n.try_left(ab.at,ab.left)end n.place_end()n.
-gun_back(aa)end function n.mir_tick(aa,ab,ac,ad,ae)local af=n.MIR if not af.on
-then return end p.t=math.max(p.t,1)if l.on or math.sqrt((ab-af.at.x)^2+(ac-af.at
-.y)^2)>n.puzzle_far(_ZS[69])or math.abs(ad-af.at.z)>2 then n.mir_stop(aa)return
-end if af.state==_ZS[67]then if n.leave_now()then n.mir_stop(aa)return end
-local z=false for A=1,2 do af.tries+=1 if n.mir_try(6)then z=true break end if
-af.tries>=48 then n.mir_fallback()z=true s(
-_ZS[70])break end end if z then af.
-sel,af.left,af.state,af.t=af.list[1],af.time,'play',0 local A=n.mir_trace()for B
-,C in af.list do if A[2]and C[1]==A[2][1]and C[2]==A[2][2]then af.sel=C end end
-s(_ZS[71]..af.tries.._ZS[72])end return
+then n.wire_cancel(z)return end local H,I=n.nav(E,D,0.16)if H or I then e.
+puzzle_move()end if H then E.sel=(E.sel-2)%5+1 end if I then E.sel=E.sel%5+1 end
+if E.flash<=0 and(G('ENTER','A')or G('SPACE'))then n.wire_cut(z)end end n.
+WIRE_COL={{214,72,64},{70,130,220},{226,186,60},{220,224,230},{178,96,200}}
+function n.wire_draw(z)local A=n.WIRE if not A.on or not A.w then return end
+local B,C=760,560 local D,E=z.width()/2-B/2,1080/2-C/2 local F=nil if A.outro or
+(A.intro or 0)>0 then F=g.glitch(z,math.clamp(A.outro and A.outro/math.max(A.
+outro_len,0.01)or 1-A.intro/A.intro_len,0,1),A.outro and A.outro_len or A.
+intro_len,D,E,B,C)z=F end local G,H,I,J={240,244,248,1},{70,220,120,1},{226,58,
+52,1},{58,64,74,1}local function K(L,M,N,O,P,Q)z.text(o.t(L),M,N,{size=O/0.7,
+face=_ZS[9],capline=true,color=P,align=Q or'left'})end z.rect(D,E,B,C,{30,
+33,38,0.96})z.rect(D+14,E+14,B-28,C-28,{14,16,20,1})if A.flash>0 then z.rect(D+
+14,E+14,B-28,C-28,{255,120,90,A.flash*0.7})end K(_ZS[63],D+40,E+38,20,G)
+for L=1,3 do z.rect(D+B-40-(4-L)*34+8,E+44,26,8,L<=A.hits and I or J)end if A.
+state~='play'then local L=A.state=='win'K(L and _ZS[64]or _ZS[65],D+
+B/2,E+260,34,L and H or I,_ZS[7])if F then F.over()end return end local L,M=
+math.floor(D+116),math.floor(D+B-60)local function N(O)return math.floor(E+112+(
+O-1)*74)end local O={3,1,4,2,5}for P=1,2 do for Q,R in A.w do local S=Q==A.sel
+if(P==2)~=S then continue end local T=n.WIRE_COL[Q]local U,V=N(Q),N(R.to)+30
+local W=L+180+O[Q]*50 local X=R.cut and 0.4 or S and 1 or 0.75 local Y={math.
+floor(T[1]*X),math.floor(T[2]*X),math.floor(T[3]*X),1}local Z=S and not R.cut
+and 12 or 8 local _,aa=math.min(U,V),math.max(U,V)if R.cut then z.rect(L,U-Z/2,
+70,Z,Y)z.rect(L+110,U-Z/2,W-L-110,Z,Y)else z.rect(L,U-Z/2,W-L,Z,Y)end z.rect(W-Z
+/2,_-Z/2,Z,aa-_+Z,Y)z.rect(W,V-Z/2,M-W,Z,Y)if R.live and not R.cut then local ab
+,ac,ad=W-L,aa-_,M-W local ae=R.run*(ab+ac+ad)local af,ag=L+ae,U if ae>ab+ac then
+af,ag=W+(ae-ab-ac),V elseif ae>ab then af,ag=W,U+(V>U and 1 or-1)*(ae-ab)end z.
+rect(math.floor(af)-7,math.floor(ag)-7,14,14,{255,255,235,1})end z.rect(M,V-10,
+14,20,J)z.shape(_ZS[8],D+62,U-17,34,34,R.cut and J or R.live and I or H)if S
+then z.rect(D+34,U-26,5,52,G)if not R.cut then z.rect(L+88,U-20,4,40,G)end end
+end end if F then F.over()return end n.hints(z,D+B/2,E+C-64,{{key='W / S',pad=
+'DPAD',text=b.wire_pick},{key='ENTER',pad='A',text=b.wire_cut},{key=_ZS[11],
+pad='B',text=b.leave}})end n.MIR={on=false,cols=9,rows=6,time=60,tries=0}n.
+MIR_DIR={{1,0},{0,1},{-1,0},{0,-1}}function n.mir_turn(aa,ab)if ab==1 then
+return({4,3,2,1})[aa]end return({2,1,4,3})[aa]end function n.mir_trace()local aa
+=n.MIR local ab,ac,ad=1,aa.inrow,1 local ae,af={{0,ac}},{}for ag=1,200 do if ab<
+1 or ab>aa.cols or ac<1 or ac>aa.rows then ae[#ae+1]={ab,ac}return ae,ab==aa.out
+[1]and ac==aa.out[2]end local z=aa.grid[(ac-1)*aa.cols+ab]if z then local A=((ac
+-1)*aa.cols+ab)*8+ad if af[A]then return ae,false end af[A]=true ae[#ae+1]={ab,
+ac}ad=n.mir_turn(ad,z)end ab,ac=ab+n.MIR_DIR[ad][1],ac+n.MIR_DIR[ad][2]end
+return ae,false end function n.mir_step(aa,ab,ac)local ad=n.MIR local ae,af=nil,
+1e9 for ag,z in ad.list do local A=(z[1]-aa[1])*ab+(z[2]-aa[2])*ac local B=math.
+abs((z[1]-aa[1])*ac)+math.abs((z[2]-aa[2])*ab)if A>0 and A+B*2.2<af then ae,af=z
+,A+B*2.2 end end return ae end function n.mir_easy()local aa=n.MIR local ab={}
+for ac in aa.grid do ab[#ab+1]=ac end local ac=false for ad=1,#ab do aa.grid[ab[
+ad] ]=3-aa.grid[ab[ad] ]for ae=ad,#ab do if ae>ad then aa.grid[ab[ae] ]=3-aa.
+grid[ab[ae] ]end local af,ag=n.mir_trace()if ae>ad then aa.grid[ab[ae] ]=3-aa.
+grid[ab[ae] ]end if ag then ac=true break end end aa.grid[ab[ad] ]=3-aa.grid[ab[
+ad] ]if ac then return true end end return false end function n.mir_try(aa)local
+ab=n.MIR ab.inrow=math.random(1,ab.rows)local ac,ad={},{}local ae,af,ag=1,ab.
+inrow,1 local function z(A,B)return(B-1)*ab.cols+A end for A=1,aa do local B=
+math.random(1,4)for C=1,B do if ad[z(ae,af)]then return false end ac[z(ae,af)]=
+true ae,af=ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]if ae<1 or ae>ab.cols or af<1
+or af>ab.rows then return false end end if ac[z(ae,af)]or ad[z(ae,af)]then
+return false end local C=math.random(1,2)ad[z(ae,af)]=C ag=n.mir_turn(ag,C)ae,af
+=ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]if A<aa and(ae<1 or ae>ab.cols or af<1
+or af>ab.rows)then return false end end while ae>=1 and ae<=ab.cols and af>=1
+and af<=ab.rows do if ad[z(ae,af)]then return false end ac[z(ae,af)]=true ae,af=
+ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]end if ae<1 then return false end ab.out,
+ab.grid={ae,af},ad local A=0 for B=1,60 do local C=math.random(ab.cols*ab.rows)
+if A<4 and not ad[C]and not ac[C]then ad[C]=math.random(1,2)A+=1 end end ab.list
+={}for B in ad do ab.list[#ab.list+1]={(B-1)%ab.cols+1,math.floor((B-1)/ab.cols)
++1}end local B,C=n.mir_trace()if not C or#B<aa+2 then return false end local D,E
+={[1]=true},{1}while#E>0 do local F=ab.list[table.remove(E)]for G,H in n.MIR_DIR
+do local I=n.mir_step(F,H[1],H[2])if I then local J=table.find(ab.list,I)if J
+and not D[J]then D[J]=true E[#E+1]=J end end end end for F in ab.list do if not
+D[F]then return false end end for F=1,20 do local G=0 for H,I in ad do local J=
+math.random(1,2)if J~=I and not ac[H]then G+=1 end ad[H]=J end local H,I=n.
+mir_trace()if not I and G>=3 and not n.mir_easy()then return true end end return
+false end function n.mir_new()local aa=n.MIR aa.grid,aa.list,aa.sel,aa.out=nil,
+nil,nil,nil aa.tries,aa.left,aa.state,aa.t=0,aa.time,_ZS[66],0 end function n.
+mir_fallback()local aa=n.MIR aa.inrow,aa.out=3,{aa.cols+1,5}aa.grid={[(3-1)*aa.
+cols+3]=2,[(5-1)*aa.cols+3]=2,[(1-1)*aa.cols+6]=1,[(2-1)*aa.cols+8]=2,[(6-1)*aa.
+cols+2]=1,[(6-1)*aa.cols+7]=2}aa.list={}for ab in aa.grid do aa.list[#aa.list+1]
+={(ab-1)%aa.cols+1,math.floor((ab-1)/aa.cols)+1}end table.sort(aa.list,function(
+ab,ac)return(ab[2]-1)*aa.cols+ab[1]<(ac[2]-1)*aa.cols+ac[1]end)end function n.
+mir_start(aa,ab,ac)local ad=n.MIR n.mir_new()n.gun_away(aa)local ae=n.try_at(ab)
+ad.lost,ad.left=ae.n,ae.left or ad.time ad.on,ad.at,ad.done,ad.wait=true,ab,ac,
+0.25 t(m.SET_CURRENT_WEAPON,aa,0xa2719263,true,0,false,false,0)s(
+_ZS[67])end function n.mir_stop(aa)local ab=n.MIR if not ab.on
+then return end ab.on=false if ab.state=='play'then n.try_left(ab.at,ab.left)end
+n.place_end()n.gun_back(aa)end function n.mir_tick(aa,ab,ac,ad,ae)local af=n.MIR
+if not af.on then return end p.t=math.max(p.t,1)if l.on or math.sqrt((ab-af.at.x
+)^2+(ac-af.at.y)^2)>n.puzzle_far(_ZS[68])or math.abs(ad-af.at.z)>2 then n.
+mir_stop(aa)return end if af.state==_ZS[66]then if n.leave_now()then n.
+mir_stop(aa)return end local ag=false for z=1,2 do af.tries+=1 if n.mir_try(6)
+then ag=true break end if af.tries>=48 then n.mir_fallback()ag=true s(
+_ZS[69])break end end if ag then af.
+sel,af.left,af.state,af.t=af.list[1],af.time,'play',0 local z=n.mir_trace()for A
+,B in af.list do if z[2]and B[1]==z[2][1]and B[2]==z[2][2]then af.sel=B end end
+s(_ZS[70]..af.tries.._ZS[71])end return
 end n.hold_still()if af.wait>0 then af.wait-=ae return end if af.state~='play'
-then af.t-=ae if af.t>0 then return end local z,A=af.state=='win',af.done n.
-mir_stop(aa)if z then n.try_won(af.at)end if z and A then A()end return end
-local function z(A,B)return vise.input.just_pressed(A)==true or(B~=nil and n.
-pad_press(B))end if n.leave_now()then n.mir_stop(aa)return end local A=nil local
-B,C,D,E=n.nav(af,ae,0.18)if B then A=n.mir_step(af.sel,0,-1)end if C then A=n.
-mir_step(af.sel,0,1)end if D then A=n.mir_step(af.sel,-1,0)end if E then A=n.
-mir_step(af.sel,1,0)end af.sel=A or af.sel if z('ENTER','A')or z('SPACE')then
-local F=(af.sel[2]-1)*af.cols+af.sel[1]af.grid[F]=3-af.grid[F]local G,H=n.
-mir_trace()if H then af.state,af.t='win',1.8 k.n=0 s(string.format(
-_ZS[73],af.left))return end end af.left-=ae if af
+then af.t-=ae if af.t>0 then return end local ag,z=af.state=='win',af.done n.
+mir_stop(aa)if ag then n.try_won(af.at)end if ag and z then z()end return end
+local function ag(z,A)return vise.input.just_pressed(z)==true or(A~=nil and n.
+pad_press(A))end if n.leave_now()then n.mir_stop(aa)return end local z=nil local
+A,B,C,D=n.nav(af,ae,0.18)if A then z=n.mir_step(af.sel,0,-1)end if B then z=n.
+mir_step(af.sel,0,1)end if C then z=n.mir_step(af.sel,-1,0)end if D then z=n.
+mir_step(af.sel,1,0)end af.sel=z or af.sel if ag('ENTER','A')or ag('SPACE')then
+local E=(af.sel[2]-1)*af.cols+af.sel[1]af.grid[E]=3-af.grid[E]local F,G=n.
+mir_trace()if G then af.state,af.t='win',1.8 k.n=0 s(string.format(
+_ZS[72],af.left))return end end af.left-=ae if af
 .left<=0 then af.left,af.state,af.t=0,'lost',2.2 k.n=0 af.lost=n.try_lost(af.at)
-s(_ZS[74]..af.lost..' of 3')end end local aa={fill=nil,zone
-=nil,next=1,wait=0,phase=0}local ab={{key='fill',file=_ZS[75]
-,name=_ZS[76]},{key='zone',file=_ZS[77],name=
-_ZS[78]}}local ac={0,0,0,1}local ad={0,0,0,0}local function ae(af,z
-,A,B,C,D,E,F,G,H,I)if G<1 then return end local J=(D*2+E)*F+(G-1)local K,L=((J%
-16)*128+2)/2048,((J//16)*128+2)/2048 ac[1],ac[2],ac[3],ac[4]=I[1],I[2],I[3],(I[4
-]or 1)*H ad[1],ad[2],ad[3],ad[4]=K,L,K+124/2048,L+124/2048 af.image(z,A,B,C,C,ac
-,ad)end local function af(z,A,B,C,D,E,F,G,H)local I=32 for J=0,3 do local K=J*
-0.25 local L,M=math.max(E,K),math.min(F,K+0.25)if M-L>1e-4 then local N=(M-L)*4
-local O=N*I local P=math.floor(O)local Q=O-P local R=(J==2 or J==3)and B-D or B
-local S=(J==0 or J==3)and C-D or C ae(z,A,R,S,D,J,(L<=K+1e-6)and 0 or 1,I,math.
-min(P,I),H,G)if Q>0.01 and P<I then ae(z,A,R,S,D,J,(L<=K+1e-6)and 0 or 1,I,P+1,H
-*Q,G)end end end end local function z()local A=n.GRING if A and A.fill and A.
-zone then aa.fill,aa.zone=A.fill,A.zone aa.next=#ab+1 return end if n.ring_ready
-then pcall(n.ring_ready,1/60)return end if aa.next>#ab then return end local B=(
-vise).gameui if not(B and B.picture_load)then aa.next=#ab+1 return end local C=
-ab[aa.next]local D,E=pcall(B.picture_load,C.file,C.name)if D and type(E)==
-_ZS[42]then aa[C.key]={key=E,name=C.name}aa.next+=1 else aa.next+=1 s(
-_ZS[79]..C.file)end end
-function n.mir_draw(A)local B=n.MIR if not B.on then return end local C=72 if B.
-state==_ZS[67]then z()aa.phase=(aa.phase+0.012)%1 local D,E=A.width()/2,1080/2
-local F=math.clamp(B.tries/48,0,1)local G,H=62,124 local I={242,242,246,1}local
-J={244,92,166,1}local K={160,160,172,1}A.shape(_ZS[8],D-48,E-48,96,96,{10,10,
-14,0.78})if aa.fill then af(A,aa.fill,D,E,G,0,1,{74,74,84,1},0.92)if F>0 then
-af(A,aa.fill,D,E,G,0,F,J,1)end else A.shape('ring',D-54,E-54,108,108,{74,74,84,1
-})if F>0 then A.shape('ring',D-54,E-54,108,108,J)end end if aa.zone then local L
-=math.floor(aa.phase*4)*0.25 af(A,aa.zone,D,E,G,L+0.025,L+0.105,I,0.95)end local
-L=math.floor(F*100)A.text(tostring(L)..'%',D,E-13,{size=25,face='heavy',align=
-_ZS[7],color=I})A.text(_ZS[80],D,E+91,{size=19,face=_ZS[9],align=
-_ZS[7],capline=true,color=I})A.text(_ZS[81],D,E+119,{
-size=13,face=_ZS[9],align=_ZS[7],capline=true,color=K})A.text(
-_ZS[82],D,E+151,{size=12,face=_ZS[9],align=_ZS[7]
-,color=K})return end if not B.grid then return end local D,E=C*B.cols+190,C*B.
-rows+190 local F,G=math.floor(A.width()/2-D/2),math.floor(1080/2-E/2)local H,I,J
-,K={240,244,248,1},{70,220,120,1},{226,58,52,1},{90,200,210,1}local function L(M
-,N,O,P,Q,R)A.text(o.t(M),N,O,{size=P/0.7,face=_ZS[9],capline=true,color=Q,
-align=R or'left'})end A.rect(F,G,D,E,{9,14,22,0.95})A.rect(F,G,D,4,K)L(
-_ZS[83],F+40,G+28,20,H)for M=1,3 do A.rect(F+D-40-(4-M)*34+8,G+
-34,26,8,M<=(B.lost or 0)and J or{62,68,80,1})end local M=math.clamp(B.left/B.
-time,0,1)A.rect(F+40,G+66,D-80,8,{36,44,56,1})if M>0 then A.rect(F+40,G+66,math.
-floor((D-80)*M),8,M<0.25 and J or K)end local N,O=F+95,G+98 local function P(Q,R
-)return N+(Q-1)*C+C/2,O+(R-1)*C+C/2 end A.rect(N,O,C*B.cols,C*B.rows,{16,23,34,1
-})for Q=1,B.cols-1 do A.rect(N+Q*C,O,1,C*B.rows,{30,40,54,1})end for Q=1,B.rows-
-1 do A.rect(N,O+Q*C,C*B.cols,1,{30,40,54,1})end local Q=B.state=='win'local R,S=
-P(B.sel[1],B.sel[2])A.rect(R-33,S-33,66,66,{40,58,78,1})A.rect(R-33,S+30,66,4,K)
-local T=n.mir_trace()for U=1,2 do local V=U==1 and 10 or 4 local W=Q and(U==1
-and{24,110,62,1}or{150,255,190,1})or(U==1 and{130,26,30,1}or{255,120,110,1})for
-X=1,#T-1 do local Y,Z=P(T[X][1],T[X][2])local _,ag=P(T[X+1][1],T[X+1][2])Y,_=
-math.clamp(Y,N-26,N+C*B.cols+26),math.clamp(_,N-26,N+C*B.cols+26)Z,ag=math.
-clamp(Z,O-14,O+C*B.rows+14),math.clamp(ag,O-14,O+C*B.rows+14)A.rect(math.min(Y,_
-)-V/2,math.min(Z,ag)-V/2,math.abs(_-Y)+V,math.abs(ag-Z)+V,W)end end local ag,U=
-P(0,B.inrow)A.rect(ag-16,U-18,32,36,{120,134,150,1})A.rect(ag+16,U-7,10,14,J)
-local V,W=P(B.out[1],B.out[2])W=math.clamp(W,O-16,O+C*B.rows+16)V=math.clamp(V,N
-,N+C*B.cols+34)A.rect(V-17,W-17,34,34,Q and I or{226,186,60,1})A.rect(V-9,W-9,18
-,18,{16,23,34,1})for X,Y in B.grid do local Z,_=P((X-1)%B.cols+1,math.floor((X-1
-)/B.cols)+1)local ah=(Z==R and _==S)and{255,255,255,1}or{150,186,206,1}for ai=-4
-,4 do A.rect(Z+ai*5-4,_+(Y==1 and-ai or ai)*5-4,8,8,ah)end end if Q or B.state==
-'lost'then A.rect(F+60,G+E/2-44,D-120,88,{9,14,22,0.95})L(Q and
-_ZS[84]or(B.lost or 0)>=3 and _ZS[56]or _ZS[85],F+D/
-2,G+E/2-16,32,Q and I or J,_ZS[7])end n.hints(A,F+D/2,G+E-50,{{key='WASD',pad=
+s(_ZS[73]..af.lost..' of 3')end end local aa={fill=nil,zone
+=nil,next=1,wait=0,phase=0}local ab={{key='fill',file=_ZS[74]
+,name=_ZS[75]},{key='zone',file=_ZS[76],name=
+_ZS[77]}}local ac={0,0,0,1}local ad={0,0,0,0}local function ae(af,
+ag,z,A,B,C,D,E,F,G,H)if F<1 then return end local I=(C*2+D)*E+(F-1)local J,K=((I
+%16)*128+2)/2048,((I//16)*128+2)/2048 ac[1],ac[2],ac[3],ac[4]=H[1],H[2],H[3],(H[
+4]or 1)*G ad[1],ad[2],ad[3],ad[4]=J,K,J+124/2048,K+124/2048 af.image(ag,z,A,B,B,
+ac,ad)end local function af(ag,z,A,B,C,D,E,F,G)local H=32 for I=0,3 do local J=I
+*0.25 local K,L=math.max(D,J),math.min(E,J+0.25)if L-K>1e-4 then local M=(L-K)*4
+local N=M*H local O=math.floor(N)local P=N-O local Q=(I==2 or I==3)and A-C or A
+local R=(I==0 or I==3)and B-C or B ae(ag,z,Q,R,C,I,(K<=J+1e-6)and 0 or 1,H,math.
+min(O,H),G,F)if P>0.01 and O<H then ae(ag,z,Q,R,C,I,(K<=J+1e-6)and 0 or 1,H,O+1,
+G*P,F)end end end end local function ag()local z=n.GRING if z and z.fill and z.
+zone then aa.fill,aa.zone=z.fill,z.zone aa.next=#ab+1 return end if n.ring_ready
+then pcall(n.ring_ready,1/60)return end if aa.next>#ab then return end local A=(
+vise).gameui if not(A and A.picture_load)then aa.next=#ab+1 return end local B=
+ab[aa.next]local C,D=pcall(A.picture_load,B.file,B.name)if C and type(D)==
+_ZS[42]then aa[B.key]={key=D,name=B.name}aa.next+=1 else aa.next+=1 s(
+_ZS[78]..B.file)end end
+function n.mir_draw(z)local A=n.MIR if not A.on then return end local B=72 if A.
+state==_ZS[66]then ag()aa.phase=(aa.phase+0.012)%1 local C,D=z.width()/2,1080/
+2 local E=math.clamp(A.tries/48,0,1)local F,G=62,124 local H={242,242,246,1}
+local I={244,92,166,1}local J={160,160,172,1}z.shape(_ZS[8],C-48,D-48,96,96,{
+10,10,14,0.78})if aa.fill then af(z,aa.fill,C,D,F,0,1,{74,74,84,1},0.92)if E>0
+then af(z,aa.fill,C,D,F,0,E,I,1)end else z.shape('ring',C-54,D-54,108,108,{74,74
+,84,1})if E>0 then z.shape('ring',C-54,D-54,108,108,I)end end if aa.zone then
+local K=math.floor(aa.phase*4)*0.25 af(z,aa.zone,C,D,F,K+0.025,K+0.105,H,0.95)
+end local K=math.floor(E*100)z.text(tostring(K)..'%',C,D-13,{size=25,face=
+'heavy',align=_ZS[7],color=H})z.text(_ZS[79],C,D+91,{size=19,face=
+_ZS[9],align=_ZS[7],capline=true,color=H})z.text(
+_ZS[80],C,D+119,{size=13,face=_ZS[9],align=_ZS[7],
+capline=true,color=J})z.text(_ZS[81],C,D+151,{size=12,
+face=_ZS[9],align=_ZS[7],color=J})return end if not A.grid then return
+end local C,D=B*A.cols+190,B*A.rows+190 local E,F=math.floor(z.width()/2-C/2),
+math.floor(1080/2-D/2)local G,H,I,J={240,244,248,1},{70,220,120,1},{226,58,52,1}
+,{90,200,210,1}local function K(L,M,N,O,P,Q)z.text(o.t(L),M,N,{size=O/0.7,face=
+_ZS[9],capline=true,color=P,align=Q or'left'})end z.rect(E,F,C,D,{9,14,22,
+0.95})z.rect(E,F,C,4,J)K(_ZS[82],E+40,F+28,20,G)for L=1,3 do z.
+rect(E+C-40-(4-L)*34+8,F+34,26,8,L<=(A.lost or 0)and I or{62,68,80,1})end local
+L=math.clamp(A.left/A.time,0,1)z.rect(E+40,F+66,C-80,8,{36,44,56,1})if L>0 then
+z.rect(E+40,F+66,math.floor((C-80)*L),8,L<0.25 and I or J)end local M,N=E+95,F+
+98 local function O(P,Q)return M+(P-1)*B+B/2,N+(Q-1)*B+B/2 end z.rect(M,N,B*A.
+cols,B*A.rows,{16,23,34,1})for P=1,A.cols-1 do z.rect(M+P*B,N,1,B*A.rows,{30,40,
+54,1})end for P=1,A.rows-1 do z.rect(M,N+P*B,B*A.cols,1,{30,40,54,1})end local P
+=A.state=='win'local Q,R=O(A.sel[1],A.sel[2])z.rect(Q-33,R-33,66,66,{40,58,78,1}
+)z.rect(Q-33,R+30,66,4,J)local S=n.mir_trace()for T=1,2 do local U=T==1 and 10
+or 4 local V=P and(T==1 and{24,110,62,1}or{150,255,190,1})or(T==1 and{130,26,30,
+1}or{255,120,110,1})for W=1,#S-1 do local X,Y=O(S[W][1],S[W][2])local Z,_=O(S[W+
+1][1],S[W+1][2])X,Z=math.clamp(X,M-26,M+B*A.cols+26),math.clamp(Z,M-26,M+B*A.
+cols+26)Y,_=math.clamp(Y,N-14,N+B*A.rows+14),math.clamp(_,N-14,N+B*A.rows+14)z.
+rect(math.min(X,Z)-U/2,math.min(Y,_)-U/2,math.abs(Z-X)+U,math.abs(_-Y)+U,V)end
+end local T,U=O(0,A.inrow)z.rect(T-16,U-18,32,36,{120,134,150,1})z.rect(T+16,U-7
+,10,14,I)local V,W=O(A.out[1],A.out[2])W=math.clamp(W,N-16,N+B*A.rows+16)V=math.
+clamp(V,M,M+B*A.cols+34)z.rect(V-17,W-17,34,34,P and H or{226,186,60,1})z.rect(V
+-9,W-9,18,18,{16,23,34,1})for X,Y in A.grid do local Z,_=O((X-1)%A.cols+1,math.
+floor((X-1)/A.cols)+1)local ah=(Z==Q and _==R)and{255,255,255,1}or{150,186,206,1
+}for ai=-4,4 do z.rect(Z+ai*5-4,_+(Y==1 and-ai or ai)*5-4,8,8,ah)end end if P or
+A.state=='lost'then z.rect(E+60,F+D/2-44,C-120,88,{9,14,22,0.95})K(P and
+_ZS[83]or(A.lost or 0)>=3 and _ZS[56]or _ZS[84],E+C/
+2,F+D/2-16,32,P and H or I,_ZS[7])end n.hints(z,E+C/2,F+D-50,{{key='WASD',pad=
 'DPAD',text=b.mirror_pick},{key='ENTER',pad='A',text=b.mirror_turn},{key=
 _ZS[11],pad='B',text=b.leave}})end end

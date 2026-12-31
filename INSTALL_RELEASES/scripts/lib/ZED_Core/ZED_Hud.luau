@@ -124,12 +124,13 @@ Q=math.floor((P-A)/L)return G(Q)<0.15+0.5*K and(G(Q+50)-0.5)*M*K or 0 end local
 P=_ZS[49]local Q={width=w.width,shift=O,amp=K,open=H,rnd=G}function Q
 .rect(R,S,T,U,V)local W=S while W<S+U do local X=math.min(S+U,A+(math.floor((W-A
 )/L)+1)*L)local Y,Z=math.max(W,I),math.min(X,J)if Z>Y then w.rect(R+O(W+0.5),Y,T
-,Z-Y,V)end W=X end end function Q.number(R,S)local T=0.55+0.4*((math.sin(R*91.7)
-*43758.5)%1)if x>=T then return S,0 end return string.format('%02d',math.floor(
-G(R*3+700)*100)%100),(G(R*5+900)-0.5)*14*math.max(K,0.25)end function Q.text(R,S
-,T,U)if T<I or T+U.size*0.7>J then return end local V={}for W=1,#R do local X=
-string.sub(R,W,W)if string.byte(X)<128 and X~=' 'and G(W*7+S+T*3)<K*0.8 then
-local Y=math.floor(G(W*13+S*5+T)*16)%16+1 X=string.sub(P,Y,Y)end V[W]=X end
+,Z-Y,V)end W=X end end function Q.shape(R,S,T,U,V,W)if T>I and T+V<J then w.
+shape(R,S+O(T+V/2),T,U,V,W)end end function Q.number(R,S)local T=0.55+0.4*((math
+.sin(R*91.7)*43758.5)%1)if x>=T then return S,0 end return string.format('%02d',
+math.floor(G(R*3+700)*100)%100),(G(R*5+900)-0.5)*14*math.max(K,0.25)end function
+Q.text(R,S,T,U)if T<I or T+U.size*0.7>J then return end local V={}for W=1,#R do
+local X=string.sub(R,W,W)if string.byte(X)<128 and X~=' 'and G(W*7+S+T*3)<K*0.8
+then local Y=math.floor(G(W*13+S*5+T)*16)%16+1 X=string.sub(P,Y,Y)end V[W]=X end
 local W,X=table.concat(V),S+O(T)local Y=(E.ghosts and 5 or 9)*K if Y>0.8 and E.
 ghosts or Y>0.8 and U.size>27 and(T<A+160 or G(S+T)<0.2)then local Z=table.
 clone(U)Z.color={255,40,70,0.65}w.text(W,X-Y,T,Z)Z.color={40,220,255,0.65}w.

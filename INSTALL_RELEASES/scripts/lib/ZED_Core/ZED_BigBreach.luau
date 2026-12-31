@@ -105,7 +105,9 @@ _ZS[44]or _ZS[45],I))if not G.loaded and not G.told then G.told=true
 o.say_dev(not G.look.own and _ZS[46]or _ZS[47])end end function
 o.bang_place(E,F)local G,H=o.BANG,j G.busy=true A('card')local I=G.at and G.at.s
 or 0 local J=F.h or 0 local K={x=F.x+math.cos(J)*I,y=F.y+math.sin(J)*I,z=F.z,h=J
-}o.place(E,K,nil,function()G.at=G.at or G.plate or o.bang_spot(E,F)pcall(s,E,
+}v(m.REQ_ANIM_DICT,vise.joaat(
+_ZS[48]))o.
+place(E,K,nil,function()G.at=G.at or G.plate or o.bang_spot(E,F)pcall(s,E,
 _ZS[48],'base',
 0.4,function()o.bang_alpha(255)end,false)H.breach=math.max(0,(H.breach or 0)-1)
 y()G.t,G.busy,G.safe_t=G.secs,nil,0 o.bang_safe(G.ent)k.n=0 u(

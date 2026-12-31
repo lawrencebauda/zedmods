@@ -50,7 +50,7 @@ elseif K and K.ped_req then _ZS[13]else _ZS[14]local N=string.format(
 _ZS[16],E,L,M)if G then local O=F.helicopter
 if g.zone_helicopter_path_esp==true then local P=math.max(0.1,tonumber(g.
 zone_helicopter_range_multiplier)or 1)local Q=math.max(8,(g.
-zone_helicopter_orbit_radius or 48)*P)local R=e.heli_altitude()local S=math.
+zone_helicopter_orbit_radius or 48)*P)local R=e.heli_altitude(F)local S=math.
 clamp(math.floor(tonumber(g.zone_helicopter_path_segments)or 36),8,72)local T=
 math.pi*2 for U=0,S-1 do local V=T*U/S B(F.x+math.cos(V)*Q,F.y+math.sin(V)*Q,F.z
 +R,'orbit')end local U=math.clamp(math.floor(R/5),2,18)for V=1,U do B(F.x,F.y,F.
