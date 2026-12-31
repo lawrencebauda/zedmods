@@ -1148,7 +1148,8 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 		local oke = pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
 		if not O.marksman then pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) end -- given without spare rounds: with an empty pistol they fought with their fists
-		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), O.marksman and marksman_ammo(O, weapon) or ""))
+		local rounds = O.marksman and marksman_ammo(O, weapon) or "" -- it gives him his rounds: not inside the log line, the release has none
+		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), rounds))
 	elseif O.marksman and (O.arm_tries or 0) >= 3 then
 		O.marksman, O.arm_given, O.arm_tries = nil, false, 0 -- never without a weapon: then the one all the others carry
 		wlog(Z, O, "the game did not give him the FF-50, he gets the usual weapon")

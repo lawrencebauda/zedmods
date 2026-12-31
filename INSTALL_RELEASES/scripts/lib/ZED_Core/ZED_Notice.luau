@@ -99,9 +99,6 @@ Notice.LIST = {
 	music_picked = { text = "Big One vault music: %s", seconds = 8, native = true },
 
 	-- Only for making the mod: door scan and faults
-	esp_on = { text = "DEBUGGER: ON.", seconds = 3, native = true }, -- Numpad +
-	esp_off = { text = "DEBUGGER: OFF.", seconds = 3, native = true },
-	xyz_saved = { text = "Positions written to vise.log.", seconds = 3, native = true }, -- Numpad *
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
 	doors_scanned = { text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, native = true },
 	doors_no_scan = { text = "The door scan is not available in this build.", seconds = 8, native = true },
@@ -154,9 +151,9 @@ function Notice.again(name: string, ...: any): ()
 end
 function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
-	if not e then log_("notice: there is no notice called " .. tostring(name)) return end
+	if not e then  return end
 	local text = Notice.words(name, ...)
-	log_("notice: " .. text)
+	
 	local seconds = math.clamp(tonumber(e.seconds) or 3.0, 0.5, 60.0)
 	if e.native then
 		if Notice.now - (shown_at[name] or -99.0) < seconds and shown_words[name] == text then return end -- it still stands there: an alarm can have two causes at once
@@ -171,7 +168,7 @@ function Notice.show(name: string, ...: any): ()
 			last.name, last.id, last.ends = name, id, Notice.now + seconds
 			return
 		end
-		log_("notice: the game did not take it (" .. tostring(ok and why or id) .. "), the mod's own instead")
+		
 	end
 	if Notice.draw then Notice.draw(text, e.warn == true, seconds, e.look, tonumber(e.fade_in), tonumber(e.fade_out)) end
 end

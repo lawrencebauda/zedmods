@@ -1,10 +1,39 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*177+31)%256) end for s in string.gmatch((string.gsub("\2556\1743\038C13\226\255\012Q\226\093\226C\174\139Q\135\2266\093\229Q1\255P\064j\255\229\038Cw\038C\038\255\132\0381",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Sound')local c
-=require('ZED_Core/ZED_NPC')return function(d)local e,f,g,h=a.VAULTS,a.S,a.SLOW,
-d.save_state local i,j=a.log,b.alarm function g.trip_vault_alarm(k,l,m,n,o,p,q)
-local r=g.heist if type(k)~=_ZS[1]or k%1~=0 or not e[k]then return end if r.
-rung[k]and not q then return end c.evacuate(k)i(_ZS[2]..k)if not p
-then local s=e[k]if s and s.door then j(s.door.x,s.door.y,s.door.z)else j(m,n,o)
-end end local s=q and g.fixed(_ZS[3])and next(r.timers)~=nil and not
-r.timers[k]if not r.rung[k]or q then g.first_alarm(k,m,n,q==true)end r.timers[k]
-,r.rung[k]=nil,true if not s then r.focus=k r.fires[k]=1.2 end f.alarm_off[k]=
-nil if not r.zones[k]and not r.responses[k]then g.response_make(k)end h()end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Core = require("ZED_Core/ZED_Core")
+local Sound = require("ZED_Core/ZED_Sound")
+local NPC = require("ZED_Core/ZED_NPC")
+
+return function(E)
+ local VAULTS, S, SLOW, save_state = Core.VAULTS, Core.S, Core.SLOW, E.save_state
+ local log_, snd_alarm = Core.log, Sound.alarm
+function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
+	local T = SLOW.heist
+
+	if type(vi) ~= "number" or vi % 1 ~= 0 or not VAULTS[vi] then return end
+
+	if T.rung[vi] and not from_zone then return end
+
+	NPC.evacuate(vi)
+
+	if not quiet then
+		local rv = VAULTS[vi]
+		if rv and rv.door then
+			snd_alarm(rv.door.x, rv.door.y, rv.door.z)
+		else
+			snd_alarm(x, y, z)
+		end
+	end
+	local other = from_zone and SLOW.fixed("no_interference") and next(T.timers) ~= nil and not T.timers[vi]
+	if not T.rung[vi] or from_zone then SLOW.first_alarm(vi, x, y, from_zone == true) end
+	T.timers[vi], T.rung[vi] = nil, true
+	if not other then
+		T.focus = vi
+		T.fires[vi] = 1.2
+	end
+	S.alarm_off[vi] = nil
+	if not T.zones[vi] and not T.responses[vi] then
+		SLOW.response_make(vi)
+	end
+	save_state()
+end
+end

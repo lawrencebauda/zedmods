@@ -1,205 +1,582 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*3+17)%256) end for s in string.gmatch((string.gsub("wp\204\201\033\005t\202\031\028xc\005\033\029\028\005\033\202u\005\027\204\031q\201\028\005\034pv\005\033p\030\028\031\009\005\165wp\204\201\033\005t\202\031\028xc\005\027\204\031q\201\028\005\092q\005\034pv\005\033p\030\028\031\005\199\203\202t\005\204\031q\028\203\005\202\033\029\028\203v\009\005\092v\005q\202\028v\005\031\202\033\005\029\028\201u\092v\165\009\005\033\029\028\005\202\033\029\028\203\005\202\031\028\005\199\203\202t\005\031\202\034\005\202\031\165\027\029t\026\029\028\200v\033\026v\033p\198\030\165\031\204t\027\028\203\165\034\029\202\201\028\005v\033p\198\030vc\005\092q\005u\200\028\198\028v\005\027p\031\030\028q\009\005\092q\005\203\028t\202w\028q\005\029\028\203\028\014\005\092q\005v\033p\198\030v\005\201\028\199\033\165wp\204\201\033\005t\202\031\028xc\005p\005v\033p\198\030\005\202\199\005\033p\027\201\028\005\092v\005\034\028\031\033\005\027x\005\200\033v\028\201\199\005\093\092q\005u\200\028\198\028v\005\034\028\203\028\005\201\028\199\033\008\009\005\200\033\005\198\202t\028v\005\027p\198\030\165\034\029\202\201\028\005v\033p\198\030vc\005\092q\005u\200\028\198\028\093v\008\005r\202\031\028\009\005\031\202\033\029\200\031r\005\027p\031\030\028q\005\199\202\203\005\033\029\200v\005v\033p\198\030c\005\092q\005v\033px\165\027\029t\026\029\028\200v\033\165wp\204\201\033\005t\202\031\028xc\005\028\031\202\204r\029\005\201\202\202v\028\005\027\204\031q\201\028v\009\005\033\029\028\005\202\033\029\028\203\005u\200\201\028v\005v\033px\005v\033p\198\030\028q\005p\031q\005\198p\031\005\027\028\005\033p\030\028\031\005\033\029\028\203\028\165wp\204\201\033\005t\202\031\028xc\005u\200\201\028\005\092q\005\202\199\005\033p\027\201\028\005\092v\005\027\028\201\202\031rv\005\033\202\005\033\029\028\005rpt\028\178v\005u\029xv\200\198v\005\031\202\034\009\005\092q\005\027\204\031q\201\028v\005\093\092v\008\165\181\205\011b\017\182aa\183g\011\184\017\011\011b\187\184\165\200\182\011\009w\182\009\199\182\011\180\015\027\165p\005\027\201pv\033\165v\029\028\005p\200tv\005p\033\005\200\033\165\181\205\011g\016\187\012\013\096\013\011\182ab\011\011\011\016\165\204\183a\009\027\204\199\009\027\204\199\180\015\165wp\204\201\033\005t\202\031\028xc\005u\200\028\198\028\005v\200\035\028\005\092\095\182\199\005\205\005\092\095\182\199\005\205\005\092\095\182\199\009\005\201\202\034\028v\033\005\092\095\182\199\092v\165\005\180\005\031\202\033\005\204vp\027\201\028\009\005\204v\200\031r\005r\204\028vv\028v\165\181\205\017\182\017\182fgf\016\096b\017\012a\016\183\017\005\180\184\183\181\095\181\182\005\180\096\011a\096\095\184\011\005\180\181\095\096\011\165\181\205\017\182\017\182fgf\016\096b\017\012a\016\183\017\165t\202\031\028x\026vu\202\033v\165wt\026\033\203p\200\201\165v\033\028u\005\092qc\005\092v\005\093\092q\005u\200\028\198\028v\005\202\204\033\008\165\198\201\028p\203\200\031r\005\033p\027\201\028\005\165v\033\203\200\031r\165\181\205\181af\182\187\187\017\184g\184\183b\187baf\165w\182\009\199\182\011\009\204\183a\009\027\009\027\180\015\165\029\200qq\028\031\026u\203\202uv\165wp\204\201\033\005t\202\031\028xc\005\033\029\028\005\029\202\201q\028\203\005q\200q\005\031\202\033\005vup\034\031\005p\033\005\033p\027\201\028\005\165\033p\027\201\028\005\092q\009\005u\200\201\028\005\092q\165\033p\027\201\028\005\165\005\027\204\200\201\033\165wp\204\201\033\005t\202\031\028xc\005\033p\027\201\028\005\092qc\005\092q\005\202\199\005\092q\005u\200\028\198\028v\005\093\177\092q\008\009\005\092q\005\203\202\204\031qv\009\005\092q\005\202\201q\005p\031q\005\092q\005\201p\033\028\005u\200\028\198\028v\005\203\028t\202w\028q\165wp\204\201\033\005t\202\031\028xc\005\198\029\028\198\030\005\033p\027\201\028\005\092qc\005\092q\005u\200\028\198\028v\009\005\092q\005r\202\031\028\009\005\092q\005\201\202\202v\028\009\005\092q\005\202\204\033\005\202\199\005u\201p\198\028\009\005\029\202\201q\028\203\005\092v\165t\200vv\200\031r\165\023h\022\188cc\026\021jji\026\018\188\193\026f\016\021\016fh\193\024\165\200\182\011\180\015\200\182\011\165\023h\022\188cc\026\021jji\026\018\188\193\026fjl\191\193\165wp\204\201\033\005t\202\031\028xc\005\033\029\028\005\201pv\033\005v\028vv\200\202\031\005\028\031q\028q\005p\033\005\165v\033p\198\030\026r\203\202\204uv\165wp\204\201\033\005t\202\031\028xc\005\092q\005\202\027s\028\198\033v\005\199\203\202t\005\027\028\199\202\203\028\005\033\029\028\005\203\028\201\202pq\005\203\028t\202w\028q\165wp\204\201\033\005t\202\031\028xc\005\165wp\204\201\033\005t\202\031\028xc\005\033p\027\201\028\005\092q\005u\204\033\005p\034px\005\093\202\033\029\028\203\005\199\201\202\202\203\008\009\005\177\092q\005\201\028\199\033\005\202\031\005\200\033\165wp\204\201\033\005t\202\031\028xc\005\033p\027\201\028\005\092q\005\034p\200\033v\009\005\092q\005u\200\028\198\028v\005p\203\028\005\202\204\033\005\093\201\200t\200\033\005\092q\008\165wp\204\201\033\005t\202\031\028xc\005\033p\027\201\028\005\092q\005\034p\200\033v\009\005\033\029\028\005rpt\028\005\029pv\005\092q\005\202\199\005\092q\005u\201p\198\028v\005\199\202\203\005\202\027s\028\198\033v\005\199\203\028\028\165",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Input')local b=require('ZED_Core/ZED_Props')return
-function(c)local d=c.CFG local e=c.KIT local f=c.LOGN local g=c.MAP local h=c.N
-local i=c.SLOW local j=c.dist local k=c.log_ local l=c.nat local m=c.player i.
-banked,i.vm_lost,i.vm_lost_n={},{},{}i.vm_way=1 function i.vm_block(n,o)if not b
-.TAKE[i.vm_way]or(n.off==true)==o then return end b.takeable(n.e,not o,i.vm_way)
-n.off=o end function i.vm_tops(n,o)for p,q in ipairs(o)do i.vm_block(q,not n.
-free and p<#o)end end function i.vm_taken(n,o)if n.free or o.seen_gone or not b.
-TAKE[i.vm_way]then return end o.seen_gone=true if not o.off then if not i.
-vm_way_ok then i.vm_way_ok=true f.n=0 k(
-_ZS[1]..b.TAKE[i.vm_way][1])end return end f.
-n=0 k(string.format(
-_ZS[2],(o.
-layer or 0)+1,b.TAKE[i.vm_way][1],i.vm_way<#b.TAKE and
-_ZS[3]or''))for p,q in i.sg do for r,s in ipairs(q)do if
-s~=o then i.vm_block(s,false)end end end i.vm_way,i.vm_way_ok=i.vm_way+1,nil end
-pcall(function()vise.events.on(_ZS[4],function(n)if type(n)=='table'
-and tonumber(n.id)then i.banked[tonumber(n.id)]=tonumber(n.n)or 1 end end)end)
-function i.stack_tick()i.sg_n=(i.sg_n or 0)+1 if i.sg_n%10~=0 then return end
-local n=m()if not n then return end local o,p,q=l(h.GET_ENTITY_COORDS,n,true)if
-type(o)~=_ZS[5]then return end local r,s=false,false for t=#i.sg,1,-1 do local
-u=i.sg[t]local v,w={},nil for x,y in ipairs(u)do if vise.native.handle_valid(y.e
-)and l(h.ENTITY_EXISTS,y.e)==true then v[#v+1]=y if u.free then local z,A,B=l(h.
-GET_ENTITY_COORDS,y.e,true)if type(z)==_ZS[5]then y.x,y.y,y.z=z,A,B end end
-else w=w or y i.vm_taken(u,y)end end i.vm_tops(u,v)if#v==#u then continue end
-local x,y=u[1],i.sg_no[u]and i.banked[i.sg_no[u] ]local function z()for A,B in v
-do i.kill(B.e)end table.remove(i.sg,t)r=true return#v end local function A()if x
-.spot and x.pile then i.vm_took[x.spot]=i.vm_took[x.spot]or{}i.vm_took[x.spot][x
-.pile+1]=true end end if y then local B=z()A()i.nat_got(y*4000)k(string.format(
-_ZS[6],y,B,#i.sg))
-elseif w and w.x and j(o,p,q,w.x,w.y,w.z)>3.5 then local B=z()if x.spot then i.
-vm_lost[x.spot]=true end f.n=0 k(string.format(
-_ZS[7]
-,tostring(x.spot),B))else i.sg_wait[u]=(i.sg_wait[u]or 0)+1 s=true if i.sg_wait[
-u]>=12 then i.sg_wait[u]=nil f.n=0 k(string.format(
-_ZS[8],#u-#v
-,#v))if#v==0 then z()A()else local B=u.free table.clear(u)u.free=B i.sg_no[u]=
-nil for C,D in v do u[C]=D end r=true end end end end if r then i.stack_save()
-end if s and(vise).events then pcall(vise.events.emit,_ZS[9],{ask='1'})end
-end function i.vm_need(n)local o=(n.n or 10)*5 for p in i.vm_took[n.id]or{}do o
--=5 end return o end function i.vm_solid(n)b.tough(n)end function i.vm_loose()
-local n=0 for o,p in i.sg or{}do if p.free then n+=#p end end return n end
-function i.vm_release(n,o)if n.free then return end if i.vm_loose()+#n>(
-tonumber(d.vault_money_loose)or 15)then if not i.vm_enough then i.vm_enough=true
-f.n=0 k(
-_ZS[10]
-)end return end n.free=true local p=0 for q,r in n do if type(r)=='table'and r.e
-and vise.native.handle_valid(r.e)and l(h.ENTITY_EXISTS,r.e)==true then b.loose(r
-.e)p+=1 end end i.vm_freed=(i.vm_freed or 0)+1 if i.vm_freed<=12 then f.n=0 k(
-string.format(
-_ZS[11]
-,(n[1]and n[1].pile or 0)+1,tostring(n[1]and n[1].spot),p,o))end end function i.
-vm_physics(n,o,p,q,r)i.vm_look=(i.vm_look or 0)-r if i.vm_look>0 or i.vm_busy or
-not i.sg or#i.sg==0 then return end i.vm_look=0.15 local s,t={},{}for u,v in i.
-sg do local w=v[1]if w and not v.free and j(o,p,q,w.x,w.y,w.z)<12 then s[w.spot]
-=w t[#t+1]=v end end if#t==0 then return end for u,v in s do local w,x=pcall(
-vise.native.call,_ZS[12],_ZS[13],-1,v.x,v.y,v.z,4)if w and
-x==true then for y,z in t do if z[1].spot==u then i.vm_release(z,_ZS[14])end
-end return end end local u=tonumber(l(h.GET_SELECTED_WEAPON,n))or 0 if u==0 or u
-==0xa2719263 then return end if not(a.focus()or l(h.SHOOTING,n)==true)then
-return end local v,w,x=l(h.CAM_COORD)local y,z,A=l(h.CAM_ROT,2)if type(v)~=
-_ZS[5]or type(y)~=_ZS[5]or type(A)~=_ZS[5]then return end if math.abs(y)>
-6.3 or math.abs(A)>6.3 then y,A=math.rad(y),math.rad(A)end local B=math.cos(y)*
-14 local C=i.ray(n,v,w,x,v-math.sin(A)*B,w+math.cos(A)*B,x+math.sin(y)*14)if not
-C then return end for D,E in t do for F,G in E do if type(G)=='table'and G.e==C
-then i.vm_release(E,_ZS[15])return end end end end i.vm_base,i.hid_e,i.
-hid_n,i.vm_chk={},{},{},{}function i.vm_dims()local n,o=buffer.create(32),buffer
-.create(32)pcall(vise.native.call,_ZS[16],_ZS[17],i.VM_KEY,
-n,o)local p=buffer.readf32(o,0)-buffer.readf32(n,0)local q=buffer.readf32(o,4)-
-buffer.readf32(n,4)local r=buffer.readf32(o,8)-buffer.readf32(n,8)local s=buffer
-.readf32(n,8)local t=p>0.03 and p<0.5 and q>0.03 and q<0.5 and r>0.01 and r<0.2
-and math.abs(s)<0.2 if not i.vm_told then i.vm_told=true k(string.format(
-_ZS[18],p,q,r,s,t and''or
-_ZS[19]))end if not t then return 0.16,0.1,0.04,0 end
-return p,q,r,s end i.VM_FIXED={{id=1,n=10,x=-960.903,y=-1242.541,z=-0.319,h=4.34
-},{id=2,n=10,x=-961.118,y=-1242.126,z=-0.319,h=4.34},{id=3,n=10,x=-959.966,y=-
-1243.266,z=-0.319,h=6.005},{id=4,n=10,x=-961.47,y=-1245.458,z=-0.294,h=2.879},{
-id=5,n=10,x=-959.697,y=-1241.973,z=-0.319,h=2.791},{id=6,n=10,x=-959.866,y=-
-1239.169,z=-0.282,h=5.914},{id=7,n=10,x=-973.598,y=-1255.84,z=5.677,h=0.395}}i.
-HID_FIXED={{k=_ZS[20],m=_ZS[21]
-,x=-960.029,y=-1241.921,z=-0.124,ax=-959.461,ay=-1239.61,az=0.835}}function i.
-vm_spots()local n,o=i.heist_data(_ZS[22])return n and type(o)=='table'and
-o or table.clone(i.VM_FIXED)end function i.vm_trail(n)local o=0 for p,q in i.sg
-or{}do o+=#q end i.vm_step=(i.vm_step or 0)+1 pcall(vise.storage.set,_ZS[23],
-string.format(_ZS[24],i.vm_step,n,o))end function i.
-vm_wipe(n,o)local p=0 local function q(r)if i.kill(r)then p+=1 if p%10==0 then
-vise.wait(0)end end end i.vm_trail(_ZS[25]..o.id)local r={}for s=#(i.
-sg or{}),1,-1 do if i.sg[s][1].spot==o.id then r[#r+1]=table.remove(i.sg,s)end
-end for s,t in r do for u,v in ipairs(t)do q(v.e)end end for s,t in i.scan_near(
-n,o.x,o.y,o.z,3)do if b.is(t.m,i.VM_KEY)and i.MINE[t.e]and not b.attached(t.e)
-then local u=false for v,w in i.sg or{}do for x,y in ipairs(w)do u=u or y.e==t.e
-end end if not u then q(t.e)end end end local s={}if i.vm_base[o.id]then s[1]=i.
-vm_base[o.id]end for t,u in i.scan_near(n,o.x,o.y,o.z-1,0.4)do if b.is(u.m,i.
-VM_BASE)and i.MINE[u.e]then local v=true for w,x in i.vm_base do if x==u.e and w
-~=o.id then v=false end end if v then s[#s+1]=u.e end end end for t,u in s do
-for v,w in i.scan_near(n,o.x,o.y,o.z,1)do if b.is(w.m,i.VM_KEY)and b.attached(w.
-e)and b.holder(w.e)==u then q(w.e)end end vise.wait(0)q(u)end i.vm_base[o.id]=
-nil if p>0 then vise.wait(0)end return p end function i.vm_seat(n,o,p)local q,r,
-s,t=i.vm_dims()local u=q<r local v=(u and q or r)+(n.wide and 0.1 or 0.012)local
-w=(u and r or q)+(n.wide and 0.16 or 0.02)local x=n.n or 10 local y=x<=3 and x
-or math.ceil(x/2)local z=o//y local A=z==0 and y or x-y return(o%y-(A-1)/2)*v,(x
-<=3 and 0 or z-0.5)*w,1-t+p*s,u and 0 or math.pi/2 end function i.vm_reseat(n)
-local o=i.vm_base[n.id]if not o or not vise.native.handle_valid(o)or l(h.
-ENTITY_EXISTS,o)~=true then return end l(h.SET_COORDS,o,n.x,n.y,n.z-1,false,
-false,false,0)l(h.SET_ENTITY_HEADING,o,n.h)for p,q in i.sg or{}do if q[1].spot==
-n.id and not q.free then for r,s in ipairs(q)do if vise.native.handle_valid(s.e)
-and b.attached(s.e)then local t,u,v,w=i.vm_seat(n,s.pile,s.layer)b.attach(s.e,o,
-0,t,u,v,0,0,w)end end end end end function i.ray(n,o,p,q,r,s,t)local u,v=nil,1e9
-local w=nil for x,y in{16,-1}do local z=l(h.LOS_PROBE,o,p,q,r,s,t,y,n,4)if type(
-z)==_ZS[5]and z~=0 then local A,B,C,D=buffer.create(64),buffer.create(64),
-buffer.create(64),buffer.create(16)l(h.SHAPE_RESULT,z,A,B,C,D,false)local E=
-buffer.tostring(D)if buffer.readi32(A,0)~=0 then local F,G,H=buffer.readf32(B,0)
-,buffer.readf32(B,4),buffer.readf32(B,8)local I=j(o,p,q,F,G,H)if vise.native.
-handle_valid(E)and I<v then u,v,w=E,I,{x=F,y=G,z=H}end end end end return u,w
-end function i.model_of(n)local o=l(h.GET_ENTITY_MODEL,n)return type(o)==
-_ZS[26]and'0x'..string.upper(string.sub(o,3))or'?'end i.HIDE_R=1 function i.
-hide_apply(n,o)pcall(vise.native.call,_ZS[27],_ZS[28],o.
-x,o.y,o.z,i.HIDE_R,o.m,true,false)local p=i.ray(n,o.ax,o.ay,o.az,o.x+(o.x-o.ax)*
-0.1,o.y+(o.y-o.ay)*0.1,o.z+(o.z-o.az)*0.1)if p and i.model_of(p)==o.m then b.
-show(p,false)b.solid(p,false)i.hid_e[o.k]=p end end function i.hide_tick(n,o,p,q
-)for r,s in i.hide_list()do if j(o,p,q,s.x,s.y,s.z)<25 then i.hid_n[s.k]=(i.
-hid_n[s.k]or 0)+1 if i.hid_n[s.k]<=3 or i.hid_n[s.k]%10==0 then i.hide_apply(n,s
-)end else i.hid_n[s.k]=nil end end end function i.hide_list()local n,o=i.
-heist_data(_ZS[29])return n and type(o)=='table'and o or table.clone(i.
-HID_FIXED)end function i.vm_put(n,o)i.sg=i.sg or{}local p=i.vm_wipe(n,o)i.vm_old
-=i.vm_old or{}local q=i.vm_old[o.id]or i.seen_near(n,o.x,o.y,o.z,3)i.vm_old[o.id
-]=q for r,s in{i.VM_KEY,i.VM_BASE}do b.want(s)end for r=1,120 do if b.loaded(i.
-VM_KEY)and b.loaded(i.VM_BASE)then break end vise.wait(0)end local r=o.z-1 local
-s=nil for t=0,59 do if t%15==0 then b.make(i.VM_BASE,o.x,o.y,r)end vise.wait(0)
-for u,v in i.scan_near(n,o.x,o.y,r,0.4)do if b.is(v.m,i.VM_BASE)and not q[v.e]
-and b.made(v.e)then local w=false for x,y in i.vm_base do if y==v.e then w=true
-end end if not w then s=v.e break end end end if s then break end end if not s
-then k(_ZS[30]..o.id)return 0 end i.
-vm_base[o.id],i.vm_old[o.id]=s,nil i.MINE[s]=true b.hold(s,true)b.solid(s,false)
-b.show(s,false)l(h.SET_COORDS,s,o.x,o.y,r,false,false,false,0)l(h.
-SET_ENTITY_HEADING,s,o.h)local t,u,v=i.vm_dims()local w,x=0,0 local y,z=math.
-cos(o.h),math.sin(o.h)local A=i.vm_need(o)for B=0,(o.n or 10)-1 do if i.vm_took[
-o.id]and i.vm_took[o.id][B+1]then continue end local C,D=i.vm_seat(o,B,0)local E
-,F=o.x+C*y-D*z,o.y+C*z+D*y local G={}i.vm_trail(string.format(
-_ZS[31],o.id,B+1))for H=1,6 do for I=#G,4 do b.make(i.VM_KEY,E,F,o.z
-+0.05+I*(v+0.01))end x+=1 for I=1,8 do vise.wait(0)for J,K in i.scan_near(n,E,F,
-o.z+0.12,0.45)do if#G<5 and b.is(K.m,i.VM_KEY)and not q[K.e]and b.made(K.e)and
-not b.attached(K.e)then i.MINE[K.e]=true i.vm_solid(K.e)local L,M,N,O=i.vm_seat(
-o,B,#G)b.attach(K.e,s,0,L,M,N,0,0,O)local P={}for Q=1,16 do P[Q]=string.format(
-'%02X',string.byte(K.e,Q)or 0)end G[#G+1]={e=K.e,spot=o.id,pile=B,layer=#G,x=E,y
-=F,z=o.z,item=i.SG_ITEM.BDC9610CA967B2BB,hex=table.concat(P)}end end if#G>=5
-then break end end if#G>=5 then break end end w+=#G if#G>0 then table.insert(i.
-sg,G)end end vise.wait(0)i.vm_trail(_ZS[32]..o.id.._ZS[33])local B=0 for C,D
-in i.scan_near(n,o.x,o.y,o.z,1)do if b.is(D.m,i.VM_KEY)and not q[D.e]and b.made(
-D.e)and not b.attached(D.e)then i.MINE[D.e]=true i.kill(D.e)B+=1 end end i.
-stack_save()i.vm_chk[o.id]={try=i.vm_chk[o.id]and i.vm_chk[o.id].try or 0,built=
-true,need=A}f.n=0 k(string.format(
-_ZS[34]
-,o.id,w,A,w*4000,x,p,B))return w end function i.vm_check(n,o)local p=i.vm_chk[o.
-id]local q=i.vm_base[o.id]local r,s,u,v=0,0,0,0 local w,x=math.cos(o.h),math.
-sin(o.h)for y,z in i.sg or{}do if z[1].spot==o.id then for A,B in ipairs(z)do r
-+=1 if not vise.native.handle_valid(B.e)or l(h.ENTITY_EXISTS,B.e)~=true then s+=
-1 elseif z.free then elseif not b.attached(B.e)then u+=1 else local C,D,E=i.
-vm_seat(o,B.pile,B.layer)local F,G,H=l(h.GET_ENTITY_COORDS,B.e,true)if type(F)~=
-_ZS[5]or j(F,G,H,o.x+C*w-D*x,o.y+C*x+D*w,o.z-1+E)>0.03 then v+=1 end end end
-end end if p.built then s+=math.max(0,p.need-r)end f.n=0 k(string.format(
-_ZS[35]
-,o.id,r,s,u,v,q and l(h.ENTITY_EXISTS,q)==true and'ok'or _ZS[36]))if s+u+v==0
-or p.try>=3 then i.vm_chk[o.id]=nil return end p.try+=1 if p.try==1 and s+u==0
-then i.vm_reseat(o)else i.vm_put(n,o)end i.vm_chk[o.id]=p end function i.vm_open
-(n,o,p,q)local r,s=i.cards.charge,i.BANG if n.z>2 or not r or s.blown or s.t or(
-g.on and g.page=='money')then return true end return((e).breach or 0)>0 and j(o,
-p,q,r.x,r.y,r.z)<9 or i.bang_ratio()>0.1 end i.VM_KEEP=80 function i.vm_room()
-local n,o=pcall(vise.native.call,_ZS[37],_ZS[38],2)local p
-,q=pcall(vise.native.call,_ZS[39],_ZS[38],2)if not n or not p
-or type(o)~=_ZS[5]or type(q)~=_ZS[5]or o<=0 then return nil,nil end return o
--q,o end function i.vm_tick(n,o,p,q)if not i.vm_clean then local r,s=pcall(vise.
-storage.get,_ZS[23])f.n=0 if r and s~=nil then k(
-_ZS[40]..tostring(s))end end if not i.vm_clean
-then i.vm_clean=true pcall(vise.storage.set,_ZS[41],'')i.stack_save()i.
-vm_busy=true local r=0 for s,u in i.vm_spots()do if j(o,p,q,u.x,u.y,u.z)<40 then
-local v,w=pcall(i.vm_wipe,n,u)if v and type(w)==_ZS[5]then r+=w end end end i.
-vm_busy=false f.n=0 if r>0 then k(string.format(
-_ZS[42],r))end return end i.
-vm_done=i.vm_done or{}if i.vm_busy then return end if i.REST.closed then for r,s
-in i.vm_spots()do if i.vm_base[s.id]then i.vm_busy=true local u,v=pcall(i.
-vm_wipe,n,s)i.stack_save()i.vm_busy=false i.vm_done[s.id],i.vm_chk[s.id]=nil,nil
-if not u then k(_ZS[43]..tostring(v))end return end end return end if i.
-CODE.on or i.WIRE.on or i.MIR.on then return end for r,s in i.vm_spots()do if i.
-vm_chk[s.id]and j(o,p,q,s.x,s.y,s.z)<20 then i.vm_busy=true local u,v=pcall(i.
-vm_check,n,s)i.vm_busy=false if not u then i.vm_chk[s.id]=nil k(_ZS[43]
-..tostring(v))end end end for r in i.vm_lost do i.vm_lost[r]=nil i.vm_lost_n[r]=
-(i.vm_lost_n[r]or 0)+1 if i.vm_lost_n[r]>4 then continue end for s,u in i.
-vm_spots()do if u.id==r then i.vm_busy=true pcall(i.vm_wipe,n,u)i.stack_save()i.
-vm_busy=false i.vm_done[r],i.vm_chk[r]=nil,nil end end return end local r=i.
-vm_spots()local s,u,v=0,nil,20 for w,x in i.sg or{}do s+=#x end for w,x in r do
-local y=math.abs(q-x.z)<3 if i.vm_done[x.id]and not y and i.vm_base[x.id]then i.
-vm_busy=true pcall(i.vm_wipe,n,x)i.stack_save()i.vm_busy=false i.vm_done[x.id],i
-.vm_chk[x.id]=nil,nil f.n=0 k(string.format(
-_ZS[44],x.id,i.vm_need(
-x)*4000))s=0 for z,A in i.sg or{}do s+=#A end end local z=j(o,p,q,x.x,x.y,x.z)if
-not i.vm_done[x.id]and y and i.vm_need(x)>0 and z<v and i.vm_open(x,o,p,q)then u
-,v=x,z end end if not u then return end if s+i.vm_need(u)>i.VM_MAX then if i.
-vm_full~=s then i.vm_full=s f.n=0 k(string.format(
-_ZS[45],u.id,s,i.VM_MAX))end
-return end local w,x=i.vm_room()if w and w-i.vm_need(u)-1<i.VM_KEEP then if i.
-vm_tight~=s then i.vm_tight=s f.n=0 k(string.format(
-_ZS[46],u
-.id,w,x or 0))end return end i.vm_tight=nil i.vm_done[u.id],i.vm_busy=true,true
-local y,z=pcall(i.vm_put,n,u)i.vm_busy=false if not y then k(_ZS[43]..
-tostring(z))end end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Input = require("ZED_Core/ZED_Input")
+local Props = require("ZED_Core/ZED_Props")
+return function(E: any): ()
+local CFG = E.CFG
+local KIT = E.KIT
+local LOGN = E.LOGN
+local MAP = E.MAP
+local N = E.N
+local SLOW = E.SLOW
+local dist = E.dist
+local log_ = E.log_
+local nat = E.nat
+local player = E.player
+
+SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
+
+SLOW.vm_way = 1
+function SLOW.vm_block(o: any, on: boolean): ()
+	if not Props.TAKE[SLOW.vm_way] or (o.off == true) == on then return end
+	Props.takeable(o.e, not on, SLOW.vm_way)
+	o.off = on
+end
+function SLOW.vm_tops(g: any, left: any): ()
+	for i, o in ipairs(left) do SLOW.vm_block(o, not g.free and i < #left) end
+end
+function SLOW.vm_taken(g: any, o: any): ()
+	if g.free or o.seen_gone or not Props.TAKE[SLOW.vm_way] then return end
+	o.seen_gone = true
+	if not o.off then
+		if not SLOW.vm_way_ok then
+			SLOW.vm_way_ok = true
+			LOGN.n = 0
+
+		end
+		return
+	end
+	LOGN.n = 0
+
+	for _, h in SLOW.sg do for _, q in ipairs(h) do if q ~= o then SLOW.vm_block(q, false) end end end
+	SLOW.vm_way, SLOW.vm_way_ok = SLOW.vm_way + 1, nil
+end
+pcall(function() vise.events.on("bhm_heist_stack", function(d: any)
+	if type(d) == "table" and tonumber(d.id) then SLOW.banked[tonumber(d.id)] = tonumber(d.n) or 1 end
+end) end)
+function SLOW.stack_tick(): ()
+	SLOW.sg_n = (SLOW.sg_n or 0) + 1
+	if SLOW.sg_n % 10 ~= 0 then return end
+	local ped = player()
+	if not ped then return end
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(px) ~= "number" then return end
+	local changed, waits = false, false
+	for i = #SLOW.sg, 1, -1 do
+		local g = SLOW.sg[i]
+		local left, lost = {}, nil :: any
+		for _, o in ipairs(g) do
+			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
+				left[#left + 1] = o
+				if g.free then
+					local ox, oy, oz = nat(N.GET_ENTITY_COORDS, o.e, true)
+					if type(ox) == "number" then o.x, o.y, o.z = ox, oy, oz end
+				end
+			else
+				lost = lost or o
+				SLOW.vm_taken(g, o)
+			end
+		end
+		SLOW.vm_tops(g, left)
+		if #left == #g then continue end
+		local f, n = g[1], SLOW.sg_no[g] and SLOW.banked[SLOW.sg_no[g]]
+		local function rest(): number
+			for _, o in left do SLOW.kill(o.e) end
+			table.remove(SLOW.sg, i)
+			changed = true
+			return #left
+		end
+		local function took(): ()
+			if f.spot and f.pile then
+				SLOW.vm_took[f.spot] = SLOW.vm_took[f.spot] or {}
+				SLOW.vm_took[f.spot][f.pile + 1] = true
+			end
+		end
+		if n then
+			local d = rest()
+			took()
+			SLOW.nat_got(n * 4000)
+
+		elseif lost and lost.x and dist(px, py, pz, lost.x, lost.y, lost.z) > 3.5 then
+			local d = rest()
+			if f.spot then SLOW.vm_lost[f.spot] = true end
+			LOGN.n = 0
+
+		else
+			SLOW.sg_wait[g] = (SLOW.sg_wait[g] or 0) + 1
+			waits = true
+			if SLOW.sg_wait[g] >= 12 then
+				SLOW.sg_wait[g] = nil
+				LOGN.n = 0
+
+				if #left == 0 then rest() took()
+				else
+					local free = g.free
+					table.clear(g :: any)
+					g.free = free
+					SLOW.sg_no[g] = nil
+					for k, o in left do g[k] = o end
+					changed = true
+				end
+			end
+		end
+	end
+	if changed then SLOW.stack_save() end
+	if waits and (vise :: any).events then pcall(vise.events.emit, "bhm_heist", { ask = "1" }) end
+end
+function SLOW.vm_need(s: any): number
+	local n = (s.n or 10) * 5
+	for _ in SLOW.vm_took[s.id] or {} do n -= 5 end
+	return n
+end
+
+function SLOW.vm_solid(e: any): () Props.tough(e) end
+
+function SLOW.vm_loose(): number
+	local n = 0
+	for _, g in SLOW.sg or {} do if g.free then n += #g end end
+	return n
+end
+function SLOW.vm_release(g: any, why: string): ()
+	if g.free then return end
+	if SLOW.vm_loose() + #g > (tonumber(CFG.vault_money_loose) or 15) then
+		if not SLOW.vm_enough then
+			SLOW.vm_enough = true
+			LOGN.n = 0
+
+		end
+		return
+	end
+	g.free = true
+	local n = 0
+	for _, o in g do
+		if type(o) == "table" and o.e and vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
+			Props.loose(o.e)
+			n += 1
+		end
+	end
+	SLOW.vm_freed = (SLOW.vm_freed or 0) + 1
+	if SLOW.vm_freed <= 12 then
+		LOGN.n = 0
+
+	end
+end
+function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
+	SLOW.vm_look = (SLOW.vm_look or 0.0) - dt
+	if SLOW.vm_look > 0 or SLOW.vm_busy or not SLOW.sg or #SLOW.sg == 0 then return end
+	SLOW.vm_look = 0.15
+	local near, piles = {}, {}
+	for _, g in SLOW.sg do
+		local o = g[1]
+		if o and not g.free and dist(x, y, z, o.x, o.y, o.z) < 12.0 then
+			near[o.spot] = o
+			piles[#piles + 1] = g
+		end
+	end
+	if #piles == 0 then return end
+	for spot, o in near do
+		local ok, boom = pcall(vise.native.call, "0x27D3446F29D227B9", "i32,v3,f32->b", -1, o.x, o.y, o.z, 4.0)
+		if ok and boom == true then
+			for _, g in piles do if g[1].spot == spot then SLOW.vm_release(g, "a blast") end end
+			return
+		end
+	end
+	local gun = tonumber(nat(N.GET_SELECTED_WEAPON, ped)) or 0
+	if gun == 0 or gun == 0xA2719263 then return end
+
+	if not (Input.focus() or nat(N.SHOOTING, ped) == true) then return end
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local rx, _, rz = nat(N.CAM_ROT, 2)
+	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end
+	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
+	local c = math.cos(rx) * 14.0
+	local e = SLOW.ray(ped, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 14.0)
+	if not e then return end
+	for _, g in piles do
+		for _, o in g do
+			if type(o) == "table" and o.e == e then
+				SLOW.vm_release(g, "she aims at it")
+				return
+			end
+		end
+	end
+end
+SLOW.vm_base, SLOW.hid_e, SLOW.hid_n, SLOW.vm_chk = {} :: any, {} :: any, {} :: any, {} :: any
+function SLOW.vm_dims(): (number, number, number, number)
+	local a, b = buffer.create(32), buffer.create(32)
+	pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", SLOW.VM_KEY, a, b)
+	local w = buffer.readf32(b, 0) - buffer.readf32(a, 0)
+	local d = buffer.readf32(b, 4) - buffer.readf32(a, 4)
+	local h = buffer.readf32(b, 8) - buffer.readf32(a, 8)
+	local low = buffer.readf32(a, 8)
+	local ok = w > 0.03 and w < 0.5 and d > 0.03 and d < 0.5 and h > 0.01 and h < 0.2 and math.abs(low) < 0.2
+	if not SLOW.vm_told then
+		SLOW.vm_told = true
+
+	end
+	if not ok then return 0.16, 0.10, 0.04, 0.0 end
+	return w, d, h, low
+end
+SLOW.VM_FIXED = {
+	{ id = 1, n = 10, x = -960.903, y = -1242.541, z = -0.319, h = 4.340 },
+	{ id = 2, n = 10, x = -961.118, y = -1242.126, z = -0.319, h = 4.340 },
+	{ id = 3, n = 10, x = -959.966, y = -1243.266, z = -0.319, h = 6.005 },
+	{ id = 4, n = 10, x = -961.470, y = -1245.458, z = -0.294, h = 2.879 },
+	{ id = 5, n = 10, x = -959.697, y = -1241.973, z = -0.319, h = 2.791 },
+	{ id = 6, n = 10, x = -959.866, y = -1239.169, z = -0.282, h = 5.914 },
+	{ id = 7, n = 10, x = -973.598, y = -1255.840, z = 5.677, h = 0.395 },
+}
+SLOW.HID_FIXED = {
+	{ k = "0xD3D3CFCA17D54A6D -960.03 -1241.92 -0.12", m = "0xD3D3CFCA17D54A6D", x = -960.029, y = -1241.921, z = -0.124, ax = -959.461, ay = -1239.610, az = 0.835 },
+}
+function SLOW.vm_spots(): { any }
+	local ok, t = SLOW.heist_data("money_spots")
+	return ok and type(t) == "table" and t or table.clone(SLOW.VM_FIXED)
+end
+function SLOW.vm_trail(what: string): ()
+	local n = 0
+	for _, g in SLOW.sg or {} do n += #g end
+	SLOW.vm_step = (SLOW.vm_step or 0) + 1
+	pcall(vise.storage.set, "vm_trail", string.format("step %d: %s (%d pieces out)", SLOW.vm_step, what, n))
+end
+function SLOW.vm_wipe(ped, s: any): number
+	local n = 0
+	local function del(e: any): ()
+		if SLOW.kill(e) then
+			n += 1
+			if n % 10 == 0 then vise.wait(0) end
+		end
+	end
+	SLOW.vm_trail("clearing table " .. s.id)
+	local mine = {}
+	for i = #(SLOW.sg or {}), 1, -1 do
+		if SLOW.sg[i][1].spot == s.id then mine[#mine + 1] = table.remove(SLOW.sg, i) end
+	end
+	for _, g in mine do for _, o in ipairs(g) do del(o.e) end end
+	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 3.0) do
+		if Props.is(o.m, SLOW.VM_KEY) and SLOW.MINE[o.e] and not Props.attached(o.e) then
+			local known = false
+			for _, g in SLOW.sg or {} do for _, p in ipairs(g) do known = known or p.e == o.e end end
+			if not known then del(o.e) end
+		end
+	end
+	local bases = {}
+	if SLOW.vm_base[s.id] then bases[1] = SLOW.vm_base[s.id] end
+	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z - 1.0, 0.4) do
+		if Props.is(o.m, SLOW.VM_BASE) and SLOW.MINE[o.e] then
+			local mine = true
+			for id, b in SLOW.vm_base do if b == o.e and id ~= s.id then mine = false end end
+			if mine then bases[#bases + 1] = o.e end
+		end
+	end
+	for _, b in bases do
+		for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 1.0) do
+			if Props.is(o.m, SLOW.VM_KEY) and Props.attached(o.e)
+				and Props.holder(o.e) == b then del(o.e) end
+		end
+		vise.wait(0)
+		del(b)
+	end
+	SLOW.vm_base[s.id] = nil
+	if n > 0 then vise.wait(0) end
+	return n
+end
+function SLOW.vm_seat(s: any, pile: number, layer: number): (number, number, number, number)
+	local w, d, h, low = SLOW.vm_dims()
+	local turn = w < d
+	local across = (turn and w or d) + (s.wide and 0.10 or 0.012)
+	local deep = (turn and d or w) + (s.wide and 0.16 or 0.02)
+	local n = s.n or 10
+	local cols = n <= 3 and n or math.ceil(n / 2)
+	local row = pile // cols
+	local inrow = row == 0 and cols or n - cols
+	return (pile % cols - (inrow - 1) / 2) * across, (n <= 3 and 0 or row - 0.5) * deep, 1.0 - low + layer * h, turn and 0.0 or math.pi / 2
+end
+function SLOW.vm_reseat(s: any): ()
+	local base = SLOW.vm_base[s.id]
+	if not base or not vise.native.handle_valid(base) or nat(N.ENTITY_EXISTS, base) ~= true then return end
+	nat(N.SET_COORDS, base, s.x, s.y, s.z - 1.0, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, base, s.h)
+	for _, g in SLOW.sg or {} do
+		if g[1].spot == s.id and not g.free then
+			for _, o in ipairs(g) do
+				if vise.native.handle_valid(o.e) and Props.attached(o.e) then
+					local ox, oy, oz, rz = SLOW.vm_seat(s, o.pile, o.layer)
+					Props.attach(o.e, base, 0, ox, oy, oz, 0.0, 0.0, rz)
+				end
+			end
+		end
+	end
+end
+function SLOW.ray(ped, ax: number, ay: number, az: number, bx: number, by: number, bz: number): (any, any)
+	local best, bd = nil, 1e9
+	local pos = nil
+	for _, flags in { 16, -1 } do
+		local probe = nat(N.LOS_PROBE, ax, ay, az, bx, by, bz, flags, ped, 4)
+		if type(probe) == "number" and probe ~= 0 then
+			local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+			nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+			local e = buffer.tostring(he)
+			if buffer.readi32(hit, 0) ~= 0 then
+				local x, y, z = buffer.readf32(hp, 0), buffer.readf32(hp, 4), buffer.readf32(hp, 8)
+				local d = dist(ax, ay, az, x, y, z)
+				if vise.native.handle_valid(e) and d < bd then
+					best, bd, pos = e, d, { x = x, y = y, z = z }
+				end
+			end
+		end
+	end
+	return best, pos
+end
+function SLOW.model_of(e: any): string
+	local m = nat(N.GET_ENTITY_MODEL, e)
+	return type(m) == "string" and "0x" .. string.upper(string.sub(m, 3)) or "?"
+end
+SLOW.HIDE_R = 1.0
+function SLOW.hide_apply(ped, p: any): ()
+	pcall(vise.native.call, "0x04C3BBD9F967B74C", "v3,f32,u64,b,b->", p.x, p.y, p.z, SLOW.HIDE_R, p.m, true, false)
+	local e = SLOW.ray(ped, p.ax, p.ay, p.az, p.x + (p.x - p.ax) * 0.1, p.y + (p.y - p.ay) * 0.1, p.z + (p.z - p.az) * 0.1)
+	if e and SLOW.model_of(e) == p.m then
+		Props.show(e, false)
+		Props.solid(e, false)
+		SLOW.hid_e[p.k] = e
+	end
+end
+function SLOW.hide_tick(ped, x: number, y: number, z: number): ()
+	for _, p in SLOW.hide_list() do
+		if dist(x, y, z, p.x, p.y, p.z) < 25.0 then
+			SLOW.hid_n[p.k] = (SLOW.hid_n[p.k] or 0) + 1
+			if SLOW.hid_n[p.k] <= 3 or SLOW.hid_n[p.k] % 10 == 0 then SLOW.hide_apply(ped, p) end
+		else
+			SLOW.hid_n[p.k] = nil
+		end
+	end
+end
+function SLOW.hide_list(): { any }
+	local ok, t = SLOW.heist_data("hidden_props")
+	return ok and type(t) == "table" and t or table.clone(SLOW.HID_FIXED)
+end
+function SLOW.vm_put(ped, s: any): number
+	SLOW.sg = SLOW.sg or {}
+	local wiped = SLOW.vm_wipe(ped, s)
+	SLOW.vm_old = SLOW.vm_old or {}
+	local old = SLOW.vm_old[s.id] or SLOW.seen_near(ped, s.x, s.y, s.z, 3.0)
+	SLOW.vm_old[s.id] = old
+	for _, k in { SLOW.VM_KEY, SLOW.VM_BASE } do Props.want(k) end
+	for _ = 1, 120 do
+		if Props.loaded(SLOW.VM_KEY) and Props.loaded(SLOW.VM_BASE) then break end
+		vise.wait(0)
+	end
+	local bz = s.z - 1.0
+	local base = nil
+	for try = 0, 59 do
+		if try % 15 == 0 then Props.make(SLOW.VM_BASE, s.x, s.y, bz) end
+		vise.wait(0)
+		for _, o in SLOW.scan_near(ped, s.x, s.y, bz, 0.4) do
+			if Props.is(o.m, SLOW.VM_BASE) and not old[o.e] and Props.made(o.e) then
+				local taken = false
+				for _, b in SLOW.vm_base do if b == o.e then taken = true end end
+				if not taken then base = o.e break end
+			end
+		end
+		if base then break end
+	end
+	if not base then  return 0 end
+	SLOW.vm_base[s.id], SLOW.vm_old[s.id] = base, nil
+	SLOW.MINE[base] = true
+	Props.hold(base, true)
+	Props.solid(base, false)
+	Props.show(base, false)
+	nat(N.SET_COORDS, base, s.x, s.y, bz, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, base, s.h)
+	local _, _, h = SLOW.vm_dims()
+	local total, tries = 0, 0
+	local ch, sh = math.cos(s.h), math.sin(s.h)
+	local need = SLOW.vm_need(s)
+	for pile = 0, (s.n or 10) - 1 do
+		if SLOW.vm_took[s.id] and SLOW.vm_took[s.id][pile + 1] then continue end
+		local ox, oy = SLOW.vm_seat(s, pile, 0)
+		local wx, wy = s.x + ox * ch - oy * sh, s.y + ox * sh + oy * ch
+		local g = {} :: { any }
+		SLOW.vm_trail(string.format("table %d, pile %d", s.id, pile + 1))
+		for round = 1, 6 do
+			for k = #g, 4 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
+			tries += 1
+			for _ = 1, 8 do
+				vise.wait(0)
+				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
+					if #g < 5 and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
+						and Props.made(o.e) and not Props.attached(o.e) then
+						SLOW.MINE[o.e] = true
+						SLOW.vm_solid(o.e)
+						local px, py, pz, rz = SLOW.vm_seat(s, pile, #g)
+						Props.attach(o.e, base, 0, px, py, pz, 0.0, 0.0, rz)
+						local t = {}
+						for b = 1, 16 do t[b] = string.format("%02X", string.byte(o.e, b) or 0) end
+						g[#g + 1] = { e = o.e, spot = s.id, pile = pile, layer = #g, x = wx, y = wy, z = s.z, item = SLOW.SG_ITEM.BDC9610CA967B2BB, hex = table.concat(t) }
+					end
+				end
+				if #g >= 5 then break end
+			end
+			if #g >= 5 then break end
+		end
+		total += #g
+		if #g > 0 then table.insert(SLOW.sg, g) end
+	end
+	vise.wait(0)
+	SLOW.vm_trail("table " .. s.id .. " built")
+	local extra = 0
+	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 1.0) do
+		if Props.is(o.m, SLOW.VM_KEY) and not old[o.e] and Props.made(o.e) and not Props.attached(o.e) then
+			SLOW.MINE[o.e] = true
+			SLOW.kill(o.e)
+			extra += 1
+		end
+	end
+	SLOW.stack_save()
+	SLOW.vm_chk[s.id] = { try = SLOW.vm_chk[s.id] and SLOW.vm_chk[s.id].try or 0, built = true, need = need }
+	LOGN.n = 0
+
+	return total
+end
+function SLOW.vm_check(ped, s: any): ()
+	local c = SLOW.vm_chk[s.id]
+	local base = SLOW.vm_base[s.id]
+	local all, gone, loose, off = 0, 0, 0, 0
+	local ch, sh = math.cos(s.h), math.sin(s.h)
+	for _, g in SLOW.sg or {} do
+		if g[1].spot == s.id then
+			for _, o in ipairs(g) do
+				all += 1
+				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
+				elseif g.free then
+				elseif not Props.attached(o.e) then loose += 1
+				else
+					local ox, oy, oz = SLOW.vm_seat(s, o.pile, o.layer)
+					local x, y, z = nat(N.GET_ENTITY_COORDS, o.e, true)
+					if type(x) ~= "number" or dist(x, y, z, s.x + ox * ch - oy * sh, s.y + ox * sh + oy * ch, s.z - 1.0 + oz) > 0.03 then off += 1 end
+				end
+			end
+		end
+	end
+	if c.built then gone += math.max(0, c.need - all) end
+	LOGN.n = 0
+
+	if gone + loose + off == 0 or c.try >= 3 then SLOW.vm_chk[s.id] = nil return end
+	c.try += 1
+	if c.try == 1 and gone + loose == 0 then
+		SLOW.vm_reseat(s)
+	else
+		SLOW.vm_put(ped, s)
+	end
+	SLOW.vm_chk[s.id] = c
+end
+function SLOW.vm_open(s: any, x: number, y: number, z: number): boolean
+	local m, V = SLOW.cards.charge, SLOW.BANG
+	if s.z > 2.0 or not m or V.blown or V.t or (MAP.on and MAP.page == "money") then return true end
+	return ((KIT :: any).breach or 0) > 0 and dist(x, y, z, m.x, m.y, m.z) < 9.0 or SLOW.bang_ratio() > 0.1
+end
+SLOW.VM_KEEP = 80
+function SLOW.vm_room(): (number?, number?)
+	local ok, all = pcall(vise.native.call, "VISE::_POOL_GET_CAPACITY", "i32->i32", 2)
+	local ok2, used = pcall(vise.native.call, "VISE::_POOL_GET_COUNT", "i32->i32", 2)
+	if not ok or not ok2 or type(all) ~= "number" or type(used) ~= "number" or all <= 0 then return nil, nil end
+	return all - used, all
+end
+function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
+	if not SLOW.vm_clean then
+		local okt, last = pcall(vise.storage.get, "vm_trail")
+		LOGN.n = 0
+		if okt and last ~= nil then  end
+	end
+	if not SLOW.vm_clean then
+		SLOW.vm_clean = true
+		pcall(vise.storage.set, "stack_groups", "")
+		SLOW.stack_save()
+		SLOW.vm_busy = true
+		local n = 0
+		for _, s in SLOW.vm_spots() do
+			if dist(x, y, z, s.x, s.y, s.z) < 40.0 then
+				local okw, w = pcall(SLOW.vm_wipe, ped, s)
+				if okw and type(w) == "number" then n += w end
+			end
+		end
+		SLOW.vm_busy = false
+		LOGN.n = 0
+		if n > 0 then  end
+		return
+	end
+	SLOW.vm_done = SLOW.vm_done or {}
+	if SLOW.vm_busy then return end
+	if SLOW.REST.closed then
+		for _, s in SLOW.vm_spots() do
+			if SLOW.vm_base[s.id] then
+				SLOW.vm_busy = true
+				local ok, err = pcall(SLOW.vm_wipe, ped, s)
+				SLOW.stack_save()
+				SLOW.vm_busy = false
+				SLOW.vm_done[s.id], SLOW.vm_chk[s.id] = nil, nil
+				if not ok then  end
+				return
+			end
+		end
+		return
+	end
+	if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then return end
+	for _, s in SLOW.vm_spots() do
+		if SLOW.vm_chk[s.id] and dist(x, y, z, s.x, s.y, s.z) < 20.0 then
+			SLOW.vm_busy = true
+			local ok, err = pcall(SLOW.vm_check, ped, s)
+			SLOW.vm_busy = false
+			if not ok then SLOW.vm_chk[s.id] = nil  end
+		end
+	end
+	for id in SLOW.vm_lost do
+		SLOW.vm_lost[id] = nil
+		SLOW.vm_lost_n[id] = (SLOW.vm_lost_n[id] or 0) + 1
+		if SLOW.vm_lost_n[id] > 4 then continue end
+		for _, s in SLOW.vm_spots() do
+			if s.id == id then
+				SLOW.vm_busy = true
+				pcall(SLOW.vm_wipe, ped, s)
+				SLOW.stack_save()
+				SLOW.vm_busy = false
+				SLOW.vm_done[id], SLOW.vm_chk[id] = nil, nil
+			end
+		end
+		return
+	end
+	local spots = SLOW.vm_spots()
+	local live, best, bd = 0, nil, 20.0
+	for _, g in SLOW.sg or {} do live += #g end
+	for _, s in spots do
+		local here = math.abs(z - s.z) < 3.0
+		if SLOW.vm_done[s.id] and not here and SLOW.vm_base[s.id] then
+			SLOW.vm_busy = true
+			pcall(SLOW.vm_wipe, ped, s)
+			SLOW.stack_save()
+			SLOW.vm_busy = false
+			SLOW.vm_done[s.id], SLOW.vm_chk[s.id] = nil, nil
+			LOGN.n = 0
+
+			live = 0
+			for _, g in SLOW.sg or {} do live += #g end
+		end
+		local d = dist(x, y, z, s.x, s.y, s.z)
+		if not SLOW.vm_done[s.id] and here and SLOW.vm_need(s) > 0 and d < bd and SLOW.vm_open(s, x, y, z) then best, bd = s, d end
+	end
+	if not best then return end
+	if live + SLOW.vm_need(best) > SLOW.VM_MAX then
+		if SLOW.vm_full ~= live then
+			SLOW.vm_full = live
+			LOGN.n = 0
+
+		end
+		return
+	end
+
+	local room, all = SLOW.vm_room()
+	if room and room - SLOW.vm_need(best) - 1 < SLOW.VM_KEEP then
+		if SLOW.vm_tight ~= live then
+			SLOW.vm_tight = live
+			LOGN.n = 0
+
+		end
+		return
+	end
+	SLOW.vm_tight = nil
+	SLOW.vm_done[best.id], SLOW.vm_busy = true, true
+	local ok, err = pcall(SLOW.vm_put, ped, best)
+	SLOW.vm_busy = false
+	if not ok then  end
+end
+end

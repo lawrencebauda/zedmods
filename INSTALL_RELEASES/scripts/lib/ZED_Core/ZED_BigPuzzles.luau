@@ -1,379 +1,1064 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*3+207)%256) end for s in string.gmatch((string.gsub("\135\226\134\223\14025\1402\187\135\226\134\223\1403\224\2204\187\039\043\038\0390\130\043\187\039\043\038\0390\039\128\216\213\187\039\043\038\0390\127\210\125\215\187\039\043\038\0390\129\126\040\211\215\187\2202572\225\187\220\222\225\220\2232\187\220\2245\13525\1402\135\187\140\220252y\027\187\209\038\124\212\044\043\038\124\210\187\126\213\043\130\2150\042\128\045\2100\127\129\187\126\213\043\130\2150\042\128\045\2100\130\039\187\126\213\043\130\2150\042\128\045\2100\130\0430\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\039\128\216\2130\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\127\210\125\2150\128\213\127\046\187\126\213\043\130\2150\042\128\045\2100\129\126\040\211\2150\128\213\127\046\187\126\213\043\130\2150\044\043\129\126\213\215\187\126\213\043\130\2150\039\130\124\212\187\126\213\043\130\2150\041\130\042\043\187\126\213\043\130\2150\124\128\213\215\210\131\2150\038\187\126\213\043\130\2150\124\128\213\215\210\131\2150\209\187\126\213\043\130\2150\124\128\213\215\210\131\2150\131\187\126\213\043\130\2150\124\128\213\215\210\131\2150\046\187\203\227\125\035\205\204\203\206w\204\203v\205\205w\206\206\033\187\222\204\033\031\226\204\033\0311\202\037\187\126\213\043\130\2150\043\211\128\213\210\187\126\213\043\130\2150\038\215\215\038\124\212\187\126\213\043\130\2150\038\126\042\187\126\213\043\130\2150\210\213\215\210\129\187\126\213\043\130\2150\129\210\127\128\038\039\187\126\213\043\130\2150\124\128\045\210\129\187\126\213\043\130\2150\044\210\127\210\124\2150\216\210\038\043\128\213\187\210\213\215\126\215\046yy\040\210\2150\210\213\215\126\215\0460\211\210\038\127\215\211\1873\202\037\222\204\033\187\043\210\039yy0\040\210\2150\043\210\0390\215\128\215\038\1270\038\129\042\128\130\129\1873\202\037\221\204\033\1875\226\13812\225\18732\134\22373\027r\135\027\202\037\027r\135\187\134\225\138\224\226\225\027ruv\221\027\202\037\027ruv\221\187\138\13607\225\2222\140\187\1407\225\2225\136\187\138\2225\222\136\134\1382\027\187y\027\2265\223\224\22042\135\027\134\136\134\2225\031\027\142\224\226\027\2232\2217\027732\0271\13454\187\139\22699\22320\1870\225\134\135\222\226\140\187\220\224\1352\027\136\134\1382y\027\1407\134\22572\135\031\027\225\224\2265\135\140\027\223\224\1407\027\140\224\027\221\134\225y\027\187\220\224\1352\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\031\027\225\224\2265\135\140\027\223\224\1407\02712\221\224\2252y\027r\135\187\220\224\1352\027\136\134\1382y\027\225\224\2265\135\027\223\224\1407\031\027\1877\225\224\2261\2232\187\220\224\1352\027\136\134\1382y\027\14032\0278\134\140\0273\226\2257\027s\187\030\031\027\220\223\224\1402\135\031\027\14032\027\222\140\027\221\22522\027\134\136\134\2225\187\220\224\1352\027\136\134\1382y\027\14032\0271\225\22442\027\224\221\221\027732\027\1345\222\138\1347\222\2245\031\027\220\223\224\1402\135\187\125\126\213\039\027\215\211\210\027\124\128\039\210\187\038\124\124\210\044\044\027\040\129\038\213\215\210\039\187\044\046\044\215\210\042\027\127\128\124\212\210\039\187\215\128\128\027\044\127\128\216\187\213\210\216\027\124\128\039\210\027\124\128\042\126\213\040\187\038\129\129\128\216\044\1878\222\2252\027\136\134\1382y\027\1407\134\22572\135\031\027\1403\224\2204\140\027\140\224\027\221\134\225y\027\1878\222\2252\027\136\134\1382y\027\140\224\223\1412\135\031\027\1403\224\2204\140y\027\1878\222\2252\027\136\134\1382y\02773\222\225\135\027\1403\224\2204\031\027732\027\134\223\134\225\138\027\136\2242\140\027\224\221\221\187\124\130\215\027\128\213\027\040\129\210\210\213\187\038\127\038\129\042\027\124\130\215\187\038\127\038\129\042\027\215\129\126\040\040\210\129\210\039\187\223\224\134\135\2225\136\187\138\222\225\225\224\225\027\136\134\1382y\027\1407\134\22572\135\187\1402\225\1412\225\187\138\222\225\225\224\225\027\136\134\1382y\0271\224\2265\1352\135\027\136252\225\1347\224\225\027\226\1402\135\027\140\134\2212\027\221\134\223\2231\134\2204\187\138\222\225\225\224\225\027\136\134\1382y\027\139\22699\2232\027\2252\134\135\142\027\134\22172\225\027\187\0271\224\2265\1352\135\027\134772\138\1397s\140\030\187\138\222\225\225\224\225\027\136\134\1382y\027\140\224\223\1412\135\0278\22273\027ru\203\221\027\140\027\2232\2217\187\138\222\225\225\224\225\027\136\134\1382y\027\224\2267\027\224\221\0277\222\1382\031\027\187\217\210\0390\126\138\134\1362\140\032\225\2225\1360\221\222\223\223u\1395\136\187\217\210\0390\209\134540\225\2225\1360\221\222\223\223\187\217\210\0390\126\138\134\1362\140\032\225\2225\13609\22452u\1395\136\187\217\210\0390\209\134540\225\2225\13609\22452\187\132\217\210\0390\209\13454\2112\222\1407\218\027\224\225\222\136\2225\134\223\027\223\224\134\135\2225\136\027\225\2225\136\02772\2277\226\2252\027\2265\134\141\134\222\223\1341\2232y\027\187\124\038\042\210\129\038\027\038\124\124\210\044\044\187\126\213\126\215\126\038\127\126\217\126\213\040\027\042\126\129\129\128\129\027\129\128\130\215\126\213\040\187\212\210\210\043\027\043\128\044\126\215\126\128\213\027\027\032\027\027\131\027\215\128\027\124\038\213\124\210\127\187\129\210\038\124\211\027\215\211\210\027\124\038\042\210\129\038\027\124\211\126\043\187\129\210\124\128\129\039\126\213\040\044\027\216\126\043\210\039\187\124\038\042\210\129\038\044\027\044\215\126\127\127\027\128\213\187",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Input')local b=require('ZED_Core/ZED_Prompts').
-KEYS local c=require('ZED_Core/ZED_Notice')local d=require(
-'ZED_Core/ZED_Animation')local e=require('ZED_Core/ZED_Sound')local f=require(
-'ZED_Core/ZED_Core')local g=require('ZED_Core/ZED_Hud')return function(h)local i
-=h.ACQ local j=h.CFG local k=h.LOGN local l=h.MAP local m=h.N local n=h.SLOW
-local o=h.TR local p=h.UI_KEEP local q=h.dist local r=h.j32 local s=h.log_ local
-t=h.nat local u=h.pad_axis local v=h.pad_down local w=h.pad_just local x=h.
-pad_on function n.gar_call(y,z,...)local A,B=pcall(vise.native.call,y,z,...)
-return A and B or nil end n.DEV={pad=nil,force=nil}function n.dev_tick()n.DEV.
-pad=a.device()=='pad'end function n.dev_kind()local y=n.DEV if y.force then
-return y.force end if not y.pad then return'key'end local z,A=pcall((vise.input)
-.pad_type)return z and(A==_ZS[1]or A==_ZS[2])and'ps'or'pad'end
-function n.nav(y,z,A,B)y.hold=y.hold or{}local C,D=u('LX'),u('LY')local E=B==
-true and a.device()~='pad'if E then C,D=0,0 end local function F(G,H,I,J,K)if
-not(vise.input.is_key_down(H)==true or vise.input.is_key_down(I)==true or not E
-and v(J)or K)then y.hold[G]=nil return false end if not y.hold[G]then y.hold[G]=
-0.28 return true end y.hold[G]-=z if y.hold[G]<=0 then y.hold[G]=A return true
-end return false end local G=math.abs(C)>math.abs(D)local H=B and 0x26 or nil
-return F('u',H or 0x57,0x26,_ZS[3],D>0.55 and not G),F('d',H and 0x28 or 0x53
-,0x28,_ZS[4],D<-0.55 and not G),F('l',H and 0x25 or 0x41,0x25,_ZS[5],C
-<-0.55 and G),F('r',H and 0x27 or 0x44,0x27,_ZS[6],C>0.55 and G)end
-function n.button(y,z,A,B,C,D)local E,F={28,28,33,1},{244,246,248,1}if z=='key'
-then local G=D*0.42/0.7 local H=math.max(D,(y.measure and y.measure(A.key,G,
-'heavy')or#A.key*G*0.55)+D*0.7)if B then y.rect(B,C,H,D,F)y.rect(B,C+D-3,H,3,{
-160,168,178,1})y.text(A.key,B+H/2,C+D*0.27,{size=G,face='heavy',capline=true,
-align=_ZS[7],color=E})end return H end if not B then return D end local G,H=
-math.floor(B+D/2),math.floor(C+D/2)if A.pad=='DPAD'then local I=math.floor(D*
-0.17)y.rect(G-I,C,I*2,D,F)y.rect(B,H-I,D,I*2,F)return D end if z=='pad'then y.
-icon('btn_'..string.lower(A.pad),B,C,D,D,{255,255,255,1})return D end y.shape(
-_ZS[8],B,C,D,D,{58,62,72,1})local I,J=math.floor(D*0.24),3 if A.pad=='A'then
-for K=-4,4 do local L=math.floor(K*I/4+0.5)y.rect(G+L-1,H+L-1,J,J,{124,178,232,1
-})if K~=0 then y.rect(G+L-1,H-L-1,J,J,{124,178,232,1})end end elseif A.pad=='B'
-then y.shape('ring',G-I-1,H-I-1,I*2+3,I*2+3,{240,110,100,1})end return D end
-function n.hints(y,z,A,B)local C=n.dev_kind()local D,E=30,13 local F=E/0.7 local
-G,H={},0 for I,J in B do G[I]={n.button(y,C,J,nil,A,D),y.measure and y.measure(o
-.t(J.text),F,_ZS[9])or#J.text*F*0.5}H+=G[I][1]+10+G[I][2]+(I<#B and 34 or 0
-)end local I=math.floor(z-H/2)for J,K in B do n.button(y,C,K,I,A,D)I+=G[J][1]+10
-y.text(o.t(K.text),I,A+(D-E)/2,{size=F,face=_ZS[9],capline=true,align=
-'left',color={240,244,248,1}})I+=G[J][2]+34 end end n.PLACE={on=false,scene=nil}
-function n.place(y,z,A,B,C)local D=n.PLACE if D.on then return end n.place_end()
-D.on=true local E=z.h or 0 D.scene=d.flow_place(y,{x=z.x,y=z.y,z=z.z,h=E},{face=
-{x=z.x-math.sin(E)*0.6,y=z.y+math.cos(E)*0.6,z=z.z},clock=h.clock,dict=A,clip=A
-and'base'or nil,back=math.clamp(tonumber(j.puzzle_stand_back)or 0.11,0,0.4),
-blend=0.5,done=function(F,G)D.on=false if F then local H,I=pcall(B)if H then
-return end s(_ZS[10]..tostring(I))n.place_end()end if C then C()end end})end
-function n.place_end()local y=n.PLACE.scene n.PLACE.scene,n.PLACE.on,n.PLACE.
-code=nil,false,nil if y then y:stop()end end function n.pad_press(y)return w(y)
-and a.device()=='pad'end function n.leave_now()return a.key_just(_ZS[11])or
-n.pad_press('B')end n.MOVES={_ZS[12],_ZS[13],
-_ZS[14],_ZS[15],_ZS[16],
-_ZS[17],_ZS[18],_ZS[19],_ZS[20]}n.ON_ARROWS={
-_ZS[21],_ZS[22],_ZS[23],_ZS[24]}function
-n.arrow_down()for y=0x25,0x28 do if vise.input.is_key_down(y)==true then return
-true end end return false end function n.hold_still(y)local function z(A)n.
-gar_call(_ZS[25],_ZS[26],0,r(A),true)end local A=y==true and
-n.arrow_down()if y~=true or A or a.device()=='pad'then for B,C in n.MOVES do z(C
-)end end if A then for B,C in n.ON_ARROWS do z(C)end end for B,C in{
-_ZS[27],_ZS[28],_ZS[29],_ZS[30],_ZS[31],
-_ZS[32],_ZS[33]}do z(C)end end n.HURT={ped=nil,health=nil,
-armour=nil}function n.was_hurt(y)local z=n.HURT local A,B=pcall(vise.native.call
-,_ZS[34],_ZS[35],y)local C,D=pcall(vise.native.call,
-_ZS[36],_ZS[37],y)B=A and type(B)==_ZS[38]and B or nil D=
-C and type(D)==_ZS[38]and D or nil local E=nil if z.ped==y then if B and z.
-health and B<z.health then E=string.format(_ZS[39],z.health,B)elseif D
-and z.armour and D<z.armour-0.01 then E=string.format(_ZS[40],z.
-armour,D)end end z.ped,z.health,z.armour=y,B,D return E~=nil,E end function n.
-gun_away(y)local z=t(m.GET_SELECTED_WEAPON,y)n.game_gun=type(z)==_ZS[38]and z~=
-0 and z~=0xa2719263 and z or nil end function n.gun_back(y)if n.game_gun then t(
-m.SET_CURRENT_WEAPON,y,n.game_gun,true,0,false,false,0)end n.game_gun=nil end n.
-TRY={}do local y,z=pcall(vise.storage.get,_ZS[41])if y and type(z)=='table'
-then for A,B in z do if type(A)==_ZS[42]and type(B)=='table'and type(B.n)==
-_ZS[38]and type(B.x)==_ZS[38]then n.TRY[A]=B end end end end function n.
-try_save()pcall(vise.storage.set,_ZS[41],n.TRY)end function n.try_at(y)if not
-y.key then y.key='test'n.TRY.test=nil end local z=n.TRY[y.key]if not z then z={n
-=0,x=y.x,y=y.y,z=y.z}n.TRY[y.key]=z end return z end function n.try_lost(y)local
-z=n.try_at(y)z.n+=1 z.left=nil if y.key=='test'and z.n>=3 then n.TRY.test=nil
-return 3 end n.try_save()return z.n end function n.try_won(y)n.TRY[y.key]=nil n.
-try_save()end function n.try_left(y,z)n.try_at(y).left=math.max(z,3)n.try_save()
-end function n.try_locked(y)local z=n.TRY[y]return z~=nil and z.n>=3 end
-function n.try_far(y,z,A)for B,C in table.clone(n.TRY)do if q(y,z,A,C.x,C.y,C.z)
->j.leave_radius*2 then if C.n>=3 then s(_ZS[43]..B..
-_ZS[44])end n.TRY[B]=nil n.try_save()end end end
-local y={pc=1.3,server=1.4,roof=1.4}function n.puzzle_near(z)return math.clamp(
-tonumber(j[_ZS[45]..z.._ZS[46]])or y[z],0.5,5)end function n.puzzle_far(z)
-return math.clamp(tonumber(j.puzzle_leave_radius)or 2.5,n.puzzle_near(z)+0.5,10)
-end n.CODE={on=false,lost=0,cols=5,rows=6,time=60}function f.SLOW.code_music(z)
-local A,B=n.CODE,n.WIRE e.puzzle((A.on and not A.outro or B.on and not B.outro)
-and not f.SLOW.paused,z)end function n.code_pair(z)for A=1,50 do local B=math.
-random(0,99)local C=true for D,E in z do if E==B then C=false end end if C then
-return B end end return 0 end function n.code_free()local z=n.CODE for A=1,200
-do local B=math.random(#z.cell)if not z.part[B]and B~=z.at_i then return B end
-end return 1 end function n.code_new()local z=n.CODE z.cols=math.clamp(math.
-floor(tonumber(j.puzzle_lanes)or 5),4,8)z.code,z.got,z.cell,z.part,z.new,z.life=
-{},{},{},{},{},{}for A=1,4 do z.code[A]=n.code_pair(z.code)end for A=1,z.cols*z.
-rows do z.cell[A],z.new[A]=n.code_pair(z.code),0 end z.at_i=(math.floor(z.rows/2
-)-1)*z.cols+math.ceil(z.cols/2)for A=1,4 do local B=n.code_free()z.cell[B],z.
-part[B],z.life[A]=z.code[A],A,3+A*0.9 end z.left,z.mix,z.state,z.t,z.bad=z.time,
-0.5,'play',0,0 end function n.code_start(z,A,B,C)local D=n.CODE n.code_new()D.
-fail,D.alarm=C,nil local E=n.try_at(A)D.lost,D.left=E.n,E.left or D.time n.
-gun_away(z)D.on,D.at,D.done,D.wait,D.hold=true,A,B,0.25,{}D.intro_len=math.
-clamp(tonumber(j.puzzle_glitch_seconds)or 0.9,0,5)D.intro,D.outro=D.intro_len,
-nil D.walks=a.move_watch(h.clock)D.posed=n.PLACE.scene~=nil t(m.
-SET_CURRENT_WEAPON,z,0xa2719263,true,0,false,false,0)s(
-_ZS[47]..D.lost)end function n.code_stop(z)
-local A=n.CODE if not A.on then return end A.on,A.outro=false,nil if A.state==
-'play'then n.try_left(A.at,A.left)end n.place_end()n.gun_back(z)end function n.
-code_cancel(z)local A=n.CODE if A.outro then return end e.puzzle_cancel()A.
-outro_len=math.clamp(tonumber(j.puzzle_glitch_out_seconds)or 0.5,0,3)if A.
-outro_len<=0 then n.code_stop(z)return end A.outro=A.outro_len if A.intro>0 then
-A.outro=A.outro_len*math.clamp(1-A.intro/A.intro_len,0.1,1)end A.intro=0 end
-function n.code_press()local z=n.CODE local A=z.part[z.at_i]if A and not z.got[A
-]then z.got[A]=z.at_i for B=1,4 do if not z.got[B]then return end end z.state,z.
-t='win',2 k.n=0 s(string.format(
-_ZS[48],z.left,z.lost))
-elseif not A then z.left=math.max(0,z.left-4)z.bad=0.4 e.error()end end function
-n.code_lost(z)local A=n.CODE A.lost=n.try_lost(A.at)A.state,A.t='lost',2.4 k.n=0
-s(_ZS[49]..A.lost..' of 3')if A.lost<3 then return end A.alarm
-=true if A.fail then A.fail()return end do t(m.SET_WANTED,z,j.wanted_on_alarm)c.
-show(_ZS[50])end end function n.code_field(z)local A=n.CODE for B=1,#A.new do
-A.new[B]=math.max(0,A.new[B]-z)end A.mix-=z if A.mix<=0 then A.mix=0.45 for B=1,
-math.max(4,math.floor(#A.cell*0.19+0.5))do local C=n.code_free()A.cell[C],A.new[
-C]=n.code_pair(A.code),0.25 end end for B=1,4 do if not A.got[B]then A.life[B]-=
-z if A.life[B]<=0 then A.life[B]=4.5+math.random()*1.5 for C,D in A.part do if D
-==B then A.part[C]=nil A.cell[C],A.new[C]=n.code_pair(A.code),0.25 break end end
-local C=n.code_free()A.cell[C],A.part[C],A.new[C]=A.code[B],B,0.25 end end end
-end function n.code_tick(z,A,B,C,D)local E=n.CODE local F=n.PLACE.on and n.PLACE
-.code==true if not E.on and not F then n.HURT.ped=nil return end local G,H=n.
-was_hurt(z)if G then k.n=0 s(_ZS[51]..tostring(H)..
-_ZS[52])if n.PLACE.scene then n.PLACE.scene.blend=0.12
-end n.HURT.ped=nil if not E.on then n.place_end()return end local I,J=E.state==
-'win',E.done E.alarm=nil n.code_stop(z)if I then n.try_won(E.at)if J then J()end
-end return end if not E.on then return end p.t=math.max(p.t,1)local I=math.sqrt(
-(A-E.at.x)^2+(B-E.at.y)^2)if l.on or I>12 or math.abs(C-E.at.z)>2 then n.
-code_stop(z)return end if I>n.puzzle_far('pc')and not E.outro then n.
-code_cancel(z)end if not E.on then return end n.hold_still(true)local J=n.PLACE.
-scene if not E.outro and(a.device()~='pad'and not n.arrow_down()and E.walks()or
-J and J.state=='over'or E.posed and not J)then s(
-_ZS[53])n.code_cancel(z)if not E.on
-then return end n.place_end()end if E.outro then E.outro-=D if E.outro<=0 then n
-.code_stop(z)end return end if E.intro>0 then E.intro-=D if n.leave_now()then n.
-code_cancel(z)end return end if E.wait>0 then E.wait-=D return end if E.state~=
-'play'then E.t-=D if E.t>0 then return end if E.state=='win'then local K=E.done
-n.code_stop(z)n.try_won(E.at)if K then K()end elseif E.alarm then E.alarm=nil n.
-code_stop(z)else n.code_new()end return end local function K(L,M)return vise.
-input.just_pressed(L)==true or(M~=nil and n.pad_press(M))end if n.leave_now()
-then n.code_cancel(z)return end E.bad=math.max(0,E.bad-D)n.code_field(D)local L,
-M=(E.at_i-1)%E.cols,math.floor((E.at_i-1)/E.cols)local N,O,P,Q=n.nav(E,D,0.08,
-true)if P then L=(L-1)%E.cols end if Q then L=(L+1)%E.cols end if N then M=(M-1)
-%E.rows end if O then M=(M+1)%E.rows end local R=M*E.cols+L+1 if R~=E.at_i then
-e.puzzle_move()end E.at_i=R if K('ENTER','A')then n.code_press()end if E.state~=
-'play'then return end E.left-=D if E.left<=0 then E.left=0 n.code_lost(z)end end
-function n.glitch(z,A,B,C,D,E)return g.glitch(z,A,n.CODE.outro and n.CODE.
-outro_len or n.CODE.intro_len,B,C,D,E)end function n.code_draw(z)local A=n.CODE
-if not A.on or not A.code then return end local B,C=85,58 local D,E=math.max(560
-,A.cols*B+80),640 local F,G=z.width()/2-D/2,1080/2-E/2 local H=nil if A.outro or
-(A.intro or 0)>0 then H=n.glitch(z,math.clamp(A.outro and A.outro/A.outro_len or
-1-A.intro/A.intro_len,0,1),F,G,D,E)z=H end local I,J,K,L={46,160,84,1},{240,244,
-248,1},{120,134,150,1},{206,58,54,1}local M={90,200,210,1}local function N(O,P,Q
-,R,S,T,U)z.text(o.t(O),P,Q,{size=R/0.7,face=U or _ZS[9],capline=true,color=S
-,align=T or'left'})end z.rect(F,G,D,E,{9,14,22,0.94})z.rect(F,G,D,4,M)N(
-_ZS[54],F+40,G+30,20,J)for O=1,3 do z.rect(F+D-40-(4-O)*34+8,G+36,26,8,(
-A.alarm or O<=A.lost)and L or{62,68,80,1})end for O=1,4 do local P=F+D/2-230+(O-
-1)*120 z.rect(P,G+76,100,62,A.got[O]and I or{30,42,58,1})local Q,R=string.
-format('%02d',A.code[O]),0 if H then Q,R=H.number(O+100,Q)end N(Q,P+50+R,G+93,28
-,J,_ZS[7],'heavy')end local O=math.clamp(A.left/A.time,0,1)z.rect(F+40,G+156,D
--80,8,{36,44,56,1})if O>0 then z.rect(F+40,G+156,(D-80)*O,8,(A.bad>0 or O<0.25)
-and L or M)end if A.state~='play'then local P=A.state=='win'N(P and
-_ZS[55]or A.alarm and _ZS[56]or _ZS[57],F+D/2,G+340,34,P and{
-90,220,130,1}or L,_ZS[7])if not P and not A.alarm then N(_ZS[58],F+D
-/2,G+396,14,K,_ZS[7])end return end local P=F+D/2-A.cols*B/2 for Q,R in A.cell
-do local S,T=(Q-1)%A.cols,math.floor((Q-1)/A.cols)local U,V=P+S*B,G+190+T*C
-local W=A.part[Q]local X=W and A.got[W]==Q if X then z.rect(U+4,V+4,B-8,C-8,I)
-end if Q==A.at_i then local Y=A.bad>0 and L or J z.rect(U+2,V+2,B-4,3,Y)z.rect(U
-+2,V+C-5,B-4,3,Y)z.rect(U+2,V+2,3,C-4,Y)z.rect(U+B-5,V+2,3,C-4,Y)end local Y,Z=
-string.format('%02d',R),0 if H then Y,Z=H.number(Q,Y)end N(Y,U+B/2+Z,V+C/2-10,20
-,(X or Q==A.at_i)and J or A.new[Q]>0 and M or K,_ZS[7],'heavy')end if H then H
-.over()return end n.hints(z,F+D/2,G+E-60,{{key=_ZS[59],pad='DPAD',text=b.
-code_move},{key='ENTER',pad='A',text=b.code_lock},{key=_ZS[11],pad='B',text=
-b.leave}})end n.WIRE={on=false,hits=0}n.WIRE_CLIP=d.CLIPS.work[1]function n.
-wire_new()local z=n.WIRE z.w,z.sel,z.flash,z.state,z.t={},1,0,'play',0 local A={
-1,2,3,4,5}for B=1,5 do z.w[B]={cut=false,live=true,t=0.6+math.random()*1.6,old=0
-,to=table.remove(A,math.random(#A)),run=math.random()}end end function n.
-wire_start(z,A,B)local C=n.WIRE if not C.w or C.state~='play'then n.wire_new()
-end C.on,C.at,C.done,C.wait=true,A,B,0.25 C.intro_len=math.clamp(tonumber(j.
-puzzle_glitch_seconds)or 0.9,0,5)C.intro,C.outro=C.intro_len,nil t(m.
-SET_CURRENT_WEAPON,z,0xa2719263,true,0,false,false,0)local D=n.try_at(A)C.hits=D
-.n s(_ZS[60]..C.hits)end function n.wire_stop(z)
-local A=n.WIRE if not A.on then return end A.on=false n.place_end()end function
-n.wire_cancel(z)local A=n.WIRE if A.outro then return end e.puzzle_cancel()A.
-outro_len=math.clamp(tonumber(j.puzzle_glitch_out_seconds)or 0.5,0,3)if A.
-outro_len<=0 then n.wire_stop(z)return end A.outro=A.outro_len if A.intro>0 then
-A.outro=A.outro_len*math.clamp(1-A.intro/A.intro_len,0.1,1)end A.intro=0 end
-function n.wire_cut(z)local A=n.WIRE local B=A.w[A.sel]if B.cut then return end
-local C=0 if not B.live or B.old>0 then B.cut=true for D,E in A.w do if not E.
-cut then C+=1 end end if C==0 then A.state,A.t='win',1.6 k.n=0 s(
-_ZS[61]..A.hits)return end for D=1,5 do if not A.w[A.sel].
-cut then break end A.sel=A.sel%5+1 end return end A.hits=n.try_lost(A.at)A.flash
-=0.5 e.error()if A.hits<3 then return end A.state,A.t='lost',2.4 k.n=0 s(
-_ZS[62])t(m.SET_WANTED,z,j.wanted_on_alarm)
-c.show(_ZS[50])end function n.wire_tick(z,A,B,C,D)local E=n.WIRE if not E.on
-then return end p.t=math.max(p.t,1)if l.on or math.sqrt((A-E.at.x)^2+(B-E.at.y)^
-2)>n.puzzle_far('roof')+2 or math.abs(C-E.at.z)>2 then n.wire_stop(z)return end
-if E.state=='play'and math.sqrt((A-E.at.x)^2+(B-E.at.y)^2)>n.puzzle_far('roof')
-then n.wire_cancel(z)end if not E.on then return end n.hold_still()if E.outro
-then E.outro-=D if E.outro>0 then return end local F,G=E.state=='win',E.done if
-E.state~='play'then E.w=nil end n.wire_stop(z)if F then n.try_won(E.at)if G then
-G()end end return end if E.intro>0 then E.intro-=D if n.leave_now()then n.
-wire_cancel(z)end return end if E.wait>0 then E.wait-=D return end if E.state~=
-'play'then E.t-=D if E.t>0 then return end E.outro_len=math.clamp(tonumber(j.
-puzzle_glitch_out_seconds)or 0.5,0,3)E.outro=E.outro_len return end local F=0
-for G,H in E.w do if H.cut then F+=1 end end for G,H in E.w do if not H.cut then
-H.t-=D H.old=math.max(0,H.old-D)H.run=(H.run+D*0.9)%1 if H.t<=0 then H.live=not
-H.live H.old=H.live and 0.07 or 0 H.t=H.live and(0.9+math.random()*1.2)or(1.15-F
-*0.1)end end end E.flash=math.max(0,E.flash-D)local function G(H,I)return vise.
-input.just_pressed(H)==true or(I~=nil and n.pad_press(I))end if n.leave_now()
-then n.wire_cancel(z)return end local H,I=n.nav(E,D,0.16)if H or I then e.
-puzzle_move()end if H then E.sel=(E.sel-2)%5+1 end if I then E.sel=E.sel%5+1 end
-if E.flash<=0 and(G('ENTER','A')or G('SPACE'))then n.wire_cut(z)end end n.
-WIRE_COL={{214,72,64},{70,130,220},{226,186,60},{220,224,230},{178,96,200}}
-function n.wire_draw(z)local A=n.WIRE if not A.on or not A.w then return end
-local B,C=760,560 local D,E=z.width()/2-B/2,1080/2-C/2 local F=nil if A.outro or
-(A.intro or 0)>0 then F=g.glitch(z,math.clamp(A.outro and A.outro/math.max(A.
-outro_len,0.01)or 1-A.intro/A.intro_len,0,1),A.outro and A.outro_len or A.
-intro_len,D,E,B,C)z=F end local G,H,I,J={240,244,248,1},{70,220,120,1},{226,58,
-52,1},{58,64,74,1}local function K(L,M,N,O,P,Q)z.text(o.t(L),M,N,{size=O/0.7,
-face=_ZS[9],capline=true,color=P,align=Q or'left'})end z.rect(D,E,B,C,{30,
-33,38,0.96})z.rect(D+14,E+14,B-28,C-28,{14,16,20,1})if A.flash>0 then z.rect(D+
-14,E+14,B-28,C-28,{255,120,90,A.flash*0.7})end K(_ZS[63],D+40,E+38,20,G)
-for L=1,3 do z.rect(D+B-40-(4-L)*34+8,E+44,26,8,L<=A.hits and I or J)end if A.
-state~='play'then local L=A.state=='win'K(L and _ZS[64]or _ZS[65],D+
-B/2,E+260,34,L and H or I,_ZS[7])if F then F.over()end return end local L,M=
-math.floor(D+116),math.floor(D+B-60)local function N(O)return math.floor(E+112+(
-O-1)*74)end local O={3,1,4,2,5}for P=1,2 do for Q,R in A.w do local S=Q==A.sel
-if(P==2)~=S then continue end local T=n.WIRE_COL[Q]local U,V=N(Q),N(R.to)+30
-local W=L+180+O[Q]*50 local X=R.cut and 0.4 or S and 1 or 0.75 local Y={math.
-floor(T[1]*X),math.floor(T[2]*X),math.floor(T[3]*X),1}local Z=S and not R.cut
-and 12 or 8 local _,aa=math.min(U,V),math.max(U,V)if R.cut then z.rect(L,U-Z/2,
-70,Z,Y)z.rect(L+110,U-Z/2,W-L-110,Z,Y)else z.rect(L,U-Z/2,W-L,Z,Y)end z.rect(W-Z
-/2,_-Z/2,Z,aa-_+Z,Y)z.rect(W,V-Z/2,M-W,Z,Y)if R.live and not R.cut then local ab
-,ac,ad=W-L,aa-_,M-W local ae=R.run*(ab+ac+ad)local af,ag=L+ae,U if ae>ab+ac then
-af,ag=W+(ae-ab-ac),V elseif ae>ab then af,ag=W,U+(V>U and 1 or-1)*(ae-ab)end z.
-rect(math.floor(af)-7,math.floor(ag)-7,14,14,{255,255,235,1})end z.rect(M,V-10,
-14,20,J)z.shape(_ZS[8],D+62,U-17,34,34,R.cut and J or R.live and I or H)if S
-then z.rect(D+34,U-26,5,52,G)if not R.cut then z.rect(L+88,U-20,4,40,G)end end
-end end if F then F.over()return end n.hints(z,D+B/2,E+C-64,{{key='W / S',pad=
-'DPAD',text=b.wire_pick},{key='ENTER',pad='A',text=b.wire_cut},{key=_ZS[11],
-pad='B',text=b.leave}})end n.MIR={on=false,cols=9,rows=6,time=60,tries=0}n.
-MIR_DIR={{1,0},{0,1},{-1,0},{0,-1}}function n.mir_turn(aa,ab)if ab==1 then
-return({4,3,2,1})[aa]end return({2,1,4,3})[aa]end function n.mir_trace()local aa
-=n.MIR local ab,ac,ad=1,aa.inrow,1 local ae,af={{0,ac}},{}for ag=1,200 do if ab<
-1 or ab>aa.cols or ac<1 or ac>aa.rows then ae[#ae+1]={ab,ac}return ae,ab==aa.out
-[1]and ac==aa.out[2]end local z=aa.grid[(ac-1)*aa.cols+ab]if z then local A=((ac
--1)*aa.cols+ab)*8+ad if af[A]then return ae,false end af[A]=true ae[#ae+1]={ab,
-ac}ad=n.mir_turn(ad,z)end ab,ac=ab+n.MIR_DIR[ad][1],ac+n.MIR_DIR[ad][2]end
-return ae,false end function n.mir_step(aa,ab,ac)local ad=n.MIR local ae,af=nil,
-1e9 for ag,z in ad.list do local A=(z[1]-aa[1])*ab+(z[2]-aa[2])*ac local B=math.
-abs((z[1]-aa[1])*ac)+math.abs((z[2]-aa[2])*ab)if A>0 and A+B*2.2<af then ae,af=z
-,A+B*2.2 end end return ae end function n.mir_easy()local aa=n.MIR local ab={}
-for ac in aa.grid do ab[#ab+1]=ac end local ac=false for ad=1,#ab do aa.grid[ab[
-ad] ]=3-aa.grid[ab[ad] ]for ae=ad,#ab do if ae>ad then aa.grid[ab[ae] ]=3-aa.
-grid[ab[ae] ]end local af,ag=n.mir_trace()if ae>ad then aa.grid[ab[ae] ]=3-aa.
-grid[ab[ae] ]end if ag then ac=true break end end aa.grid[ab[ad] ]=3-aa.grid[ab[
-ad] ]if ac then return true end end return false end function n.mir_try(aa)local
-ab=n.MIR ab.inrow=math.random(1,ab.rows)local ac,ad={},{}local ae,af,ag=1,ab.
-inrow,1 local function z(A,B)return(B-1)*ab.cols+A end for A=1,aa do local B=
-math.random(1,4)for C=1,B do if ad[z(ae,af)]then return false end ac[z(ae,af)]=
-true ae,af=ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]if ae<1 or ae>ab.cols or af<1
-or af>ab.rows then return false end end if ac[z(ae,af)]or ad[z(ae,af)]then
-return false end local C=math.random(1,2)ad[z(ae,af)]=C ag=n.mir_turn(ag,C)ae,af
-=ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]if A<aa and(ae<1 or ae>ab.cols or af<1
-or af>ab.rows)then return false end end while ae>=1 and ae<=ab.cols and af>=1
-and af<=ab.rows do if ad[z(ae,af)]then return false end ac[z(ae,af)]=true ae,af=
-ae+n.MIR_DIR[ag][1],af+n.MIR_DIR[ag][2]end if ae<1 then return false end ab.out,
-ab.grid={ae,af},ad local A=0 for B=1,60 do local C=math.random(ab.cols*ab.rows)
-if A<4 and not ad[C]and not ac[C]then ad[C]=math.random(1,2)A+=1 end end ab.list
-={}for B in ad do ab.list[#ab.list+1]={(B-1)%ab.cols+1,math.floor((B-1)/ab.cols)
-+1}end local B,C=n.mir_trace()if not C or#B<aa+2 then return false end local D,E
-={[1]=true},{1}while#E>0 do local F=ab.list[table.remove(E)]for G,H in n.MIR_DIR
-do local I=n.mir_step(F,H[1],H[2])if I then local J=table.find(ab.list,I)if J
-and not D[J]then D[J]=true E[#E+1]=J end end end end for F in ab.list do if not
-D[F]then return false end end for F=1,20 do local G=0 for H,I in ad do local J=
-math.random(1,2)if J~=I and not ac[H]then G+=1 end ad[H]=J end local H,I=n.
-mir_trace()if not I and G>=3 and not n.mir_easy()then return true end end return
-false end function n.mir_new()local aa=n.MIR aa.grid,aa.list,aa.sel,aa.out=nil,
-nil,nil,nil aa.tries,aa.left,aa.state,aa.t=0,aa.time,_ZS[66],0 end function n.
-mir_fallback()local aa=n.MIR aa.inrow,aa.out=3,{aa.cols+1,5}aa.grid={[(3-1)*aa.
-cols+3]=2,[(5-1)*aa.cols+3]=2,[(1-1)*aa.cols+6]=1,[(2-1)*aa.cols+8]=2,[(6-1)*aa.
-cols+2]=1,[(6-1)*aa.cols+7]=2}aa.list={}for ab in aa.grid do aa.list[#aa.list+1]
-={(ab-1)%aa.cols+1,math.floor((ab-1)/aa.cols)+1}end table.sort(aa.list,function(
-ab,ac)return(ab[2]-1)*aa.cols+ab[1]<(ac[2]-1)*aa.cols+ac[1]end)end function n.
-mir_start(aa,ab,ac)local ad=n.MIR n.mir_new()n.gun_away(aa)local ae=n.try_at(ab)
-ad.lost,ad.left=ae.n,ae.left or ad.time ad.on,ad.at,ad.done,ad.wait=true,ab,ac,
-0.25 t(m.SET_CURRENT_WEAPON,aa,0xa2719263,true,0,false,false,0)s(
-_ZS[67])end function n.mir_stop(aa)local ab=n.MIR if not ab.on
-then return end ab.on=false if ab.state=='play'then n.try_left(ab.at,ab.left)end
-n.place_end()n.gun_back(aa)end function n.mir_tick(aa,ab,ac,ad,ae)local af=n.MIR
-if not af.on then return end p.t=math.max(p.t,1)if l.on or math.sqrt((ab-af.at.x
-)^2+(ac-af.at.y)^2)>n.puzzle_far(_ZS[68])or math.abs(ad-af.at.z)>2 then n.
-mir_stop(aa)return end if af.state==_ZS[66]then if n.leave_now()then n.
-mir_stop(aa)return end local ag=false for z=1,2 do af.tries+=1 if n.mir_try(6)
-then ag=true break end if af.tries>=48 then n.mir_fallback()ag=true s(
-_ZS[69])break end end if ag then af.
-sel,af.left,af.state,af.t=af.list[1],af.time,'play',0 local z=n.mir_trace()for A
-,B in af.list do if z[2]and B[1]==z[2][1]and B[2]==z[2][2]then af.sel=B end end
-s(_ZS[70]..af.tries.._ZS[71])end return
-end n.hold_still()if af.wait>0 then af.wait-=ae return end if af.state~='play'
-then af.t-=ae if af.t>0 then return end local ag,z=af.state=='win',af.done n.
-mir_stop(aa)if ag then n.try_won(af.at)end if ag and z then z()end return end
-local function ag(z,A)return vise.input.just_pressed(z)==true or(A~=nil and n.
-pad_press(A))end if n.leave_now()then n.mir_stop(aa)return end local z=nil local
-A,B,C,D=n.nav(af,ae,0.18)if A then z=n.mir_step(af.sel,0,-1)end if B then z=n.
-mir_step(af.sel,0,1)end if C then z=n.mir_step(af.sel,-1,0)end if D then z=n.
-mir_step(af.sel,1,0)end af.sel=z or af.sel if ag('ENTER','A')or ag('SPACE')then
-local E=(af.sel[2]-1)*af.cols+af.sel[1]af.grid[E]=3-af.grid[E]local F,G=n.
-mir_trace()if G then af.state,af.t='win',1.8 k.n=0 s(string.format(
-_ZS[72],af.left))return end end af.left-=ae if af
-.left<=0 then af.left,af.state,af.t=0,'lost',2.2 k.n=0 af.lost=n.try_lost(af.at)
-s(_ZS[73]..af.lost..' of 3')end end local aa={fill=nil,zone
-=nil,next=1,wait=0,phase=0}local ab={{key='fill',file=_ZS[74]
-,name=_ZS[75]},{key='zone',file=_ZS[76],name=
-_ZS[77]}}local ac={0,0,0,1}local ad={0,0,0,0}local function ae(af,
-ag,z,A,B,C,D,E,F,G,H)if F<1 then return end local I=(C*2+D)*E+(F-1)local J,K=((I
-%16)*128+2)/2048,((I//16)*128+2)/2048 ac[1],ac[2],ac[3],ac[4]=H[1],H[2],H[3],(H[
-4]or 1)*G ad[1],ad[2],ad[3],ad[4]=J,K,J+124/2048,K+124/2048 af.image(ag,z,A,B,B,
-ac,ad)end local function af(ag,z,A,B,C,D,E,F,G)local H=32 for I=0,3 do local J=I
-*0.25 local K,L=math.max(D,J),math.min(E,J+0.25)if L-K>1e-4 then local M=(L-K)*4
-local N=M*H local O=math.floor(N)local P=N-O local Q=(I==2 or I==3)and A-C or A
-local R=(I==0 or I==3)and B-C or B ae(ag,z,Q,R,C,I,(K<=J+1e-6)and 0 or 1,H,math.
-min(O,H),G,F)if P>0.01 and O<H then ae(ag,z,Q,R,C,I,(K<=J+1e-6)and 0 or 1,H,O+1,
-G*P,F)end end end end local function ag()local z=n.GRING if z and z.fill and z.
-zone then aa.fill,aa.zone=z.fill,z.zone aa.next=#ab+1 return end if n.ring_ready
-then pcall(n.ring_ready,1/60)return end if aa.next>#ab then return end local A=(
-vise).gameui if not(A and A.picture_load)then aa.next=#ab+1 return end local B=
-ab[aa.next]local C,D=pcall(A.picture_load,B.file,B.name)if C and type(D)==
-_ZS[42]then aa[B.key]={key=D,name=B.name}aa.next+=1 else aa.next+=1 s(
-_ZS[78]..B.file)end end
-function n.mir_draw(z)local A=n.MIR if not A.on then return end local B=72 if A.
-state==_ZS[66]then ag()aa.phase=(aa.phase+0.012)%1 local C,D=z.width()/2,1080/
-2 local E=math.clamp(A.tries/48,0,1)local F,G=62,124 local H={242,242,246,1}
-local I={244,92,166,1}local J={160,160,172,1}z.shape(_ZS[8],C-48,D-48,96,96,{
-10,10,14,0.78})if aa.fill then af(z,aa.fill,C,D,F,0,1,{74,74,84,1},0.92)if E>0
-then af(z,aa.fill,C,D,F,0,E,I,1)end else z.shape('ring',C-54,D-54,108,108,{74,74
-,84,1})if E>0 then z.shape('ring',C-54,D-54,108,108,I)end end if aa.zone then
-local K=math.floor(aa.phase*4)*0.25 af(z,aa.zone,C,D,F,K+0.025,K+0.105,H,0.95)
-end local K=math.floor(E*100)z.text(tostring(K)..'%',C,D-13,{size=25,face=
-'heavy',align=_ZS[7],color=H})z.text(_ZS[79],C,D+91,{size=19,face=
-_ZS[9],align=_ZS[7],capline=true,color=H})z.text(
-_ZS[80],C,D+119,{size=13,face=_ZS[9],align=_ZS[7],
-capline=true,color=J})z.text(_ZS[81],C,D+151,{size=12,
-face=_ZS[9],align=_ZS[7],color=J})return end if not A.grid then return
-end local C,D=B*A.cols+190,B*A.rows+190 local E,F=math.floor(z.width()/2-C/2),
-math.floor(1080/2-D/2)local G,H,I,J={240,244,248,1},{70,220,120,1},{226,58,52,1}
-,{90,200,210,1}local function K(L,M,N,O,P,Q)z.text(o.t(L),M,N,{size=O/0.7,face=
-_ZS[9],capline=true,color=P,align=Q or'left'})end z.rect(E,F,C,D,{9,14,22,
-0.95})z.rect(E,F,C,4,J)K(_ZS[82],E+40,F+28,20,G)for L=1,3 do z.
-rect(E+C-40-(4-L)*34+8,F+34,26,8,L<=(A.lost or 0)and I or{62,68,80,1})end local
-L=math.clamp(A.left/A.time,0,1)z.rect(E+40,F+66,C-80,8,{36,44,56,1})if L>0 then
-z.rect(E+40,F+66,math.floor((C-80)*L),8,L<0.25 and I or J)end local M,N=E+95,F+
-98 local function O(P,Q)return M+(P-1)*B+B/2,N+(Q-1)*B+B/2 end z.rect(M,N,B*A.
-cols,B*A.rows,{16,23,34,1})for P=1,A.cols-1 do z.rect(M+P*B,N,1,B*A.rows,{30,40,
-54,1})end for P=1,A.rows-1 do z.rect(M,N+P*B,B*A.cols,1,{30,40,54,1})end local P
-=A.state=='win'local Q,R=O(A.sel[1],A.sel[2])z.rect(Q-33,R-33,66,66,{40,58,78,1}
-)z.rect(Q-33,R+30,66,4,J)local S=n.mir_trace()for T=1,2 do local U=T==1 and 10
-or 4 local V=P and(T==1 and{24,110,62,1}or{150,255,190,1})or(T==1 and{130,26,30,
-1}or{255,120,110,1})for W=1,#S-1 do local X,Y=O(S[W][1],S[W][2])local Z,_=O(S[W+
-1][1],S[W+1][2])X,Z=math.clamp(X,M-26,M+B*A.cols+26),math.clamp(Z,M-26,M+B*A.
-cols+26)Y,_=math.clamp(Y,N-14,N+B*A.rows+14),math.clamp(_,N-14,N+B*A.rows+14)z.
-rect(math.min(X,Z)-U/2,math.min(Y,_)-U/2,math.abs(Z-X)+U,math.abs(_-Y)+U,V)end
-end local T,U=O(0,A.inrow)z.rect(T-16,U-18,32,36,{120,134,150,1})z.rect(T+16,U-7
-,10,14,I)local V,W=O(A.out[1],A.out[2])W=math.clamp(W,N-16,N+B*A.rows+16)V=math.
-clamp(V,M,M+B*A.cols+34)z.rect(V-17,W-17,34,34,P and H or{226,186,60,1})z.rect(V
--9,W-9,18,18,{16,23,34,1})for X,Y in A.grid do local Z,_=O((X-1)%A.cols+1,math.
-floor((X-1)/A.cols)+1)local ah=(Z==Q and _==R)and{255,255,255,1}or{150,186,206,1
-}for ai=-4,4 do z.rect(Z+ai*5-4,_+(Y==1 and-ai or ai)*5-4,8,8,ah)end end if P or
-A.state=='lost'then z.rect(E+60,F+D/2-44,C-120,88,{9,14,22,0.95})K(P and
-_ZS[83]or(A.lost or 0)>=3 and _ZS[56]or _ZS[84],E+C/
-2,F+D/2-16,32,P and H or I,_ZS[7])end n.hints(z,E+C/2,F+D-50,{{key='WASD',pad=
-'DPAD',text=b.mirror_pick},{key='ENTER',pad='A',text=b.mirror_turn},{key=
-_ZS[11],pad='B',text=b.leave}})end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Input = require("ZED_Core/ZED_Input")
+local KEYS = require("ZED_Core/ZED_Prompts").KEYS
+local Notice = require("ZED_Core/ZED_Notice")
+local Animation = require("ZED_Core/ZED_Animation")
+local Sound = require("ZED_Core/ZED_Sound")
+local Core = require("ZED_Core/ZED_Core")
+local Hud = require("ZED_Core/ZED_Hud")
+
+return function(E: any): ()
+local ACQ = E.ACQ
+local CFG = E.CFG
+local LOGN = E.LOGN
+local MAP = E.MAP
+local N = E.N
+local SLOW = E.SLOW
+local TR = E.TR
+local UI_KEEP = E.UI_KEEP
+local dist = E.dist
+local j32 = E.j32
+local log_ = E.log_
+local nat = E.nat
+local pad_axis = E.pad_axis
+local pad_down = E.pad_down
+local pad_just = E.pad_just
+local pad_on = E.pad_on
+
+function SLOW.gar_call(h: string, sig: string, ...): any
+	local ok, v = pcall(vise.native.call, h, sig, ...)
+	return ok and v or nil
+end
+SLOW.DEV = { pad = nil, force = nil } :: any
+function SLOW.dev_tick(): ()
+	SLOW.DEV.pad = Input.device() == "pad"
+end
+function SLOW.dev_kind(): string
+	local D = SLOW.DEV
+	if D.force then return D.force end
+	if not D.pad then return "key" end
+	local ok, t = pcall((vise.input :: any).pad_type)
+	return ok and (t == "dualsense" or t == "dualshock") and "ps" or "pad"
+end
+function SLOW.nav(G: any, dt: number, every: number, arrows: boolean?): (boolean, boolean, boolean, boolean)
+	G.hold = G.hold or {}
+	local lx, ly = pad_axis("LX"), pad_axis("LY")
+
+	local keyboard = arrows == true and Input.device() ~= "pad"
+	if keyboard then lx, ly = 0.0, 0.0 end
+	local function go(n: string, vk1: number, vk2: number, b: string, stick: boolean): boolean
+		if not (vise.input.is_key_down(vk1) == true or vise.input.is_key_down(vk2) == true or not keyboard and pad_down(b) or stick) then
+			G.hold[n] = nil
+			return false
+		end
+		if not G.hold[n] then G.hold[n] = 0.28 return true end
+		G.hold[n] -= dt
+		if G.hold[n] <= 0 then G.hold[n] = every return true end
+		return false
+	end
+	local side = math.abs(lx) > math.abs(ly)
+	local a = arrows and 0x26 or nil
+	return go("u", a or 0x57, 0x26, "DPAD_UP", ly > 0.55 and not side), go("d", a and 0x28 or 0x53, 0x28, "DPAD_DOWN", ly < -0.55 and not side),
+		go("l", a and 0x25 or 0x41, 0x25, "DPAD_LEFT", lx < -0.55 and side), go("r", a and 0x27 or 0x44, 0x27, "DPAD_RIGHT", lx > 0.55 and side)
+end
+function SLOW.button(Draw: any, kind: string, item: any, x: number?, y: number, h: number): number
+	local DARK, FACE = { 28, 28, 33, 1 }, { 244, 246, 248, 1 }
+	if kind == "key" then
+		local size = h * 0.42 / 0.7
+		local w = math.max(h, (Draw.measure and Draw.measure(item.key, size, "heavy") or #item.key * size * 0.55) + h * 0.7)
+		if x then
+			Draw.rect(x, y, w, h, FACE)
+			Draw.rect(x, y + h - 3, w, 3, { 160, 168, 178, 1 })
+			Draw.text(item.key, x + w / 2, y + h * 0.27, { size = size, face = "heavy", capline = true, align = "center", color = DARK })
+		end
+		return w
+	end
+	if not x then return h end
+	local cx, cy = math.floor(x + h / 2), math.floor(y + h / 2)
+	if item.pad == "DPAD" then
+		local a = math.floor(h * 0.17)
+		Draw.rect(cx - a, y, a * 2, h, FACE)
+		Draw.rect(x, cy - a, h, a * 2, FACE)
+		return h
+	end
+	if kind == "pad" then
+		Draw.icon("btn_" .. string.lower(item.pad), x, y, h, h, { 255, 255, 255, 1 })
+		return h
+	end
+	Draw.shape("circle", x, y, h, h, { 58, 62, 72, 1 })
+	local r, t = math.floor(h * 0.24), 3
+	if item.pad == "A" then
+		for i = -4, 4 do
+			local o = math.floor(i * r / 4 + 0.5)
+			Draw.rect(cx + o - 1, cy + o - 1, t, t, { 124, 178, 232, 1 })
+			if i ~= 0 then Draw.rect(cx + o - 1, cy - o - 1, t, t, { 124, 178, 232, 1 }) end
+		end
+	elseif item.pad == "B" then
+		Draw.shape("ring", cx - r - 1, cy - r - 1, r * 2 + 3, r * 2 + 3, { 240, 110, 100, 1 })
+	end
+	return h
+end
+function SLOW.hints(Draw: any, mid: number, y: number, items: any): ()
+	local kind = SLOW.dev_kind()
+	local h, cap = 30, 13
+	local size = cap / 0.7
+	local w, wide = {}, 0
+	for i, it in items do
+		w[i] = { SLOW.button(Draw, kind, it, nil, y, h), Draw.measure and Draw.measure(TR.t(it.text), size, "condensed") or #it.text * size * 0.5 }
+		wide += w[i][1] + 10 + w[i][2] + (i < #items and 34 or 0)
+	end
+	local x = math.floor(mid - wide / 2)
+	for i, it in items do
+		SLOW.button(Draw, kind, it, x, y, h)
+		x += w[i][1] + 10
+		Draw.text(TR.t(it.text), x, y + (h - cap) / 2, { size = size, face = "condensed", capline = true, align = "left", color = { 240, 244, 248, 1 } })
+		x += w[i][2] + 34
+	end
+end
+
+SLOW.PLACE = { on = false, scene = nil } :: any
+function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
+	local P = SLOW.PLACE
+	if P.on then return end
+	SLOW.place_end()
+	P.on = true
+	local h = m.h or 0.0
+	P.scene = Animation.flow_place(ped, { x = m.x, y = m.y, z = m.z, h = h }, {
+		face = { x = m.x - math.sin(h) * 0.6, y = m.y + math.cos(h) * 0.6, z = m.z },
+		clock = E.clock, dict = dict, clip = dict and "base" or nil, back = math.clamp(tonumber(CFG.puzzle_stand_back) or 0.11, 0.0, 0.4), blend = 0.5,
+		done = function(ok: boolean, _info: any)
+			P.on = false
+			if ok then
+				local fine, err = pcall(start)
+				if fine then return end
+
+				SLOW.place_end()
+			end
+			if fail then fail() end
+		end,
+	})
+end
+function SLOW.place_end(): ()
+	local s = SLOW.PLACE.scene
+	SLOW.PLACE.scene, SLOW.PLACE.on, SLOW.PLACE.code = nil, false, nil
+	if s then s:stop() end
+end
+
+function SLOW.pad_press(b: string): boolean return pad_just(b) and Input.device() == "pad" end
+function SLOW.leave_now(): boolean return Input.key_just("BACKSPACE") or SLOW.pad_press("B") end
+
+SLOW.MOVES = { "INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK", "INPUT_JUMP" }
+SLOW.ON_ARROWS = { "INPUT_CONTEXT_A", "INPUT_CONTEXT_B", "INPUT_CONTEXT_X", "INPUT_CONTEXT_Y" }
+function SLOW.arrow_down(): boolean
+	for vk = 0x25, 0x28 do if vise.input.is_key_down(vk) == true then return true end end
+	return false
+end
+function SLOW.hold_still(walk: boolean?): ()
+	local function off(c: string): () SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true) end
+	local arrow = walk == true and SLOW.arrow_down()
+	if walk ~= true or arrow or Input.device() == "pad" then for _, c in SLOW.MOVES do off(c) end end
+	if arrow then for _, c in SLOW.ON_ARROWS do off(c) end end
+	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON" } do
+		off(c)
+	end
+end
+
+SLOW.HURT = { ped = nil, health = nil, armour = nil } :: any
+function SLOW.was_hurt(ped): (boolean, string?)
+	local U = SLOW.HURT
+	local ok1, health = pcall(vise.native.call, "ENTITY::GET_ENTITY_HEALTH", "h->i32", ped)
+	local ok2, armour = pcall(vise.native.call, "PED::_GET_PED_TOTAL_ARMOUR", "h->f32", ped)
+	health = ok1 and type(health) == "number" and health or nil
+	armour = ok2 and type(armour) == "number" and armour or nil
+	local why = nil
+	if U.ped == ped then
+		if health and U.health and health < U.health then why = string.format("health %d -> %d", U.health, health)
+		elseif armour and U.armour and armour < U.armour - 0.01 then why = string.format("armour %.1f -> %.1f", U.armour, armour) end
+	end
+	U.ped, U.health, U.armour = ped, health, armour
+	return why ~= nil, why
+end
+function SLOW.gun_away(ped): ()
+	local gun = nat(N.GET_SELECTED_WEAPON, ped)
+	SLOW.game_gun = type(gun) == "number" and gun ~= 0 and gun ~= 0xA2719263 and gun or nil
+end
+function SLOW.gun_back(ped): ()
+	if SLOW.game_gun then nat(N.SET_CURRENT_WEAPON, ped, SLOW.game_gun, true, 0, false, false, 0) end
+	SLOW.game_gun = nil
+end
+SLOW.TRY = {} :: any
+do
+	local ok, d = pcall(vise.storage.get, "mg_tries")
+	if ok and type(d) == "table" then
+		for k, e in d do if type(k) == "string" and type(e) == "table" and type(e.n) == "number" and type(e.x) == "number" then SLOW.TRY[k] = e end end
+	end
+end
+function SLOW.try_save(): () pcall(vise.storage.set, "mg_tries", SLOW.TRY) end
+function SLOW.try_at(at: any): any
+	if not at.key then at.key = "test" SLOW.TRY.test = nil end
+	local e = SLOW.TRY[at.key]
+	if not e then e = { n = 0, x = at.x, y = at.y, z = at.z } SLOW.TRY[at.key] = e end
+	return e
+end
+function SLOW.try_lost(at: any): number
+	local e = SLOW.try_at(at)
+	e.n += 1
+	e.left = nil
+	if at.key == "test" and e.n >= 3 then SLOW.TRY.test = nil return 3 end
+	SLOW.try_save()
+	return e.n
+end
+function SLOW.try_won(at: any): () SLOW.TRY[at.key] = nil SLOW.try_save() end
+function SLOW.try_left(at: any, left: number): ()
+	SLOW.try_at(at).left = math.max(left, 3.0)
+	SLOW.try_save()
+end
+function SLOW.try_locked(key: string): boolean
+	local e = SLOW.TRY[key]
+	return e ~= nil and e.n >= 3
+end
+function SLOW.try_far(x: number, y: number, z: number): ()
+	for k, e in table.clone(SLOW.TRY) do
+		if dist(x, y, z, e.x, e.y, e.z) > CFG.leave_radius * 2 then
+			if e.n >= 3 then  end
+			SLOW.TRY[k] = nil
+			SLOW.try_save()
+		end
+	end
+end
+
+local START = { pc = 1.3, server = 1.4, roof = 1.4 }
+function SLOW.puzzle_near(what: string): number
+	return math.clamp(tonumber(CFG["puzzle_" .. what .. "_radius"]) or START[what], 0.5, 5.0)
+end
+function SLOW.puzzle_far(what: string): number
+	return math.clamp(tonumber(CFG.puzzle_leave_radius) or 2.5, SLOW.puzzle_near(what) + 0.5, 10.0)
+end
+SLOW.CODE = { on = false, lost = 0, cols = 5, rows = 6, time = 60.0 } :: any
+
+function Core.SLOW.code_music(dt: number): ()
+	local G, W = SLOW.CODE, SLOW.WIRE
+	Sound.puzzle((G.on and not G.outro or W.on and not W.outro) and not Core.SLOW.paused, dt)
+end
+function SLOW.code_pair(not_these: any): number
+	for _ = 1, 50 do
+		local v = math.random(0, 99)
+		local ok = true
+		for _, c in not_these do if c == v then ok = false end end
+		if ok then return v end
+	end
+	return 0
+end
+function SLOW.code_free(): number
+	local G = SLOW.CODE
+	for _ = 1, 200 do
+		local i = math.random(#G.cell)
+		if not G.part[i] and i ~= G.at_i then return i end
+	end
+	return 1
+end
+function SLOW.code_new(): ()
+	local G = SLOW.CODE
+	G.cols = math.clamp(math.floor(tonumber(CFG.puzzle_lanes) or 5), 4, 8)
+	G.code, G.got, G.cell, G.part, G.new, G.life = {}, {}, {}, {}, {}, {}
+	for i = 1, 4 do G.code[i] = SLOW.code_pair(G.code) end
+	for i = 1, G.cols * G.rows do G.cell[i], G.new[i] = SLOW.code_pair(G.code), 0.0 end
+	G.at_i = (math.floor(G.rows / 2) - 1) * G.cols + math.ceil(G.cols / 2)
+	for k = 1, 4 do
+		local i = SLOW.code_free()
+		G.cell[i], G.part[i], G.life[k] = G.code[k], k, 3.0 + k * 0.9
+	end
+	G.left, G.mix, G.state, G.t, G.bad = G.time, 0.5, "play", 0.0, 0.0
+end
+function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
+	local G = SLOW.CODE
+	SLOW.code_new()
+	G.fail, G.alarm = fail, nil
+	local e = SLOW.try_at(at)
+	G.lost, G.left = e.n, e.left or G.time
+	SLOW.gun_away(ped)
+	G.on, G.at, G.done, G.wait, G.hold = true, at, done, 0.25, {}
+	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
+	G.intro, G.outro = G.intro_len, nil
+	G.walks = Input.move_watch(E.clock)
+	G.posed = SLOW.PLACE.scene ~= nil
+	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
+
+end
+function SLOW.code_stop(ped): ()
+	local G = SLOW.CODE
+	if not G.on then return end
+	G.on, G.outro = false, nil
+	if G.state == "play" then SLOW.try_left(G.at, G.left) end
+	SLOW.place_end()
+	SLOW.gun_back(ped)
+end
+
+function SLOW.code_cancel(ped): ()
+	local G = SLOW.CODE
+	if G.outro then return end
+	Sound.puzzle_cancel()
+	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+	if G.outro_len <= 0 then SLOW.code_stop(ped) return end
+	G.outro = G.outro_len
+	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end
+	G.intro = 0.0
+end
+function SLOW.code_press(): ()
+	local G = SLOW.CODE
+	local k = G.part[G.at_i]
+	if k and not G.got[k] then
+		G.got[k] = G.at_i
+		for i = 1, 4 do if not G.got[i] then return end end
+		G.state, G.t = "win", 2.0
+		LOGN.n = 0
+
+	elseif not k then
+		G.left = math.max(0, G.left - 4)
+		G.bad = 0.4
+		Sound.error()
+	end
+end
+function SLOW.code_lost(ped): ()
+	local G = SLOW.CODE
+	G.lost = SLOW.try_lost(G.at)
+	G.state, G.t = "lost", 2.4
+	LOGN.n = 0
+
+	if G.lost < 3 then return end
+	G.alarm = true
+	if G.fail then G.fail() return end
+	do
+		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		Notice.show("trouble")
+	end
+end
+function SLOW.code_field(dt: number): ()
+	local G = SLOW.CODE
+	for i = 1, #G.new do G.new[i] = math.max(0, G.new[i] - dt) end
+	G.mix -= dt
+	if G.mix <= 0 then
+		G.mix = 0.45
+		for _ = 1, math.max(4, math.floor(#G.cell * 0.19 + 0.5)) do
+			local i = SLOW.code_free()
+			G.cell[i], G.new[i] = SLOW.code_pair(G.code), 0.25
+		end
+	end
+	for k = 1, 4 do
+		if not G.got[k] then
+			G.life[k] -= dt
+			if G.life[k] <= 0 then
+				G.life[k] = 4.5 + math.random() * 1.5
+				for i, w in G.part do
+					if w == k then
+						G.part[i] = nil
+						G.cell[i], G.new[i] = SLOW.code_pair(G.code), 0.25
+						break
+					end
+				end
+				local i = SLOW.code_free()
+				G.cell[i], G.part[i], G.new[i] = G.code[k], k, 0.25
+			end
+		end
+	end
+end
+function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local G = SLOW.CODE
+	local comes = SLOW.PLACE.on and SLOW.PLACE.code == true
+	if not G.on and not comes then SLOW.HURT.ped = nil return end
+
+	local hurt, how = SLOW.was_hurt(ped)
+	if hurt then
+		LOGN.n = 0
+
+		if SLOW.PLACE.scene then SLOW.PLACE.scene.blend = 0.12 end
+		SLOW.HURT.ped = nil
+		if not G.on then SLOW.place_end() return end
+		local won, done = G.state == "win", G.done
+		G.alarm = nil
+		SLOW.code_stop(ped)
+		if won then
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
+		return
+	end
+	if not G.on then return end
+	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
+	local away = math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2)
+	if MAP.on or away > 12.0 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
+	if away > SLOW.puzzle_far("pc") and not G.outro then SLOW.code_cancel(ped) end
+	if not G.on then return end
+	SLOW.hold_still(true)
+
+	local scene = SLOW.PLACE.scene
+	if not G.outro and (Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() or scene and scene.state == "over" or G.posed and not scene) then
+
+		SLOW.code_cancel(ped)
+		if not G.on then return end
+		SLOW.place_end()
+	end
+	if G.outro then
+		G.outro -= dt
+		if G.outro <= 0 then SLOW.code_stop(ped) end
+		return
+	end
+	if G.intro > 0 then
+		G.intro -= dt
+		if SLOW.leave_now() then SLOW.code_cancel(ped) end
+		return
+	end
+	if G.wait > 0 then G.wait -= dt return end
+	if G.state ~= "play" then
+		G.t -= dt
+		if G.t > 0 then return end
+		if G.state == "win" then
+			local done = G.done
+			SLOW.code_stop(ped)
+			SLOW.try_won(G.at)
+			if done then done() end
+		elseif G.alarm then
+			G.alarm = nil
+			SLOW.code_stop(ped)
+		else
+			SLOW.code_new()
+		end
+		return
+	end
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
+	if SLOW.leave_now() then SLOW.code_cancel(ped) return end
+	G.bad = math.max(0, G.bad - dt)
+	SLOW.code_field(dt)
+	local c, r = (G.at_i - 1) % G.cols, math.floor((G.at_i - 1) / G.cols)
+	local up, down, left, right = SLOW.nav(G, dt, 0.08, true)
+	if left then c = (c - 1) % G.cols end
+	if right then c = (c + 1) % G.cols end
+	if up then r = (r - 1) % G.rows end
+	if down then r = (r + 1) % G.rows end
+	local to = r * G.cols + c + 1
+	if to ~= G.at_i then Sound.puzzle_move() end
+	G.at_i = to
+	if kp("ENTER", "A") then SLOW.code_press() end
+	if G.state ~= "play" then return end
+	G.left -= dt
+	if G.left <= 0 then G.left = 0 SLOW.code_lost(ped) end
+end
+
+function SLOW.glitch(Draw: any, q: number, x0: number, y0: number, W: number, H: number): any
+	return Hud.glitch(Draw, q, SLOW.CODE.outro and SLOW.CODE.outro_len or SLOW.CODE.intro_len, x0, y0, W, H)
+end
+function SLOW.code_draw(Draw: any): ()
+	local G = SLOW.CODE
+	if not G.on or not G.code then return end
+	local cw, ch = 85, 58
+	local W, H = math.max(560, G.cols * cw + 80), 640
+	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
+	local glitch = nil
+	if G.outro or (G.intro or 0) > 0 then
+		glitch = SLOW.glitch(Draw, math.clamp(G.outro and G.outro / G.outro_len or 1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
+		Draw = glitch
+	end
+	local GREEN, INK, DIM, RED = { 46, 160, 84, 1 }, { 240, 244, 248, 1 }, { 120, 134, 150, 1 }, { 206, 58, 54, 1 }
+	local LINE = { 90, 200, 210, 1 }
+	local function text(str: string, x: number, y: number, size: number, col: any, align: string?, face: string?): ()
+		Draw.text(TR.t(str), x, y, { size = size / 0.7, face = face or "condensed", capline = true, color = col, align = align or "left" })
+	end
+	Draw.rect(x0, y0, W, H, { 9, 14, 22, 0.94 })
+	Draw.rect(x0, y0, W, 4, LINE)
+	text("FIND THE CODE", x0 + 40, y0 + 30, 20, INK)
+	for i = 1, 3 do Draw.rect(x0 + W - 40 - (4 - i) * 34 + 8, y0 + 36, 26, 8, (G.alarm or i <= G.lost) and RED or { 62, 68, 80, 1 }) end
+	for k = 1, 4 do
+		local bx = x0 + W / 2 - 230 + (k - 1) * 120
+		Draw.rect(bx, y0 + 76, 100, 62, G.got[k] and GREEN or { 30, 42, 58, 1 })
+		local num, jump = string.format("%02d", G.code[k]), 0.0
+		if glitch then num, jump = glitch.number(k + 100, num) end
+		text(num, bx + 50 + jump, y0 + 93, 28, INK, "center", "heavy")
+	end
+	local p = math.clamp(G.left / G.time, 0, 1)
+	Draw.rect(x0 + 40, y0 + 156, W - 80, 8, { 36, 44, 56, 1 })
+	if p > 0 then Draw.rect(x0 + 40, y0 + 156, (W - 80) * p, 8, (G.bad > 0 or p < 0.25) and RED or LINE) end
+	if G.state ~= "play" then
+		local win = G.state == "win"
+		text(win and "ACCESS GRANTED" or G.alarm and "SYSTEM LOCKED" or "TOO SLOW", x0 + W / 2, y0 + 340, 34, win and { 90, 220, 130, 1 } or RED, "center")
+		if not win and not G.alarm then text("NEW CODE COMING", x0 + W / 2, y0 + 396, 14, DIM, "center") end
+		return
+	end
+	local gx = x0 + W / 2 - G.cols * cw / 2
+	for i, v in G.cell do
+		local c, r = (i - 1) % G.cols, math.floor((i - 1) / G.cols)
+		local cx, cy = gx + c * cw, y0 + 190 + r * ch
+		local k = G.part[i]
+		local locked = k and G.got[k] == i
+		if locked then Draw.rect(cx + 4, cy + 4, cw - 8, ch - 8, GREEN) end
+		if i == G.at_i then
+			local col = G.bad > 0 and RED or INK
+			Draw.rect(cx + 2, cy + 2, cw - 4, 3, col)
+			Draw.rect(cx + 2, cy + ch - 5, cw - 4, 3, col)
+			Draw.rect(cx + 2, cy + 2, 3, ch - 4, col)
+			Draw.rect(cx + cw - 5, cy + 2, 3, ch - 4, col)
+		end
+		local num, jump = string.format("%02d", v), 0.0
+		if glitch then num, jump = glitch.number(i, num) end
+		text(num, cx + cw / 2 + jump, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
+	end
+	if glitch then glitch.over() return end
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "ARROWS", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
+end
+SLOW.WIRE = { on = false, hits = 0 } :: any
+SLOW.WIRE_CLIP = Animation.CLIPS.work[1]
+function SLOW.wire_new(): ()
+	local G = SLOW.WIRE
+	G.w, G.sel, G.flash, G.state, G.t = {}, 1, 0.0, "play", 0.0
+	local ends = { 1, 2, 3, 4, 5 }
+	for i = 1, 5 do
+		G.w[i] = { cut = false, live = true, t = 0.6 + math.random() * 1.6, old = 0.0, to = table.remove(ends, math.random(#ends)), run = math.random() }
+	end
+end
+function SLOW.wire_start(ped, at: any, done: any): ()
+	local G = SLOW.WIRE
+	if not G.w or G.state ~= "play" then SLOW.wire_new() end
+	G.on, G.at, G.done, G.wait = true, at, done, 0.25
+	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
+	G.intro, G.outro = G.intro_len, nil
+	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
+	local e = SLOW.try_at(at)
+	G.hits = e.n
+
+end
+function SLOW.wire_stop(ped): ()
+	local G = SLOW.WIRE
+	if not G.on then return end
+	G.on = false
+	SLOW.place_end()
+end
+
+function SLOW.wire_cancel(ped): ()
+	local G = SLOW.WIRE
+	if G.outro then return end
+	Sound.puzzle_cancel()
+	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+	if G.outro_len <= 0 then SLOW.wire_stop(ped) return end
+	G.outro = G.outro_len
+	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end
+	G.intro = 0.0
+end
+function SLOW.wire_cut(ped): ()
+	local G = SLOW.WIRE
+	local w = G.w[G.sel]
+	if w.cut then return end
+	local left = 0
+	if not w.live or w.old > 0 then
+		w.cut = true
+		for _, o in G.w do if not o.cut then left += 1 end end
+		if left == 0 then
+			G.state, G.t = "win", 1.6
+			LOGN.n = 0
+
+			return
+		end
+		for _ = 1, 5 do
+			if not G.w[G.sel].cut then break end
+			G.sel = G.sel % 5 + 1
+		end
+		return
+	end
+	G.hits = SLOW.try_lost(G.at)
+	G.flash = 0.5
+	Sound.error()
+	if G.hits < 3 then return end
+	G.state, G.t = "lost", 2.4
+	LOGN.n = 0
+
+	nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+	Notice.show("trouble")
+end
+function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local G = SLOW.WIRE
+	if not G.on then return end
+	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") + 2.0 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
+	if G.state == "play" and math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") then SLOW.wire_cancel(ped) end
+	if not G.on then return end
+	SLOW.hold_still()
+	if G.outro then
+		G.outro -= dt
+		if G.outro > 0 then return end
+		local won, done = G.state == "win", G.done
+		if G.state ~= "play" then G.w = nil end
+		SLOW.wire_stop(ped)
+		if won then
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
+		return
+	end
+	if G.intro > 0 then
+		G.intro -= dt
+		if SLOW.leave_now() then SLOW.wire_cancel(ped) end
+		return
+	end
+	if G.wait > 0 then G.wait -= dt return end
+	if G.state ~= "play" then
+		G.t -= dt
+		if G.t > 0 then return end
+		G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+		G.outro = G.outro_len
+		return
+	end
+	local cuts = 0
+	for _, w in G.w do if w.cut then cuts += 1 end end
+	for _, w in G.w do
+		if not w.cut then
+			w.t -= dt
+			w.old = math.max(0, w.old - dt)
+			w.run = (w.run + dt * 0.9) % 1
+			if w.t <= 0 then
+				w.live = not w.live
+				w.old = w.live and 0.07 or 0.0
+				w.t = w.live and (0.9 + math.random() * 1.2) or (1.15 - cuts * 0.1)
+			end
+		end
+	end
+	G.flash = math.max(0, G.flash - dt)
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
+	if SLOW.leave_now() then SLOW.wire_cancel(ped) return end
+	local up, down = SLOW.nav(G, dt, 0.16)
+	if up or down then Sound.puzzle_move() end
+	if up then G.sel = (G.sel - 2) % 5 + 1 end
+	if down then G.sel = G.sel % 5 + 1 end
+	if G.flash <= 0 and (kp("ENTER", "A") or kp("SPACE")) then SLOW.wire_cut(ped) end
+end
+SLOW.WIRE_COL = { { 214, 72, 64 }, { 70, 130, 220 }, { 226, 186, 60 }, { 220, 224, 230 }, { 178, 96, 200 } }
+function SLOW.wire_draw(Draw: any): ()
+	local G = SLOW.WIRE
+	if not G.on or not G.w then return end
+	local W, H = 760, 560
+	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
+	local glitch = nil
+	if G.outro or (G.intro or 0) > 0 then
+		glitch = Hud.glitch(Draw, math.clamp(G.outro and G.outro / math.max(G.outro_len, 0.01) or 1 - G.intro / G.intro_len, 0, 1), G.outro and G.outro_len or G.intro_len, x0, y0, W, H)
+		Draw = glitch
+	end
+	local INK, GREEN, RED, OFF = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 58, 64, 74, 1 }
+	local function text(str: string, x: number, y: number, size: number, col: any, align: string?): ()
+		Draw.text(TR.t(str), x, y, { size = size / 0.7, face = "condensed", capline = true, color = col, align = align or "left" })
+	end
+	Draw.rect(x0, y0, W, H, { 30, 33, 38, 0.96 })
+	Draw.rect(x0 + 14, y0 + 14, W - 28, H - 28, { 14, 16, 20, 1 })
+	if G.flash > 0 then Draw.rect(x0 + 14, y0 + 14, W - 28, H - 28, { 255, 120, 90, G.flash * 0.7 }) end
+	text("CUT ON GREEN", x0 + 40, y0 + 38, 20, INK)
+	for i = 1, 3 do Draw.rect(x0 + W - 40 - (4 - i) * 34 + 8, y0 + 44, 26, 8, i <= G.hits and RED or OFF) end
+	if G.state ~= "play" then
+		local win = G.state == "win"
+		text(win and "ALARM CUT" or "ALARM TRIGGERED", x0 + W / 2, y0 + 260, 34, win and GREEN or RED, "center")
+		if glitch then glitch.over() end
+		return
+	end
+	local xa, xd = math.floor(x0 + 116), math.floor(x0 + W - 60)
+	local function row(i: number): number return math.floor(y0 + 112 + (i - 1) * 74) end
+	local order = { 3, 1, 4, 2, 5 }
+	for pass = 1, 2 do
+	for i, w in G.w do
+		local sel = i == G.sel
+		if (pass == 2) ~= sel then continue end
+		local c = SLOW.WIRE_COL[i]
+		local ya, yb = row(i), row(w.to) + 30
+		local lane = xa + 180 + order[i] * 50
+		local k = w.cut and 0.4 or sel and 1 or 0.75
+		local col = { math.floor(c[1] * k), math.floor(c[2] * k), math.floor(c[3] * k), 1 }
+		local th = sel and not w.cut and 12 or 8
+		local top, bot = math.min(ya, yb), math.max(ya, yb)
+		if w.cut then
+			Draw.rect(xa, ya - th / 2, 70, th, col)
+			Draw.rect(xa + 110, ya - th / 2, lane - xa - 110, th, col)
+		else
+			Draw.rect(xa, ya - th / 2, lane - xa, th, col)
+		end
+		Draw.rect(lane - th / 2, top - th / 2, th, bot - top + th, col)
+		Draw.rect(lane, yb - th / 2, xd - lane, th, col)
+		if w.live and not w.cut then
+			local l1, l2, l3 = lane - xa, bot - top, xd - lane
+			local p = w.run * (l1 + l2 + l3)
+			local px, py = xa + p, ya
+			if p > l1 + l2 then px, py = lane + (p - l1 - l2), yb
+			elseif p > l1 then px, py = lane, ya + (yb > ya and 1 or -1) * (p - l1) end
+			Draw.rect(math.floor(px) - 7, math.floor(py) - 7, 14, 14, { 255, 255, 235, 1 })
+		end
+		Draw.rect(xd, yb - 10, 14, 20, OFF)
+		Draw.shape("circle", x0 + 62, ya - 17, 34, 34, w.cut and OFF or w.live and RED or GREEN)
+		if sel then
+			Draw.rect(x0 + 34, ya - 26, 5, 52, INK)
+			if not w.cut then Draw.rect(xa + 88, ya - 20, 4, 40, INK) end
+		end
+	end
+	end
+	if glitch then glitch.over() return end
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = KEYS.wire_pick }, { key = "ENTER", pad = "A", text = KEYS.wire_cut }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
+end
+SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0, tries = 0 } :: any
+SLOW.MIR_DIR = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
+function SLOW.mir_turn(d: number, m: number): number
+	if m == 1 then return ({ 4, 3, 2, 1 })[d] end
+	return ({ 2, 1, 4, 3 })[d]
+end
+function SLOW.mir_trace(): ({ any }, boolean)
+	local G = SLOW.MIR
+	local c, r, d = 1, G.inrow, 1
+	local pts, seen = { { 0, r } }, {}
+	for _ = 1, 200 do
+		if c < 1 or c > G.cols or r < 1 or r > G.rows then
+			pts[#pts + 1] = { c, r }
+			return pts, c == G.out[1] and r == G.out[2]
+		end
+		local m = G.grid[(r - 1) * G.cols + c]
+		if m then
+			local key = ((r - 1) * G.cols + c) * 8 + d
+			if seen[key] then return pts, false end
+			seen[key] = true
+			pts[#pts + 1] = { c, r }
+			d = SLOW.mir_turn(d, m)
+		end
+		c, r = c + SLOW.MIR_DIR[d][1], r + SLOW.MIR_DIR[d][2]
+	end
+	return pts, false
+end
+function SLOW.mir_step(from: any, dc: number, dr: number): any
+	local G = SLOW.MIR
+	local best, bs = nil, 1e9
+	for _, m in G.list do
+		local a = (m[1] - from[1]) * dc + (m[2] - from[2]) * dr
+		local b = math.abs((m[1] - from[1]) * dr) + math.abs((m[2] - from[2]) * dc)
+		if a > 0 and a + b * 2.2 < bs then best, bs = m, a + b * 2.2 end
+	end
+	return best
+end
+function SLOW.mir_easy(): boolean
+	local G = SLOW.MIR
+	local es = {}
+	for e in G.grid do es[#es + 1] = e end
+	local easy = false
+	for i = 1, #es do
+		G.grid[es[i]] = 3 - G.grid[es[i]]
+		for k = i, #es do
+			if k > i then G.grid[es[k]] = 3 - G.grid[es[k]] end
+			local _, hit = SLOW.mir_trace()
+			if k > i then G.grid[es[k]] = 3 - G.grid[es[k]] end
+			if hit then easy = true break end
+		end
+		G.grid[es[i]] = 3 - G.grid[es[i]]
+		if easy then return true end
+	end
+	return false
+end
+function SLOW.mir_try(turns: number): boolean
+	local G = SLOW.MIR
+	G.inrow = math.random(1, G.rows)
+	local way, grid = {}, {}
+	local c, r, d = 1, G.inrow, 1
+	local function id(a: number, b: number): number return (b - 1) * G.cols + a end
+	for t = 1, turns do
+		local go = math.random(1, 4)
+		for _ = 1, go do
+			if grid[id(c, r)] then return false end
+			way[id(c, r)] = true
+			c, r = c + SLOW.MIR_DIR[d][1], r + SLOW.MIR_DIR[d][2]
+			if c < 1 or c > G.cols or r < 1 or r > G.rows then return false end
+		end
+		if way[id(c, r)] or grid[id(c, r)] then return false end
+		local m = math.random(1, 2)
+		grid[id(c, r)] = m
+		d = SLOW.mir_turn(d, m)
+		c, r = c + SLOW.MIR_DIR[d][1], r + SLOW.MIR_DIR[d][2]
+		if t < turns and (c < 1 or c > G.cols or r < 1 or r > G.rows) then return false end
+	end
+	while c >= 1 and c <= G.cols and r >= 1 and r <= G.rows do
+		if grid[id(c, r)] then return false end
+		way[id(c, r)] = true
+		c, r = c + SLOW.MIR_DIR[d][1], r + SLOW.MIR_DIR[d][2]
+	end
+	if c < 1 then return false end
+	G.out, G.grid = { c, r }, grid
+	local extra = 0
+	for _ = 1, 60 do
+		local e = math.random(G.cols * G.rows)
+		if extra < 4 and not grid[e] and not way[e] then grid[e] = math.random(1, 2) extra += 1 end
+	end
+	G.list = {}
+	for e in grid do G.list[#G.list + 1] = { (e - 1) % G.cols + 1, math.floor((e - 1) / G.cols) + 1 } end
+	local pts, ok = SLOW.mir_trace()
+	if not ok or #pts < turns + 2 then return false end
+	local reach, open = { [1] = true }, { 1 }
+	while #open > 0 do
+		local m = G.list[table.remove(open)]
+		for _, v in SLOW.MIR_DIR do
+			local n = SLOW.mir_step(m, v[1], v[2])
+			if n then
+				local i = table.find(G.list, n)
+				if i and not reach[i] then reach[i] = true open[#open + 1] = i end
+			end
+		end
+	end
+	for i in G.list do if not reach[i] then return false end end
+	for _ = 1, 20 do
+		local wrong = 0
+		for e, m in grid do
+			local n = math.random(1, 2)
+			if n ~= m and not way[e] then wrong += 1 end
+			grid[e] = n
+		end
+		local _, done = SLOW.mir_trace()
+		if not done and wrong >= 3 and not SLOW.mir_easy() then return true end
+	end
+	return false
+end
+
+function SLOW.mir_new(): ()
+	local G = SLOW.MIR
+	G.grid, G.list, G.sel, G.out = nil, nil, nil, nil
+	G.tries, G.left, G.state, G.t = 0, G.time, "loading", 0.0
+end
+function SLOW.mir_fallback(): ()
+	local G = SLOW.MIR
+
+	G.inrow, G.out = 3, { G.cols + 1, 5 }
+	G.grid = {
+		[(3 - 1) * G.cols + 3] = 2,
+		[(5 - 1) * G.cols + 3] = 2,
+		[(1 - 1) * G.cols + 6] = 1,
+		[(2 - 1) * G.cols + 8] = 2,
+		[(6 - 1) * G.cols + 2] = 1,
+		[(6 - 1) * G.cols + 7] = 2,
+	}
+	G.list = {}
+	for e in G.grid do G.list[#G.list + 1] = { (e - 1) % G.cols + 1, math.floor((e - 1) / G.cols) + 1 } end
+	table.sort(G.list, function(a, b) return (a[2] - 1) * G.cols + a[1] < (b[2] - 1) * G.cols + b[1] end)
+end
+function SLOW.mir_start(ped, at: any, done: any): ()
+	local G = SLOW.MIR
+	SLOW.mir_new()
+	SLOW.gun_away(ped)
+	local e = SLOW.try_at(at)
+	G.lost, G.left = e.n, e.left or G.time
+	G.on, G.at, G.done, G.wait = true, at, done, 0.25
+	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
+
+end
+function SLOW.mir_stop(ped): ()
+	local G = SLOW.MIR
+	if not G.on then return end
+	G.on = false
+	if G.state == "play" then SLOW.try_left(G.at, G.left) end
+	SLOW.place_end()
+	SLOW.gun_back(ped)
+end
+function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local G = SLOW.MIR
+	if not G.on then return end
+	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("server") or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
+	if G.state == "loading" then
+		if SLOW.leave_now() then SLOW.mir_stop(ped) return end
+		local ready = false
+
+		for _ = 1, 2 do
+			G.tries += 1
+			if SLOW.mir_try(6) then ready = true break end
+			if G.tries >= 48 then
+				SLOW.mir_fallback()
+				ready = true
+
+				break
+			end
+		end
+		if ready then
+			G.sel, G.left, G.state, G.t = G.list[1], G.time, "play", 0.0
+			local pts = SLOW.mir_trace()
+			for _, m in G.list do if pts[2] and m[1] == pts[2][1] and m[2] == pts[2][2] then G.sel = m end end
+
+		end
+		return
+	end
+	SLOW.hold_still()
+	if G.wait > 0 then G.wait -= dt return end
+	if G.state ~= "play" then
+		G.t -= dt
+		if G.t > 0 then return end
+		local win, done = G.state == "win", G.done
+		SLOW.mir_stop(ped)
+		if win then SLOW.try_won(G.at) end
+		if win and done then done() end
+		return
+	end
+	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
+	if SLOW.leave_now() then SLOW.mir_stop(ped) return end
+	local to = nil
+	local up, down, left, right = SLOW.nav(G, dt, 0.18)
+	if up then to = SLOW.mir_step(G.sel, 0, -1) end
+	if down then to = SLOW.mir_step(G.sel, 0, 1) end
+	if left then to = SLOW.mir_step(G.sel, -1, 0) end
+	if right then to = SLOW.mir_step(G.sel, 1, 0) end
+	G.sel = to or G.sel
+	if kp("ENTER", "A") or kp("SPACE") then
+		local e = (G.sel[2] - 1) * G.cols + G.sel[1]
+		G.grid[e] = 3 - G.grid[e]
+		local _, hit = SLOW.mir_trace()
+		if hit then
+			G.state, G.t = "win", 1.8
+			LOGN.n = 0
+
+			return
+		end
+	end
+	G.left -= dt
+	if G.left <= 0 then
+		G.left, G.state, G.t = 0, "lost", 2.2
+		LOGN.n = 0
+		G.lost = SLOW.try_lost(G.at)
+
+	end
+end
+
+local MIR_LOAD_RING = { fill = nil :: any, zone = nil :: any, next = 1, wait = 0.0, phase = 0.0 }
+local MIR_RING_FILES = {
+	{ key = "fill", file = "ZED_Images/ring_fill.png", name = "ZED_Bank_ring_fill" },
+	{ key = "zone", file = "ZED_Images/ring_zone.png", name = "ZED_Bank_ring_zone" },
+}
+local MIR_RING_COLOR = { 0, 0, 0, 1 }
+local MIR_RING_UV = { 0, 0, 0, 0 }
+local function mir_ring_cell(Draw: any, pic: any, x: number, y: number, R: number, q: number, anchor: number, n: number, k: number, alpha: number, color: any): ()
+	if k < 1 then return end
+	local idx = (q * 2 + anchor) * n + (k - 1)
+	local u1, v1 = ((idx % 16) * 128 + 2) / 2048, ((idx // 16) * 128 + 2) / 2048
+	MIR_RING_COLOR[1], MIR_RING_COLOR[2], MIR_RING_COLOR[3], MIR_RING_COLOR[4] = color[1], color[2], color[3], (color[4] or 1) * alpha
+	MIR_RING_UV[1], MIR_RING_UV[2], MIR_RING_UV[3], MIR_RING_UV[4] = u1, v1, u1 + 124 / 2048, v1 + 124 / 2048
+	Draw.image(pic, x, y, R, R, MIR_RING_COLOR, MIR_RING_UV)
+end
+local function mir_ring_arc(Draw: any, pic: any, cx: number, cy: number, R: number, f0: number, f1: number, color: any, alpha: number): ()
+	local n = 32
+	for q = 0, 3 do
+		local qa = q * 0.25
+		local a, b = math.max(f0, qa), math.min(f1, qa + 0.25)
+		if b - a > 1e-4 then
+			local len = (b - a) * 4
+			local count = len * n
+			local whole = math.floor(count)
+			local frac = count - whole
+			local x = (q == 2 or q == 3) and cx - R or cx
+			local y = (q == 0 or q == 3) and cy - R or cy
+			mir_ring_cell(Draw, pic, x, y, R, q, (a <= qa + 1e-6) and 0 or 1, n, math.min(whole, n), alpha, color)
+			if frac > 0.01 and whole < n then mir_ring_cell(Draw, pic, x, y, R, q, (a <= qa + 1e-6) and 0 or 1, n, whole + 1, alpha * frac, color) end
+		end
+	end
+end
+local function mir_ring_load_one(): ()
+
+	local shared = SLOW.GRING
+	if shared and shared.fill and shared.zone then
+		MIR_LOAD_RING.fill, MIR_LOAD_RING.zone = shared.fill, shared.zone
+		MIR_LOAD_RING.next = #MIR_RING_FILES + 1
+		return
+	end
+	if SLOW.ring_ready then
+		pcall(SLOW.ring_ready, 1 / 60)
+		return
+	end
+	if MIR_LOAD_RING.next > #MIR_RING_FILES then return end
+	local g = (vise :: any).gameui
+	if not (g and g.picture_load) then MIR_LOAD_RING.next = #MIR_RING_FILES + 1 return end
+	local item = MIR_RING_FILES[MIR_LOAD_RING.next]
+	local ok, key = pcall(g.picture_load, item.file, item.name)
+	if ok and type(key) == "string" then
+		MIR_LOAD_RING[item.key] = { key = key, name = item.name }
+		MIR_LOAD_RING.next += 1
+	else
+		MIR_LOAD_RING.next += 1
+
+	end
+end
+function SLOW.mir_draw(Draw: any): ()
+	local G = SLOW.MIR
+	if not G.on then return end
+	local cell = 72
+	if G.state == "loading" then
+		mir_ring_load_one()
+		MIR_LOAD_RING.phase = (MIR_LOAD_RING.phase + 0.012) % 1
+		local cx, cy = Draw.width() / 2, 1080 / 2
+		local progress = math.clamp(G.tries / 48, 0, 1)
+		local R, size = 62, 124
+		local WHITE = { 242, 242, 246, 1 }
+		local PINK = { 244, 92, 166, 1 }
+		local MUTED = { 160, 160, 172, 1 }
+		Draw.shape("circle", cx - 48, cy - 48, 96, 96, { 10, 10, 14, 0.78 })
+		if MIR_LOAD_RING.fill then
+			mir_ring_arc(Draw, MIR_LOAD_RING.fill, cx, cy, R, 0, 1, { 74, 74, 84, 1 }, 0.92)
+			if progress > 0 then mir_ring_arc(Draw, MIR_LOAD_RING.fill, cx, cy, R, 0, progress, PINK, 1) end
+		else
+			Draw.shape("ring", cx - 54, cy - 54, 108, 108, { 74, 74, 84, 1 })
+			if progress > 0 then Draw.shape("ring", cx - 54, cy - 54, 108, 108, PINK) end
+		end
+		if MIR_LOAD_RING.zone then
+			local q = math.floor(MIR_LOAD_RING.phase * 4) * 0.25
+			mir_ring_arc(Draw, MIR_LOAD_RING.zone, cx, cy, R, q + 0.025, q + 0.105, WHITE, 0.95)
+		end
+		local pct = math.floor(progress * 100)
+		Draw.text(tostring(pct) .. "%", cx, cy - 13, { size = 25, face = "heavy", align = "center", color = WHITE })
+		Draw.text("CAMERA ACCESS", cx, cy + 91, { size = 19, face = "condensed", align = "center", capline = true, color = WHITE })
+		Draw.text("INITIALIZING MIRROR ROUTING", cx, cy + 119, { size = 13, face = "condensed", align = "center", capline = true, color = MUTED })
+		Draw.text("KEEP POSITION  /  X TO CANCEL", cx, cy + 151, { size = 12, face = "condensed", align = "center", color = MUTED })
+		return
+	end
+	if not G.grid then return end
+	local W, H = cell * G.cols + 190, cell * G.rows + 190
+	local x0, y0 = math.floor(Draw.width() / 2 - W / 2), math.floor(1080 / 2 - H / 2)
+	local INK, GREEN, RED, LINE = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 90, 200, 210, 1 }
+	local function text(str: string, x: number, y: number, size: number, col: any, align: string?): ()
+		Draw.text(TR.t(str), x, y, { size = size / 0.7, face = "condensed", capline = true, color = col, align = align or "left" })
+	end
+	Draw.rect(x0, y0, W, H, { 9, 14, 22, 0.95 })
+	Draw.rect(x0, y0, W, 4, LINE)
+	text("REACH THE CAMERA CHIP", x0 + 40, y0 + 28, 20, INK)
+	for i = 1, 3 do Draw.rect(x0 + W - 40 - (4 - i) * 34 + 8, y0 + 34, 26, 8, i <= (G.lost or 0) and RED or { 62, 68, 80, 1 }) end
+	local p = math.clamp(G.left / G.time, 0, 1)
+	Draw.rect(x0 + 40, y0 + 66, W - 80, 8, { 36, 44, 56, 1 })
+	if p > 0 then Draw.rect(x0 + 40, y0 + 66, math.floor((W - 80) * p), 8, p < 0.25 and RED or LINE) end
+	local gx, gy = x0 + 95, y0 + 98
+	local function mid(c: number, r: number): (number, number) return gx + (c - 1) * cell + cell / 2, gy + (r - 1) * cell + cell / 2 end
+	Draw.rect(gx, gy, cell * G.cols, cell * G.rows, { 16, 23, 34, 1 })
+	for i = 1, G.cols - 1 do Draw.rect(gx + i * cell, gy, 1, cell * G.rows, { 30, 40, 54, 1 }) end
+	for i = 1, G.rows - 1 do Draw.rect(gx, gy + i * cell, cell * G.cols, 1, { 30, 40, 54, 1 }) end
+	local win = G.state == "win"
+	local sx, sy = mid(G.sel[1], G.sel[2])
+	Draw.rect(sx - 33, sy - 33, 66, 66, { 40, 58, 78, 1 })
+	Draw.rect(sx - 33, sy + 30, 66, 4, LINE)
+	local pts = SLOW.mir_trace()
+	for pass = 1, 2 do
+		local th = pass == 1 and 10 or 4
+		local col = win and (pass == 1 and { 24, 110, 62, 1 } or { 150, 255, 190, 1 }) or (pass == 1 and { 130, 26, 30, 1 } or { 255, 120, 110, 1 })
+		for i = 1, #pts - 1 do
+			local ax, ay = mid(pts[i][1], pts[i][2])
+			local bx, by = mid(pts[i + 1][1], pts[i + 1][2])
+			ax, bx = math.clamp(ax, gx - 26, gx + cell * G.cols + 26), math.clamp(bx, gx - 26, gx + cell * G.cols + 26)
+			ay, by = math.clamp(ay, gy - 14, gy + cell * G.rows + 14), math.clamp(by, gy - 14, gy + cell * G.rows + 14)
+			Draw.rect(math.min(ax, bx) - th / 2, math.min(ay, by) - th / 2, math.abs(bx - ax) + th, math.abs(by - ay) + th, col)
+		end
+	end
+	local ix, iy = mid(0, G.inrow)
+	Draw.rect(ix - 16, iy - 18, 32, 36, { 120, 134, 150, 1 })
+	Draw.rect(ix + 16, iy - 7, 10, 14, RED)
+	local ox, oy = mid(G.out[1], G.out[2])
+	oy = math.clamp(oy, gy - 16, gy + cell * G.rows + 16)
+	ox = math.clamp(ox, gx, gx + cell * G.cols + 34)
+	Draw.rect(ox - 17, oy - 17, 34, 34, win and GREEN or { 226, 186, 60, 1 })
+	Draw.rect(ox - 9, oy - 9, 18, 18, { 16, 23, 34, 1 })
+	for e, m in G.grid do
+		local cx, cy = mid((e - 1) % G.cols + 1, math.floor((e - 1) / G.cols) + 1)
+		local col = (cx == sx and cy == sy) and { 255, 255, 255, 1 } or { 150, 186, 206, 1 }
+		for i = -4, 4 do Draw.rect(cx + i * 5 - 4, cy + (m == 1 and -i or i) * 5 - 4, 8, 8, col) end
+	end
+	if win or G.state == "lost" then
+		Draw.rect(x0 + 60, y0 + H / 2 - 44, W - 120, 88, { 9, 14, 22, 0.95 })
+		text(win and "RECORDINGS WIPED" or (G.lost or 0) >= 3 and "SYSTEM LOCKED" or "CAMERAS STILL ON", x0 + W / 2, y0 + H / 2 - 16, 32, win and GREEN or RED, "center")
+	end
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = KEYS.mirror_pick }, { key = "ENTER", pad = "A", text = KEYS.mirror_turn }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
+end
+end

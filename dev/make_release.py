@@ -76,5 +76,11 @@ lic = out / "scripts" / "ZED_Licenses"
 lic.mkdir()
 shutil.copyfile(root / "LICENSE", lic / "LICENSE.txt")
 shutil.copyfile(root / "THIRD-PARTY-NOTICES.md", lic / "THIRD-PARTY-NOTICES.txt")
-done = obfuscate.run(out)
-print(f"INSTALL_RELEASES: {len(files)} files, only {settings} differs; {done} scripts obfuscated, {len(obfuscate.KEEP)} left readable, licenses added")
+# readable since build .229 (the user, 2027-01-01), but without ESP, log and debug menu. OBFUSCATE = True makes it unreadable again
+OBFUSCATE = False
+import strip_debug
+lines, gone = strip_debug.run(out)
+done = obfuscate.run(out) if OBFUSCATE else 0
+import load_check  # does it still load in the game? Stops here if not
+print("loads in the game:", load_check.check(out / "scripts"), "steps of 120000")
+print(f"INSTALL_RELEASES: {len(files)} files; {lines} log lines and {gone} debug settings taken out; {done} scripts obfuscated; licenses added")

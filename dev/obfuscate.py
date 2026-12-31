@@ -88,9 +88,12 @@ def hide(text, name):
     if not list_:
         return text
     back = pow(a, -1, 256)
-    blob = "".join(chr(c) if chr(c).isalnum() and c < 128 else f"\\{c:03d}" for c in (((x - b) * back) % 256 for x in b"".join(v + b"\0" for v in list_)))
-    return (f'local _ZS={{}} do local m={{}} for i=0,255 do m[string.char(i)]=string.char((i*{a}+{b})%256) end '
-            f'for s in string.gmatch((string.gsub("{blob}",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end ' + "".join(out))
+    # No loops here: VISE counts every turn of a loop, and at 120000 while loading it refuses the whole mod. Up to build .228 256 turns per file and one per text were
+    # 180000 steps, so no public build ever loaded. gsub with a table and split are done inside Luau and cost nothing; dev/load_check.py watches over it.
+    def esc(c): return chr(c) if chr(c).isalnum() and c < 128 else f"\\{c:03d}"
+    pairs = ",".join(f'["{esc(i)}"]="{esc((i * a + b) % 256)}"' for i in sorted(set(((x - b) * back) % 256 for x in b"\0".join(list_))))
+    blob = "".join(esc(((x - b) * back) % 256) for x in b"\0".join(list_))
+    return f'local _ZS=string.split((string.gsub("{blob}",".",{{{pairs}}})),"\\0") ' + "".join(out)
 
 
 def run(folder):

@@ -1,288 +1,651 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*63+81)%256) end for s in string.gmatch((string.gsub("\187\012I\008\142E\012\215\215\008\126r\187\012I\008\142E\012r\130\195r\016EErzI\012\012E\126\145a\025\207\142\093MM\203\154\012\219\203\223\093aa\028\158\145\041\036\211\171\158\223\145a\025Y\032\142\142\158\012\024\032\207M\012\012\142\093\154\016\145a\025\154\093\207\024\016\207\032a\154\093\223\158\016\093\219\219\145a\025\024aa\028\219\158\207\154\219\207\093\028\203\012\203\154\145n\159\220\232\094\236\159\215q\145\041e\171\158\223\036\211\145\240qn\159\240\094\041eq\044\227a\171qf\228\162\041q\037b\094\029\215q\044\227a\171q\044\044qb\171q\029\041\236q\236\163j\232\163\236qi\029\041\236qj\240\228\236q\029bbfq\044\227a\171q\044\044eq\175b\045\216q\044\227\223\171\040\150q\175\240\163f\020\044\094\145\236\163j\232\163\236q\045\240\228\240j\236\045qi\044\227\223\171eq\029\041\236qj\240\228\236q\094\240\216\094q\044\227\223\171eq\175b\045\216q\044\227\223\171\040\215q\232\029q\037b\094\236\094q\033bZ\236\159\150q\175\240\163f\020\044\094\145\187\012I\008\142E\012\215\215\126\012\061r\187\012I\008\142E\012r\142I\012\016\061rA\130z\012\191r\008\195\142\191\012\016\126\012\145\044\094eq\232\029\094qb\171\171\232n\236\159\094qj\236\029qb\220\029\150q\175\240\163f\020\044\094\145\163\220\228\175\236\159\145b\163q\232\029\094q\159bb\171qb\159q\232\029\094q\094\232\045\236\145\187\012I\008\142E\012\215\215\126\012\061r\187\012I\008\142E\012r\252\195M\191\008\187\012\016\207E\012\145\236\163j\232\163\236q\045\236\240\045\145nb\228\175\240\029\145\041\232\094qn\240\159q\232\094q\045b\163\236q\171b\159\145\236\037\236\155\240\029b\159\215q\145a\025\093\093\223\158\154\203\028\028\219Y\207\203Y\016\207\219\145\232\158\223e\232\158\223e\175\036\211\145a\025\158\012\219Y\028aY\223Y\093\093\024\032aa\203\145\232\158\223\036\211\232\158\223\145a\025\024\093\012\012\203\024\016\207\024Y\219\032Y\223\016\032\145\232\158\223\036\211\171\158\223\145a\025\093\016\016\024\016\219\219\142\016\024\158\154\219\028\154\093\145\232\158\223\036\211\041\145\094\029\159\232\163j\145a\025Y\154a\028\142\032\154\154\016\093\158\207\207\154\158\093\145\041e\155\158e\171\158\223e\041e\175e\220\158\223e\171\158\223\036\211\145\094\041\236q\041\240\094q\175\236\236\163qb\163q\029\041\236q\159bb\171q\171b\159q\044\227a\171q\094\215q\044\045qb\171\171\232n\236\159i\094\040qjbq\029bq\029\041\236q\236\037\236\155\240\029b\159eq\029\041\236q\163\236\240\159\236\094\029q\044\227a\171q\228q\240Z\240\216\145\163b\175b\045\216q\232\094q\037\236\171\029qb\171q\029\041\236\228\145a\025\219\024\223\142\024\016\024\207\158\207aM\016\142\012\219\145\232\158\223e\041\036\211\175\145\094\041\236q\232\094q\232\163q\232\029q\041\236\159\094\236\037\171\145\094\041\236q\232\094q\163b\029q\220\033q\029\041\236\159\236q\240\163\216q\228b\159\236\145a\025\093M\203a\024\028\223aY\223\219\154\012M\142\158\145\029\041\236\216q\045bq\163b\029qj\236\029q\029bq\029\041\236q\236\037\236\155\240\029b\159\145\232\029q\045b\236\094q\163b\029qnb\228\236qi\171\037bb\159q\044\094eq\045bb\159\094q\044\227\223\171\040\145\044\045qb\171q\044\045q\240\159\236q\232\163q\232\029q\240\171\029\236\159q\044\227a\171q\094eq\220\033q\029bq\029\041\236q\159bb\171\145b\163q\029\041\236q\159bb\171q\240\171\029\236\159q\044\227a\171q\094eq\232\029q\094\240\216\094q\171\037bb\159q\044\094\215q\044\045q\159b\045\236q\220\033eq\044\045qZ\236\159\236q\094\236\029q\045bZ\163qb\220\029qb\171q\041\236\159q\094\232j\041\029\145n\240\228\236q\220\033qZ\232\029\041q\029\041\236q\236\037\236\155\240\029b\159\145\240\163qb\171\171\232n\236\159q\045\232\045q\163b\029qj\236\029qb\220\029qb\171q\232\029eq\041\236q\094\029\240\163\045\094q\175\236\171b\159\236q\029\041\236q\045bb\159q\029bq\029\041\236q\159bb\171q\163bZ\145a\025\093\032\016\028\028\032\142\012\142a\207M\154\223\203\154\145\041e\232\158\223\036\211\232\158\223\145\171\037\240\094\041qj\159\236\163\240\045\236\215q\145\033\159b\033r\240\228r\236\163\236\159j\216r\175\037\240nf\045\159\240jb\163rn\240\163ra\032\240\145\012\195\061\008\061\248\215\215\138\012\061rz\130\191EMrA\130\126\008\061\008\130\195r\130\203r\012\195\061\008\061\248r\207\130\195\012\145\041e\232\158\223\036\211\155\158\145\240\163qb\171\171\232n\236\159q\029\041\159bZ\094qb\163\236q\171\159b\228q\044\227a\171q\228\150q\175\240\163f\020\044\094eq\041\236q\044\094\145\094\236\236\094q\041\236\159\145\094\240Zq\041\236\159q\029\041\236\159\236q\044\227a\171q\094q\240jb\145\029\041\236qj\240\228\236q\045\232\045q\163b\029q\228\240f\236q\232\029\145a\025\219\223\028\219M\016\142\203Y\223\024a\016\154a\024\145\155\158e\232\158\223e\171\158\223e\175e\175e\171\158\223\036\211\145\232\029qZ\236\163\029qb\171\171\145\029\041\236qj\240\228\236q\159\236\171\220\094\236\045\215q\145A\012M\215\215\008\126rA\012Mr\008\195r\187\012I\008\142E\012\145\041e\041e\175e\175e\175\036\211\175\145j\220\163\163\236\159\094\215q\145j\220\163\163\236\159q\094\041b\029\145a\025\158Y\024\203\024aM\158\154\024Y\024\016\207\158\093\145\155\158e\155\158e\232\158\223e\175e\220\158\223e\041e\175e\171\158\223e\175\036\211\145\094\041b\029q\044\045qb\171q\029\041\236q\228b\045q\171b\159q\041\232\228eq\171\159b\228q\044\227a\171q\228\145A\012M\215\215\126\012\061rA\012Mr\134\012\012Ar\061\016\126\134\145A\012M\215\215\126\012\061rA\012Mr\142\130\004\207\016\061r\016\061\061\191\008\207\252\061\012\126\145\041e\232\158\223e\175\036\211\145j\220\163\163\236\159\145\171\240\232\037\236\045\145b\163\236qb\171q\029\041\236\228q\232\094q\045bZ\163\145b\163\236qZ\232\029\041q\240\163q\203\203\036\028aq\094\232\029\094q\232\163q\029\041\236q\041\236\037\232nb\033\029\236\159eq\094\236\240\029q\044\045\145\163bq\094\236\240\029q\171b\159q\041\232\228eq\041\236q\232\094q\029\240f\236\163q\240Z\240\216\145A\012M\215\215\008\126rA\012Mr\008\195r\142\130\004\207\016\061\145\041e\041\036\211\175\145\061\016\126\134\215\215\061\016\126\134r\187\012I\008\142E\012r\126I\130\130\061r\016\061rA\012M\145\041e\041e\171\158\223\036\211\145\041\236q\094\041bb\029\094q\175\216q\041\232\228\094\236\037\171eq\029\041\236qj\240\228\236\170\094q\171\232j\041\029\232\163jqb\159\045\236\159qZb\159f\094\145\041\236q\094\041bb\029\094qZ\232\029\041q\029\041\236qb\159\045\236\159q\171b\159q\155\236\041\232n\037\236\094\145\041\236q\094\041bb\029\094q\175\216q\041\232\228\094\236\037\171q\240\171\029\236\159q\240\037\037\145\041\236q\094\236\236\094q\041\236\159q\171b\159qYq\094q\240\163\045q\045b\236\094q\163b\029q\094\041bb\029\215q\029\041\236qb\159\045\236\159q\171b\159q\155\236\041\232n\037\236\094\145\029\041\240\029q\045b\236\094q\163b\029\041\232\163jq\236\232\029\041\236\159\215q\029\041\236q\228b\045q\094\041bb\029\094q\171b\159q\041\232\228\145a\025\032\223\154\028\093\154a\093M\219\158M\207\093a\093\145\171\158\223e\171\158\223\036\211\171\158\223\145A\012M\215\215\126\012\061r\207E\130\142\134\008\195\138r\130\203r\195\130\195r\061\012\004A\130\191\016\191\248r\012\187\012\195\061\126\145\012\195\061\008\061\248\215\215\126\012\061r\012\195\061\008\061\248r\187\012E\130\142\008\061\248\145\041e\155\158\036\211\145\041\236\037\232nb\033\029\236\159q\171b\037\037bZ\215q\044\227a\171q\228q\171\159b\228q\041\236\159eq\044\227a\171q\228q\240\175b\155\236q\041\236\159qiZ\240\163\029\094q\044\227a\171\040eq\044\094eq\041\232j\041\236\094\029q\159bb\171qb\163q\232\029\094qZ\240\216q\044\094eq\044\227a\171qf\228\162\041\145b\155\236\159q\041\236\159qZ\240\216\145b\163q\029\041\236qZ\240\216q\029bq\041\236\159\145\044\227a\171q\228q\240\175b\155\236q\041\236\159\145\163b\029q\029b\037\045\145\175\232jq\175\240\163f\215q\044\094eq\044\045qn\240\159\094qZ\232\029\041qb\171\171\232n\236\159\094\145\029\041\236qn\041\240\094\236q\041\240\094q\037\236\171\029q\029\041\236q\175\240\163f\215q\171\236Zqn\240\159\094q\171\159b\228q\163bZqb\163\145\175\240nfq\240\029q\029\041\236q\175\240\163f\215q\240\094q\228\240\163\216qn\240\159\094q\240\094q\175\236\171b\159\236\145",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Props')local c
-=require('ZED_Core/ZED_SpikeStrip')local d,e,f,g,h,i,j,k=a.CFG,a.N,a.log,a.nat,a
-.dist,a.player,a.ncall,a.SLOW return function(l,m)local n={
-_ZS[1],'h->b'}local o,p={_ZS[2],
-_ZS[3]},{_ZS[4],_ZS[3]}local q=_ZS[5]local r=
-_ZS[6]local s=0 local function t(u)if s<40 then s+=1 f(_ZS[7]
-..u)end end function l.engine(u)if d.cruiser_damaged_engine==false then return 1
-end return math.clamp(((u.eng or 1)-0.1)/0.5,0,1)end local function u(v,w,x)
-local y,z=tonumber(g(o,w)),tonumber(g(p,w))if not y or y>1.01 then return end z=
-z and z<=1.01 and z or 1 local A=math.clamp(tonumber(d.strength_cruiser)or 1,0.1
-,20)if not x.eng then x.eng,x.game_e,x.game_b=math.max(y,0),y,z if A~=1 then
-pcall(j,r,_ZS[8],w,math.clamp(1/A,0.05,3))end end local B=(math.max(0,x.
-game_e-y)+math.max(0,x.game_b-z)*0.5)/A x.game_e,x.game_b=y,z local C=0 if x.
-crash and x.crash.t<=0 then local D=x.crash.most x.crash=nil C=0.65*(math.max(0,
-D-3)/27)^1.3*math.clamp(tonumber(d.cruiser_crash_damage)or 1,0,10)/A if C>0.04
-then t(string.format(
-_ZS[9]
-,D*3.6,C*100,B*100,z,tostring(v.i)))end end B=math.max(B,C)if B<=0.0005 then
-return end local D=x.eng x.eng=math.max(0,x.eng-B)if A>1 and x.eng-y>0.05 then
-pcall(j,q,_ZS[8],w,x.eng)x.game_e=tonumber(g(o,w))or x.eng end if d.
-cruiser_damaged_engine==false then return end if D>=0.6 and x.eng<0.6 then t(
-string.format(
-_ZS[10]
-,x.eng,y,z,tostring(v.i)))end if math.abs(l.engine(x)-(x.eng_set or 1))>0.05
-then x.eng_set=l.engine(x)l.set_gear(w,x)end end local function v(w,x,y,z)y.over
-,y.pit,y.lines,y.rail,y.far,y.help=true,nil,false,nil,false,false c.stop(w,x,z)
-pcall(j,_ZS[11],_ZS[8],x,0)t(string.
-format(_ZS[12],z,tostring(w.i)))end function l.
-car_state(w,x,y,z)y.hit,y.air=math.max(0,(y.hit or 0)-z),y.air or 0 if y.over
-then return end local A,B=g(k.N_ENTITY_VELOCITY,x,false)if type(A)==_ZS[13]then
-local C=math.sqrt(A*A+B*B)if y.crash and y.crash.t>0 then y.crash.t-=z y.crash.
-most=math.max(y.crash.most,y.crash.v-C)end if y.was_v and y.was_v-C>2.5+30*z
-then if not y.crash and not y.rail and not y.far then y.crash={t=0.2,v=y.was_v,
-most=y.was_v-C}end if y.hit<=0 then y.hits=(y.hits or 0)+1 end y.hit=math.clamp(
-tonumber(d.cruiser_hit_pause)or 1,0,5)end y.was_v=C end y.air=g(n,x)==true and 0
-or y.air+z if y.air>4 and(y.was_v or 0)<4 then return v(w,x,y,
-_ZS[14])end y.look_t=(y.look_t or 0)-z if y.look_t>0 then
-return end y.look_t=0.33 u(w,x,y)if d.cruiser_damaged_engine~=false and(y.eng or
-1)<=math.clamp(tonumber(d.cruiser_engine_fails_at)or 0.15,0,0.9)then pcall(j,q,
-_ZS[8],x,0)pcall(j,l.N_SET_VEHICLE_ENGINE_ON[1],l.N_SET_VEHICLE_ENGINE_ON[2],
-x,false,true,true)pcall(j,_ZS[15],'h,b->',x,true)v(w,
-x,y,_ZS[16])end end function l.get_out(w,x,y)if x.out_for==x.vehicle then
-return end if g(k.N_IN_VEHICLE,x.ped,false)==true then if(l.car_speed(x.ped)or 0
-)<3 then pcall(j,l.N_TASK_LEAVE_ANY_VEHICLE[1],l.N_TASK_LEAVE_ANY_VEHICLE[2],x.
-ped,0,0)end return end x.out_for,x.board=x.vehicle,nil if y and x.phase==
-_ZS[17]then m.pursue(w,x,y,_ZS[18])end end l.LIFT={id=0xd72e9cc2-
-0x100000000,lobby=1,roof=6,x=-975.22,y=-1234.97,z=5.62,fx=0.94,fy=-0.34,up={-
-980.38,-1233.02,45.54},land={-978.56,-1242.84,45.54},camp=0,off=0,said=0}local 
-function w(x)if l.LIFT.said<40 then l.LIFT.said+=1 f(_ZS[19]..x)end end
-local function x(y,z,...)local A,B=pcall(j,y,z,...)return A and B or nil end
-local function y(z)x(_ZS[20],_ZS[21],l.LIFT.id,z,true)end
-local function z()return tonumber(x(_ZS[22],_ZS[23],l.LIFT.id))
-end local function A()return tonumber(x(_ZS[24],_ZS[25],l.LIFT.
-id))or 0 end local function B()local C=x(_ZS[26],_ZS[27],l.LIFT.id
-)if type(C)~=_ZS[28]or not vise.native.handle_valid(C)or not m.exists(C)then
-return nil,0,0 end return g(e.GET_ENTITY_COORDS,C,true)end local function C(D,E,
-F,G,H)pcall(j,_ZS[29],_ZS[30],D,E,F,G,H,string.
-rep('\0',16),false,0,-1)end function l.lift_tick(D)local E=l.LIFT local F,G=k.
-heist.zones[99],i()local H,I,J=nil,nil,nil if G then H,I,J=g(e.GET_ENTITY_COORDS
-,G,true)end local K=F and type(H)==_ZS[13]and not k.paused and d.
-zone_big_elevator~=false and not F.retreating and m.stars(F,G)>0 and J>40 and(H+
-965)^2+(I+1240)^2<3600 E.camp=K and E.camp+D or 0 E.off=math.max(0,E.off-D)local 
-function L(M,N)M.lift=nil if F and G and m.exists(M.ped)and not M.down then m.
-pursue(F,M,G,N,true)end end local M=E.run if not M then if E.camp<math.max(0,
-tonumber(d.zone_big_elevator_seconds)or 10)or not K or E.off>0 then return end E
-.off=3 local N={}for O,P in ipairs(F.officers or{})do if P.down or P.marksman or
-P.phase~=_ZS[17]or not P.arm_done or not m.exists(P.ped)or l.down(P.ped)or g(k.
-N_IN_VEHICLE,P.ped,false)==true then continue end local Q,R,S=g(e.
-GET_ENTITY_COORDS,P.ped,true)if type(Q)==_ZS[13]and S<40 then N[#N+1]={O=P,d=h(
-Q,R,S,E.x,E.y,E.z)}end end if#N==0 then return end table.sort(N,function(O,P)
-return O.d<P.d end)M={list={},step='walk',t=0,again=0}for O=1,math.min(#N,math.
-clamp(math.floor(tonumber(d.zone_big_elevator_officers)or 3),1,4))do local P=N[O
-].O P.vault,P.lift=nil,true local Q=(O-2)*0.8 table.insert(M.list,{O=P,x=E.x+E.
-fx*2.2-E.fy*Q,y=E.y+E.fy*2.2+E.fx*Q})g(e.CLEAR_TASKS_SOFT,P.ped,false,false)C(P.
-ped,M.list[O].x,M.list[O].y,E.z,2)end E.run=M w(string.format(
-_ZS[31]
-,E.camp,#M.list,N[1].d))return end for N=#M.list,1,-1 do local O=M.list[N].O if
-O.down or not m.exists(O.ped)or l.down(O.ped)then O.lift=nil table.remove(M.list
-,N)end end local function N(O,P)for Q,R in ipairs(M.list)do L(R.O,O)end w(O)E.
-run,E.off=nil,P end if#M.list==0 then return N(_ZS[32],5)end if
-M.step~='ride'and(not K or x(_ZS[33],_ZS[34],E.id,G)==true)then
-return N(K and _ZS[35]or _ZS[36],5)end M.t+=
-D M.again+=D local function O(P)M.step,M.t,M.again=P,0,0 end if M.step=='walk'or
-M.step=='call'then local P=0 for Q,R in ipairs(M.list)do local S,T,U=g(e.
-GET_ENTITY_COORDS,R.O.ped,true)R.near=type(S)==_ZS[13]and(S-R.x)^2+(T-R.y)^2<6
-and math.abs(U-E.z)<1.5 if R.near then P+=1 elseif M.again>=4 then C(R.O.ped,R.x
-,R.y,E.z,2)end end if M.again>=4 then M.again=0 end if M.step=='walk'then if P==
-#M.list or P>0 and M.t>30 then for Q=#M.list,1,-1 do if not M.list[Q].near then
-L(table.remove(M.list,Q).O,'')end end x(_ZS[37],'i32->',E.id)y(E.
-lobby)O('call')elseif M.t>60 then return N(_ZS[38],30)
-end else local Q=z()==E.lobby and A()>0.5 if Q or M.t>20 then if not Q then w(
-string.format(_ZS[39],tostring(z()),A()))end
-local R,S=B()if not Q or not R or(R-E.x)^2+(S-E.y)^2>9 then R,S=E.x,E.y end if Q
-then for T,U in ipairs(M.list)do g(e.CLEAR_TASKS_SOFT,U.O.ped,false,false)C(U.O.
-ped,R+(T-2)*0.3,S+(T-2)*-0.45,E.z,1)end end O(Q and'board'or'ride')end end
-elseif M.step=='board'then local P=0 for Q,R in ipairs(M.list)do if x(
-_ZS[33],_ZS[34],E.id,R.O.ped)==true then P+=1 end end if P==#M.
-list or M.t>8 then w(string.format(
-_ZS[40],P,#M.list,M.t))y(E.roof)O(
-'ride')end elseif M.step=='ride'then local P=z()==E.roof if P and M.t>3 or M.t>
-40 then local Q,R,S=B()local T=P and A()<0.2 if not P or not Q or S<40 then Q,R,
-S=E.up[1],E.up[2],E.up[3]-0.94 end local U,V=0,0 for W,X in ipairs(M.list)do
-local Y,Z,_=g(e.GET_ENTITY_COORDS,X.O.ped,true)if type(_)==_ZS[13]and _>40 then
-U+=1 continue end local aa=P and(T or not l.in_view(Q,R,S+1,1.5))and{Q,R,S+0.94}
-or E.land if not l.in_view(aa[1],aa[2],aa[3],1.5)or aa~=E.land and T then g(e.
-SET_COORDS,X.O.ped,aa[1]+(W-2)*0.35,aa[2]+(W-2)*-0.35,aa[3],false,false,false,0)
-V+=1 end end if U+V<#M.list and M.t<60 then return end w(string.format(
-_ZS[41]
-,M.t,tostring(z()),U,V))for aa,W in ipairs(M.list)do L(W.O,
-_ZS[42])end E.watch={list=M.list,t=0}E.run,E.off=nil,math.
-max(5,tonumber(d.zone_big_elevator_again)or 20)end end end function l.lift_after
-(aa)local D=l.LIFT.watch if not D then return end D.t+=aa if D.t<10 then return
-end l.LIFT.watch=nil local E,F=l.LIFT.up,l.LIFT.land for G,H in ipairs(D.list)do
-if not m.exists(H.O.ped)or H.O.down then continue end local I,J,K=g(e.
-GET_ENTITY_COORDS,H.O.ped,true)if type(I)==_ZS[13]and K>40 and(I-E[1])^2+(J-E[2
-])^2<2.5 and not l.in_view(F[1],F[2],F[3],1.5)and m.unseen(H.O.ped,0)then g(e.
-SET_COORDS,H.O.ped,F[1]+(G-2)*0.35,F[2]+(G-2)*-0.35,F[3],false,false,false,0)w(
-_ZS[43])
-end end end l.flashes={}local aa={key=nil,near=6,far=26,fuse=1.3,off=6,said=0,
-tag=53}local D={_ZS[44],_ZS[45]}local function E(F)if aa.said<
-40 then aa.said+=1 f(_ZS[46]..F)end end function l.flash_look(F)aa.off
-=math.max(0,aa.off-F)local G=i()if d.zone_flash==false or d.zone_flash_throw==
-false or k.paused or not G or not b.can_make()then return end local H,I,J=g(e.
-GET_ENTITY_COORDS,G,true)if type(H)~=_ZS[13]then return end local K=g(k.
-N_IN_VEHICLE,G,false)==true local L,M,N=nil,aa.far,nil for O,P in pairs(k.heist.
-zones)do if P.retreating or K or m.stars(P,G)<=0 then continue end for Q,R in
-ipairs(P.officers or{})do R.flash_wait=math.max(0,(R.flash_wait or 0)-F)if R.
-down or R.lift or R.phase~=_ZS[17]or not R.arm_done or not m.exists(R.ped)then
-continue end local S,T,U=g(e.GET_ENTITY_COORDS,R.ped,true)if type(S)~=_ZS[13]
-then continue end local V=h(S,T,U,H,I,J)if V>45 then R.saw=nil continue end if
-g(e.HAS_CLEAR_LOS,R.ped,G,true,true)==true then R.saw={x=H,y=I,z=J,t=0}elseif R.
-saw then R.saw.t+=F if R.saw.t>math.max(0,tonumber(d.zone_flash_memory)or 8)then
-R.saw=nil end end local W=R.saw if not W or aa.off>0 or R.marksman or R.
-flash_wait>0 or g(k.N_IN_VEHICLE,R.ped,false)==true or l.down(R.ped)then
-continue end local X=h(S,T,U,W.x,W.y,W.z)if X>aa.near and X<M and math.abs(W.z-U
-)<5 then L,M,N=R,X,P end end end if not L then return end aa.key=aa.key or vise.
-mm3_64(_ZS[47])b.want(aa.key)if not b.loaded(aa.key
-)then return end local O,P,Q=g(e.GET_ENTITY_COORDS,L.ped,true)local R=tonumber(
-g(D,L.ped,28422))or 0 local S,T,U=nil,nil,nil if R>0 then S,T,U=g({
-_ZS[48],_ZS[49]},L.ped,R)end if type(S)
-~=_ZS[13]or h(S,T,U,O,P,Q)>2 then S,T,U=O,P,Q+0.6 end local V=L.saw local W,X=
-math.atan2(P-V.y,O-V.x)+(math.random()-0.5)*2,1.2+math.random()*1.6 local Z,_,ab
-=V.x+math.cos(W)*X,V.y+math.sin(W)*X,V.z-0.92 local ac=g(e.LOS_PROBE,S,T,U+0.3,Z
-,_,ab+0.6,1,L.ped,4)if type(ac)==_ZS[13]and ac~=0 then local ad,ae,af,ag=buffer
-.create(64),buffer.create(64),buffer.create(64),buffer.create(16)g(e.
-SHAPE_RESULT,ac,ad,ae,af,ag,false)if buffer.readi32(ad,0)~=0 then aa.off=1
-return end end local ad={t=0,x=S,y=T,z=U,tx=Z,ty=_,tz=ab,len=math.clamp(M/13,0.5
-,1.6),up=math.clamp(M*0.09,0.4,1.4)}ad.mx,ad.my,ad.mz=S,T,Q-3 ad.old=b.before(ad
-.mx,ad.my,ad.mz,1,aa.key)if not b.make(aa.key,ad.mx,ad.my,ad.mz)then aa.off=10
-return end table.insert(l.flashes,ad)aa.off=math.max(3,tonumber(d.
-zone_flash_every)or 12)L.flash_wait=math.max(aa.off,tonumber(d.zone_flash_again)
-or 20)E(string.format(_ZS[50],M,
-tostring(N.i),V.t<=0 and _ZS[51]or string.format(_ZS[52],V.
-t)))end function l.flash_fly(ab)for ac=#l.flashes,1,-1 do local ad=l.flashes[ac]
-ad.wait=(ad.wait or 0)+ab if not ad.e then ad.e=b.new(ad.mx,ad.my,ad.mz,1,aa.key
-,ad.old)if ad.e then b.still(ad.e)elseif ad.wait>1 then table.remove(l.flashes,
-ac)E(_ZS[53])end if not ad.e then continue end end ad.t+=ab
-local ae=math.min(1,ad.t/ad.len)if ae<1 or not ad.lies then g(e.SET_COORDS,ad.e,
-ad.x+(ad.tx-ad.x)*ae,ad.y+(ad.ty-ad.y)*ae,ad.z+(ad.tz-ad.z)*ae+4*ad.up*ae*(1-ae)
-,false,false,false,0)g(e.SET_ROT,ad.e,(ad.t*9)%6.28,math.pi/2,0,2,false)ad.lies=
-ae>=1 end if ad.t>=ad.len+aa.fuse then table.remove(l.flashes,ac)b.kill(ad.e)
-local af,ag=pcall(j,_ZS[54],_ZS[55],ad.tx,ad.ty,ad.
-tz+0.15,aa.tag,1,true,false,0.4)E(af and _ZS[56]or _ZS[57]..
-tostring(ag))end end end local ab=string.rep('\0',16)local ac={
-_ZS[58],_ZS[59]}local ad=0 local ae=3 local function af(
-ag)if ad<40 then ad+=1 f(_ZS[60]..ag)end end function l.gun_reach()return
-math.clamp(tonumber(d.zone_big_helicopter_range_feet)or 600,50,3000)*0.3048 end
-function l.gunners_gone(ag)if ag.gun_req then l.unit_adopt(ag.gun_req)end ag.
-gun_req=nil for F,G in ipairs(ag.gunners or{})do if m.exists(G.ped)then l.erase(
-G.ped)end end ag.gunners=nil end local function ag(F,G,H,I,J,K,L,M,N,O)local P=
-tonumber(d.zone_big_ff50_weapon)or 0xf6f083a9 local Q,R,S=M,N,O+0.25 if math.
-random()*100>=math.clamp(tonumber(d.zone_big_ff50_accuracy)or 80,0,100)then
-local T,U=math.random()*6.28,0.9+math.random()*1.6 Q,R=Q+math.cos(T)*U,R+math.
-sin(T)*U end local T,U,V=(Q-J)/I,(R-K)/I,(S-L)/I if not l.fused(_ZS[61])
-then return end pcall(j,_ZS[62],_ZS[63],J+T*3
-,K+U*3,L+V*3,Q,R,S,math.floor(math.clamp(tonumber(d.zone_big_helicopter_damage)
-or 45,0,500)),true,P,ab,true,300,false)G.fired=(G.fired or 0)+1 if G.fired<=3
-then af(string.format(_ZS[64],G.fired,I))end
-end function l.gunners(F,G,H,I)local J=math.clamp(math.floor(tonumber(d.
-zone_big_helicopter_gunners)or 2),0,2)if J==0 or G.down or not G.pilot or not m.
-exists(G.vehicle)then return end G.gunners=G.gunners or{}G.gun_t=(G.gun_t or 0)+
-I if#G.gunners<J and(G.gun_fails or 0)<4 and G.gun_t>=0.5 then if not G.gun_req
-then local K,L,M=g(e.GET_ENTITY_COORDS,G.vehicle,true)if type(K)~=_ZS[13]then
-return end G.gun_t=0 local N,O=pcall(j,l.N_CREATE_PED_TRACKED[1],l.
-N_CREATE_PED_TRACKED[2],m.model(),K,L,M+3,0)if N and type(O)==_ZS[13]and O~=0
-then G.gun_req=O else G.gun_fails=(G.gun_fails or 0)+1 end else local K,L=m.
-poll(G.gun_req)if K=='ready'then G.gun_req,G.gun_t=nil,0 local M=#G.gunners+1
-pcall(j,l.N_SET_PED_INTO_VEH[1],l.N_SET_PED_INTO_VEH[2],L,G.vehicle,M)pcall(j,l.
-N_SET_ENTITY_VISIBLE[1],l.N_SET_ENTITY_VISIBLE[2],L,true)pcall(j,
-_ZS[65],'h,b->',L,true)for N,O in{[75]=false,[61]=true,[7]=true
-,[43]=true}do pcall(j,_ZS[66],_ZS[67],L,N,O)end
-table.insert(G.gunners,{ped=L,vehicle=G.vehicle,marksman=true,gunner=true,seat=M
-,phase=_ZS[68],way=ae,t=0,order=0})elseif K==_ZS[69]then G.gun_req,G.gun_t,G.
-gun_fails=nil,0,(G.gun_fails or 0)+1 end end end local K,L,M=nil,nil,nil if H
-and m.exists(H)then K,L,M=g(e.GET_ENTITY_COORDS,H,true)end local N=type(K)==
-_ZS[13]and m.stars(F,H)>0 local O=l.gun_reach()local P=math.max(1,tonumber(d.
-zone_big_ff50_shot_seconds)or 2)for Q=#G.gunners,1,-1 do local R=G.gunners[Q]R.
-look=(R.look or 0)+I R.since=(R.since or 0)+I if R.look<0.25 then continue end
-local S=R.look R.look=0 if not m.exists(R.ped)then table.remove(G.gunners,Q)G.
-gun_fails=4 continue end if R.down or l.down(R.ped)then if not R.down then af(
-_ZS[70])end R.down=true continue end m.arm(F,R,S)R.seat_t=(R.
-seat_t or 0)+S if not R.seated and R.seat_t>=0.6 then R.seat_t=0 local T,U=
-pcall(j,ac[1],ac[2],R.ped,G.vehicle,false,false,false)if T and U==true then R.
-seated=true af(string.format(_ZS[71]
-,R.seat))else R.seat_n=(R.seat_n or 0)+1 if R.seat_n>5 then af(
-_ZS[72])l.erase(R.ped)table.remove(G.gunners,Q)G.
-gun_fails=4 continue end R.seat=({1,2,0,3,4})[(R.seat+R.seat_n)%5+1]pcall(j,l.
-N_SET_PED_INTO_VEH[1],l.N_SET_PED_INTO_VEH[2],R.ped,G.vehicle,R.seat)end end if
-not N or not R.seated or not R.arm_done or G.leaving then R.on=nil continue end
-local T,U,V=g(e.GET_ENTITY_COORDS,R.ped,true)if type(T)~=_ZS[13]then continue
-end local W=math.max(1,h(T,U,V,K,L,M))local X=W<=O and g(e.HAS_CLEAR_LOS,R.ped,H
-,true,true)==true R.order-=S if R.way==3 and not R.on then R.on=true pcall(j,l.
-N_TASK_COMBAT_PED[1],l.N_TASK_COMBAT_PED[2],R.ped,H,0,0,0,0)end if R.way<3 and(R
-.order<=0 or not R.on)then local Z=R.on and R.way==1 and g({
-_ZS[73],_ZS[74]},R.ped,H)==true R.order,R.on=6,true if Z then
-elseif R.way==1 then pcall(j,l.N_TASK_COMBAT_PED[1],l.N_TASK_COMBAT_PED[2],R.ped
-,H,0,0,0,0)else pcall(j,_ZS[75],_ZS[76],R.ped,H,20
-)end end local Z=R.ammo and R.ammo.n or 0 if Z>(R.shots or 0)or g(e.SHOOTING,R.
-ped)==true then R.shots=Z if not R.works then R.works=true ae=R.way af(R.way==1
-and _ZS[77]or R.way==2 and
-_ZS[78]or _ZS[79])end R.
-t=0 if R.way==3 then R.way=1 end end R.t=X and R.t+S or R.t if R.t>=8 and R.way<
-3 and not R.works then R.way,R.t,R.order=R.way+1,0,0 ae=math.max(ae,R.way)af(R.
-way==2 and _ZS[80]or
-_ZS[81])elseif R.works and R.t>=30
-then R.works,R.t=nil,0 end if R.way==3 and X and R.since>=P+(R.wait or 0)then R.
-since,R.wait=0,math.random()*1.5 ag(G,R,H,W,T,U,V,K,L,M)end end end function l.
-heli_again()return math.clamp(tonumber(d.zone_big_helicopter_again)or 120,5,3600
-)end function l.big_chase(F,G)if F.i~=99 or not G or F.no_more or(tonumber(g(e.
-GET_WANTED,G))or 0)<=0 then return false end return F.road_car~=nil or F.far~=
-nil end local F={_ZS[82],_ZS[83]}local function G(H,I)local
-J=g(F,H,I)return type(J)==_ZS[13]and J==J and J>-200 and J<2000 and J or nil
-end local function H(I,J,K,L)local M=I.way local N=M and M[#M]if not M or(J-N.x)
-^2+(K-N.y)^2>80*80 then I.way={{x=J,y=K,z=L}}return I.way end if(J-N.x)^2+(K-N.y
-)^2>=36 then M[#M+1]={x=J,y=K,z=L}if#M>40 then table.remove(M,1)end end return M
-end function l.heli_follow(I,J,K,L)local M,N,O=g(e.GET_ENTITY_COORDS,K,true)
-local P,Q,R=g(e.GET_ENTITY_COORDS,J.vehicle,true)if type(M)~=_ZS[13]or type(P)
-~=_ZS[13]or J.lost or L<=0 then return end local S,T=g(k.N_ENTITY_VELOCITY,K,
-false)if type(S)~=_ZS[13]then S,T=0,0 end local U,V,W=g(k.N_ENTITY_VELOCITY,J.
-vehicle,false)if type(U)~=_ZS[13]then return end local X=math.sqrt(S*S+T*T)
-local Z=H(J,M,N,O)local _,ah=nil,45*45 for ai,aj in ipairs(Z)do local ak=(aj.x-P
-)^2+(aj.y-Q)^2 if ak<=ah then _,ah=ai,ak end end local ai=math.sqrt((M-P)^2+(N-Q
-)^2)if ai<45 then _=_ or#Z end local aj,ak,al=M,N,O if _ and ai>12 then local am
-=Z[math.min(#Z,_+1+math.floor(math.sqrt(U*U+V*V)/12))]if am then aj,ak,al=am.x,
-am.y,math.max(am.z,O)end end local am=math.clamp(tonumber(d.
-zone_big_helicopter_follow_height)or 45,25,150)al+=am J.roof_t=(J.roof_t or 1)+L
-if J.roof_t>=0.25 then J.roof_t=0 local an=nil for ao=0,4 do local ap=G(P+U*ao*
-0.8,Q+V*ao*0.8)if ap then an=math.max(an or ap,ap)end end J.roof=an end if not _
-then al=math.clamp(J.roof and J.roof+15 or O+90,al,O+250)end if(P-I.x)^2+(Q-I.y)
-^2<55*55 then al=math.max(al,I.z+l.heli_altitude(I))end if not _ and g(l.
-N_COLLIDED,J.vehicle)==true then J.touched=3 end J.touched=math.max(0,(J.touched
-or 0)-L)if J.touched>0 then al=math.max(al,R+20)end local an=g(l.N_ABOVE_GROUND,
-J.vehicle,false)if type(an)==_ZS[13]and an<18 then al=math.max(al,R+10)end if J
-.low~=true then J.low=true g(l.N_NO_ROOF_HEIGHT,J.vehicle,true)end J.follow_t=(J
-.follow_t or 99)+L local ao=J.follow_x==nil or(M-J.follow_x)^2+(N-J.follow_y)^2
->=20*20 or math.abs(al-(J.follow_z or al))>12 if J.follow_t>=8 or ao and J.
-follow_t>=1 then local ap=J.follow_x==nil or J.follow_t>=99 J.follow_t,J.
-follow_x,J.follow_y,J.follow_z=0,M,N,al if ap then pcall(j,
-_ZS[84],'h,b->',J.pilot,true)pcall(j,
-_ZS[65],'h,b->',J.pilot,true)for aq,ar in{7,43}do pcall(j,
-_ZS[66],_ZS[67],J.pilot,ar,true)end end local aq=
-math.clamp(X*1.3+15,25,80)local ar=string.rep(string.char(0),16)pcall(j,l.
-N_TASK_HELI_MISSION[1],l.N_TASK_HELI_MISSION[2],J.pilot,J.vehicle,ar,ar,M,N,al,4
-,aq,30,-1,math.max(20,math.floor(al)),-1,16,0,0,0,0,0,0)end local ap=J.fly if
-not ap or(ap.x-U)^2+(ap.y-V)^2>15*15 or math.abs(ap.z-W)>15 then ap={x=U,y=V,z=
-math.clamp(W,-20,20)}J.fly=ap end local aq,ar=aj-P,ak-Q local as=math.sqrt(aq*aq
-+ar*ar)local at=math.min(95,math.max(0,ai-20)*0.6+X)if ai<25 then at=math.min(at
-,X)end local au,av=0,0 if as>3 and ai>12 then au,av=aq/as*at,ar/as*at elseif X>1
-then au,av=S*0.9,T*0.9 end local aw,ax=au-ap.x,av-ap.y local ay=math.sqrt(aw*aw+
-ax*ax)local az=20*L if ay>az then aw,ax=aw/ay*az,ax/ay*az end ap.x,ap.y=ap.x+aw,
-ap.y+ax ap.z+=math.clamp(math.clamp((al-R)*0.6,-22,14)-ap.z,-16*L,16*L)pcall(j,
-_ZS[85],_ZS[86],J.vehicle,ap.x,ap.y,ap.z)J.told_t=(J.
-told_t or 8)+L if J.told_t>=10 and(J.told_n or 0)<40 then J.told_t,J.told_n=0,(J
-.told_n or 0)+1 f(string.format(
-_ZS[87]
-,ai,R-O,al-O,_ and _ZS[88]or _ZS[89],J.roof and string.format(
-_ZS[90],J.roof-O)or _ZS[91],math.sqrt(U*U+V*V)*3.6))end end
-function l.chase_limit(ah,ai,aj,ak)local al,am=nil,nil if ai and m.exists(ai)
-then al,am=g(e.GET_ENTITY_COORDS,ai,true)end local an=math.clamp(tonumber(d.
-zone_big_chase_distance)or 100,50,1000)local ao=type(al)==_ZS[13]and math.sqrt(
-(al-ah.x)^2+(am-ah.y)^2)or 0 local ap=ao>(ah.chasing and an-20 or an)and(
-tonumber(g(e.GET_WANTED,ai))or 0)>0 if ap~=(ah.chasing==true)then ah.chasing,ah.
-chase_gap=ap,0 f(string.format(_ZS[92],ap and
-_ZS[93]or
-_ZS[94],aj))end ah.chase_gap=(ah.chase_gap or
-0)+ak if not ap then return false end return aj>=math.clamp(math.floor(tonumber(
-d.zone_big_chase_cruisers)or 6),0,12)or ah.chase_gap<math.max(1,tonumber(d.
-zone_big_chase_again)or 30)end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props")
+local Spikes = require("ZED_Core/ZED_SpikeStrip")
+local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
+
+return function(Squad: any, X: any): ()
+
+local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
+local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" }
+local SET_ENGINE = "0x74B9AB107423A466"
+local BENDS = "0x900563B76B45FEF7"
+local states = 0
+local function state_say(text: string): ()
+	if states < 40 then
+		states += 1
+
+	end
+end
+function Squad.engine(G: any): number
+	if CFG.cruiser_damaged_engine == false then return 1.0 end
+	return math.clamp(((G.eng or 1.0) - 0.1) / 0.5, 0.0, 1.0)
+end
+local function damage(Z: any, car: any, G: any): ()
+	local e, b = tonumber(nat(ENGINE, car)), tonumber(nat(BODY, car))
+	if not e or e > 1.01 then return end
+	b = b and b <= 1.01 and b or 1.0
+	local strong = math.clamp(tonumber(CFG.strength_cruiser) or 1.0, 0.1, 20.0)
+	if not G.eng then
+		G.eng, G.game_e, G.game_b = math.max(e, 0.0), e, b
+		if strong ~= 1.0 then pcall(ncall, BENDS, "h,f32->", car, math.clamp(1.0 / strong, 0.05, 3.0)) end
+	end
+
+	local lost = (math.max(0.0, G.game_e - e) + math.max(0.0, G.game_b - b) * 0.5) / strong
+	G.game_e, G.game_b = e, b
+
+	local crash = 0.0
+	if G.crash and G.crash.t <= 0.0 then
+		local dv = G.crash.most
+		G.crash = nil
+		crash = 0.65 * (math.max(0.0, dv - 3.0) / 27.0) ^ 1.3 * math.clamp(tonumber(CFG.cruiser_crash_damage) or 1.0, 0.0, 10.0) / strong
+		if crash > 0.04 then  end
+	end
+	lost = math.max(lost, crash)
+	if lost <= 0.0005 then return end
+	local was = G.eng
+	G.eng = math.max(0.0, G.eng - lost)
+
+	if strong > 1.0 and G.eng - e > 0.05 then
+		pcall(ncall, SET_ENGINE, "h,f32->", car, G.eng)
+		G.game_e = tonumber(nat(ENGINE, car)) or G.eng
+	end
+	if CFG.cruiser_damaged_engine == false then return end
+	if was >= 0.6 and G.eng < 0.6 then  end
+	if math.abs(Squad.engine(G) - (G.eng_set or 1.0)) > 0.05 then
+		G.eng_set = Squad.engine(G)
+		Squad.set_gear(car, G)
+	end
+end
+local function done_for(Z: any, car: any, G: any, why: string): ()
+	G.over, G.pit, G.lines, G.rail, G.far, G.help = true, nil, false, nil, false, false
+	Spikes.stop(Z, car, why)
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+
+end
+function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
+	G.hit, G.air = math.max(0.0, (G.hit or 0.0) - dt), G.air or 0.0
+	if G.over then return end
+	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(vx) == "number" then
+		local v = math.sqrt(vx * vx + vy * vy)
+
+		if G.crash and G.crash.t > 0.0 then
+			G.crash.t -= dt
+			G.crash.most = math.max(G.crash.most, G.crash.v - v)
+		end
+		if G.was_v and G.was_v - v > 2.5 + 30.0 * dt then
+			if not G.crash and not G.rail and not G.far then G.crash = { t = 0.2, v = G.was_v, most = G.was_v - v } end
+			if G.hit <= 0.0 then G.hits = (G.hits or 0) + 1 end
+			G.hit = math.clamp(tonumber(CFG.cruiser_hit_pause) or 1.0, 0.0, 5.0)
+		end
+		G.was_v = v
+	end
+	G.air = nat(ALL_WHEELS, car) == true and 0.0 or G.air + dt
+	if G.air > 4.0 and (G.was_v or 0.0) < 4.0 then return done_for(Z, car, G, "on its roof or its side") end
+	G.look_t = (G.look_t or 0.0) - dt
+	if G.look_t > 0.0 then return end
+	G.look_t = 0.33
+	damage(Z, car, G)
+	if CFG.cruiser_damaged_engine ~= false and (G.eng or 1.0) <= math.clamp(tonumber(CFG.cruiser_engine_fails_at) or 0.15, 0.0, 0.9) then
+		pcall(ncall, SET_ENGINE, "h,f32->", car, 0.0)
+		pcall(ncall, Squad.N_SET_VEHICLE_ENGINE_ON[1], Squad.N_SET_VEHICLE_ENGINE_ON[2], car, false, true, true)
+		pcall(ncall, "VEHICLE::SET_VEHICLE_UNDRIVEABLE", "h,b->", car, true)
+		done_for(Z, car, G, "engine dead")
+	end
+end
+function Squad.get_out(Z: any, O: any, her: any): ()
+	if O.out_for == O.vehicle then return end
+	if nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+		if (Squad.car_speed(O.ped) or 0.0) < 3.0 then pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0) end
+		return
+	end
+	O.out_for, O.board = O.vehicle, nil
+	if her and O.phase == "combat" then X.pursue(Z, O, her, "his car is done for") end
+end
+
+Squad.LIFT = { id = 0xD72E9CC2 - 0x100000000, lobby = 1, roof = 6, x = -975.22, y = -1234.97, z = 5.62,
+	fx = 0.94, fy = -0.34,
+	up = { -980.38, -1233.02, 45.54 }, land = { -978.56, -1242.84, 45.54 },
+	camp = 0.0, off = 0.0, said = 0 }
+local function lift_say(text: string): ()
+	if Squad.LIFT.said < 40 then
+		Squad.LIFT.said += 1
+
+	end
+end
+local function lift_ask(hash: string, sig: string, ...: any): any
+	local ok, r = pcall(ncall, hash, sig, ...)
+	return ok and r or nil
+end
+local function lift_send(floor: number): () lift_ask("0x44237F5568BF8AB6", "i32,i32,b->", Squad.LIFT.id, floor, true) end
+local function lift_floor(): number? return tonumber(lift_ask("0x3E6850828449100F", "i32->i32", Squad.LIFT.id)) end
+local function lift_doors(): number return tonumber(lift_ask("0x94EEF9AB986182A1", "i32->f32", Squad.LIFT.id)) or 0.0 end
+local function lift_car(): (number?, number, number)
+	local car = lift_ask("0x4AA9A66CA9376574", "i32->h", Squad.LIFT.id)
+	if type(car) ~= "string" or not vise.native.handle_valid(car) or not X.exists(car) then return nil, 0.0, 0.0 end
+	return nat(N.GET_ENTITY_COORDS, car, true)
+end
+local function lift_go(ped: any, x: number, y: number, z: number, pace: number): ()
+	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", ped, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0)
+end
+function Squad.lift_tick(step: number): ()
+	local L = Squad.LIFT
+	local Z, her = SLOW.heist.zones[99], player()
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if her then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
+	local on = Z and type(hx) == "number" and not SLOW.paused and CFG.zone_big_elevator ~= false and not Z.retreating and X.stars(Z, her) > 0
+		and hz > 40.0 and (hx + 965.0) ^ 2 + (hy + 1240.0) ^ 2 < 3600.0
+	L.camp = on and L.camp + step or 0.0
+	L.off = math.max(0.0, L.off - step)
+	local function free(O: any, why: string): ()
+		O.lift = nil
+		if Z and her and X.exists(O.ped) and not O.down then X.pursue(Z, O, her, why, true) end
+	end
+	local R = L.run
+	if not R then
+		if L.camp < math.max(0.0, tonumber(CFG.zone_big_elevator_seconds) or 10.0) or not on or L.off > 0.0 then return end
+		L.off = 3.0
+		local near = {}
+		for _, O in ipairs(Z.officers or {}) do
+			if O.down or O.marksman or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			if type(x) == "number" and z < 40.0 then near[#near + 1] = { O = O, d = dist(x, y, z, L.x, L.y, L.z) } end
+		end
+		if #near == 0 then return end
+		table.sort(near, function(a, b) return a.d < b.d end)
+		R = { list = {}, step = "walk", t = 0.0, again = 0.0 }
+		for i = 1, math.min(#near, math.clamp(math.floor(tonumber(CFG.zone_big_elevator_officers) or 3), 1, 4)) do
+			local O = near[i].O
+			O.vault, O.lift = nil, true
+			local across = (i - 2) * 0.8
+			table.insert(R.list, { O = O, x = L.x + L.fx * 2.2 - L.fy * across, y = L.y + L.fy * 2.2 + L.fx * across })
+			nat(N.CLEAR_TASKS_SOFT, O.ped, false, false)
+			lift_go(O.ped, R.list[i].x, R.list[i].y, L.z, 2.0)
+		end
+		L.run = R
+
+		return
+	end
+
+	for i = #R.list, 1, -1 do
+		local O = R.list[i].O
+		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then
+			O.lift = nil
+			table.remove(R.list, i)
+		end
+	end
+	local function stop(why: string, wait: number): ()
+		for _, P in ipairs(R.list) do free(P.O, why) end
+
+		L.run, L.off = nil, wait
+	end
+	if #R.list == 0 then return stop("nobody is left of them", 5.0) end
+
+	if R.step ~= "ride" and (not on or lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, her) == true) then return stop(on and "she is in it herself" or "she is not up there any more", 5.0) end
+	R.t += step
+	R.again += step
+	local function next_step(name: string): () R.step, R.t, R.again = name, 0.0, 0.0 end
+	if R.step == "walk" or R.step == "call" then
+		local here = 0
+		for _, P in ipairs(R.list) do
+			local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+			P.near = type(x) == "number" and (x - P.x) ^ 2 + (y - P.y) ^ 2 < 6.0 and math.abs(z - L.z) < 1.5
+			if P.near then here += 1
+			elseif R.again >= 4.0 then lift_go(P.O.ped, P.x, P.y, L.z, 2.0) end
+		end
+		if R.again >= 4.0 then R.again = 0.0 end
+		if R.step == "walk" then
+			if here == #R.list or here > 0 and R.t > 30.0 then
+				for i = #R.list, 1, -1 do
+					if not R.list[i].near then free(table.remove(R.list, i).O, "") end
+				end
+				lift_ask("0x4DF095208267EDC3", "i32->", L.id)
+				lift_send(L.lobby)
+				next_step("call")
+			elseif R.t > 60.0 then return stop("they do not get to the elevator", 30.0) end
+		else
+			local open = lift_floor() == L.lobby and lift_doors() > 0.5
+			if open or R.t > 20.0 then
+				if not open then  end
+				local cx, cy = lift_car()
+				if not open or not cx or (cx - L.x) ^ 2 + (cy - L.y) ^ 2 > 9.0 then cx, cy = L.x, L.y end
+				if open then
+					for i, P in ipairs(R.list) do
+						nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
+						lift_go(P.O.ped, cx :: number + (i - 2) * 0.3, cy + (i - 2) * -0.45, L.z, 1.0)
+					end
+				end
+				next_step(open and "board" or "ride")
+			end
+		end
+	elseif R.step == "board" then
+		local inside = 0
+		for _, P in ipairs(R.list) do if lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, P.O.ped) == true then inside += 1 end end
+		if inside == #R.list or R.t > 8.0 then
+
+			lift_send(L.roof)
+			next_step("ride")
+		end
+	elseif R.step == "ride" then
+		local there = lift_floor() == L.roof
+		if there and R.t > 3.0 or R.t > 40.0 then
+			local cx, cy, cz = lift_car()
+			local shut = there and lift_doors() < 0.2
+			if not there or not cx or cz < 40.0 then cx, cy, cz = L.up[1], L.up[2], L.up[3] - 0.94 end
+			local rode, put = 0, 0
+			for i, P in ipairs(R.list) do
+				local _, _, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+				if type(z) == "number" and z > 40.0 then rode += 1 continue end
+
+				local a = there and (shut or not Squad.in_view(cx :: number, cy, cz + 1.0, 1.5)) and { cx, cy, cz + 0.94 } or L.land
+				if not Squad.in_view(a[1], a[2], a[3], 1.5) or a ~= L.land and shut then
+					nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
+					put += 1
+				end
+			end
+			if rode + put < #R.list and R.t < 60.0 then return end
+
+			for _, P in ipairs(R.list) do free(P.O, "came up with the elevator") end
+			L.watch = { list = R.list, t = 0.0 }
+			L.run, L.off = nil, math.max(5.0, tonumber(CFG.zone_big_elevator_again) or 20.0)
+		end
+	end
+end
+
+function Squad.lift_after(step: number): ()
+	local W = Squad.LIFT.watch
+	if not W then return end
+	W.t += step
+	if W.t < 10.0 then return end
+	Squad.LIFT.watch = nil
+	local u, a = Squad.LIFT.up, Squad.LIFT.land
+	for i, P in ipairs(W.list) do
+		if not X.exists(P.O.ped) or P.O.down then continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+		if type(x) == "number" and z > 40.0 and (x - u[1]) ^ 2 + (y - u[2]) ^ 2 < 2.5 and not Squad.in_view(a[1], a[2], a[3], 1.5) and X.unseen(P.O.ped, 0.0) then
+			nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
+
+		end
+	end
+end
+
+Squad.flashes = {} :: { any }
+local FL = { key = nil :: any, near = 6.0, far = 26.0, fuse = 1.3, off = 6.0, said = 0, tag = 53 }
+local RIGHT_HAND = { "0x41A551CEC0BD72F7", "h,i32->i32" }
+local function flash_say(text: string): ()
+	if FL.said < 40 then
+		FL.said += 1
+
+	end
+end
+function Squad.flash_look(step: number): ()
+	FL.off = math.max(0.0, FL.off - step)
+	local her = player()
+	if CFG.zone_flash == false or CFG.zone_flash_throw == false or SLOW.paused or not her or not Props.can_make() then return end
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(hx) ~= "number" then return end
+	local drives = nat(SLOW.N_IN_VEHICLE, her, false) == true
+	local best, best_d, best_Z = nil :: any, FL.far, nil :: any
+	for _, Z in pairs(SLOW.heist.zones) do
+		if Z.retreating or drives or X.stars(Z, her) <= 0 then continue end
+		for _, O in ipairs(Z.officers or {}) do
+			O.flash_wait = math.max(0.0, (O.flash_wait or 0.0) - step)
+			if O.down or O.lift or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) then continue end
+			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			if type(x) ~= "number" then continue end
+			local d = dist(x, y, z, hx, hy, hz)
+			if d > 45.0 then O.saw = nil continue end
+			if nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true then O.saw = { x = hx, y = hy, z = hz, t = 0.0 }
+			elseif O.saw then
+				O.saw.t += step
+				if O.saw.t > math.max(0.0, tonumber(CFG.zone_flash_memory) or 8.0) then O.saw = nil end
+			end
+			local W = O.saw
+			if not W or FL.off > 0.0 or O.marksman or O.flash_wait > 0.0 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or Squad.down(O.ped) then continue end
+			local far = dist(x, y, z, W.x, W.y, W.z)
+			if far > FL.near and far < best_d and math.abs(W.z - z) < 5.0 then best, best_d, best_Z = O, far, Z end
+		end
+	end
+	if not best then return end
+	FL.key = FL.key or vise.mm3_64("prop_am_energy_blackdragon_can_01a")
+	Props.want(FL.key)
+	if not Props.loaded(FL.key) then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, best.ped, true)
+	local bone = tonumber(nat(RIGHT_HAND, best.ped, 28422)) or 0
+	local px, py, pz = nil :: any, nil :: any, nil :: any
+	if bone > 0 then px, py, pz = nat({ "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3" }, best.ped, bone) end
+	if type(px) ~= "number" or dist(px, py, pz, x, y, z) > 2.0 then px, py, pz = x, y, z + 0.6 end
+
+	local W = best.saw
+	local a, r = math.atan2(y - W.y, x - W.x) + (math.random() - 0.5) * 2.0, 1.2 + math.random() * 1.6
+	local tx, ty, tz = W.x + math.cos(a) * r, W.y + math.sin(a) * r, W.z - 0.92
+
+	local probe = nat(N.LOS_PROBE, px, py, pz + 0.3, tx, ty, tz + 0.6, 1, best.ped, 4)
+	if type(probe) == "number" and probe ~= 0 then
+		local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+		nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+		if buffer.readi32(hit, 0) ~= 0 then
+			FL.off = 1.0
+			return
+		end
+	end
+	local F = { t = 0.0, x = px, y = py, z = pz, tx = tx, ty = ty, tz = tz, len = math.clamp(best_d / 13.0, 0.5, 1.6), up = math.clamp(best_d * 0.09, 0.4, 1.4) } :: any
+
+	F.mx, F.my, F.mz = px, py, z - 3.0
+	F.old = Props.before(F.mx, F.my, F.mz, 1.0, FL.key)
+	if not Props.make(FL.key, F.mx, F.my, F.mz) then FL.off = 10.0 return end
+	table.insert(Squad.flashes, F)
+	FL.off = math.max(3.0, tonumber(CFG.zone_flash_every) or 12.0)
+	best.flash_wait = math.max(FL.off, tonumber(CFG.zone_flash_again) or 20.0)
+
+end
+function Squad.flash_fly(dt: number): ()
+	for i = #Squad.flashes, 1, -1 do
+		local F = Squad.flashes[i]
+		F.wait = (F.wait or 0.0) + dt
+		if not F.e then
+			F.e = Props.new(F.mx, F.my, F.mz, 1.0, FL.key, F.old)
+			if F.e then Props.still(F.e)
+			elseif F.wait > 1.0 then
+				table.remove(Squad.flashes, i)
+
+			end
+			if not F.e then continue end
+		end
+		F.t += dt
+		local q = math.min(1.0, F.t / F.len)
+		if q < 1.0 or not F.lies then
+			nat(N.SET_COORDS, F.e, F.x + (F.tx - F.x) * q, F.y + (F.ty - F.y) * q, F.z + (F.tz - F.z) * q + 4.0 * F.up * q * (1.0 - q), false, false, false, 0.0)
+			nat(N.SET_ROT, F.e, (F.t * 9.0) % 6.28, math.pi / 2, 0.0, 2, false)
+			F.lies = q >= 1.0
+		end
+		if F.t >= F.len + FL.fuse then
+			table.remove(Squad.flashes, i)
+			Props.kill(F.e)
+			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4)
+
+		end
+	end
+end
+
+local NOBODY = string.rep("\0", 16)
+local SEATED = { "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b" }
+local gun_lines = 0
+
+local gun_way = 3
+local function gun_say(text: string): ()
+	if gun_lines < 40 then
+		gun_lines += 1
+
+	end
+end
+function Squad.gun_reach(): number return math.clamp(tonumber(CFG.zone_big_helicopter_range_feet) or 600.0, 50.0, 3000.0) * 0.3048 end
+function Squad.gunners_gone(H: any): ()
+	if H.gun_req then Squad.unit_adopt(H.gun_req) end
+	H.gun_req = nil
+	for _, O in ipairs(H.gunners or {}) do if X.exists(O.ped) then Squad.erase(O.ped) end end
+	H.gunners = nil
+end
+local function gunner_shoots(H: any, O: any, her: any, d: number, x: number, y: number, z: number, hx: number, hy: number, hz: number): ()
+	local w = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9
+	local tx, ty, tz = hx, hy, hz + 0.25
+	if math.random() * 100.0 >= math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100) then
+		local a, r = math.random() * 6.28, 0.9 + math.random() * 1.6
+		tx, ty = tx + math.cos(a) * r, ty + math.sin(a) * r
+	end
+	local dx, dy, dz = (tx - x) / d, (ty - y) / d, (tz - z) / d
+	if not Squad.fused("gunner shot") then return end
+
+	pcall(ncall, "0x389F90D37989AB34", "v3,v3,i32,b,u32,h,b,f32,b->", x + dx * 3.0, y + dy * 3.0, z + dz * 3.0, tx, ty, tz,
+		math.floor(math.clamp(tonumber(CFG.zone_big_helicopter_damage) or 45, 0, 500)), true, w, NOBODY, true, 300.0, false)
+	O.fired = (O.fired or 0) + 1
+	if O.fired <= 3 then  end
+end
+function Squad.gunners(Z: any, H: any, her: any, dt: number): ()
+	local want = math.clamp(math.floor(tonumber(CFG.zone_big_helicopter_gunners) or 2), 0, 2)
+	if want == 0 or H.down or not H.pilot or not X.exists(H.vehicle) then return end
+	H.gunners = H.gunners or {}
+	H.gun_t = (H.gun_t or 0.0) + dt
+
+	if #H.gunners < want and (H.gun_fails or 0) < 4 and H.gun_t >= 0.5 then
+		if not H.gun_req then
+			local x, y, z = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+			if type(x) ~= "number" then return end
+			H.gun_t = 0.0
+			local ok, req = pcall(ncall, Squad.N_CREATE_PED_TRACKED[1], Squad.N_CREATE_PED_TRACKED[2], X.model(), x, y, z + 3.0, 0.0)
+			if ok and type(req) == "number" and req ~= 0 then H.gun_req = req else H.gun_fails = (H.gun_fails or 0) + 1 end
+		else
+			local state, ped = X.poll(H.gun_req)
+			if state == "ready" then
+				H.gun_req, H.gun_t = nil, 0.0
+				local seat = #H.gunners + 1
+				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], ped, H.vehicle, seat)
+				pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], ped, true)
+				pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", ped, true)
+				for a, on in { [75] = false, [61] = true, [7] = true, [43] = true } do
+					pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", ped, a, on)
+				end
+				table.insert(H.gunners, { ped = ped, vehicle = H.vehicle, marksman = true, gunner = true, seat = seat, phase = "gunner", way = gun_way, t = 0.0, order = 0.0 })
+			elseif state == "failed" then
+				H.gun_req, H.gun_t, H.gun_fails = nil, 0.0, (H.gun_fails or 0) + 1
+			end
+		end
+	end
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if her and X.exists(her) then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
+	local wanted = type(hx) == "number" and X.stars(Z, her) > 0
+	local reach = Squad.gun_reach()
+	local gap = math.max(1.0, tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0)
+	for i = #H.gunners, 1, -1 do
+		local O = H.gunners[i]
+		O.look = (O.look or 0.0) + dt
+		O.since = (O.since or 0.0) + dt
+		if O.look < 0.25 then continue end
+		local step = O.look
+		O.look = 0.0
+		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end
+		if O.down or Squad.down(O.ped) then
+			if not O.down then  end
+			O.down = true
+			continue
+		end
+		X.arm(Z, O, step)
+
+		O.seat_t = (O.seat_t or 0.0) + step
+		if not O.seated and O.seat_t >= 0.6 then
+			O.seat_t = 0.0
+			local ok, sits = pcall(ncall, SEATED[1], SEATED[2], O.ped, H.vehicle, false, false, false)
+			if ok and sits == true then
+				O.seated = true
+
+			else
+				O.seat_n = (O.seat_n or 0) + 1
+				if O.seat_n > 5 then
+
+					Squad.erase(O.ped)
+					table.remove(H.gunners, i)
+					H.gun_fails = 4
+					continue
+				end
+				O.seat = ({ 1, 2, 0, 3, 4 })[(O.seat + O.seat_n) % 5 + 1]
+				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], O.ped, H.vehicle, O.seat)
+			end
+		end
+		if not wanted or not O.seated or not O.arm_done or H.leaving then O.on = nil continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) ~= "number" then continue end
+		local d = math.max(1.0, dist(x, y, z, hx, hy, hz))
+		local sees = d <= reach and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true
+		O.order -= step
+		if O.way == 3 and not O.on then
+			O.on = true
+			pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
+		end
+		if O.way < 3 and (O.order <= 0.0 or not O.on) then
+			local fights = O.on and O.way == 1 and nat({ "PED::IS_PED_IN_COMBAT", "h,h->b" }, O.ped, her) == true
+			O.order, O.on = 6.0, true
+			if fights then
+
+			elseif O.way == 1 then pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
+			else pcall(ncall, "TASK::TASK_VEHICLE_SHOOT_AT_PED", "h,h,f32->", O.ped, her, 20.0) end
+		end
+
+		local shots = O.ammo and O.ammo.n or 0
+		if shots > (O.shots or 0) or nat(N.SHOOTING, O.ped) == true then
+			O.shots = shots
+			if not O.works then
+				O.works = true
+				gun_way = O.way
+
+			end
+			O.t = 0.0
+			if O.way == 3 then O.way = 1 end
+		end
+		O.t = sees and O.t + step or O.t
+		if O.t >= 8.0 and O.way < 3 and not O.works then
+			O.way, O.t, O.order = O.way + 1, 0.0, 0.0
+			gun_way = math.max(gun_way, O.way)
+
+		elseif O.works and O.t >= 30.0 then
+			O.works, O.t = nil, 0.0
+		end
+		if O.way == 3 and sees and O.since >= gap + (O.wait or 0.0) then
+			O.since, O.wait = 0.0, math.random() * 1.5
+			gunner_shoots(H, O, her, d, x, y, z, hx, hy, hz)
+		end
+	end
+end
+
+function Squad.heli_again(): number return math.clamp(tonumber(CFG.zone_big_helicopter_again) or 120.0, 5.0, 3600.0) end
+
+function Squad.big_chase(Z: any, her: any): boolean
+	if Z.i ~= 99 or not her or Z.no_more or (tonumber(nat(N.GET_WANTED, her)) or 0) <= 0 then return false end
+	return Z.road_car ~= nil or Z.far ~= nil
+end
+
+local ROOFS = { "0x12754704D63DB404", "f32,f32->f32" }
+local function roof(x: number, y: number): number?
+	local h = nat(ROOFS, x, y)
+	return type(h) == "number" and h == h and h > -200.0 and h < 2000.0 and h or nil
+end
+
+local function her_way(H: any, x: number, y: number, z: number): any
+	local W = H.way
+	local last = W and W[#W]
+	if not W or (x - last.x) ^ 2 + (y - last.y) ^ 2 > 80.0 * 80.0 then
+		H.way = { { x = x, y = y, z = z } }
+		return H.way
+	end
+	if (x - last.x) ^ 2 + (y - last.y) ^ 2 >= 36.0 then
+		W[#W + 1] = { x = x, y = y, z = z }
+		if #W > 40 then table.remove(W, 1) end
+	end
+	return W
+end
+function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(x) ~= "number" or type(hx) ~= "number" or H.lost or dt <= 0.0 then return end
+	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, her, false)
+	if type(vx) ~= "number" then vx, vy = 0.0, 0.0 end
+	local wx, wy, wz = nat(SLOW.N_ENTITY_VELOCITY, H.vehicle, false)
+	if type(wx) ~= "number" then return end
+	local hers = math.sqrt(vx * vx + vy * vy)
+
+	local W = her_way(H, x, y, z)
+	local near, nearest = nil :: any, 45.0 * 45.0
+	for i, P in ipairs(W) do
+		local d = (P.x - hx) ^ 2 + (P.y - hy) ^ 2
+		if d <= nearest then near, nearest = i, d end
+	end
+	local to_her = math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2)
+	if to_her < 45.0 then near = near or #W end
+	local tx, ty, tz = x, y, z
+	if near and to_her > 12.0 then
+		local P = W[math.min(#W, near + 1 + math.floor(math.sqrt(wx * wx + wy * wy) / 12.0))]
+		if P then tx, ty, tz = P.x, P.y, math.max(P.z, z) end
+	end
+
+	local up = math.clamp(tonumber(CFG.zone_big_helicopter_follow_height) or 45.0, 25.0, 150.0)
+	tz += up
+	H.roof_t = (H.roof_t or 1.0) + dt
+	if H.roof_t >= 0.25 then
+		H.roof_t = 0.0
+		local most = nil :: number?
+		for i = 0, 4 do
+			local h = roof(hx + wx * i * 0.8, hy + wy * i * 0.8)
+			if h then most = math.max(most or h, h) end
+		end
+		H.roof = most
+	end
+	if not near then tz = math.clamp(H.roof and H.roof + 15.0 or z + 90.0, tz, z + 250.0) end
+	if (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 < 55.0 * 55.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end
+	if not near and nat(Squad.N_COLLIDED, H.vehicle) == true then H.touched = 3.0 end
+	H.touched = math.max(0.0, (H.touched or 0.0) - dt)
+	if H.touched > 0.0 then tz = math.max(tz, hz + 20.0) end
+	local under = nat(Squad.N_ABOVE_GROUND, H.vehicle, false)
+	if type(under) == "number" and under < 18.0 then tz = math.max(tz, hz + 10.0) end
+	if H.low ~= true then
+		H.low = true
+		nat(Squad.N_NO_ROOF_HEIGHT, H.vehicle, true)
+	end
+
+	H.follow_t = (H.follow_t or 99.0) + dt
+	local far = H.follow_x == nil or (x - H.follow_x) ^ 2 + (y - H.follow_y) ^ 2 >= 20.0 * 20.0 or math.abs(tz - (H.follow_z or tz)) > 12.0
+	if H.follow_t >= 8.0 or far and H.follow_t >= 1.0 then
+		local first = H.follow_x == nil or H.follow_t >= 99.0
+		H.follow_t, H.follow_x, H.follow_y, H.follow_z = 0.0, x, y, tz
+		if first then
+			pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+			pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+			for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end
+		end
+		local speed = math.clamp(hers * 1.3 + 15.0, 25.0, 80.0)
+		local none = string.rep(string.char(0), 16)
+		pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, x, y, tz, 4, speed, 30.0, -1.0, math.max(20, math.floor(tz)), -1.0, 16,
+			0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	end
+
+	local C = H.fly
+	if not C or (C.x - wx) ^ 2 + (C.y - wy) ^ 2 > 15.0 * 15.0 or math.abs(C.z - wz) > 15.0 then
+		C = { x = wx, y = wy, z = math.clamp(wz, -20.0, 20.0) }
+		H.fly = C
+	end
+	local dx, dy = tx - hx, ty - hy
+	local d = math.sqrt(dx * dx + dy * dy)
+	local go = math.min(95.0, math.max(0.0, to_her - 20.0) * 0.6 + hers)
+	if to_her < 25.0 then go = math.min(go, hers) end
+	local bx, by = 0.0, 0.0
+	if d > 3.0 and to_her > 12.0 then bx, by = dx / d * go, dy / d * go elseif hers > 1.0 then bx, by = vx * 0.9, vy * 0.9 end
+	local ax, ay = bx - C.x, by - C.y
+	local l = math.sqrt(ax * ax + ay * ay)
+	local most = 20.0 * dt
+	if l > most then ax, ay = ax / l * most, ay / l * most end
+	C.x, C.y = C.x + ax, C.y + ay
+	C.z += math.clamp(math.clamp((tz - hz) * 0.6, -22.0, 14.0) - C.z, -16.0 * dt, 16.0 * dt)
+	pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", H.vehicle, C.x, C.y, C.z)
+
+	H.told_t = (H.told_t or 8.0) + dt
+	if H.told_t >= 10.0 and (H.told_n or 0) < 40 then
+		H.told_t, H.told_n = 0.0, (H.told_n or 0) + 1
+
+	end
+end
+
+function Squad.chase_limit(Z: any, her: any, live: number, dt: number): boolean
+	local x, y = nil :: any, nil :: any
+	if her and X.exists(her) then x, y = nat(N.GET_ENTITY_COORDS, her, true) end
+	local wide = math.clamp(tonumber(CFG.zone_big_chase_distance) or 100.0, 50.0, 1000.0)
+	local d = type(x) == "number" and math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) or 0.0
+	local on = d > (Z.chasing and wide - 20.0 or wide) and (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
+	if on ~= (Z.chasing == true) then
+		Z.chasing, Z.chase_gap = on, 0.0
+
+	end
+	Z.chase_gap = (Z.chase_gap or 0.0) + dt
+	if not on then return false end
+	return live >= math.clamp(math.floor(tonumber(CFG.zone_big_chase_cruisers) or 6), 0, 12) or Z.chase_gap < math.max(1.0, tonumber(CFG.zone_big_chase_again) or 30.0)
+end
+
+end

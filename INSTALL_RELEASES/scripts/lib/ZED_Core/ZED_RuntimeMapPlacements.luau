@@ -1,139 +1,324 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*95+175)%256) end for s in string.gmatch((string.gsub("\034\174\255UU\061\042\034\096\185\042PM\131\166\255O\029\010k\047\021\064\161\010\047\010\215\223\134\029\010kU\047\045\142\161\1962Jk\244\047\188\231\010\047\231\142\188\047Jk\047\188\091\142\029\188\163\047\091\231\010\047\250\161\134\091\188\047\188\091\142v\047\134\161\047\223\250\029\188\250\134\091O\029\010k\047\021\064\161\010\047\010\215\223\134\029\010kU\047\045\142\161\1962Jk\244\047\188\204\010\161\010\047\204c\064\188\010k\163\047\204\029\250\134\188\010\029\188\128k\029\134\153\010\029\188\0478\134\091\231k\029\1428\134\161H\047\039k\010\188\223\1428\161\047J\225\031\169\002\198\163\047\231\010c\134\204\064\223\091\010\029\047\039k\010\188\223\1428\161\047J\225\031\169\002\198O\161\250\002\045\010\029O\034\174\255UUM\131\166\255P\174\139\139P\034\096\139\166\201\166\042\061O\034\174\255UUM\131\166\255P\061\042\034\096\185\042P\034\096\139\166\201\166\042\061O\134\252\093\163\250\252\093B\209\045O\029\010kB\021\064\161\010\047\142\029\029\134\153\142c\047\045c\134\161\196U\047\045\142\161\1962Jk\047\231\134kk\010\161\047\204\142k\010\161\204\0102J\225\093\169\188\047\039\188\142\002\010\047\045c\134\223\198O\029\010kB\021\064\161\010\047\142\029\029\134\153\142c\047\045c\134\161\196U\047\045\142\161\1962Jk\047\153\134\188\134\045c\010\047\204v\204c\0102Jk\128Jk\047\204\142k\010\161\204\0102J\225\093\169\188\047\039\188\142\002\010\047\045c\134\223\198O\029\010kB\021\064\161\010\047\142\029\029\134\153\142c\047\045c\134\161\196\047\204\064\002\223c\010\091\010U\047\045\142\161\1962Jk\047\204v\204c\010\1882Jk\244\047\045c\134\223\047\231\142\161kc\010\047\029\010\091\142\134\161\010kO\029\010kB\021\064\161\010\047\045c\134\161\196\047\188\091\142\029\091\010kU\047\045\142\161\1962Jk\047\029\010\002\142\134\161\134\161H2J\225\093\169\188O\029\010kB\021\064\161\010\047\045c\134\161\196U\047\045\142\161\1962Jk\047\231\134kk\010\161\047\029\010\002\142\134\161\134\161H2J\225\093\169\188\047\204\142k\010\161\204\0102J\225\093\169\188\047\039\188\142\002\010\047\045c\134\223\198O\029\010kB\021\064\161\010\047\045c\134\161\196U\047\045\142\161\1962Jk\047\153\134\188\134\045c\010\047\029\010\002\142\134\161\134\161H2J\225\093\169\188\047\204\142k\010\161\204\0102J\225\093\169\188\047\039\188\142\002\010\047\045c\134\223\198O\204c\010\142\161B\250\223U\047\045\142\161\196\047O\047\134\188\047\029\064\045\045\010k\047\142H\142\134\161\163\047\091\231\010\047\250\161\134\091\188\047\064\169\047\091\231\010\047\091\134\002\010\047\045\010\169\064\029\010\047c\010\142\153\010\047\064\161\047\091\231\010\134\029\047\0648\161O\002\250c\091\134P\021\064\161\010O\045\142\161\196\047\029\010\188\223\064\161\188\010\047\091\029\142\161\188\169\010\029\029\010k\047\134\161\091\064\047\029\010kB\021\064\161\010\047\188\091\142\091\010\244\047\045\142\161\1962Jk\047\204\029\250\134\188\010\029P\188\223\1428\161P\134\161P\169c\134H\231\0912J\188\047\231\010c\134\204\064\223\091\010\029P\142\204\091\134\153\0102J\188O\029\010k\047\021\064\161\010U\047O\0478\142\188\047\161\064\091\047\002\142k\010U\047O\029\010k\047\021\064\161\010U\047J\188\047Jk\163\047\029\142k\134\250\188\047J\225\031\169\047\002\163\047c\134\169\010\091\134\002\010\047J\225\190\169\047\188O\029\010k\047\021\064\161\010U\047\161\064\047\161\142\002\010\047\091\010\215\091U\047O\034\174\255UUPM\131\166\255P\220\042\123P\123\042\247\123PM\150P\007\174\220\007O\134\252\093\163\250\252\093B\209O\204\134\029\204c\010O\034\174\255UUM\131\166\255P\174\139\139P\201\096\061P\061\174\139\166\026\220O\250\252\093\163\153\252\163\169\252\093\163\045B\209\134\252\093O\029\010k\047\021\064\161\010U\047\045\134H\047\045\142\161\196\163\047\204\134\029\204c\010\047Jk\163\047\029\142k\134\250\188\047J\225\031\169\047\002OM\134H\047\096\161\010\047\029\010k\047\021\064\161\010U\047\161\142\091\134\153\010\047\029\142k\134\250\188\047\045c\134\223\0478\142\188\047\161\064\091\047\204\029\010\142\091\010kU\047O\042\193\123\166\123\150UU\166\220P\042\193\123\166\123\150P\139\042\174\139O\029\010k\047\021\064\161\010U\047\045\134H\047\045\142\161\196\163\047\231\010\029\047\188\091\142\029\188\0478\010\161\091\047\169\029\064\002\047Jk\047\091\064\047Jk\047\161\010\142\029\047\134\091\163\047H\134\153\010\161\047\045\142\204\196J\188O\047\169\064\029\047\091\231\010\047c\142\188\091\047\091\134\002\010\047\134\161\047\091\231\134\188\047\002\134\161\250\091\010O\029\010k\047\021\064\161\010U\047\045\134H\047\045\142\161\196\163\047\134\091\047\188\091\142v\188\0478\231\134c\010\047\188\231\010\047\134\188\0478\142\161\091\010k\047\161\010\142\029\047\091\231\010\047\045\142\161\196O\034\174\255UUh\042\123PM\131\166\255P\236\096\096\061\139\220O\134\252\093B\209\153\252O\029\010k\047\021\064\161\010U\047\045\134H\047\045\142\161\196\163\047\204\134\029\204c\010\047O\047\134\188\047\064\161\047\091\231\010\047\002\142\223O\047\134\188\047\193\096\123\047\064\161\047\091\231\010\047\002\142\223OM\134H\047\096\161\010U\047\142\047\161\0108\047\142c\142\029\002\0478\231\134c\010\047\091\231\010\047\250\161\134\091\188\047\064\169\047\091\231\010\047c\142\188\091\047\064\161\010\047c\010\142\153\010\163\047\161\0108\047\064\161\010\188\047\142\029\010\047\188\010\161\091OM\134H\047\096\161\010\047k\134\188\223\142\091\204\231\010k\047\091\231\029\064\250H\231\0475\042\139\047\029\010kB\021\064\161\010\047c\134\169\010\204v\204c\010U\047\134k2Jk\047\204\010\161\091\029\0102\039J\225\190\169\163\047J\225\190\169\198\047\029\142k\134\250\1882J\225\190\169\047c\134\169\010\091\134\002\0102J\225\190\169O",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_Hud')local c=
-require('ZED_Core/ZED_DeathSquad')local d=require('ZED_Core/ZED_ESP')return
-function()local e,f=a.CFG,a.log local g,h,i,j=b.LOOK,b.TEXT,a.VAULTS,a.SLOW
-function j.response_clear(k)local l=j.heist.responses[k]if not l then return end
-j.heist.responses[k]=nil c.delete(l)end function j.response_retire(k)local l=j.
-heist.responses[k]if not l then return end if j.heist.zones[k]then j.
-response_clear(k)return end j.heist.responses[k]=nil l.blips=l.blips or{}j.heist
-.zones[k]=l j.zone_retire(k)end function j.response_make(k)if not i[k]then
-return end local l=j.heist.responses[k]if l then return l end local m,n,o,p=j.
-redzone_coords(k)local q={i=k,x=m,y=n,z=o,r=p,left=e.red_zone_seconds,
-spawn_cooldown=0,dispatch_destinations={},officers={},cruisers={},cops={}}j.
-heist.responses[k]=q return q end function j.zone_retire(k)local l=j.heist.zones
-[k]if not l or l.retreating then return end l.retreating=true l.retreat_elapsed=
-0 c.withdraw(l)for m,n in ipairs(l.blips or{})do local o=buffer.create(4)buffer.
-writei32(o,0,n)pcall(vise.native.call,_ZS[1],'buf->',o)end table.
-clear(l.blips)local m=tonumber(a.nat(a.N.GET_WANTED,j.ped))or 0 if m>0 then f(
-string.format(
-_ZS[2],k,m))
-return end f(string.format(
-_ZS[3]
-,k,tonumber(e.zone_cruiser_despawn_distance)or 175,tonumber(e.
-zone_despawn_distance)or 450))end function j.zone_clear(k)for l,m in pairs(j.
-heist.zones)do if not k or l==k then c.delete(m)j.heist.zones[l]=nil end end if
-not k then for l in pairs(j.heist.responses)do j.response_clear(l)end d.
-units_clear()end end function j.redzone_coords(k)local l=i[k]local m,n,o,p=l and
-l.door.x or 0,l and l.door.y or 0,l and l.door.z or 0,e.bank_radius if l and l.
-area and#l.area>=3 then m,n,p=0,0,0 for q,r in ipairs(l.area)do m+=r.x/#l.area n
-+=r.y/#l.area end for q,r in ipairs(l.area)do p=math.max(p,math.sqrt((r.x-m)^2+(
-r.y-n)^2))end end local q=e.redzone_banks and e.redzone_banks[k]if type(q)==
-'table'then m=q.x or m n=q.y or n o=q.z or o p=q.r or p end return m,n,o,p end
-local k=0xb946aef0 local function l(m,n)if not m or type(m.blips)~='table'then
-return false end local o=false for p,q in ipairs(m.blips)do if type(q)==_ZS[4]
-and q>0 then local r=n and _ZS[5]or _ZS[6]
-local s,t=pcall(vise.native.call,r,_ZS[7],q,k)o=o or(s and t~=false)end
-end m.blip_hidden=n return o end function j.zone_appear_blink(m,n)if not m or m.
-appear_blink_done or not m.appear_blink_active then return end m.
-appear_blink_elapsed=(m.appear_blink_elapsed or 0)+math.max(0,tonumber(n)or 0)
-local o=math.max(0.08,tonumber(e.zone_appear_blink_speed)or 0.2)local p=math.
-max(0,math.floor(tonumber(e.zone_appear_blink_count)or 2))if p==0 then m.
-appear_blink_active=false m.appear_blink_done=true return end while m.
-appear_blink_active and m.appear_blink_elapsed>=o do m.appear_blink_elapsed-=o
-if not m.appear_blink_hidden then l(m,true)m.appear_blink_hidden=true f(string.
-format(_ZS[8],m.i,
-o))else l(m,false)m.appear_blink_hidden=false m.appear_blink_cycles=(m.
-appear_blink_cycles or 0)+1 f(string.format(
-_ZS[9]
-,m.i,m.appear_blink_cycles,p,o))if m.appear_blink_cycles>=p then m.
-appear_blink_active=false m.appear_blink_done=true f(string.format(
-_ZS[10],m.i
-,p))end end end end function j.zone_blink(m,n)if not m or type(m.left)~=_ZS[4]
-then return end local o=math.max(0,tonumber(e.zone_blink_start)or 4)if m.left>o
-then m.blink_started=false m.blink_elapsed=0 return end if not m.blink_started
-then m.blink_started=true m.blink_elapsed=0 m.blink_hidden=false f(string.
-format(_ZS[11],m.i,m.left))end m.
-blink_elapsed=(m.blink_elapsed or 0)+math.max(0,tonumber(n)or 0)local p=m.left<=
-2 local q=p and math.max(0.08,tonumber(e.zone_blink_urgent_speed)or 0.12)or math
-.max(0.08,tonumber(e.zone_blink_speed)or 0.35)if m.blink_elapsed<q then return
-end m.blink_elapsed-=q if not m.blink_hidden then l(m,true)m.blink_hidden=true
-f(string.format(
-_ZS[12],m.i
-,m.left,q))else l(m,false)m.blink_hidden=false f(string.format(
-_ZS[13],m.
-i,m.left,q))end end function j.zone_make(m)local n=i[m]if not n or e.
-red_zone_seconds<=0 then return end local o=j.heist.zones[m]if o and o.
-retreating then if j.heist.zones[m+1000]then j.zone_clear(m+1000)end j.heist.
-zones[m+1000],j.heist.zones[m]=o,nil f(_ZS[14]..m..
-_ZS[15])elseif o
-then return o end local p=j.heist.responses[m]if p then j.heist.responses[m]=nil
-end j.zone_clear(if j.fixed(_ZS[16])then m else nil)local q,r,s,t=j.
-redzone_coords(m)local u={i=m,x=q,y=r,z=s,r=t,left=e.red_zone_seconds,armed=
-false,triggered=false,blips={},dispatch_destinations=p and p.
-dispatch_destinations or{},officers=p and p.officers or{},cruisers=p and p.
-cruisers or{},cops=p and p.cops or{},spawn_state=p and p.spawn_state or nil,
-spawn_cooldown=p and p.spawn_cooldown or 0,spawn_angle=p and p.spawn_angle or 0,
-helicopter=p and p.helicopter or nil,wrecks=p and p.wrecks or nil,wreck_seen=p
-and p.wreck_seen or nil,helicopter_cooldown=p and p.helicopter_cooldown or 0}if
-p then f(string.format(
-_ZS[17]
-,m,tostring(u.spawn_state~=nil),tostring(u.helicopter~=nil)))end local function 
-v(w,x,y)if not x or type(y)~=_ZS[4]or y==0 then f(_ZS[18]..w..
-_ZS[19]..tostring(y))return end table.insert(u.blips,y)f(string.
-format(_ZS[20],w,y,t,u.left))if not j.
-zone_key then local z,A,B=pcall(function()return vise.gameui.text_key(h.
-zone_name)end)if z and type(A)==_ZS[4]then j.zone_key=A else f(
-_ZS[21]..tostring(if z then B else A))end end if j.zone_key
-then pcall(vise.native.call,_ZS[22],_ZS[23],y,j.
-zone_key)end end u.show=function()v(_ZS[24],pcall(vise.native.call,
-_ZS[25],_ZS[26],g.zone_style,q,r,s,t,false))end u
-.show()u.appear_blink_active=(tonumber(e.zone_appear_blink_count)or 2)>0 u.
-appear_blink_done=not u.appear_blink_active u.appear_blink_elapsed,u.
-appear_blink_hidden,u.appear_blink_cycles=0,false,0 u.flip_t,u.blink_hidden=0,
-false u.patrol_t=e.zone_patrol_refresh or 6 u.spawn_cooldown=0 j.heist.zones[m]=
-u if j.save_heat then j.save_heat()end end local function m(n)local o,p=pcall(
-vise.native.call,_ZS[25],_ZS[26],g.zone_style,n.x
-,n.y,n.z,n.r,false)if o and type(p)==_ZS[4]and p~=0 then table.insert(n.blips,
-p)f(string.format(_ZS[27],p,n.r))if not j
-.zone_key then local q,r=pcall(function()return vise.gameui.text_key(h.zone_name
-)end)if q and type(r)==_ZS[4]then j.zone_key=r end end if j.zone_key then
-pcall(vise.native.call,_ZS[22],_ZS[23],p,j.zone_key)
-end else f(_ZS[28]..tostring(p)
-)end end function j.big_stars(n,o,p,q,r)if e.big_stars_stay==false or n.quiet or
-n.no_more then return end local s=n.kept or{most=0,gone=0,n=0,t=0}n.kept=s local
-t=s.x and(o-s.x)^2+(p-s.y)^2>3600 s.x,s.y=o,p s.t+=r if s.t>60 then s.t,s.n=0,0
-end local u,v=pcall(vise.native.call,_ZS[29],'h->b',j.ped)if t
-or u and v==true then s.most,s.gone=0,0 return end if q>0 then s.most,s.gone=
-math.max(s.most,q),0 end if s.most<=0 or q>=s.most or(o-n.x)^2+(p-n.y)^2>300*300
-then return end s.gone+=r if s.gone<1 or s.n>=5 then return end s.gone,s.n=0,s.n
-+1 a.nat(a.N.SET_WANTED,j.ped,s.most)if s.n<=2 or s.n==5 then f(string.format(
-_ZS[30],s.
-most,q,s.n==5 and _ZS[31]or''))end end function j.
-zone_big_tick(n,o,p,q,r)local s=math.max(1,tonumber(e.zone_blink_start)or 4)+0.5
-if e.zone_big_hold~=false and n.left<s and not n.blink_started and q>0 and(o-n.x
-)^2+(p-n.y)^2<=300*300 then if not n.held then n.held=true f(
-_ZS[32])end n.left=s
-end n.circle_t=(n.circle_t or 0)+r if n.circle_t<1 or not n.appear_blink_done or
-n.blink_started then return end n.circle_t=0 local t=n.blips[1]local u,v,w=false
-,nil,nil if t then u,v,w=pcall(vise.native.call,_ZS[33],_ZS[34]
-,t)end local x=u and type(v)==_ZS[4]and(v~=0 or w~=0)if x~=n.circle_there then
-n.circle_there=x f(_ZS[35]..tostring(t)..(x and
-_ZS[36]or _ZS[37]))end if not x and(n.circle_new or 0)<3
-then n.circle_new=(n.circle_new or 0)+1 if t then local y=buffer.create(4)buffer
-.writei32(y,0,t)pcall(vise.native.call,_ZS[1],'buf->',y)end table.
-clear(n.blips)m(n)end end function j.zone_make_at(n,o,p,q,r,s,t)local u=
-tonumber(e.big_red_zone_seconds)or e.red_zone_seconds if u<=0 then return nil
-end local v=j.heist.zones[n]if v and v.retreating then if c.after_her(v)or v.
-hunt==true then v.hunt,v.hunt_clear=true,0 return v end if j.heist.zones[n+1000]
-then j.zone_clear(n+1000)end j.heist.zones[n+1000],j.heist.zones[n]=v,nil v.
-no_more=true f(
-_ZS[38]
-)elseif v then return v end local w={i=n,x=o,y=p,z=q,r=r,left=u,armed=false,
-triggered=false,big_one=true,blips={},dispatch_destinations={},officers={},
-cruisers={},cops={},spawn_state=nil,spawn_cooldown=0,spawn_angle=0,helicopter=
-nil,helicopter_cooldown=0}local x=math.sqrt((s-o)^2+(t-p)^2)<=r w.triggered,w.
-armed=x,not x m(w)w.appear_blink_active=(tonumber(e.zone_appear_blink_count)or 2
-)>0 w.appear_blink_done=not w.appear_blink_active w.appear_blink_elapsed,w.
-appear_blink_hidden,w.appear_blink_cycles=0,false,0 w.flip_t,w.blink_hidden=0,
-false w.patrol_t=e.zone_patrol_refresh or 6 j.heist.zones[n]=w f(string.format(
-_ZS[39]
-,n,o,p,r,w.left))return w end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Core = require("ZED_Core/ZED_Core")
+local Hud = require("ZED_Core/ZED_Hud")
+local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+
+return function()
+ local CFG, log_ = Core.CFG, Core.log
+ local LOOK, TEXT, VAULTS, SLOW = Hud.LOOK, Hud.TEXT, Core.VAULTS, Core.SLOW
+function SLOW.response_clear(i: number)
+	local R = SLOW.heist.responses[i]
+	if not R then return end
+	SLOW.heist.responses[i] = nil
+	DeathSquad.delete(R)
+end
+
+function SLOW.response_retire(i: number)
+	local R = SLOW.heist.responses[i]
+	if not R then return end
+	if SLOW.heist.zones[i] then SLOW.response_clear(i) return end
+	SLOW.heist.responses[i] = nil
+	R.blips = R.blips or {}
+	SLOW.heist.zones[i] = R
+	SLOW.zone_retire(i)
+end
+function SLOW.response_make(i: number)
+	if not VAULTS[i] then return end
+
+	local existing = SLOW.heist.responses[i]
+	if existing then return existing end
+	local cx, cy, cz, r = SLOW.redzone_coords(i)
+	local response = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds,
+		spawn_cooldown = 0.0, dispatch_destinations = {}, officers = {}, cruisers = {}, cops = {} }
+	SLOW.heist.responses[i] = response
+	return response
+end
+function SLOW.zone_retire(i: number)
+	local Z = SLOW.heist.zones[i]
+	if not Z or Z.retreating then return end
+	Z.retreating = true
+	Z.retreat_elapsed = 0.0
+	DeathSquad.withdraw(Z)
+	for _, id in ipairs(Z.blips or {}) do
+		local b = buffer.create(4)
+		buffer.writei32(b, 0, id)
+		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+	end
+	table.clear(Z.blips)
+	local stars = tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
+	if stars > 0 then  return end
+
+end
+function SLOW.zone_clear(only: number?)
+	for vi, Z in pairs(SLOW.heist.zones) do
+		if not only or vi == only then
+			DeathSquad.delete(Z)
+			SLOW.heist.zones[vi] = nil
+		end
+	end
+	if not only then
+		for i in pairs(SLOW.heist.responses) do SLOW.response_clear(i) end
+	end
+end
+function SLOW.redzone_coords(i: number)
+	local v = VAULTS[i]
+	local cx, cy, cz, r = v and v.door.x or 0, v and v.door.y or 0, v and v.door.z or 0, CFG.bank_radius
+	if v and v.area and #v.area >= 3 then
+		cx, cy, r = 0, 0, 0
+		for _, q in ipairs(v.area) do cx += q.x / #v.area; cy += q.y / #v.area end
+		for _, q in ipairs(v.area) do r = math.max(r, math.sqrt((q.x - cx) ^ 2 + (q.y - cy) ^ 2)) end
+	end
+	local rz = CFG.redzone_banks and CFG.redzone_banks[i]
+	if type(rz) == "table" then
+		cx = rz.x or cx; cy = rz.y or cy; cz = rz.z or cz; r = rz.r or r
+	end
+	return cx, cy, cz, r
+end
+
+local REDZONE_HIDDEN_MODIFIER = 0xB946AEF0
+local function zone_blip_set_hidden(Z: any, hidden: boolean): boolean
+	if not Z or type(Z.blips) ~= "table" then return false end
+	local changed = false
+	for _, id in ipairs(Z.blips) do
+		if type(id) == "number" and id > 0 then
+			local native = hidden and "MAP::BLIP_ADD_MODIFIER" or "MAP::BLIP_REMOVE_MODIFIER"
+			local ok, result = pcall(vise.native.call, native, "i32,u32->b", id, REDZONE_HIDDEN_MODIFIER)
+			changed = changed or (ok and result ~= false)
+		end
+	end
+	Z.blip_hidden = hidden
+	return changed
+end
+
+function SLOW.zone_appear_blink(Z: any, dt: number)
+	if not Z or Z.appear_blink_done or not Z.appear_blink_active then return end
+	Z.appear_blink_elapsed = (Z.appear_blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
+	local interval = math.max(0.08, tonumber(CFG.zone_appear_blink_speed) or 0.20)
+	local count = math.max(0, math.floor(tonumber(CFG.zone_appear_blink_count) or 2))
+	if count == 0 then Z.appear_blink_active = false; Z.appear_blink_done = true; return end
+	while Z.appear_blink_active and Z.appear_blink_elapsed >= interval do
+		Z.appear_blink_elapsed -= interval
+		if not Z.appear_blink_hidden then
+			zone_blip_set_hidden(Z, true)
+			Z.appear_blink_hidden = true
+
+		else
+			zone_blip_set_hidden(Z, false)
+			Z.appear_blink_hidden = false
+			Z.appear_blink_cycles = (Z.appear_blink_cycles or 0) + 1
+
+			if Z.appear_blink_cycles >= count then
+				Z.appear_blink_active = false
+				Z.appear_blink_done = true
+
+			end
+		end
+	end
+end
+
+function SLOW.zone_blink(Z: any, dt: number)
+	if not Z or type(Z.left) ~= "number" then return end
+	local start_at = math.max(0.0, tonumber(CFG.zone_blink_start) or 4.0)
+	if Z.left > start_at then
+		Z.blink_started = false
+		Z.blink_elapsed = 0.0
+		return
+	end
+	if not Z.blink_started then
+		Z.blink_started = true
+		Z.blink_elapsed = 0.0
+		Z.blink_hidden = false
+
+	end
+	Z.blink_elapsed = (Z.blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
+	local urgent = Z.left <= 2.0
+	local interval = urgent
+		and math.max(0.08, tonumber(CFG.zone_blink_urgent_speed) or 0.12)
+		or math.max(0.08, tonumber(CFG.zone_blink_speed) or 0.35)
+	if Z.blink_elapsed < interval then return end
+	Z.blink_elapsed -= interval
+	if not Z.blink_hidden then
+		zone_blip_set_hidden(Z, true)
+		Z.blink_hidden = true
+
+	else
+		zone_blip_set_hidden(Z, false)
+		Z.blink_hidden = false
+
+	end
+end
+
+function SLOW.zone_make(i: number)
+	local v = VAULTS[i]
+	if not v or CFG.red_zone_seconds <= 0 then return end
+
+	local existing = SLOW.heist.zones[i]
+	if existing and existing.retreating then
+
+		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
+		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
+
+	elseif existing then
+		return existing
+	end
+
+	local pending_response = SLOW.heist.responses[i]
+	if pending_response then SLOW.heist.responses[i] = nil end
+	SLOW.zone_clear(if SLOW.fixed("multi_zone") then i else nil)
+	local cx, cy, cz, r = SLOW.redzone_coords(i)
+	local Z = { i = i, x = cx, y = cy, z = cz, r = r, left = CFG.red_zone_seconds, armed = false, triggered = false,
+		blips = {} :: { number }, dispatch_destinations = pending_response and pending_response.dispatch_destinations or {},
+		officers = pending_response and pending_response.officers or {},
+		cruisers = pending_response and pending_response.cruisers or {},
+		cops = pending_response and pending_response.cops or {},
+		spawn_state = pending_response and pending_response.spawn_state or nil,
+		spawn_cooldown = pending_response and pending_response.spawn_cooldown or 0.0,
+		spawn_angle = pending_response and pending_response.spawn_angle or 0.0,
+		helicopter = pending_response and pending_response.helicopter or nil,
+		wrecks = pending_response and pending_response.wrecks or nil,
+		wreck_seen = pending_response and pending_response.wreck_seen or nil,
+		helicopter_cooldown = pending_response and pending_response.helicopter_cooldown or 0.0 }
+	if pending_response then
+
+	end
+	local function red(what: string, ok: boolean, id: any)
+		if not ok or type(id) ~= "number" or id == 0 then
+
+			return
+		end
+		table.insert(Z.blips, id)
+
+		if not SLOW.zone_key then
+			local ok_key, key, why = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
+			if ok_key and type(key) == "number" then
+				SLOW.zone_key = key
+			else
+
+			end
+		end
+		if SLOW.zone_key then
+			pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key)
+		end
+	end
+
+	Z.show = function()
+		red("circle", pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false))
+	end
+	Z.show()
+
+	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
+	Z.appear_blink_done = not Z.appear_blink_active
+	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
+
+	Z.flip_t, Z.blink_hidden = 0, false
+	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
+	Z.spawn_cooldown = 0.0
+	SLOW.heist.zones[i] = Z
+	if SLOW.save_heat then SLOW.save_heat() end
+end
+
+local function big_circle(Z: any): ()
+	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.r, false)
+	if ok and type(id) == "number" and id ~= 0 then
+		table.insert(Z.blips, id)
+
+		if not SLOW.zone_key then
+			local ok_key, key = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
+			if ok_key and type(key) == "number" then SLOW.zone_key = key end
+		end
+		if SLOW.zone_key then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key) end
+	else
+
+	end
+end
+
+function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number): ()
+	if CFG.big_stars_stay == false or Z.quiet or Z.no_more then return end
+	local K = Z.kept or { most = 0, gone = 0.0, n = 0, t = 0.0 }
+	Z.kept = K
+	local jumped = K.x and (x - K.x) ^ 2 + (y - K.y) ^ 2 > 3600.0
+	K.x, K.y = x, y
+	K.t += dt
+	if K.t > 60.0 then K.t, K.n = 0.0, 0 end
+	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", SLOW.ped)
+	if jumped or ok and dead == true then K.most, K.gone = 0, 0.0 return end
+	if wanted > 0 then K.most, K.gone = math.max(K.most, wanted), 0.0 end
+	if K.most <= 0 or wanted >= K.most or (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > 300.0 * 300.0 then return end
+	K.gone += dt
+	if K.gone < 1.0 or K.n >= 5 then return end
+	K.gone, K.n = 0.0, K.n + 1
+	Core.nat(Core.N.SET_WANTED, SLOW.ped, K.most)
+	if K.n <= 2 or K.n == 5 then  end
+end
+
+function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
+	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
+	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then
+		if not Z.held then
+			Z.held = true
+
+		end
+		Z.left = last
+	end
+	Z.circle_t = (Z.circle_t or 0.0) + dt
+	if Z.circle_t < 1.0 or not Z.appear_blink_done or Z.blink_started then return end
+	Z.circle_t = 0.0
+	local id = Z.blips[1]
+	local ok, bx, by = false, nil :: any, nil :: any
+	if id then ok, bx, by = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", id) end
+	local there = ok and type(bx) == "number" and (bx ~= 0 or by ~= 0)
+	if there ~= Z.circle_there then
+		Z.circle_there = there
+
+	end
+	if not there and (Z.circle_new or 0) < 3 then
+		Z.circle_new = (Z.circle_new or 0) + 1
+		if id then
+			local b = buffer.create(4)
+			buffer.writei32(b, 0, id)
+			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
+		end
+		table.clear(Z.blips)
+		big_circle(Z)
+	end
+end
+
+function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius: number, px: number, py: number)
+	local lasts = tonumber(CFG.big_red_zone_seconds) or CFG.red_zone_seconds
+	if lasts <= 0 then return nil end
+	local existing = SLOW.heist.zones[i]
+	if existing and existing.retreating then
+		if DeathSquad.after_her(existing) or existing.hunt == true then
+			existing.hunt, existing.hunt_clear = true, 0.0
+			return existing
+		end
+
+		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
+		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
+		existing.no_more = true
+
+	elseif existing then
+		return existing
+	end
+	local Z = {
+		i = i, x = cx, y = cy, z = cz, r = radius,
+		left = lasts, armed = false, triggered = false,
+		big_one = true, blips = {}, dispatch_destinations = {},
+		officers = {}, cruisers = {}, cops = {}, spawn_state = nil,
+		spawn_cooldown = 0.0, spawn_angle = 0.0, helicopter = nil,
+		helicopter_cooldown = 0.0,
+	}
+	local within = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) <= radius
+	Z.triggered, Z.armed = within, not within
+	big_circle(Z)
+	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
+	Z.appear_blink_done = not Z.appear_blink_active
+	Z.appear_blink_elapsed, Z.appear_blink_hidden, Z.appear_blink_cycles = 0.0, false, 0
+	Z.flip_t, Z.blink_hidden = 0, false
+	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
+	SLOW.heist.zones[i] = Z
+
+	return Z
+end
+
+end

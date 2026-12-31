@@ -309,7 +309,8 @@ local function phone_relabel(): ()
 	if not CFG.phone_text then return end
 	local ok, h = pcall(vise.storage.get, "phone_msg")
 	if ok and type(h) == "number" then
-		log_(string.format("phone text 0x%08X: our words again: %s", h, tostring(phone_words(h))))
+		local again = phone_words(h) -- not inside the log line: the release has none
+		log_(string.format("phone text 0x%08X: our words again: %s", h, tostring(again)))
 	end
 end
 

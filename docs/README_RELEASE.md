@@ -46,7 +46,7 @@ The mod is completely separate from your game files. Install it, remove it, and 
 
 **Steps**
 1. Download the ZIP from the [latest release](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest). It is the file that starts with `ZED_BankHeist`, not "Source code".
-   No release there yet? Click the green **Code** button at the top of this page, then **Download ZIP**, and use the folder `INSTALL_RELEASES` inside it.
+   **You need build 229 or newer: build 228 does not start.** Is only 228 there? Click the green **Code** button at the top of this page, then **Download ZIP**, and use the folder `INSTALL_RELEASES` inside it.
 2. Open the ZIP.
 3. Drag the two folders inside it, `scripts` and `plugins`, into your VISE folder. That is the folder with `vise.ini` in it.
 4. If Windows asks, choose **Replace**.
@@ -201,6 +201,7 @@ Keep the file names.
 <summary><b>Nothing happens in the game</b></summary>
 
 - Is `ZED_DLC.luau` in your VISE `scripts` folder, and not in `scripts/INSTALL_RELEASES/scripts`?
+- Do you have build 229 or newer? Build 228 does not start. `vise.log` in your VISE folder says which build it is.
 - Is your VISE 1.2.0 or newer, and your game 1.0.2.1?
 - Walk a few steps, then wait about 20 seconds. During a story mission the mod stays out of the way.
 </details>
@@ -234,7 +235,7 @@ Set `zone_cruisers_max` to 2 and `zone_helicopter_enabled` to false in the setti
 <details>
 <summary><b>I found a bug</b></summary>
 
-1. Set `logging = true` in `ZED_Settings.luau` and do it again.
+1. Close the game, so that VISE finishes its file `vise.log`.
 2. Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) here. Say what you did and what went wrong, and add the file `vise.log` from your VISE folder.
    Look through the log first: it can contain folder names from your PC.
 </details>
@@ -242,10 +243,10 @@ Set `zone_cruisers_max` to 2 and `zone_helicopter_enabled` to false in the setti
 ## Want to contribute?
 Let me know, we can work together on future versions. Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) and tell me what you have in mind.
 
-The scripts are obfuscated to protect the work in them from being copied.
+The scripts are readable, but they are still my work: please don't copy or re-upload them. See the [license](#license).
 
 ## License
-Free to use in your own single-player game. You may **not** upload it again, sell it, or change and reverse engineer the scripts, which are obfuscated.
+Free to use in your own single-player game. You may **not** upload it again, sell it, copy the scripts or parts of them, or publish a changed version.
 The settings, texts and sounds named above are yours to change. The full text is in the [End User License Agreement](LICENSE). All rights reserved.
 
 **Want to share it?** Please share the link to this page, not the files.

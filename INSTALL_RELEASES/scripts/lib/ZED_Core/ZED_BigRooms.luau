@@ -1,32 +1,88 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*227+34)%256) end for s in string.gmatch((string.gsub("z\209\192\174M\139jp\015\015y\010\219\006\245\236\236j\015D\174\253\010\175\236\236M\139\033\010\219\033\139\209pM\006\253j\015\236\236M\139\033\010\219\033p\156\033pjp\015\015y\010W\245p\245\183\033\010z\209\192\174M\139j\059\006\245Mp\059\010\219\006\245\236\236j\059\006\245Mp\059\010\175\209\006\059MV\033\010\130\033M\059\006\095p\015\015y\059\010aVjy\238ja\059\010\209\218\059\006\245Mp\059\010V\015gD\059\006\245Mp\059\010\006\130M\059j\236\174\015\015p\010\015\209\006\059MV\033\010",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end return function(a)local b=a.CFG local c=a.KIT local d=a.LOGN local e=a.S local f
-=a.SLOW local g=a.STATUS local h=a.UI local i=a.VAULTS local j=a.log_ local k=a.
-nearest_vault f.ROOM={dots={},always=false,t=0}f.ROOM_NAME={public=_ZS[1]
-,staff=_ZS[2],office=_ZS[3],security=_ZS[4],server=
-_ZS[5],vault='Vault',garage=_ZS[6],stairs=_ZS[7],backstairs=
-_ZS[8],roof='Roof',outside=_ZS[9]}function f.room_load()local l=f.
-ROOM if l.list then return l.list end local m,n=f.heist_data(_ZS[10])l.
-list={}for o,p in(m and type(n)=='table'and n or{})do if type(p)=='table'and
-type(p.pts)=='table'and f.ROOM_NAME[p.kind or'']then table.insert(l.list,p)end
-end return l.list end function f.room_at(l,m,n)local o,p=nil,1e9 for q,r in f.
-room_load()do local s,t=r.z,r.z for u,v in r.pts do if v.z then s,t=math.min(s,v
-.z),math.max(t,v.z)end end if#r.pts>=3 and n>s-1 and n<t+(t-s>1.5 and 0.6 or 2.8
-)then local u,v,w=false,0,#r.pts for x=1,#r.pts do local y,z=r.pts[x],r.pts[w]if
-(y.y>m)~=(z.y>m)and l<(z.x-y.x)*(m-y.y)/(z.y-y.y)+y.x then u=not u end v+=(z.x+y
-.x)*(z.y-y.y)w=x end v=math.abs(v)/2 if u and v<p then o,p=r,v end end end
-return o end function f.room_near(l,m,n)local o=f.room_at(l,m,n)if o then return
-o end local p,q=nil,1.2 for r,s in f.room_load()do if#s.pts>=3 and n>s.z-1.5 and
-n<s.z+2.8 then for t,u in s.pts do local v=s.pts[t%#s.pts+1]local w,x=v.x-u.x,v.
-y-u.y local y=math.clamp(((l-u.x)*w+(m-u.y)*x)/math.max(w*w+x*x,0.001),0,1)local
-z=math.sqrt((u.x+y*w-l)^2+(u.y+y*x-m)^2)if z<q then p,q=s,z end end end end
-return p end function f.where_text(l,m,n,o)local p=o.z-n return string.format(
-_ZS[11],math.floor(math.sqrt((o.x-l)^2+(o.y-m)^2)+0.5),p>2.6 and _ZS[12]or
-p<-2.6 and _ZS[13]or _ZS[14])end f.BIG_BADGE={n=0,room=nil,st={alarm=
-false,cctv=false,drill=nil}}function f.big_badges(l,m,n)local o,p=f.BIG_BADGE,f.
-cards o.n-=1 if o.n<=0 then o.n=15 local q=f.room_near(l,m,n)o.room=q and q.kind
-~=_ZS[15]and q or nil o.vi=nil local r,s=k(l,m,n,150)local t,u=s and i[s],p.
-box if t and u and#f.room_load()>0 and(t.door.x-u.x)^2+(t.door.y-u.y)^2<2500
-then o.vi=s end end if not o.room and o.vi then g.badges=nil end if not o.room
-or not b.status_badges or not h then return end o.st.alarm=p.alarm_cut~=true and
-not(o.vi and e.alarm_off[o.vi])o.st.cctv=p.wiped~=true and not(o.vi and e.
-footage_off[o.vi])o.st.drill=b.kit_required and(c.drill and c.charges or-1)or
-nil g.badges=o.st end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+return function(E: any): ()
+local CFG = E.CFG
+local KIT = E.KIT
+local LOGN = E.LOGN
+local S = E.S
+local SLOW = E.SLOW
+local STATUS = E.STATUS
+local UI = E.UI
+local VAULTS = E.VAULTS
+local log_ = E.log_
+local nearest_vault = E.nearest_vault
+
+SLOW.ROOM = { dots = {}, always = false, t = 0 } :: any
+SLOW.ROOM_NAME = { public = "Public room", staff = "Staff only", office = "Office", security = "Security office", server = "Server room", vault = "Vault",
+	garage = "Garage", stairs = "Public stairs", backstairs = "Staff stairs", roof = "Roof", outside = "Outside" } :: any
+function SLOW.room_load(): any
+	local R = SLOW.ROOM
+	if R.list then return R.list end
+	local ok, d = SLOW.heist_data("heist_rooms")
+	R.list = {}
+	for _, r in (ok and type(d) == "table" and d or {}) do
+		if type(r) == "table" and type(r.pts) == "table" and SLOW.ROOM_NAME[r.kind or ""] then table.insert(R.list, r) end
+	end
+	return R.list
+end
+function SLOW.room_at(x: number, y: number, z: number): any
+	local best, size = nil, 1e9
+	for _, r in SLOW.room_load() do
+		local lo, hi = r.z, r.z
+		for _, a in r.pts do if a.z then lo, hi = math.min(lo, a.z), math.max(hi, a.z) end end
+		if #r.pts >= 3 and z > lo - 1.0 and z < hi + (hi - lo > 1.5 and 0.6 or 2.8) then
+			local inside, area, j = false, 0.0, #r.pts
+			for i = 1, #r.pts do
+				local a, b = r.pts[i], r.pts[j]
+				if (a.y > y) ~= (b.y > y) and x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x then inside = not inside end
+				area += (b.x + a.x) * (b.y - a.y)
+				j = i
+			end
+			area = math.abs(area) / 2
+			if inside and area < size then best, size = r, area end
+		end
+	end
+	return best
+end
+function SLOW.room_near(x: number, y: number, z: number): any
+	local r = SLOW.room_at(x, y, z)
+	if r then return r end
+	local best, bd = nil, 1.2
+	for _, o in SLOW.room_load() do
+		if #o.pts >= 3 and z > o.z - 1.5 and z < o.z + 2.8 then
+			for i, a in o.pts do
+				local b = o.pts[i % #o.pts + 1]
+				local dx, dy = b.x - a.x, b.y - a.y
+				local t = math.clamp(((x - a.x) * dx + (y - a.y) * dy) / math.max(dx * dx + dy * dy, 0.001), 0, 1)
+				local d = math.sqrt((a.x + t * dx - x) ^ 2 + (a.y + t * dy - y) ^ 2)
+				if d < bd then best, bd = o, d end
+			end
+		end
+	end
+	return best
+end
+
+function SLOW.where_text(x: number, y: number, z: number, m: any): string
+	local up = m.z - z
+	return string.format("%d m, %s", math.floor(math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) + 0.5), up > 2.6 and "upstairs" or up < -2.6 and "downstairs" or "this floor")
+end
+SLOW.BIG_BADGE = { n = 0, room = nil, st = { alarm = false, cctv = false, drill = nil } } :: any
+function SLOW.big_badges(x: number, y: number, z: number): ()
+	local B, C = SLOW.BIG_BADGE, SLOW.cards
+	B.n -= 1
+	if B.n <= 0 then
+		B.n = 15
+		local r = SLOW.room_near(x, y, z)
+		B.room = r and r.kind ~= "outside" and r or nil
+		B.vi = nil
+		local _, vi = nearest_vault(x, y, z, 150.0)
+		local v, b = vi and VAULTS[vi], C.box
+		if v and b and #SLOW.room_load() > 0 and (v.door.x - b.x) ^ 2 + (v.door.y - b.y) ^ 2 < 2500 then B.vi = vi end
+	end
+	if not B.room and B.vi then STATUS.badges = nil end
+	if not B.room or not CFG.status_badges or not UI then return end
+	B.st.alarm = C.alarm_cut ~= true and not (B.vi and S.alarm_off[B.vi])
+	B.st.cctv = C.wiped ~= true and not (B.vi and S.footage_off[B.vi])
+	B.st.drill = CFG.kit_required and (KIT.drill and KIT.charges or -1) or nil
+	STATUS.badges = B.st
+end
+end

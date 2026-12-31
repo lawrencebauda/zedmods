@@ -7,14 +7,17 @@ Rob **8 small banks** and **1 huge one**, and get away from police who really hu
 ## Install
 You need Grand Theft Auto VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**. Unlock Yasmani in the story first, or you can't enter his shop.
 
-1. Download **ZED_BankHeist_v1.0.26_build228.zip** below (not "Source code").
+1. Download **ZED_BankHeist_v1.0.26_build229.zip** below (not "Source code").
 2. Drag the folders `scripts` and `plugins` from it into your VISE folder, the one with `vise.ini` in it. Choose **Replace** if Windows asks.
 3. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
 
 Updating? Close the game and do the same. Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first.
 How to play, controls and settings: [README](https://github.com/lawrencebauda/ZED_BankHeist#readme)
 
-## What's new since the last build
+## Fixed in build 229
+- **The mod starts again.** Build 228 did not load at all. If you have it, please install this one over it.
+
+## What's new
 - **The Big One is tougher:** the Tactical Response Unit's helicopter carries two snipers, follows your car and comes back. Hide on the roof and officers take the elevator.
 - **Steal a TRU cruiser** and deploy its spike strips yourself.
 - **Fairer chases:** you can escape them, and your car is no longer thrown around when they hit it.
@@ -35,6 +38,6 @@ Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Ba
 
 *An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
 
-`SHA-256 of the ZIP: f8344761c72f09f3884b7e4a1bc0d621a120b283fedf296b6ab63b4586a897a5`
+`SHA-256 of the ZIP: 042dd7c91521547913bf755297edb3621a6033d71fa8accc8e5fc8e3150eca6b`
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

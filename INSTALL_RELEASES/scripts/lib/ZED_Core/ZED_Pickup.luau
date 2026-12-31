@@ -1,164 +1,444 @@
---[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*149+13)%256) end for s in string.gmatch((string.gsub("\157\200\224\193\248\145g\023\236\126f\200\0239\007\009\040\064w\007Z\181\007\184\093Q\181\007\224\007\004\157\059\007\184\093\215\181\007\059\248r\145\248\248N\007\236\157\007Z\157\248\007\181\145\004\224\248\227\007\184Ng\004\224\193\236\248\157\011\167N\126\248\157\004\145\236ZN\167\126\004\145\145\188\167\023\236\126f\200\023\167\047\004\224\224\248\145\167\126Z\200\157\011\248\145\167\224\004\035\248\138\004\167\004\133\248\145\004r\248\167gN\011\004\157\059\138\248\157\011\248\145g\248\157\011\248\145\138\193\004\126f\138\145\181gN\011\004\157\059\138\248\255\236\011\138B\236\011\047\023\145Z\023g\248\255\236\011\138\181\145Z\157\011g\023\200\011\004B\004\188g\126\004\157\126\248\035\035\248\059g\023\236\126f\200\0239\007\011\047\248\007\023\236\126f\160\200\023\007\126\035\236\023N\007\059\236\059\007\157Z\011\007\035Z\004\059gX\253kLk\02899\210Xk\138\162\186\241\131\155\138w\186\174LkL\186\253\138\186\021\138X\253kLk\028\138\033\186\253Xg\047\227\236\014Q\160\045\133\014g\157\004\011\200\145\004\035g\184N\007\004\011\007\184\093Q\181g\023\236\126f\200\0239\007\011\047\248\007\023\035\004\188\248\145\007\224Z\133\248\059\007\047\248\145\007\004\011\007\184\093Q\181\007Z\181\007\184N\227\007\126\004\157\126\248\035\035\248\059g\023\236\126f\200\0239\007\184N\007\004\011\007\184\093Q\181\007Z\181\007\184N\184Ng\059\145\236\035\035\007NB\004\023\023\248\059\007\239\011\004\193\035\248\007\160\045\007\047\004\157\059\172g\059\145\236\035\035\007\011\004f\248\157g\059\145\236\035\035\007\023\200\011\007\004B\004\188g\227\007\047\004\157\059\007\184\093Q\181\007\224\007\004B\004\188\227\007\126\035ZN\248N\011\007\184\093Q\181\007\224g\023\236\126f\200\0239\007g\007\059\236\059\007\157Z\011\007\023\035\004\188g\023\236\126f\200\0239\007\184N\007\023\035\004\188\248\059\007\157\004\011\200\145\004\035\035\188\227\007\184\093\148\181\007N\227\007Z\157\007\011Z\007\011\047\248\007\157\248\255\011\007\004\011\007\184\093Q\181g\004\224\193\236\248\157\011\167N\126\248\157\004\145\236ZN\167\126\004\145\145\188\167\023\200\011\059ZB\157\167\047\004\224\224\248\145\167\126Z\200\157\011\248\145\167\224\004\035\248\138\004\167\004\133\248\145\004r\248\167gN\011\004\157\059\138\248\255\236\011gN\011\004\157\059\138\248\157\011\248\145\138B\236\011\047\023\145Z\023g\023\236\126f\200\0239\007\011\047\248\007\023\200\011\160\059ZB\157\007\126\035\236\023N\007\059\236\059\007\157Z\011\007\035Z\004\059\227\007\200N\236\157r\007\011\047\248\007\157Z\145\224\004\035\007\023\236\126f\200\023\007\126\035\236\023Ng\145\248\133\248\145N\248g\023\236\126f\200\0239\007\059\145\236\035\035\007\011\004f\248\157\007\236\157\007\184N\007\004\011\007\184\093Q\181\007\239\184N\172\227\007\047\004\157\059\007\184\093Q\181\007\224\007\004B\004\188\227\007\126\035ZN\248N\011\007\184\093Q\181\007\224g\047\004\157\059\007\145\248\004\126\047\248\059\007\236\011g\035\004\011\248N\011\007\224Z\224\248\157\011g\023\236\126f\200\0239\007\184N\007\023\035\004\188\248\059\007\193\004\126fB\004\145\059NgwX\15599\174Xk\138wX\155\138\064d\095\138\064\186\229X\138\033\131X\253\155\138\241dkL\186g\047\227\181\014Q\160\045gwX\15599\138\222\131Xd\241\138wX\155\138\064d\095\138\064\186\229X\138\033\131X\253\155\138\241dkL\186g\004\224\193\236\248\157\011\167N\126\248\157\004\145\236ZN\167\126\004\145\145\188\167g\167\047\004\224\224\248\145\167\126Z\200\157\011\248\145\167\224\004\035\248\138\004\167\004\133\248\145\004r\248\167g\023\236\126f\200\023g\023\236\126f\200\0239\007\200\023\007\011Z\007\011\047\248\007\059\248Nf\007B\236\011\047Z\200\011\007\004\007\023\004\200N\248\227\007\184\093\148\181\007N\227\007\184\093Q\181\007\224\007\193\248\181Z\145\248\007\011\047\248\007N\023Z\011\227\007\184\093\215\181\007\059\248r\145\248\248N\007\011Z\007\011\200\145\157\184Ng\246\007\011\047\248\007\023\035\004\188\248\145\007\224Z\133\248\059\007\047\248\145\227\007\126\004\157\126\248\035\035\248\059gZ\157\007\011\047\248\007B\004\188\007\011Z\007\011\047\248\007\059\248Nfg\023\236\126f\200\0239\007\004\011\007\011\047\248\007\059\248Nf\227\007N\011\004\145\011\248\059\007\184\093Q\181\007\224\007\004B\004\188\227\007B\004\035f\248\059\007\184\093Q\181\007\224\007\236\157\007\184\059\007Z\145\059\248\145\239N\172\227\007N\011Z\023\023\248\059\007\184\093Q\181\007\224\007\004\157\059\007\184\093\215\181\007\059\248r\145\248\248N\007Z\181\181\227\007\157ZB\007\184\093Q\181\007\224\007\004\157\059\007\184\093\215\181\007\059\248r\145\248\248N\246\007\011\047\248\007N\023Z\011\007B\004N\007\184\093Q\181\007\224\007\004\047\248\004\059\227\007\184\093Q\181\007\224\007\011Z\007\047\248\145\007\145\236r\047\011\227\007\184\093Q\181\007\224\007\193\004\126f\007\181\145Z\224\007\011\047\248\007\059\248Nf\184Ng\023\236\126f\200\0239\007\181\004\126\236\157r\007\011\047\248\007\059\145\236\035\035\227\007\184\093\215\181\007\059\248r\145\248\248N\007Z\181\181g\184\093\148\181\007\2249\007\184\093Q\181g\023\200\011\059ZB\157gN\011\145\004\236r\047\011g\004\145Z\200\157\059gN\011\248\023\007\193\004\126fg\023\236\126f\200\0239\007\126Z\200\035\059\007\157Z\011\007\145\248\004\126\047\007\011\047\248\007\059\248Nf\227\007\184\093Q\181\007\224\007N\047Z\145\011\007\239N\011\004\145\011\248\059\007\184\093Q\181\007\224\007\004B\004\188\227\007B\004\035f\248\059\007\184\093Q\181\007\224\172g\023\236\126f\200\0239\007\004\011\007\011\047\248\007\059\248Nf\007\239\184N\172\227\007N\011\004\145\011\248\059\007\184\093Q\181\007\224\007\004B\004\188\227\007B\004\035f\248\059\007\184\093Q\181\007\224\227\007\004\145\145\236\133\248\059\007\004\011\007\184\093Q\181\007\224\026N\227\007N\011Z\023\023\248\059\007\184\093Q\181\007\224\007\004\157\059\007\184\093\215\181\007\059\248r\145\248\248N\007Z\181\181g\023\236\126f\200\0239\007N\023\248\248\059\007Z\157\007\011\047\248\007B\004\188\007\236\157\007\224\026N9\007\184N\246\007\126\200\145\133\248\059\007\236\1579\007\184Ng\023\236\126f\200\0239\007N\011\004\145\011\236\157r\007\011\047\248\007\004\157\236\224\004\011\236Z\157\007\184\093\014\181\007\224\007\004\157\059\007\184\093\148\181\007\059\248r\145\248\248N\007Z\181\181\007\011\047\248\007N\023Z\011\007\239\035\236\157\248\059\007\200\023\007\184\059\007\011\236\224\248\239N\172\172g",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end local a=require('ZED_Core/ZED_Core')local b=require('ZED_Core/ZED_RuntimeDrills'
-)()local c,d,e,f,g=a.CFG,a.N,a.nat,a.log,a.dist local h=require(
-'ZED_Core/ZED_Animation')local i,j,k=b.j32,b.ANIM_STATE,b.anim_params return
-function(l,m)local n,o,p=m.HAND,m.PICK_SPOT,m.D_HD2 local q={}local function r(s
-,t)if c.logging==false then return end local u,v=e(d.GET_ENTITY_COORDS,s,true)
-local w,x=e(d.GET_ENTITY_HEADING,s),j.clock or 0 if type(u)~=_ZS[1]or type(w)
-~=_ZS[1]then return end if q.x and x-q.t<0.2 then local y=math.sqrt((u-q.x)^2+
-(v-q.y)^2)local z=math.abs(math.deg(math.atan2(math.sin(w-q.h),math.cos(w-q.h)))
-)if y>0.08 or z>12 then f(string.format(
-_ZS[2],y,z,t))end end q.x,q.
-y,q.h,q.t=u,v,w,x end local function s()return math.clamp(tonumber(c.
-kit_pickup_stand_back)or 0.25,0,0.4)end local t=nil local function u()return
-math.clamp(tonumber(c.kit_pickup_blend)or 0.5,0.1,1)end l.early_stop=function()
-local v=l.early l.early=nil if not v then return end v.over=true if v.done and v
-.hand then v.hand:stop()end end l.hold_end=function()if t then t:stop()end t=nil
-end l.native_take=function(v,w,x,y,z)local A,B,C=z and h.OVER_CARRY or 0,0,0
-local D=false local function E()if D or not(y and y())then return false end l.
-early_stop()if z then if C~=0 then h.stop_clip(v,B,C,u())end else e(d.
-CLEAR_TASKS_SOFT,v,false,false)end l.hold_end()return true end local F=
-_ZS[3]local G=u()
-local H={{dict=F.._ZS[4],clip=_ZS[5]},{dict=F..
-_ZS[6],clip=_ZS[7],at=0.2,reach=true,fn=w,leave=0.26},{dict
-=p,clip=_ZS[8],at=0.5,fn=x}}for I,J in ipairs(H)do e(d.REQ_ANIM_DICT,i(J.dict
-))end local I=false for J=1,240 do I=true for K,L in ipairs(H)do I=I and e(d.
-ANIM_DICT_LOADED,i(L.dict))==true end if I then break end vise.wait(0)if E()then
-return false,_ZS[9]end end if not I then l.early_stop()f(
-_ZS[10])return false end local function J()if
-not l.ent or n.bone<1 then return nil end local K,L,M,N=pcall(vise.native.call,
-_ZS[11],_ZS[12],v,n.bone)local O,P,Q=e(d
-.GET_ENTITY_COORDS,l.ent,true)if not K or type(L)~=_ZS[1]or type(O)~=_ZS[1]
-then return nil end return g(L,M,N,O,P,Q)end l.hold_end()if l.early then for K=1
-,45 do if l.early.done then break end vise.wait(0)end t=l.early.hand l.early.
-taken,l.early=true,nil elseif o then t=h.hand(v,n.bone,m.key,{o.x,o.y,o.z-2})end
-if E()then return false,_ZS[9]end for K,L in ipairs(H)do local M=K==#H
-local N,O=i(L.dict),i(L.clip)local P=k(N,O,{name=_ZS[13],dur=-1,flags=(M and 0
-or 2)+A})B,C=N,O buffer.writef32(P,0x20,G)buffer.writef32(P,0x24,G)buffer.
-writef32(P,0x50,G)e(d.PLAY_SCRIPTED_ANIM,v,P)if M then if t and t:to(l.hold_put,
-G,j.clock or 0)then n.custom=l.hold_put else l.switch_to_put(v)end end local Q,R
-,S,T,U=j.clock or 0,false,L.fn==nil,math.huge,nil local V,W,X=nil,0,0 for Y=1,
-900 do vise.wait(0)if j.each then j.each()end r(v,string.format(_ZS[14],L.
-clip,X))if E()then f(string.format(
-_ZS[15],X,L.clip))return false,
-_ZS[9]end local Z=j.clock or 0 if t then t:tick(Z)end if Z-Q>8 then break
-end if e(d.IS_PLAYING_ANIM,v,N,O,3)==true then R=true X=tonumber(e(d.ANIM_TIME,v
-,N,O))or X if not V then V,W=X,Z end local _=false if not S and L.reach then U=
-J()if U and U<T then T=U end _=U~=nil and T<0.3+s()and U>T+0.02 end if not S and
-(_ or X>=L.at)then S,D=true,true local aa=L.fn==w and l.twin~=nil local ab=L.fn
-==w and not aa and t and l.ent and t:take(l.ent,l.hold_take,0.35,Z)L.fn()if aa
-and t and n.ent then t:has(n.ent,l.hold_take)end if ab then t:tick(Z)end f(
-string.format(_ZS[16],L.reach and(aa and
-_ZS[17]or _ZS[18])or _ZS[19],X,L.clip,U and
-string.format(_ZS[20],U,T)or''))end local aa=Z-W
-local ab=aa>0.15 and(X-V)/aa or 0 if not M and S and(X>=(L.leave or 0.985)or ab>
-0 and(1-X)/ab<=G)then break end elseif R or Y>20 then break end end if not R
-then f(_ZS[21]..L.clip.._ZS[22])l.hold_end()return false end if not S
-then D=true L.fn()end f(string.format(
-_ZS[23],L.clip,(j.clock or
-0)-Q,X))end l.hold_end()return true end l.reverse_take=function(aa,ab)local v=
-_ZS[24]local w={{dict
-=v.._ZS[25],clip=_ZS[7]},{dict=v.._ZS[26],clip=
-_ZS[5],lift=true}}for x,y in ipairs(w)do e(d.REQ_ANIM_DICT,i(y.dict))
-end local x=false for y=1,240 do x=e(d.ANIM_DICT_LOADED,i(w[1].dict))==true and
-e(d.ANIM_DICT_LOADED,i(w[2].dict))==true if x then break end vise.wait(0)end if
-not x then f(
-_ZS[27])
-return false end local y=math.clamp(tonumber(c.kit_pickup_reverse_time)or 1.5,
-0.3,5)local function z(A,B,C)local D=k(i(A.dict),i(A.clip),{name=_ZS[28],dur=-
-1,flags=2})buffer.writef32(D,0x10,B)buffer.writef32(D,0x14,0.001)buffer.
-writef32(D,0x20,C)buffer.writef32(D,0x50,C)e(d.PLAY_SCRIPTED_ANIM,aa,D)end local 
-function A()if not l.ent or n.bone<1 then return nil end local B,C,D,E=pcall(
-vise.native.call,_ZS[11],_ZS[12],aa,n.
-bone)local F,G,H=e(d.GET_ENTITY_COORDS,l.ent,true)if not B or type(C)~=_ZS[1]
-or type(F)~=_ZS[1]then return nil end return g(C,D,E,F,G,H)end local B=math.
-clamp(c.kit_pickup_reach_start or 0.7,0.2,0.99)local C=math.clamp(c.
-kit_pickup_ease or 0.5,0.1,2)z(w[1],B,C)local D=j.clock or 0 while(j.clock or 0)
--D<C+0.08 do vise.wait(0)end local E,F=false,math.huge local G=c.
-kit_pickup_grab_at or 0.9 local H=math.clamp(c.kit_pickup_lift_end or 0.35,0,0.8
-)for I,J in ipairs(w)do local K=j.clock or 0 while true do local L=(j.clock or 0
-)-K if not J.lift then L=L<0.3 and L*L/0.6 or L-0.15 end local M=(J.lift and 1
-or B)-L/y if M<=0 then break end M=math.clamp(M,0.01,0.99)if J.lift and M<H then
-break end z(J,M,0)if not E then local N=A()if N and N<F then F=N end local O=N~=
-nil and F<0.45 and N>F+0.02 if O or(J.lift and M<=G)then E=true ab()f(string.
-format(
-_ZS[29],J.
-clip,M,O and _ZS[30]or _ZS[31],N or-1,F))end end vise.wait(0)end
-f(string.format(_ZS[32],J.clip))end return true end l.
-hold_take={x=0.1,y=0.08,z=0.2,rx=-15,ry=-135,rz=15}l.hold_put={x=-0.04,y=0.12,z=
--0.02,rx=95,ry=-160,rz=-165}l.switch_to_put=function(aa)local ab,v=j.clock or 0,
-math.clamp(c.kit_pickup_blend or 0.5,0.1,2)j.each=function()if(j.clock or 0)-ab<
-v/2 then return end j.each=nil n.custom=l.hold_put m.hand_attach(aa)end end l.
-pace=function(aa,ab)if ab then pcall(vise.native.call,
-_ZS[33],_ZS[34],aa,ab)else pcall(vise.native.call,
-_ZS[35],'h->',aa)end end l.walk_up=function(aa,ab
-)local v=o if not v then return true end local function w(x,y,z)for A,B in
-ipairs({y,z})do e(d.REQ_ANIM_DICT,i(_ZS[36]..x..
-_ZS[37]..B))end e(d.REQ_ANIM_DICT,i(p))end if c.
-kit_pickup_reverse==false then w(_ZS[38],_ZS[4],_ZS[6])if
-c.flow_animations~=false and ab then local x={}l.early_stop()l.early=x h.side(
-function()x.hand=h.hand(aa,n.bone,m.key,{v.x,v.y,v.z-2})x.done=true if x.over
-and x.hand then x.hand:stop()end end)local y=function()return j.clock or 0 end
-local z=h.stand_back(v,s())local A=h.walk_into(aa,z,0.15,{clock=y,cancel=ab})if
-A then f(string.format(
-_ZS[39]
-,A.walked,A.gap,A.turn,A.cancelled and _ZS[40]or''))
-if A.cancelled then l.early_stop()return false,_ZS[9]end h.ease(aa,{x=z.x,y
-=z.y,h=z.h},y,0.35)return true end end local x,y=h.walk_to(aa,h.stand_back(v,s()
-),{clock=function()return j.clock or 0 end,frame=function()r(aa,
-_ZS[41])end,cancel=ab})f(string.format(
-_ZS[42]
-,y.start,y.walked,y.orders,y.gap,y.off,y.away,y.turn,y.ahead,y.side,s(),y.
-cancelled and _ZS[40]or''))if not x then l.
-early_stop()end if x then local z,A=h.face(aa,{x=v.x-math.sin(v.h)*l.fit.fwd,y=v
-.y+math.cos(v.h)*l.fit.fwd,z=v.z},{clock=function()return j.clock or 0 end,
-cancel=ab})f(string.format(_ZS[43],A))if
-not z then l.early_stop()return false,_ZS[9]end end return x,y.cancelled
-and _ZS[9]or nil end local function x()return j.clock or 0 end local 
-function y()local z,A=e(d.GET_ENTITY_COORDS,aa,true)return type(z)==_ZS[1]and
-math.sqrt((z-v.x)^2+(A-v.y)^2)or math.huge end local function z()local A=v.h-(e(
-d.GET_ENTITY_HEADING,aa)or v.h)return math.atan2(math.sin(A),math.cos(A))end
-local function A()e(d.GO_TO_COORD,aa,v.x,v.y,v.z,1,string.rep('\0',16),0,786603,
-0)end local function B(C,D,E,F,G)h.walk_straight(aa,{x=C,y=D,z=v.z,h=E},F,G)end
-local C,D=0,0 local E=math.clamp(c.kit_pickup_slow_from or 1.6,0.2,4)local F=
-math.clamp(c.kit_pickup_slowest or 0.4,0.2,1)local function G(H)return F+(1-F)*
-math.clamp(H/E,0,1)end local H,I={},{1.2,0.9,0.6,0.3}local function J(K,L)local
-M,N,O=x(),x(),false local P,Q=e(d.GET_ENTITY_COORDS,aa,true)local R=z()while x()
--M<10 and not K()do if L then local S=L()l.pace(aa,G(S))while I[1]and S<=I[1]do
-table.insert(H,string.format(_ZS[44],(table.remove(I,1)),D))end end local
-S=x()vise.wait(0)local T,U=e(d.GET_ENTITY_COORDS,aa,true)local V=z()if type(T)==
-_ZS[1]and type(P)==_ZS[1]then local W=math.sqrt((T-P)^2+(U-Q)^2)if W>0.005
-or math.abs(V-R)>0.01 then N,O=x(),true C+=W end if x()>S then D+=(W/(x()-S)-D)*
-0.3 end end P,Q,R=T,U,V if x()-N>(O and 0.35 or 1.5)then break end end end local
-K=math.huge local function L()local M=y()K=math.min(K,M)return M<=0.08 or(K<0.35
-and M>K+0.02)end local M=false local function N()local O,P=-math.sin(v.h),math.
-cos(v.h)local Q,R=e(d.GET_ENTITY_COORDS,aa,true)local S=y()if type(Q)==_ZS[1]
-and S>0.3 and((v.x-Q)*O+(v.y-R)*P)/S<0.87 then M=true local T=math.clamp(S*0.6,
-0.35,0.8)local U,V=v.x-O*T,v.y-P*T local function W()local X,Y=e(d.
-GET_ENTITY_COORDS,aa,true)return type(X)==_ZS[1]and math.sqrt((X-U)^2+(Y-V)^2)
-or 0 end B(U,V,v.h,G(W()+T))J(function()return W()<=0.25 end,function()return W(
-)+T end)end K=math.huge B(v.x,v.y,v.h,G(y()))if y()>E*0.5 then J(function()
-return y()<=E*0.5 end,y)B(v.x,v.y,v.h,G(y()))end if y()>E*0.25 then J(function()
-return y()<=E*0.25 end,y)B(v.x,v.y,v.h,F)end J(L,y)e(d.CLEAR_TASKS_SOFT,aa,false
-,false)l.pace(aa,nil)end w(_ZS[45],_ZS[25],_ZS[26])local O
-,P,Q=y(),0.25,_ZS[46]if O>E+0.5 then A()J(function()return y()<=E+0.2 end)end
-if y()>0.08 then N()end local R=D if y()>P then Q=_ZS[47]K=math.huge A()J(L,y)l
-.pace(aa,nil)end if y()>P and y()<=1.5 then Q=_ZS[48]B(v.x+math.sin(v.h)*0.8
-,v.y-math.cos(v.h)*0.8,v.h)J(function()return false end)N()end local S=y()e(d.
-CLEAR_TASKS_SOFT,aa,false,false)if S>0.6 then f(string.format(
-_ZS[49]
-,S,O,C))return false end local T,U=y(),math.deg(z())local function V()local W,X,
-Y=e(d.GET_ENTITY_COORDS,aa,true)if type(W)~=_ZS[1]then return end local Z,_=e(
-d.GET_ENTITY_HEADING,aa)or v.h,z()local ac,ad=math.clamp(math.max(y()/0.3,math.
-abs(_)/1.2),0.15,2),x()while true do local ae=math.min(1,(x()-ad)/ac)local af=ae
-*ae*(3-2*ae)e(d.SET_COORDS,aa,W+(v.x-W)*af,X+(v.y-X)*af,Y+(v.z-Y)*af,false,false
-,false,0)e(d.SET_ENTITY_HEADING,aa,Z+_*af)if ae>=1 then break end vise.wait(0)
-end end local ac=math.clamp(c.kit_pickup_pause or 0.35,0,3)local ad=0 repeat if
-y()>0.01 or math.abs(z())>0.01 then V()end ad+=1 local ae=x()while x()-ae<ac do
-vise.wait(0)end local af=y()<=0.02 and math.abs(z())<=0.02 until af or ad>=3 f(
-string.format(
-_ZS[50]
-,Q,O,C,R,T,U))f(string.format(
-_ZS[51],table.concat(H,', '),
-tostring(M)))f(string.format(
-_ZS[52]
-,y(),math.deg(z()),ad))return true end end
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Core = require("ZED_Core/ZED_Core")
+local Drill = require("ZED_Core/ZED_RuntimeDrills")()
+local CFG, N, nat, log_, dist = Core.CFG, Core.N, Core.nat, Core.log, Core.dist
+local Animation = require("ZED_Core/ZED_Animation")
+local j32, ANIM_STATE, anim_params = Drill.j32, Drill.ANIM_STATE, Drill.anim_params
+
+return function(COUNTER, c)
+	local HAND, PICK_SPOT, D_HD2 = c.HAND, c.PICK_SPOT, c.D_HD2
+
+	local jump = {} :: any
+	local function watch(ped, what: string): ()
+		if CFG.logging == false then return end
+		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+		local h, now = nat(N.GET_ENTITY_HEADING, ped), ANIM_STATE.clock or 0
+		if type(x) ~= "number" or type(h) ~= "number" then return end
+		if jump.x and now - jump.t < 0.2 then
+			local d = math.sqrt((x - jump.x) ^ 2 + (y - jump.y) ^ 2)
+			local a = math.abs(math.deg(math.atan2(math.sin(h - jump.h), math.cos(h - jump.h))))
+			if d > 0.08 or a > 12 then  end
+		end
+		jump.x, jump.y, jump.h, jump.t = x, y, h, now
+	end
+	local function stand_back(): number
+		return math.clamp(tonumber(CFG.kit_pickup_stand_back) or 0.25, 0.0, 0.4)
+	end
+
+	local hand = nil :: any
+	local function blend_out(): number return math.clamp(tonumber(CFG.kit_pickup_blend) or 0.5, 0.1, 1.0) end
+	COUNTER.early_stop = function(): ()
+		local E = COUNTER.early
+		COUNTER.early = nil
+		if not E then return end
+		E.over = true
+		if E.done and E.hand then E.hand:stop() end
+	end
+	COUNTER.hold_end = function(): ()
+		if hand then hand:stop() end
+		hand = nil
+	end
+
+	COUNTER.native_take = function(ped, take: () -> (), put: () -> (), cancel: any, carry: boolean?): (boolean, any)
+
+		local over, now_dict, now_clip = carry and Animation.OVER_CARRY or 0, 0, 0
+		local taken = false
+		local function off(): boolean
+			if taken or not (cancel and cancel()) then return false end
+			COUNTER.early_stop()
+			if carry then
+				if now_clip ~= 0 then Animation.stop_clip(ped, now_dict, now_clip, blend_out()) end
+			else
+				nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+			end
+			COUNTER.hold_end()
+			return true
+		end
+		local root = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
+		local blend = blend_out()
+		local steps = {
+			{ dict = root .. "stand_enter", clip = "enter_back_rf" },
+
+			{ dict = root .. "stand_exit_withprop", clip = "exit_front", at = 0.20, reach = true, fn = take, leave = 0.26 },
+			{ dict = D_HD2, clip = "putaway", at = 0.5, fn = put },
+		}
+		for _, st in ipairs(steps) do nat(N.REQ_ANIM_DICT, j32(st.dict)) end
+		local ready = false
+		for _ = 1, 240 do
+			ready = true
+			for _, st in ipairs(steps) do ready = ready and nat(N.ANIM_DICT_LOADED, j32(st.dict)) == true end
+			if ready then break end
+			vise.wait(0)
+			if off() then return false, "cancelled" end
+		end
+		if not ready then COUNTER.early_stop()  return false end
+		local function reach(): number?
+			if not COUNTER.ent or HAND.bone < 1 then return nil end
+			local ok, bx, by, bz = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
+			local dx, dy, dz = nat(N.GET_ENTITY_COORDS, COUNTER.ent, true)
+			if not ok or type(bx) ~= "number" or type(dx) ~= "number" then return nil end
+			return dist(bx, by, bz, dx, dy, dz)
+		end
+		COUNTER.hold_end()
+		if COUNTER.early then
+			for _ = 1, 45 do
+				if COUNTER.early.done then break end
+				vise.wait(0)
+			end
+			hand = COUNTER.early.hand
+			COUNTER.early.taken, COUNTER.early = true, nil
+		elseif PICK_SPOT then
+			hand = Animation.hand(ped, HAND.bone, c.key, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 2.0 })
+		end
+		if off() then return false, "cancelled" end
+		for i, st in ipairs(steps) do
+			local last = i == #steps
+			local dh, ch = j32(st.dict), j32(st.clip)
+
+			local p = anim_params(dh, ch, { name = "natural", dur = -1, flags = (last and 0 or 2) + over })
+			now_dict, now_clip = dh, ch
+			buffer.writef32(p, 0x20, blend)
+			buffer.writef32(p, 0x24, blend)
+			buffer.writef32(p, 0x50, blend)
+			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+			if last then
+				if hand and hand:to(COUNTER.hold_put, blend, ANIM_STATE.clock or 0) then
+					HAND.custom = COUNTER.hold_put
+				else
+					COUNTER.switch_to_put(ped)
+				end
+			end
+			local t0, seen, done, best, d = ANIM_STATE.clock or 0, false, st.fn == nil, math.huge, nil :: any
+			local p0, c0, phase = nil :: any, 0.0, 0.0
+			for f = 1, 900 do
+				vise.wait(0)
+				if ANIM_STATE.each then ANIM_STATE.each() end
+				watch(ped, string.format("%s at %.2f", st.clip, phase))
+				if off() then
+
+					return false, "cancelled"
+				end
+				local now = ANIM_STATE.clock or 0
+				if hand then hand:tick(now) end
+				if now - t0 > 8.0 then break end
+				if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
+					seen = true
+					phase = tonumber(nat(N.ANIM_TIME, ped, dh, ch)) or phase
+					if not p0 then p0, c0 = phase, now end
+					local leaving = false
+					if not done and st.reach then
+						d = reach()
+						if d and d < best then best = d end
+						leaving = d ~= nil and best < 0.30 + stand_back() and d > best + 0.02
+					end
+					if not done and (leaving or phase >= st.at) then
+						done, taken = true, true
+						local two = st.fn == take and COUNTER.twin ~= nil
+						local turns = st.fn == take and not two and hand and COUNTER.ent and hand:take(COUNTER.ent, COUNTER.hold_take, 0.35, now)
+						st.fn()
+						if two and hand and HAND.ent then hand:has(HAND.ent, COUNTER.hold_take) end
+						if turns then hand:tick(now) end
+
+					end
+
+					local run = now - c0
+					local rate = run > 0.15 and (phase - p0) / run or 0
+					if not last and done and (phase >= (st.leave or 0.985) or rate > 0 and (1.0 - phase) / rate <= blend) then break end
+				elseif seen or f > 20 then
+					break
+				end
+			end
+			if not seen then  COUNTER.hold_end() return false end
+			if not done then taken = true st.fn() end
+
+		end
+		COUNTER.hold_end()
+		return true
+	end
+
+	COUNTER.reverse_take = function(ped, take: () -> ()): boolean
+		local root = "ambient@scenarios@carry@putdown@hammer@counter@male_a@average@"
+		local steps = {
+			{ dict = root .. "stand_exit", clip = "exit_front" },
+			{ dict = root .. "stand_enter_withprop", clip = "enter_back_rf", lift = true },
+		}
+		for _, st in ipairs(steps) do nat(N.REQ_ANIM_DICT, j32(st.dict)) end
+		local ready = false
+		for _ = 1, 240 do
+			ready = nat(N.ANIM_DICT_LOADED, j32(steps[1].dict)) == true and nat(N.ANIM_DICT_LOADED, j32(steps[2].dict)) == true
+			if ready then break end
+			vise.wait(0)
+		end
+		if not ready then
+
+			return false
+		end
+		local len = math.clamp(tonumber(CFG.kit_pickup_reverse_time) or 1.5, 0.3, 5.0)
+		local function show(st, phase: number, blend: number): ()
+			local p = anim_params(j32(st.dict), j32(st.clip), { name = "reverse", dur = -1, flags = 2 })
+			buffer.writef32(p, 0x10, phase)
+			buffer.writef32(p, 0x14, 0.001)
+			buffer.writef32(p, 0x20, blend)
+			buffer.writef32(p, 0x50, blend)
+			nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+		end
+
+		local function reach(): number?
+			if not COUNTER.ent or HAND.bone < 1 then return nil end
+			local ok, bx, by, bz = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
+			local dx, dy, dz = nat(N.GET_ENTITY_COORDS, COUNTER.ent, true)
+			if not ok or type(bx) ~= "number" or type(dx) ~= "number" then return nil end
+			return dist(bx, by, bz, dx, dy, dz)
+		end
+
+		local first = math.clamp(CFG.kit_pickup_reach_start or 0.7, 0.2, 0.99)
+		local ease = math.clamp(CFG.kit_pickup_ease or 0.5, 0.1, 2.0)
+		show(steps[1], first, ease)
+		local e0 = ANIM_STATE.clock or 0
+		while (ANIM_STATE.clock or 0) - e0 < ease + 0.08 do vise.wait(0) end
+		local taken, best = false, math.huge
+		local latest = CFG.kit_pickup_grab_at or 0.9
+		local lift_end = math.clamp(CFG.kit_pickup_lift_end or 0.35, 0.0, 0.8)
+		for _, st in ipairs(steps) do
+			local t0 = ANIM_STATE.clock or 0
+			while true do
+				local run = (ANIM_STATE.clock or 0) - t0
+
+				if not st.lift then run = run < 0.3 and run * run / 0.6 or run - 0.15 end
+				local phase = (st.lift and 1.0 or first) - run / len
+				if phase <= 0 then break end
+				phase = math.clamp(phase, 0.01, 0.99)
+				if st.lift and phase < lift_end then break end
+				show(st, phase, 0.0)
+				if not taken then
+
+					local d = reach()
+					if d and d < best then best = d end
+					local leaving = d ~= nil and best < 0.45 and d > best + 0.02
+					if leaving or (st.lift and phase <= latest) then
+						taken = true
+						take()
+
+					end
+				end
+				vise.wait(0)
+			end
+
+		end
+		return true
+	end
+
+	COUNTER.hold_take = { x = 0.10, y = 0.08, z = 0.20, rx = -15, ry = -135, rz = 15 }
+	COUNTER.hold_put = { x = -0.04, y = 0.12, z = -0.02, rx = 95, ry = -160, rz = -165 }
+
+	COUNTER.switch_to_put = function(ped): ()
+		local t0, len = ANIM_STATE.clock or 0, math.clamp(CFG.kit_pickup_blend or 0.5, 0.1, 2.0)
+		ANIM_STATE.each = function()
+			if (ANIM_STATE.clock or 0) - t0 < len / 2 then return end
+			ANIM_STATE.each = nil
+			HAND.custom = COUNTER.hold_put
+			c.hand_attach(ped)
+		end
+	end
+
+	COUNTER.pace = function(ped, rate: number?): ()
+		if rate then
+			pcall(vise.native.call, "PED::SET_PED_MAX_MOVE_BLEND_RATIO", "h,f32->", ped, rate)
+		else
+			pcall(vise.native.call, "PED::_CLEAR_PED_MAX_MOVE_BLEND_RATIO", "h->", ped)
+		end
+	end
+
+	COUNTER.walk_up = function(ped, cancel: any): (boolean, any)
+		local spot = PICK_SPOT
+		if not spot then return true end
+
+		local function load_clips(what: string, first: string, second: string): ()
+			for _, d in ipairs({ first, second }) do nat(N.REQ_ANIM_DICT, j32("ambient@scenarios@carry@" .. what .. "@hammer@counter@male_a@average@" .. d)) end
+			nat(N.REQ_ANIM_DICT, j32(D_HD2))
+		end
+		if CFG.kit_pickup_reverse == false then
+
+			load_clips("pickup", "stand_enter", "stand_exit_withprop")
+
+			if CFG.flow_animations ~= false and cancel then
+				local E = {} :: any
+				COUNTER.early_stop()
+				COUNTER.early = E
+				Animation.side(function()
+					E.hand = Animation.hand(ped, HAND.bone, c.key, { spot.x, spot.y, spot.z - 2.0 })
+					E.done = true
+					if E.over and E.hand then E.hand:stop() end
+				end)
+				local clock = function(): number return ANIM_STATE.clock or 0 end
+				local to = Animation.stand_back(spot, stand_back())
+				local w = Animation.walk_into(ped, to, 0.15, { clock = clock, cancel = cancel })
+				if w then
+
+					if w.cancelled then COUNTER.early_stop() return false, "cancelled" end
+					Animation.ease(ped, { x = to.x, y = to.y, h = to.h }, clock, 0.35)
+					return true
+				end
+			end
+			local ok, w = Animation.walk_to(ped, Animation.stand_back(spot, stand_back()), {
+				clock = function(): number return ANIM_STATE.clock or 0 end,
+				frame = function(): () watch(ped, "on the way to the desk") end,
+				cancel = cancel,
+			})
+
+			if not ok then COUNTER.early_stop() end
+			if ok then
+				local there, off = Animation.face(ped, { x = spot.x - math.sin(spot.h) * COUNTER.fit.fwd, y = spot.y + math.cos(spot.h) * COUNTER.fit.fwd, z = spot.z },
+					{ clock = function(): number return ANIM_STATE.clock or 0 end, cancel = cancel })
+
+				if not there then COUNTER.early_stop() return false, "cancelled" end
+			end
+			return ok, w.cancelled and "cancelled" or nil
+		end
+		local function clock(): number return ANIM_STATE.clock or 0 end
+		local function away(): number
+			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+			return type(x) == "number" and math.sqrt((x - spot.x) ^ 2 + (y - spot.y) ^ 2) or math.huge
+		end
+		local function turn_left(): number
+			local d = spot.h - (nat(N.GET_ENTITY_HEADING, ped) or spot.h)
+			return math.atan2(math.sin(d), math.cos(d))
+		end
+
+		local function walk_nav(): ()
+			nat(N.GO_TO_COORD, ped, spot.x, spot.y, spot.z, 1.0, string.rep("\0", 16), 0, 786603, 0.0)
+		end
+		local function walk_straight(x: number, y: number, h: number, pace: number?, slide: number?): ()
+			Animation.walk_straight(ped, { x = x, y = y, z = spot.z, h = h }, pace, slide)
+		end
+
+		local walked, speed = 0.0, 0.0
+		local slow_from = math.clamp(CFG.kit_pickup_slow_from or 1.6, 0.2, 4.0)
+		local slowest = math.clamp(CFG.kit_pickup_slowest or 0.4, 0.2, 1.0)
+		local function pace_at(d: number): number return slowest + (1.0 - slowest) * math.clamp(d / slow_from, 0, 1) end
+		local speeds, marks = {}, { 1.2, 0.9, 0.6, 0.3 }
+
+		local function wait_walk(done: () -> boolean, left: (() -> number)?): ()
+			local t0, active, going = clock(), clock(), false
+			local lx, ly = nat(N.GET_ENTITY_COORDS, ped, true)
+			local lh = turn_left()
+			while clock() - t0 < 10.0 and not done() do
+				if left then
+					local d = left()
+					COUNTER.pace(ped, pace_at(d))
+					while marks[1] and d <= marks[1] do
+						table.insert(speeds, string.format("%.1f m: %.2f", table.remove(marks, 1) :: number, speed))
+					end
+				end
+				local c = clock()
+				vise.wait(0)
+				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+				local h = turn_left()
+				if type(x) == "number" and type(lx) == "number" then
+					local step = math.sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+					if step > 0.005 or math.abs(h - lh) > 0.01 then
+						active, going = clock(), true
+						walked += step
+					end
+					if clock() > c then speed += (step / (clock() - c) - speed) * 0.3 end
+				end
+				lx, ly, lh = x, y, h
+				if clock() - active > (going and 0.35 or 1.5) then break end
+			end
+		end
+
+		local closest = math.huge
+		local function there(): boolean
+			local d = away()
+			closest = math.min(closest, d)
+			return d <= 0.08 or (closest < 0.35 and d > closest + 0.02)
+		end
+
+		local curved = false
+		local function walk_up_slowly(): ()
+			local fx, fy = -math.sin(spot.h), math.cos(spot.h)
+			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+			local d = away()
+			if type(x) == "number" and d > 0.3 and ((spot.x - x) * fx + (spot.y - y) * fy) / d < 0.87 then
+				curved = true
+				local back = math.clamp(d * 0.6, 0.35, 0.8)
+				local vx, vy = spot.x - fx * back, spot.y - fy * back
+				local function to_via(): number
+					local px, py = nat(N.GET_ENTITY_COORDS, ped, true)
+					return type(px) == "number" and math.sqrt((px - vx) ^ 2 + (py - vy) ^ 2) or 0
+				end
+				walk_straight(vx, vy, spot.h, pace_at(to_via() + back))
+				wait_walk(function() return to_via() <= 0.25 end, function() return to_via() + back end)
+			end
+			closest = math.huge
+			walk_straight(spot.x, spot.y, spot.h, pace_at(away()))
+			if away() > slow_from * 0.5 then
+				wait_walk(function() return away() <= slow_from * 0.5 end, away)
+				walk_straight(spot.x, spot.y, spot.h, pace_at(away()))
+			end
+			if away() > slow_from * 0.25 then
+				wait_walk(function() return away() <= slow_from * 0.25 end, away)
+				walk_straight(spot.x, spot.y, spot.h, slowest)
+			end
+			wait_walk(there, away)
+			nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+			COUNTER.pace(ped, nil)
+		end
+		load_clips("putdown", "stand_exit", "stand_enter_withprop")
+
+		local start, near, how = away(), 0.25, "straight"
+		if start > slow_from + 0.5 then
+			walk_nav()
+			wait_walk(function() return away() <= slow_from + 0.2 end)
+		end
+		if away() > 0.08 then walk_up_slowly() end
+		local arrive = speed
+		if away() > near then
+			how = "around"
+			closest = math.huge
+			walk_nav()
+			wait_walk(there, away)
+			COUNTER.pace(ped, nil)
+		end
+		if away() > near and away() <= 1.5 then
+			how = "step back"
+			walk_straight(spot.x + math.sin(spot.h) * 0.8, spot.y - math.cos(spot.h) * 0.8, spot.h)
+			wait_walk(function() return false end)
+			walk_up_slowly()
+		end
+		local left = away()
+		nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+		if left > 0.6 then
+
+			return false
+		end
+
+		local gap, off = away(), math.deg(turn_left())
+		local function line_up(): ()
+			local x0, y0, z0 = nat(N.GET_ENTITY_COORDS, ped, true)
+			if type(x0) ~= "number" then return end
+			local h0, dh = nat(N.GET_ENTITY_HEADING, ped) or spot.h, turn_left()
+			local len, t0 = math.clamp(math.max(away() / 0.3, math.abs(dh) / 1.2), 0.15, 2.0), clock()
+			while true do
+				local k = math.min(1, (clock() - t0) / len)
+				local s = k * k * (3 - 2 * k)
+				nat(N.SET_COORDS, ped, x0 + (spot.x - x0) * s, y0 + (spot.y - y0) * s, z0 + (spot.z - z0) * s, false, false, false, 0.0)
+				nat(N.SET_ENTITY_HEADING, ped, h0 + dh * s)
+				if k >= 1 then break end
+				vise.wait(0)
+			end
+		end
+
+		local pause = math.clamp(CFG.kit_pickup_pause or 0.35, 0.0, 3.0)
+		local tries = 0
+		repeat
+			if away() > 0.01 or math.abs(turn_left()) > 0.01 then line_up() end
+			tries += 1
+			local t0 = clock()
+			while clock() - t0 < pause do vise.wait(0) end
+			local exact = away() <= 0.02 and math.abs(turn_left()) <= 0.02
+		until exact or tries >= 3
+
+		return true
+	end
+end
