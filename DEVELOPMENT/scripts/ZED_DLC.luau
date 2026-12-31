@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.236: a wounded guard is left alone, the log says who drove over her spike strip (new switch spikes_hit_dq), no number on its prompt") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.237: her spike strip flattens all tyres of every vehicle that drives over it, except our own cruisers; camping under the big bank: they push, in its red zone her stars stay lit at any height; every minigame ends with the glitch") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

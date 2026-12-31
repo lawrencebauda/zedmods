@@ -2,6 +2,7 @@
 -- ============================================================================
 -- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
 --   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
+--   Squad.deep_tick     she camps under the big bank: they push down to her
 --   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
 --   Squad.big_chase, heli_follow, heli_again   the helicopter of the big bank: joins a chase, stays on her, comes back
 --   Squad.gunners       two officers with an FF-50 in the helicopter of the big bank
@@ -292,6 +293,185 @@ function Squad.lift_after(step: number): ()
 			if LOGS then lift_say("an officer did not get out of it, he stands before the door to the roof now") end
 		end
 	end
+end
+
+-- SHE CAMPS UNDER THE BIG BANK (wished by the user): they push. After zone_big_basement_seconds down there up to zone_big_basement_officers at a time go straight for her, the next ones every
+-- zone_big_basement_again seconds. Until build .236 only the vault patrol went down, two of them, and whoever started on the street never moved (vise.log, 9 of 9: "does not get there, 0 places"):
+-- the game finds no way from the street to the basement in one go. So they are sent in stages: entrance, hall, then to HER, wherever she is by then. Somebody who is held up on the way in, and
+-- whom she cannot see, goes on from the hall. Never set down in the basement itself: she hears and sees them come. Who sees her has the game's own fight, only he comes closer than usual.
+-- Those with the FF-50 stay out of it. vise.log: "basement:". While O.push is set O.lift is set as well: nobody else gives him orders then (ZED_DeathSquad.luau).
+Squad.DEEP = { camp = 0.0, off = 0.0, t = 0.0, said = 0, list = {} :: { any },
+	doors = { { -938.0, -1249.0, 4.9 }, { -957.0, -1219.0, 5.0 } }, -- where officers have walked in (vise.log)
+	hall = { { -964.8, -1251.4, 5.62 }, { -973.0, -1249.4, 5.62 }, { -966.0, -1247.0, 5.62 } } } -- places in the hall where our guards and customers stand
+local function deep_say(text: string): ()
+	if Squad.DEEP.said < 60 then
+		Squad.DEEP.said += 1
+		if LOGS then log_("basement: " .. text) end
+	end
+end
+local function deep_go(P: any, x: number, y: number, z: number): ()
+	P.x, P.y, P.z, P.still, P.order = x, y, z, 0.0, 0.0
+	nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
+	lift_go(P.O.ped, x, y, z, 2.0)
+end
+local function deep_stage(P: any, x: number, y: number, z: number, hx: number, hy: number, hz: number): () -- which stretch comes next, from where he is
+	local D = Squad.DEEP
+	local place = SLOW.big_place(x, y, z)
+	if z < 2.5 and (place == "in" or place == "none" and z < 1.0) then P.step = "her"
+	elseif P.step == nil then
+		local h = D.hall[1]
+		P.step = SLOW.big_place(x, y, z) == "in" and (dist(x, y, z, h[1], h[2], h[3]) < 22.0 and "her" or "hall") or "door"
+	end
+	if P.step == "door" then
+		local best, bd = D.doors[1], 1e9
+		for i, d in D.doors do
+			local far = (d[1] - x) ^ 2 + (d[2] - y) ^ 2
+			if far < bd and i ~= P.not_door then best, bd, P.door = d, far, i end
+		end
+		deep_go(P, best[1], best[2], best[3])
+	elseif P.step == "hall" then
+		local h = D.hall[P.n % #D.hall + 1]
+		deep_go(P, h[1], h[2], h[3])
+	else
+		deep_go(P, hx, hy, hz)
+	end
+end
+-- comes closer than the game would let him: only its own combat settings, as in Squad.press
+local function deep_bold(O: any): ()
+	for _, a in { 7, 17, 43, 48, 80 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, a, true) end -- AlwaysFight, CanChaseTargetOnFoot, DisableFleeFromCombat, DisablePinnedDown, PermitChargeBeyondDefensiveArea
+	pcall(ncall, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", O.ped, 2) -- WillAdvance
+	O.press_was = O.press_was or {}
+	for _, id in { 61, 62, 44 } do -- TriggerChargeTimeFar, TriggerChargeTimeNear, MinimumDistanceToTarget
+		if O.press_was[id] == nil then
+			local ok, v = pcall(ncall, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, id)
+			O.press_was[id] = ok and type(v) == "number" and v == v and v > 0 and v or false
+		end
+		if O.press_was[id] then pcall(ncall, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, id, O.press_was[id] * 0.35) end
+	end
+end
+-- THE RED ZONE COUNTS AT ANY HEIGHT (wished by the user): on the roof, in the hall, underground. As long as she is inside its circle and wanted, the game is told once a second that the
+-- police see her, so her stars stay lit. Before, they went into the shaded search phase as soon as no officer saw her, underground at once. Outside the circle it is the game's business
+-- again: that is how she loses them. PLAYER::REPORT_POLICE_SPOTTED_PLAYER (her, 0), the same call the helicopter makes when it has recognised her.
+local function zone_seen(Z: any, her: any, inside: boolean, z: number?): ()
+	local D = Squad.DEEP
+	if not inside or CFG.big_zone_seen == false or (tonumber(nat(N.GET_WANTED, her)) or 0) <= 0 then
+		if D.lit then
+			D.lit = nil
+			if LOGS then deep_say(inside and "stars: she has none any more" or "stars: she has left the red zone, whether the police see her is up to the game again") end
+		end
+		return
+	end
+	local ok, why = pcall(ncall, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], her, 0)
+	if not D.lit then
+		D.lit = true
+		if LOGS then deep_say(string.format("stars: she is in the red zone at height %.0f m, they stay lit (accepted=%s)", z or 0.0, ok and "true" or tostring(why))) end
+	end
+end
+function Squad.deep_tick(dt: number): () -- four times a second (see the end of this file), works once a second
+	local D = Squad.DEEP
+	D.t += dt
+	if D.t < 1.0 or SLOW.paused then return end
+	local step = D.t
+	D.t = 0.0
+	local Z, her = SLOW.heist.zones[99], player()
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if her then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
+	-- under the bank: also where our map has a gap ("none"), and a step up some stairs does not end it at once
+	local inside = Z and type(hx) == "number" and type(Z.x) == "number" and type(Z.r) == "number" and not Z.retreating and (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 <= Z.r * Z.r
+	zone_seen(Z, her, inside == true, hz)
+	local under = inside and hz < 2.0 and SLOW.big_place(hx, hy, hz) ~= "out"
+	D.away = under and 0.0 or (D.away or 99.0) + step
+	local on = Z and type(hx) == "number" and CFG.zone_big_basement ~= false and not Z.retreating and not Z.far and X.stars(Z, her) > 0 and D.away < 4.0
+	D.camp = on and D.camp + step or 0.0
+	D.off = math.max(0.0, D.off - step)
+	for i = #D.list, 1, -1 do
+		local P = D.list[i]
+		local O = P.O
+		local function out(why: string?): () -- he has nothing to do with it any more; why = he goes on with the game's police AI
+			O.lift, O.push = nil, nil
+			table.remove(D.list, i)
+			if why and Z and her then X.pursue(Z, O, her, why, true) end
+		end
+		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then out() continue end
+		if not on then out("she is not down there any more") continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) ~= "number" then continue end
+		local d = dist(x, y, z, hx, hy, hz)
+		if d < 4.0 or d < 45.0 and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true then
+			if LOGS then deep_say(string.format("an officer has found her after %.0f s, %.0f m away", P.t, d)) end
+			deep_bold(O)
+			out("he sees her in the basement")
+			continue
+		end
+		P.t += step
+		P.order += step
+		P.still = P.px and (x - P.px) ^ 2 + (y - P.py) ^ 2 + (z - P.pz) ^ 2 < 0.25 and P.still + step or 0.0
+		P.px, P.py, P.pz = x, y, z
+		local near = (x - P.x) ^ 2 + (y - P.y) ^ 2 < 12.0 and math.abs(z - P.z) < 1.8
+		if P.step ~= "her" and near then
+			P.step, P.fails = P.step == "door" and "hall" or "her", 0
+			deep_stage(P, x, y, z, hx, hy, hz)
+		elseif P.still >= 5.0 then
+			P.fails += 1
+			if P.step ~= "her" and P.fails >= 2 then -- he does not find the way in. On from the hall, when she sees neither him nor the place
+				local h = D.hall[P.n % #D.hall + 1]
+				if X.unseen(O.ped, 0.0) and not Squad.in_view(h[1], h[2], h[3], 1.5) then
+					nat(N.CLEAR_TASKS_SOFT, O.ped, false, false)
+					nat(N.SET_COORDS, O.ped, h[1], h[2], h[3], false, false, false, 0.0)
+					if LOGS then deep_say(string.format("an officer found no way in from %.0f, %.0f, %.1f, he goes on from the hall", x, y, z)) end
+					P.step, P.fails, P.px = "her", 0, nil
+					deep_go(P, hx, hy, hz)
+				elseif P.fails >= 5 then out("he does not get in") end
+			elseif P.fails >= 4 then
+				if LOGS then deep_say(string.format("an officer is held up at %.0f, %.0f, %.1f, %.0f m from her: back to the others", x, y, z, d)) end
+				O.push_off = 45.0
+				out("he does not get down there")
+			else
+				P.not_door = P.step == "door" and P.door or nil
+				deep_stage(P, x, y, z, hx, hy, hz)
+			end
+		elseif P.step == "her" and P.order >= 4.0 and (hx - P.x) ^ 2 + (hy - P.y) ^ 2 + (hz - P.z) ^ 2 > 9.0 then
+			deep_go(P, hx, hy, hz) -- she has moved on
+		end
+	end
+	if Z then for _, O in ipairs(Z.officers or {}) do if O.push_off then O.push_off = O.push_off > step and O.push_off - step or nil end end end
+	local most = math.clamp(math.floor(tonumber(CFG.zone_big_basement_officers) or 3), 1, 8)
+	if not on or D.off > 0.0 or #D.list >= most or D.camp < math.max(0.0, tonumber(CFG.zone_big_basement_seconds) or 20.0) then return end
+	local free, here = {}, 0
+	for _, O in ipairs(Z.officers or {}) do -- who is at her already counts: never more than that many at once
+		if O.down or O.lift or O.vault or not X.exists(O.ped) then continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) == "number" and z < 2.5 and dist(x, y, z, hx, hy, hz) < 30.0 and not Squad.down(O.ped) then here += 1 end
+	end
+	most -= here
+	if #D.list >= most then return end
+	for _, O in ipairs(Z.officers or {}) do
+		if O.down or O.marksman or O.lift or O.push_off or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) ~= "number" then continue end
+		local d = dist(x, y, z, hx, hy, hz)
+		if d < 4.0 or d < 45.0 and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true then continue end -- he is at it already
+		if d < 130.0 then free[#free + 1] = { O = O, d = d + (z > 2.5 and 15.0 or 0.0), x = x, y = y, z = z } end -- first who is down there already
+	end
+	if #free == 0 then return end
+	table.sort(free, function(a, b) return a.d < b.d end)
+	local sent = 0
+	for i = 1, math.min(#free, most - #D.list) do
+		local F = free[i]
+		local P = { O = F.O, n = i, t = 0.0, fails = 0, still = 0.0, order = 0.0 }
+		F.O.vault, F.O.lift, F.O.push = nil, true, true
+		table.insert(D.list, P)
+		deep_stage(P, F.x, F.y, F.z, hx, hy, hz)
+		sent += 1
+	end
+	D.off = math.max(3.0, tonumber(CFG.zone_big_basement_again) or 15.0)
+	if LOGS then deep_say(string.format("she has been down there for %.0f s: %d officer(s) push, the nearest %.0f m away, %d on the way", D.camp, sent, free[1].d, #D.list)) end
+end
+-- called with the elevator, from Squad.watch
+local lift_tick = Squad.lift_tick
+function Squad.lift_tick(step: number): ()
+	lift_tick(step)
+	Squad.deep_tick(step)
 end
 
 -- FLASH GRENADES (reported by the user: they do not use theirs at the big bank). Each carries the game's own, but the game's AI hardly ever throws one (twice in all logs), and

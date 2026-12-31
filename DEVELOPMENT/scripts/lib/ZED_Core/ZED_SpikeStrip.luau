@@ -422,20 +422,18 @@ local function dq_look(): ()
 	end
 	for c in pairs(Spikes.dq) do if not there(c) then Spikes.dq[c], Spikes.used[c] = nil, nil end end
 end
--- HITS: which wheels of this car have rolled over it since the last frame?
-local function wheels(L: any, car: any, hers: boolean): ()
-	local ours = Spikes.dq[car] == true
-	-- only HER strip, only their cruisers, never the one she sits in, and only with spikes_hit_dq
-	local hurts = not ours or L.mine and not hers and CFG.spikes_hit_dq == true
-	-- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP, also the one she has stolen (wished by the user)
+-- HER CAR: which of its wheels have rolled over it since the last frame? Wheel by wheel, so she can still get past with two of them.
+local function wheels(L: any, car: any): ()
+	if Spikes.dq[car] then return end -- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP, also the one she has stolen (wished by the user)
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 3.0 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
 		L.cars[car] = nil
 		return
 	end
-	local C = L.cars[car] or { was = {}, had = {} }
+	local C = L.cars[car] or {}
 	L.cars[car] = C
+	C.was, C.had = C.was or {}, C.had or {} -- she may have got into one that was only another car before
 	for _, w in ipairs(Spikes.WHEELS) do
 		local px, py = x + fx * w[2] + fy * w[1] - L.x, y + fy * w[2] - fx * w[1] - L.y
 		local d, a = px * L.fx + py * L.fy, px * L.ax + py * L.ay
@@ -444,28 +442,20 @@ local function wheels(L: any, car: any, hers: boolean): ()
 		if was and (was < 0) == (d < 0) and math.abs(d) > 0.2 or not was and math.abs(d) > 0.2 or math.abs(a) > L.half + 0.1 then continue end
 		if C.had[w[3]] then continue end
 		C.had[w[3]] = true
-		if not hurts then -- one of our cruisers: nothing happens to it, only the log knows
-			if not hers and not C.told then
-				C.told = true
-				L.immune = (L.immune or 0) + 1
-			end
-			continue
-		end
 		if L.hit == 0 then L.t = math.max(L.t, 0.5) end
 		L.hit += 1
 		L.hit_t = 0.0
-		local whose = hers and "her" or "a car's"
-		if ours then pcall(vise.native.call, SET_CAN_BURST[1], SET_CAN_BURST[2], car, true) end -- they are bulletproof
 		if nat(CAN_BURST, car) == false then
-			if not C.proof then if LOGS then say(whose .. " tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
+			if not C.proof then if LOGS then say("her tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
 			C.proof = true
 		else
 			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
-			table.insert(L.check, { car = car, tyre = w[3], t = 0.0, n = 1, whose = whose })
+			table.insert(L.check, { car = car, tyre = w[3], t = 0.0, n = 1 })
 		end
 	end
 end
 -- IS THE TYRE REALLY FLAT? The game needs a moment, so it is asked 0.3 s later (asked at once it nearly always said no, vise.log of build .219). Not flat: once more, harder.
+local ALL = { 0, 1, 4, 5 } -- the four wheels of a car; a lorry has 2 and 3 as well
 local AGAIN = { { false, 1.0 }, { true, 1000.0 } } -- down to the rim or not, how much damage
 local function check(L: any, dt: number): ()
 	for i = #L.check, 1, -1 do
@@ -479,7 +469,14 @@ local function check(L: any, dt: number): ()
 			pcall(vise.native.call, BURST[1], BURST[2], C.car, C.tyre, more[1], more[2])
 		else
 			table.remove(L.check, i)
-			if LOGS then say(string.format("%s tyre %d was over them: %s (try %d)", C.whose, C.tyre, flat and "flat" or "NOT flat", C.n)) end
+			if C.of then -- a car: one line for all its tyres
+				local K = C.of
+				K.flat += flat and 1 or 0
+				K.left -= 1
+				if K.left == 0 then if LOGS then say(string.format("%s: %d of %d tyres flat", K.name, K.flat, #ALL)) end end
+			else
+				if LOGS then say(string.format("her tyre %d was over them: %s (try %d)", C.tyre, flat and "flat" or "NOT flat", C.n)) end
+			end
 		end
 	end
 end
@@ -492,20 +489,78 @@ for _, a in { -2.0, 2.0 } do
 		NET[#NET + 1] = { -d, a }
 	end
 end
+local function saw(L: any, car: any, her: any): ()
+	if type(car) == "string" and car ~= her and car ~= L.own and not L.cars[car] and vise.native.handle_valid(car) then
+		L.cars[car] = {}
+		L.seen = (L.seen or 0) + 1
+	end
+end
+-- ALL cars within 30 m, whoever stands in front of whom (the net alone only ever tells the nearest one to a point: our own cruisers hid the police car beside them). Ten times a second.
+local function everybody(L: any, her: any): ()
+	local set = nat(N.ITEMSET_NEW, true)
+	if set == nil then return end
+	nat(N.NEAR_POINT, L.x, L.y, L.z + 0.6, 30.0, set, 2) -- 2 = vehicles
+	for i = 0, math.min(tonumber(nat(N.ITEMSET_SIZE, set)) or 0, 60) - 1 do
+		local item = nat(N.ITEMSET_AT, i, set)
+		if item ~= nil then saw(L, nat(N.ITEM_ENTITY, item), her) end
+	end
+	nat(N.ITEMSET_FREE, set)
+end
+-- LIKE THE GAME'S OWN STRIPS (wished by the user): whoever drives over it has ALL his tyres flat. Up to build .236 it went wheel by wheel, and a car that was half over it when it landed, or
+-- slid across it, kept the others. Over it = his body touches the strip now, or his middle has passed over it since the last frame.
+local function rolls(L: any, car: any): ()
+	local C = L.cars[car]
+	if C.done then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	local fx, fy = nat(FORWARD, car)
+	if type(x) ~= "number" or type(fx) ~= "number" then return end
+	if math.abs(z - L.z) > 3.0 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 2500.0 then L.cars[car] = nil return end
+	local px, py = x - L.x, y - L.y
+	local d, a = px * L.fx + py * L.fy, px * L.ax + py * L.ay
+	local was_d, was_a = C.d, C.a
+	C.d, C.a = d, a
+	local same, across = math.abs(fx * L.fx + fy * L.fy), math.abs(fx * L.ax + fy * L.ay)
+	local long, wide = 1.7 * same + 0.8 * across, 1.7 * across + 0.8 * same -- how far his wheels reach along the road and across it, however he is turned
+	local on = math.abs(d) < long and math.abs(a) < L.half + wide
+	if not on and was_d and (was_d < 0) ~= (d < 0) then -- fast: from one side to the other in a single frame
+		local at = was_a + (a - was_a) * was_d / (was_d - d)
+		on = math.abs(at) < L.half + wide
+	end
+	if not on then return end
+	C.done = true
+	if Spikes.dq[car] and CFG.spikes_hit_dq ~= true then L.immune = (L.immune or 0) + 1 return end -- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP (wished by the user)
+	if Spikes.dq[car] then pcall(vise.native.call, SET_CAN_BURST[1], SET_CAN_BURST[2], car, true) end -- they are bulletproof
+	if L.hit == 0 then L.t = math.max(L.t, 0.5) end
+	L.hit += 1
+	L.hit_t = 0.0
+	local name = ""
+	if LOGS then name = string.format("car %d over it, model %s, %.0f km/h", L.hit, tostring(nat(N.GET_ENTITY_MODEL, car)), (tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6) end
+	if nat(CAN_BURST, car) == false then
+		if LOGS then say(name .. ": its tyres cannot burst (bulletproof)") end
+		return
+	end
+	local K = { name = name, flat = 0, left = #ALL }
+	for _, tyre in { 2, 3 } do pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0) end
+	for _, tyre in ALL do
+		pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0)
+		table.insert(L.check, { car = car, tyre = tyre, t = 0.0, n = 1, of = K })
+	end
+end
 local function others(L: any, her: any, dt: number): ()
 	local none = her or string.rep("\0", 16)
 	for _ = 1, 4 do -- all sixteen within four frames
 		L.net = (L.net or 0) % #NET + 1
 		local P = NET[L.net]
-		local car = nat(NEAREST, 1, L.x + L.fx * P[1] + L.ax * P[2], L.y + L.fy * P[1] + L.ay * P[2], L.z + 0.6, 5.5, none)
-		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and car ~= L.own and not L.cars[car] then
-			L.cars[car] = { was = {}, had = {} }
-			L.seen = (L.seen or 0) + 1
-		end
+		saw(L, nat(NEAREST, 1, L.x + L.fx * P[1] + L.ax * P[2], L.y + L.fy * P[1] + L.ay * P[2], L.z + 0.6, 5.5, none), her)
+	end
+	L.all_t = (L.all_t or 0.0) - dt
+	if L.all_t <= 0.0 then
+		L.all_t = 0.1
+		everybody(L, her)
 	end
 	for car in pairs(L.cars) do
 		if car ~= her then
-			if there(car) then wheels(L, car, false) else L.cars[car] = nil end
+			if there(car) then rolls(L, car) else L.cars[car] = nil end
 		end
 	end
 end
@@ -587,7 +642,7 @@ function Spikes.tick(her: any, dt: number): ()
 		if L.t < 0.35 + dt then put(L, math.clamp(L.t / 0.35, 0.0, 1.0)) end
 		if L.hit_t then L.hit_t += dt end
 		check(L, dt)
-		if there(her) then wheels(L, her, true) end
+		if there(her) then wheels(L, her) end
 		if L.mine then others(L, her, dt) end
 		if L.t > Spikes.STAY.still or (L.hit_t or 0.0) > Spikes.STAY.hit then
 			L.look = (L.look or 0.0) - dt
@@ -599,7 +654,7 @@ function Spikes.tick(her: any, dt: number): ()
 					if L.mine then
 						local n, flat = 0, 0
 						for _, C in pairs(L.cars) do n += 1 end
-						if LOGS then say(string.format("hers is gone: %d tyres were hit, %d of our own cruisers drove over it%s, %d cars were near it at the end", L.hit, L.immune or 0,
+						if LOGS then say(string.format("hers is gone: %d cars drove over it, %d of our own cruisers drove over it%s, %d cars were near it at the end", L.hit, L.immune or 0,
 							CFG.spikes_hit_dq == true and "" or " (they take no damage: spikes_hit_dq = false)", n)) end
 					end
 					kill(L.parts)

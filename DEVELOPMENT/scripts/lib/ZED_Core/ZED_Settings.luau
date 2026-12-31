@@ -318,6 +318,7 @@ return {
 		red_zone_seconds = 300, -- (the testing time: ZED_Debug.luau) AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
+		big_zone_seen = true, -- BIG BANK: inside its red zone your stars stay lit, on the roof and underground as well: no shaded search phase until you leave the circle. false = the game decides
 		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
 		zone_blink_start = 4.0, -- begin blinking with four seconds remaining
 		zone_blink_speed = 0.35, -- normal warning blink cadence during the final 4-2 seconds
@@ -463,6 +464,10 @@ return {
 		zone_big_elevator_seconds = 10.0, -- BIG BANK only: how long you have to be up there before they come
 		zone_big_elevator_officers = 3, -- BIG BANK only: how many ride up together (1 to 4)
 		zone_big_elevator_again = 20.0, -- BIG BANK only: seconds until the next ones
+		zone_big_basement = true, -- BIG BANK only: when you camp underground (basement, vault, garage) after its alarm, officers push down to you and come closer than usual; false = only the vault patrol below
+		zone_big_basement_seconds = 20.0, -- BIG BANK only: how long you have to be down there before they push
+		zone_big_basement_officers = 3, -- BIG BANK only: how many are on their way or down there with you at the same time (1 to 8), besides the vault patrol. Those with the FF-50 never push
+		zone_big_basement_again = 15.0, -- BIG BANK only: seconds until the next ones join
 		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
@@ -533,8 +538,8 @@ return {
 		puzzle_roof_radius = 1.4, -- the same at the alarm box on the roof (wires)
 		puzzle_leave_radius = 2.5, -- how far you may walk away before a minigame closes, up to 10; always at least 0.5 more than the numbers above
 		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
-		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle or the alarm box on the roof opens, in seconds; no time runs meanwhile; 0 = none
-		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave one of them with Backspace (B), in seconds; 0 = none
+		puzzle_glitch_seconds = 0.9, -- the glitch when a puzzle of the big bank opens (blank card, alarm box, camera mirrors), in seconds; no time runs meanwhile; 0 = none
+		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when it closes: solved, lost or left with Backspace (B), in seconds; 0 = none
 		puzzle_lanes = 5, -- lanes (columns) of numbers in the code puzzle, 4 to 8; more = harder
 		card_animations = true, -- she reaches for a card, puts it away, and holds the card to the reader at a door; false = both happen at once, without moving
 		people_apart = 0.9, -- after the alarm: metres between two people who duck; who is nearer goes a step aside first; 0 = off

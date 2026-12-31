@@ -320,9 +320,9 @@ end
 function SLOW.code_cancel(ped): ()
 	local G = SLOW.CODE
 	if G.outro then return end
-	Sound.puzzle_cancel()
+	if G.state ~= "win" then Sound.puzzle_cancel() end
 	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
-	if G.outro_len <= 0 then SLOW.code_stop(ped) return end
+	if G.outro_len <= 0 and G.state ~= "win" then SLOW.code_stop(ped) return end
 	G.outro = G.outro_len
 	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end -- left while it still came: from there back
 	G.intro = 0.0
@@ -423,26 +423,38 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	if G.outro then
 		G.outro -= dt
-		if G.outro <= 0 then SLOW.code_stop(ped) end
+		if G.outro > 0 then
+			if G.state ~= "lost" then SLOW.code_field(dt) end
+			return
+		end
+		local won, done = G.state == "win", G.done
+		SLOW.code_stop(ped)
+		G.alarm = nil
+		if won then
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
 		return
 	end
+	-- THE NUMBERS NEVER STAND STILL, under the glitch as well (reported by the user: it froze as long as the glitch played). Only the time waits for its end.
 	if G.intro > 0 then -- the glitch: no time runs, only leaving works
 		G.intro -= dt
+		SLOW.code_field(dt)
 		if SLOW.leave_now() then SLOW.code_cancel(ped) end
 		return
 	end
-	if G.wait > 0 then G.wait -= dt return end
+	if G.wait > 0 then
+		G.wait -= dt
+		SLOW.code_field(dt)
+		return
+	end
 	if G.state ~= "play" then
 		G.t -= dt
+		if G.state == "win" then SLOW.code_field(dt) end -- the numbers run on behind ACCESS GRANTED
 		if G.t > 0 then return end
-		if G.state == "win" then
-			local done = G.done
-			SLOW.code_stop(ped)
-			SLOW.try_won(G.at)
-			if done then done() end
-		elseif G.alarm then
-			G.alarm = nil
-			SLOW.code_stop(ped)
+		if G.state == "win" or G.alarm then -- solved or locked: it goes with the glitch, as at the alarm box on the roof (wished by the user); what it opens comes after that, above
+			G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+			G.outro = G.outro_len
 		else
 			SLOW.code_new()
 		end
@@ -478,7 +490,7 @@ function SLOW.code_draw(Draw: any): ()
 	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
 	local glitch = nil
 	if G.outro or (G.intro or 0) > 0 then -- leaving: the same backwards
-		glitch = SLOW.glitch(Draw, math.clamp(G.outro and G.outro / G.outro_len or 1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
+		glitch = SLOW.glitch(Draw, math.clamp(G.outro and G.outro / math.max(G.outro_len, 0.01) or 1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
 		Draw = glitch
 	end
 	local GREEN, INK, DIM, RED = { 46, 160, 84, 1 }, { 240, 244, 248, 1 }, { 120, 134, 150, 1 }, { 206, 58, 54, 1 }
@@ -500,10 +512,11 @@ function SLOW.code_draw(Draw: any): ()
 	local p = math.clamp(G.left / G.time, 0, 1)
 	Draw.rect(x0 + 40, y0 + 156, W - 80, 8, { 36, 44, 56, 1 })
 	if p > 0 then Draw.rect(x0 + 40, y0 + 156, (W - 80) * p, 8, (G.bad > 0 or p < 0.25) and RED or LINE) end
-	if G.state ~= "play" then
-		local win = G.state == "win"
-		text(win and "ACCESS GRANTED" or G.alarm and "SYSTEM LOCKED" or "TOO SLOW", x0 + W / 2, y0 + 340, 34, win and { 90, 220, 130, 1 } or RED, "center")
-		if not win and not G.alarm then text("NEW CODE COMING", x0 + W / 2, y0 + 396, 14, DIM, "center") end
+	local win = G.state == "win"
+	if G.state ~= "play" and not win then
+		text(G.alarm and "SYSTEM LOCKED" or "TOO SLOW", x0 + W / 2, y0 + 340, 34, RED, "center")
+		if not G.alarm then text("NEW CODE COMING", x0 + W / 2, y0 + 396, 14, DIM, "center") end
+		if glitch then glitch.over() end
 		return
 	end
 	local gx = x0 + W / 2 - G.cols * cw / 2 -- the lanes stand in the middle
@@ -513,7 +526,7 @@ function SLOW.code_draw(Draw: any): ()
 		local k = G.part[i]
 		local locked = k and G.got[k] == i
 		if locked then Draw.rect(cx + 4, cy + 4, cw - 8, ch - 8, GREEN) end
-		if i == G.at_i then
+		if i == G.at_i and not win then
 			local col = G.bad > 0 and RED or INK
 			Draw.rect(cx + 2, cy + 2, cw - 4, 3, col)
 			Draw.rect(cx + 2, cy + ch - 5, cw - 4, 3, col)
@@ -524,7 +537,12 @@ function SLOW.code_draw(Draw: any): ()
 		if glitch then num, jump = glitch.number(i, num) end
 		text(num, cx + cw / 2 + jump, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
+	if win then -- over the numbers, which run on
+		Draw.rect(x0 + 40, y0 + 316, W - 80, 78, { 9, 14, 22, 0.95 })
+		text("ACCESS GRANTED", x0 + W / 2, y0 + 340, 34, { 90, 220, 130, 1 }, "center")
+	end
 	if glitch then glitch.over() return end
+	if win then return end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "ARROWS", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any
@@ -595,39 +613,10 @@ function SLOW.wire_cut(ped): ()
 	SLOW.call_police(ped, CFG.wanted_on_alarm)
 	Notice.show("trouble")
 end
-function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
+-- the wires go live and dead by themselves and the current runs in them: always, under the glitch as well (reported by the user: it froze as long as the glitch played)
+function SLOW.wire_run(dt: number): ()
 	local G = SLOW.WIRE
-	if not G.on then return end
-	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") + 2.0 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
-	if G.state == "play" and math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") then SLOW.wire_cancel(ped) end -- walked away: that is leaving it, too
-	if not G.on then return end
-	SLOW.hold_still()
-	if G.outro then
-		G.outro -= dt
-		if G.outro > 0 then return end
-		local won, done = G.state == "win", G.done
-		if G.state ~= "play" then G.w = nil end
-		SLOW.wire_stop(ped)
-		if won then
-			SLOW.try_won(G.at)
-			if done then done() end
-		end
-		return
-	end
-	if G.intro > 0 then -- the glitch: nothing moves, only leaving works
-		G.intro -= dt
-		if SLOW.leave_now() then SLOW.wire_cancel(ped) end
-		return
-	end
-	if G.wait > 0 then G.wait -= dt return end
-	if G.state ~= "play" then
-		G.t -= dt
-		if G.t > 0 then return end
-		G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
-		G.outro = G.outro_len -- it goes with the glitch as well when it is solved or lost (wished by the user); what it opens comes after that, above
-		return
-	end
+	if not G.w then return end
 	local cuts = 0
 	for _, w in G.w do if w.cut then cuts += 1 end end
 	for _, w in G.w do
@@ -642,6 +631,49 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 		end
 	end
+end
+function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local G = SLOW.WIRE
+	if not G.on then return end
+	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") + 2.0 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
+	if G.state == "play" and math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") then SLOW.wire_cancel(ped) end -- walked away: that is leaving it, too
+	if not G.on then return end
+	SLOW.hold_still()
+	if G.outro then
+		G.outro -= dt
+		if G.outro > 0 then
+			if G.state == "play" then SLOW.wire_run(dt) end
+			return
+		end
+		local won, done = G.state == "win", G.done
+		if G.state ~= "play" then G.w = nil end
+		SLOW.wire_stop(ped)
+		if won then
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
+		return
+	end
+	if G.intro > 0 then -- the glitch: only leaving works
+		G.intro -= dt
+		SLOW.wire_run(dt)
+		if SLOW.leave_now() then SLOW.wire_cancel(ped) end
+		return
+	end
+	if G.wait > 0 then
+		G.wait -= dt
+		SLOW.wire_run(dt)
+		return
+	end
+	if G.state ~= "play" then
+		G.t -= dt
+		if G.t > 0 then return end
+		G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+		G.outro = G.outro_len -- it goes with the glitch as well when it is solved or lost (wished by the user); what it opens comes after that, above
+		return
+	end
+	SLOW.wire_run(dt)
 	G.flash = math.max(0, G.flash - dt)
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
 	if SLOW.leave_now() then SLOW.wire_cancel(ped) return end
@@ -866,6 +898,7 @@ function SLOW.mir_start(ped, at: any, done: any): ()
 	local e = SLOW.try_at(at)
 	G.lost, G.left = e.n, e.left or G.time
 	G.on, G.at, G.done, G.wait = true, at, done, 0.25
+	G.intro_len, G.intro, G.outro = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0), 0.0, nil -- the intro begins when they are set up
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	if LOGS then log_("mirror game: started") end -- the mirrors are set up later, in mir_tick
 end
@@ -877,11 +910,26 @@ function SLOW.mir_stop(ped): ()
 	SLOW.place_end()
 	SLOW.gun_back(ped)
 end
+-- she leaves it: the sound and the glitch backwards, as at the other two
+function SLOW.mir_cancel(ped): ()
+	local G = SLOW.MIR
+	if G.outro then return end
+	if G.state ~= "win" then Sound.puzzle_cancel() end
+	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+	G.outro = G.outro_len
+	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end
+	G.intro = 0.0
+end
 function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.MIR
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("server") or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
+	local away = math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2)
+	if MAP.on or away > SLOW.puzzle_far("server") + 2.0 or math.abs(z - G.at.z) > 2.0 then SLOW.mir_stop(ped) return end
+	if away > SLOW.puzzle_far("server") then
+		if G.state == "loading" then SLOW.mir_stop(ped) return end
+		SLOW.mir_cancel(ped)
+	end
 	if G.state == "loading" then
 		if SLOW.leave_now() then SLOW.mir_stop(ped) return end
 		local ready = false
@@ -901,23 +949,38 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 			G.sel, G.left, G.state, G.t = G.list[1], G.time, "play", 0.0
 			local pts = SLOW.mir_trace()
 			for _, m in G.list do if pts[2] and m[1] == pts[2][1] and m[2] == pts[2][2] then G.sel = m end end
+			G.intro = G.intro_len
 			if LOGS then log_("mirror game: puzzle ready after " .. G.tries .. " bounded attempt(s)") end
 		end
 		return
 	end
 	SLOW.hold_still()
-	if G.wait > 0 then G.wait -= dt return end
-	if G.state ~= "play" then
-		G.t -= dt
-		if G.t > 0 then return end
+	G.run = ((G.run or 0.0) + dt * 0.45) % 1 -- the light that runs along the laser, under the glitch as well
+	if G.outro then
+		G.outro -= dt
+		if G.outro > 0 then return end
 		local win, done = G.state == "win", G.done
 		SLOW.mir_stop(ped)
+		G.outro = nil
 		if win then SLOW.try_won(G.at) end
 		if win and done then done() end
 		return
 	end
+	if G.intro > 0 then -- the glitch: no time runs, only leaving works
+		G.intro -= dt
+		if SLOW.leave_now() then SLOW.mir_cancel(ped) end
+		return
+	end
+	if G.wait > 0 then G.wait -= dt return end
+	if G.state ~= "play" then
+		G.t -= dt
+		if G.t > 0 then return end
+		G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+		G.outro = G.outro_len -- solved or lost: it goes with the glitch (wished by the user); what it opens comes after that, above
+		return
+	end
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
-	if SLOW.leave_now() then SLOW.mir_stop(ped) return end
+	if SLOW.leave_now() then SLOW.mir_cancel(ped) return end
 	local to = nil
 	local up, down, left, right = SLOW.nav(G, dt, 0.18)
 	if up then to = SLOW.mir_step(G.sel, 0, -1) end
@@ -1039,6 +1102,11 @@ function SLOW.mir_draw(Draw: any): ()
 	if not G.grid then return end
 	local W, H = cell * G.cols + 190, cell * G.rows + 190
 	local x0, y0 = math.floor(Draw.width() / 2 - W / 2), math.floor(1080 / 2 - H / 2)
+	local glitch = nil
+	if G.outro or (G.intro or 0) > 0 then -- the same as the other two: it comes with the glitch and goes with it backwards
+		glitch = Hud.glitch(Draw, math.clamp(G.outro and G.outro / math.max(G.outro_len, 0.01) or 1 - G.intro / G.intro_len, 0, 1), G.outro and G.outro_len or G.intro_len, x0, y0, W, H)
+		Draw = glitch
+	end
 	local INK, GREEN, RED, LINE = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 90, 200, 210, 1 }
 	local function text(str: string, x: number, y: number, size: number, col: any, align: string?): ()
 		Draw.text(TR.t(str), x, y, { size = size / 0.7, face = "condensed", capline = true, color = col, align = align or "left" })
@@ -1071,6 +1139,26 @@ function SLOW.mir_draw(Draw: any): ()
 			Draw.rect(math.min(ax, bx) - th / 2, math.min(ay, by) - th / 2, math.abs(bx - ax) + th, math.abs(by - ay) + th, col)
 		end
 	end
+	do -- the light that runs along the laser: something moves here too, always
+		local long, at = 0.0, {}
+		for i, q in pts do
+			local ax, ay = mid(q[1], q[2])
+			at[i] = { math.clamp(ax, gx - 26, gx + cell * G.cols + 26), math.clamp(ay, gy - 14, gy + cell * G.rows + 14) }
+			if i > 1 then long += math.abs(at[i][1] - at[i - 1][1]) + math.abs(at[i][2] - at[i - 1][2]) end
+		end
+		for k = 0, 2 do
+			local left = (((G.run or 0.0) + k / 3) % 1) * long
+			for i = 2, #at do
+				local a, b = at[i - 1], at[i]
+				local l = math.abs(b[1] - a[1]) + math.abs(b[2] - a[2])
+				if left <= l and l > 0 then
+					Draw.rect(a[1] + (b[1] - a[1]) * left / l - 5, a[2] + (b[2] - a[2]) * left / l - 5, 10, 10, win and { 225, 255, 235, 1 } or { 255, 235, 225, 1 })
+					break
+				end
+				left -= l
+			end
+		end
+	end
 	local ix, iy = mid(0, G.inrow)
 	Draw.rect(ix - 16, iy - 18, 32, 36, { 120, 134, 150, 1 })
 	Draw.rect(ix + 16, iy - 7, 10, 14, RED)
@@ -1088,6 +1176,7 @@ function SLOW.mir_draw(Draw: any): ()
 		Draw.rect(x0 + 60, y0 + H / 2 - 44, W - 120, 88, { 9, 14, 22, 0.95 })
 		text(win and "RECORDINGS WIPED" or (G.lost or 0) >= 3 and "SYSTEM LOCKED" or "CAMERAS STILL ON", x0 + W / 2, y0 + H / 2 - 16, 32, win and GREEN or RED, "center")
 	end
+	if glitch then glitch.over() return end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 50, { { key = "WASD", pad = "DPAD", text = KEYS.mirror_pick }, { key = "ENTER", pad = "A", text = KEYS.mirror_turn }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 end

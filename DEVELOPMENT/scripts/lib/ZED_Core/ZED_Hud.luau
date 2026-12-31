@@ -1058,10 +1058,16 @@ if UI then
 			if (SLOW.hold_t or 0) > 0 then SLOW.hold_t = math.max(0, SLOW.hold_t - dt) end
 			local R = RINGS.drill
 			local active = (SLOW.hold_t or 0) > 0 and S.mode == "drilling" and not CFG.drill_minigame
+			local p = math.clamp(S.progress, 0, 1)
+			-- the drill minigame: solved, its gauges are gone at once. The ring comes in their place with the tick and goes with the glitch, as at the others (wished by the user)
+			local game = S.mode == "drilling" and CFG.drill_minigame == true
+			if game then R.game = p elseif R.game then
+				if R.game >= 0.97 then R.on, R.out, R.t, R.q, R.p, R.fin, R.hold = true, nil, 9.0, 1.0, 1.0, true, 0.9 end
+				R.game = nil
+			end
 			if not (active or R.on or R.out) or UI.busy and UI.busy() then return end
 			set_ready(dt)
 			ring_ready(dt)
-			local p = math.clamp(S.progress, 0, 1)
 			if active or R.on and p >= 1 then
 				R.p = p
 				if p >= 1 and not R.fin then R.hold = 0.9 end -- the tick stays for a moment
