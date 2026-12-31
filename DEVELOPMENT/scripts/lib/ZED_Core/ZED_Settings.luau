@@ -545,6 +545,8 @@ return {
 		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when it closes: solved, lost or left with Backspace (B), in seconds; 0 = none
 		puzzle_lanes = 5, -- lanes (columns) of numbers in the code puzzle, 4 to 8; more = harder
 		card_animations = true, -- she reaches for a card, puts it away, and holds the card to the reader at a door; false = both happen at once, without moving
+		people_hidden = true, -- customers, staff and guards of the bank never appear (or vanish) where you are looking: only behind you, or behind a wall or floor. false = as soon as you are near
+		people_from = 70.0, -- metres from their places: from here on they are put there, 30 to 100. Higher = the bank is full when you come in, but more people are kept in the game
 		people_apart = 0.9, -- after the alarm: metres between two people who duck; who is nearer goes a step aside first; 0 = off
 		card_focus_look = 4, -- the cards in the game's Focus view: which of its looks they get, 1 to 35; 0 = off
 		card_focus_ring = 0.35, -- the pulsing rings around the cards in Focus (drawn by the mod): how far they reach, in metres; 0 = none

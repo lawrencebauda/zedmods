@@ -405,6 +405,8 @@ return {
 		puzzle_glitch_out_seconds = 0.5,
 		puzzle_lanes = 5,
 		card_animations = true,
+		people_hidden = true,
+		people_from = 70.0,
 		people_apart = 0.9,
 		card_focus_look = 4,
 		card_focus_ring = 0.35,

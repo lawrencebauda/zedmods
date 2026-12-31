@@ -841,6 +841,26 @@ function NPC.name(n: any): string
 	end
 	return NPC.TYPES[n.kind][1] .. " " .. k
 end
+
+local FADED = { "0x20D007B80AB8D37F", "->b" }
+local function wall(ped: any, ax: number, ay: number, az: number, bx: number, by: number, bz: number, glass: boolean): boolean?
+	local probe = nat(N.LOS_PROBE, ax, ay, az, bx, by, bz, 1, ped, glass and 4 or 7)
+	if type(probe) ~= "number" or probe == 0 then return nil end
+	local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+	return buffer.readi32(hit, 0) ~= 0
+end
+function NPC.shown(ped: any, x: number, y: number, z: number): boolean
+	if CFG.people_hidden == false or nat(FADED) == true then return false end
+	if not DeathSquad.in_view(x, y, z, 1.2) then return false end
+	local cx, cy, cz = nat(N.CAM_COORD)
+	if type(cx) ~= "number" then return false end
+	local glass = dist(cx, cy, cz, x, y, z) > 45.0
+	for _, up in { 0.7, -0.6 } do
+		if wall(ped, cx, cy, cz, x, y, z + up, glass) ~= true then return true end
+	end
+	return false
+end
 function NPC.drop(n: any): ()
 	local L = NPC.CROWD.live[n]
 	NPC.CROWD.live[n] = nil
@@ -1008,6 +1028,11 @@ function NPC.spawn(ped, n: any): ()
 		vise.wait(0)
 	end
 	local loaded, why = Props.loaded(key), ""
+	if NPC.shown(ped, n.x, n.y, n.z) then
+		L.try -= 1
+		pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", key)
+		return
+	end
 	L.e = NPC.find(ped, n, key, L.old)
 	if loaded and not L.e then
 		L.old = L.old or SLOW.seen_near(ped, n.x, n.y, n.z, 6.0)
@@ -1667,6 +1692,9 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	local full = okr and type(room) == "number" and room > 0 and room < 12
 	if okr and room ~= P.room and (P.room == nil or full ~= P.full) then LOGN.n = 0 if LOGS then log_("people: free places in the game: " .. tostring(room)) end end
 	P.room, P.full = room, full
+	local from = math.clamp(tonumber(CFG.people_from) or 70.0, 30.0, 100.0)
+	local looks = 0
+	P.pass = (P.pass or 0) + 1
 	for _, o in order do
 		local n = o.n
 		local d, L = dist(x, y, z, n.x, n.y, n.z), P.live[n]
@@ -1675,9 +1703,21 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.again = (L.again or 0) + 1
 			NPC.sit_again(n, L)
 		end
-		if d > 65.0 or rank[n] > 46 then
-			if L then NPC.drop(n) end
-		elseif d < 45.0 and rank[n] <= 40 and not full and not (L and L.e) and not NPC.EYE.dead[n] and NPC.eye_may(n, d) and (L == nil or L.try < 3) and (math.abs(z - n.z) > 1.8 or math.sqrt((x - n.x) ^ 2 + (y - n.y) ^ 2) > (n.chair and 0.5 or 1.1)) then
+		if d > from + 20.0 or rank[n] > 46 then
+			if L then
+				local lx, ly, lz = nil :: any, nil :: any, nil :: any
+				if L.e and d < 150.0 then lx, ly, lz = nat(N.GET_ENTITY_COORDS, L.e, true) end
+				if type(lx) ~= "number" or not NPC.shown(ped, lx, ly, lz) then NPC.drop(n) end
+			end
+		elseif d < from and rank[n] <= 40 and not full and not (L and L.e) and not NPC.EYE.dead[n] and NPC.eye_may(n, d) and (L == nil or L.try < 3) and (math.abs(z - n.z) > 1.8 or math.sqrt((x - n.x) ^ 2 + (y - n.y) ^ 2) > (n.chair and 0.5 or 1.1)) then
+
+			P.seen = P.seen or {}
+			if looks >= 4 or (P.seen[n] or 0) > P.pass then continue end
+			looks += 1
+			P.seen[n] = P.pass + math.ceil(#order / 4)
+			if NPC.shown(ped, n.x, n.y, n.z) then continue end
+
+			if d > 45.0 and wall(ped, n.x, n.y, n.z + 0.3, n.x, n.y, n.z - 1.8, true) ~= true then continue end
 			NPC.spawn(ped, n)
 			return
 		end
