@@ -76,13 +76,14 @@ function SLOW.breach_wait(dt: number): ()
 end
 function SLOW.breach_take(): ()
 	local K = KIT :: any
+	SLOW.breach_n = math.max(1, K.order or 0)
 	K.breach, K.order = (K.breach or 0) + (K.order or 0), 0
 	save_kit()
 	log_("breach: charge taken from his counter, she has " .. K.breach)
 	if YAS.at_counter then YAS.pick = true else SLOW.breach_taken() end
 end
 function SLOW.breach_taken(): ()
-	Hud.item("+1 " .. Hud.TEXT.item_breach)
+	Hud.item(string.format(Hud.TEXT.breach_added, SLOW.breach_n or 1))
 end
 SLOW.PH = { msg = { 0x7F8BA80D, 0x86F5101F } } :: any
 function SLOW.yas_chat(n: number, words: string): boolean

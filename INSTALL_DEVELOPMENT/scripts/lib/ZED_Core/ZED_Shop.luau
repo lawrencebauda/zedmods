@@ -168,7 +168,7 @@ local function yas_buy(i: number): ()
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 		log_("Yasmani: a breaching charge bought for " .. money(price))
-		Hud.item(TEXT.breach_bought, price > 0)
+		if price > 0 then Hud.paid() end -- only the sound: the message comes when she takes it from his counter
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()

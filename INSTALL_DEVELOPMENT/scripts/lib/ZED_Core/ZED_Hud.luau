@@ -388,16 +388,17 @@ end
 local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
 -- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
 -- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
+function Hud.paid(): () -- the payment sound alone
+	local ok, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
+	if not ok or played == false or played == 0 then log_("payment sound: not played (" .. tostring(played) .. ")") end
+end
 function Hud.item(text: string, paid: boolean?): ()
 	local ok, id, why = false, nil, "vise.gameui is missing"
 	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
 	local shown = ok and type(id) == "number"
 	log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")"))
 	if shown then FUNDS.t, FUNDS.item = 0.0, 6.0 else ACQ.say(text) end
-	if paid then
-		local ok2, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
-		if not ok2 or played == false or played == 0 then log_("payment sound: not played (" .. tostring(played) .. ")") end
-	end
+	if paid then Hud.paid() end
 end
 
 -- The red line when she cannot pay, with ZED_Sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.

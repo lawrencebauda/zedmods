@@ -36,6 +36,7 @@ Prompts.LIST = {
 	card_take = { text = "TAKE %s", faded = false },
 	card_tap = { text = "TAP %s", faded = false }, -- at a card reader
 	card_use = { text = "USE %s", faded = false }, -- at a door without one
+	door_breach = { text = "BREACH", faded = false }, -- on doors with breach_prompt = true in ZED_Settings.luau (D22)
 	card_needed = { text = "%s REQUIRED", faded = true },
 
 	-- Big bank: alarm box on the roof, security PC, camera rack

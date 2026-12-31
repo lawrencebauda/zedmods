@@ -479,27 +479,45 @@ local function zone_spawn_fail(Z: any, why: string): ()
 	log_("tracked bank dispatch failed for bank " .. tostring(Z.i) .. ": " .. why)
 end
 
+-- A PLACE IS ONLY TAKEN while its car is there: on the way to it with somebody of the crew on his feet, or standing within 8 m of it. Up to build .186 the places
+-- of all who had fallen stayed taken, after 13 cars there was none left, the 14th looked for one for ever, and nobody else was sent (vise.log of build .184).
+function Squad.places_taken(Z: any, mine: any): { any }
+	local list = {}
+	for car, D in pairs(Z.dispatch_destinations or {}) do
+		if car ~= mine then
+			local keep = false
+			if zone_entity_exists(car) then
+				for _, O in ipairs(Z.officers or {}) do
+					if O.vehicle == car and (O.phase == "driving" or O.phase == "parking" or O.phase == "parking_failed") and not Squad.down(O.ped) then keep = true break end
+				end
+				local x, y = nat(N.GET_ENTITY_COORDS, car, true)
+				if type(x) == "number" and (x - D.x) ^ 2 + (y - D.y) ^ 2 < 64.0 then keep = true end
+			end
+			if keep then list[#list + 1] = D else Z.dispatch_destinations[car] = nil end
+		end
+	end
+	return list
+end
 -- 288 road look-ups: one ring of 36 a frame instead of all of them at once. Fifth value true = not done yet, ask again next frame.
-local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?, number?, number?, boolean?)
+local function zone_find_bank_road_node(Z: any, slot: number, car: any, full: boolean): (number?, number?, number?, number?, boolean?)
 	-- Assign each unit its own approach sector and reject reused road nodes.
 	-- GET_CLOSEST_VEHICLE_NODE can return the same junction for many sample points;
 	-- a hard separation check plus wider fallback rings prevents shared endpoints.
 	local slots = math.max(1, cruisers_max(Z))
 	local desired = ((slot - 1) * (2.0 * math.pi / slots)) + (Z.destination_rotation or 0.0)
 	local target_radius = math.max(6.0, CFG.zone_parking_radius or 25.0)
-	local separation_min = math.max(5.0, CFG.zone_parking_separation or 22.0)
+	local separation_min = full and 0.0 or math.max(5.0, CFG.zone_parking_separation or 22.0) -- full = every place is taken: he shares one
 	local radii = { target_radius, target_radius + 10.0, target_radius + 20.0,
 		target_radius + 30.0, target_radius + 40.0, target_radius + 55.0,
 		target_radius + 70.0, target_radius + 85.0 }
 	local R = Z.road_search
 	if not R or R.slot ~= slot then
-		R = { slot = slot, ring = 0, score = math.huge, separation = 0.0 }
+		R = { slot = slot, ring = 0, score = math.huge, separation = 0.0, taken = Squad.places_taken(Z, car) }
 		Z.road_search = R
 	end
 	R.ring += 1
 	local best_x, best_y, best_z, best_h = R.x, R.y, R.z, R.h
 	local best_score, best_separation = R.score, R.separation
-	Z.dispatch_destinations = Z.dispatch_destinations or {}
 	local radius = radii[R.ring]
 	do
 		for n = 1, 36 do
@@ -516,11 +534,9 @@ local function zone_find_bank_road_node(Z: any, slot: number): (number?, number?
 				local angle = math.atan2(dy, dx)
 				local delta = math.abs((angle - desired + math.pi) % (2.0 * math.pi) - math.pi)
 				local nearest_other = math.huge
-				for other_slot, other in pairs(Z.dispatch_destinations) do
-					if other_slot ~= slot and other then
-						local ox, oy = x - other.x, y - other.y
-						nearest_other = math.min(nearest_other, math.sqrt(ox * ox + oy * oy))
-					end
+				for _, other in ipairs(R.taken) do
+					local ox, oy = x - other.x, y - other.y
+					nearest_other = math.min(nearest_other, math.sqrt(ox * ox + oy * oy))
 				end
 				-- Do not allow two cruisers to receive the same (or nearby) node.
 				if nearest_other >= separation_min and d <= target_radius + 90.0 then
@@ -548,7 +564,7 @@ end
 local function zone_start_bank_route(Z: any, P: any): boolean
 	if (P.route_retry_cooldown or 0.0) > 0.0 then return false end
 	local slot = #Z.cruisers + 1
-	local target_x, target_y, target_z, target_h, searching = zone_find_bank_road_node(Z, slot)
+	local target_x, target_y, target_z, target_h, searching = zone_find_bank_road_node(Z, slot, P.vehicle, (P.route_retry or 0) >= 1)
 	if searching then
 		P.route_started = false
 		return false
@@ -559,6 +575,18 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 		P.route_retry_cooldown = 1.0
 		if P.route_retry == 1 or P.route_retry % 5 == 0 then
 			log_("no vehicle road node found near bank " .. tostring(Z.i) .. "; retrying bank-relative road search")
+		end
+		-- nowhere at all: he goes after her from where he is. Never may one car hold up all the others.
+		if P.route_retry >= 4 then
+			for _, O in ipairs(Z.officers or {}) do
+				if O.ped == P.driver then
+					O.target_x, O.target_y, O.target_z = Z.x, Z.y, Z.z
+					O.phase = "exiting"
+					O.timer = 6.0
+				end
+			end
+			P.route_started = true
+			log_("no road place for this car, its crew gets out where it is; bank=" .. tostring(Z.i))
 		end
 		return false
 	end
@@ -579,7 +607,8 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 		end
 	end
 	Z.dispatch_destinations = Z.dispatch_destinations or {}
-	Z.dispatch_destinations[slot] = { x = target_x, y = target_y, z = target_z }
+	Z.dispatch_destinations[P.vehicle] = { x = target_x, y = target_y, z = target_z }
+	Z.last_place = Z.dispatch_destinations[P.vehicle]
 	local bank_distance = dist(target_x, target_y, target_z, Z.x, Z.y, Z.z)
 	log_(string.format("dispatch road node bank=%d slot=%d style=%d node=(%.1f,%.1f,%.1f) bank_dist=%.1fm parking_radius=%.1fm separation=%.1fm heading=%.1f",
 		Z.i, slot, CFG.zone_cruiser_driving_style or 786740, target_x, target_y, target_z,
@@ -1255,7 +1284,7 @@ function Squad.left_alone(dt: number): ()
 		for _, Z in pairs(list) do
 			local stars = nil
 			for _, O in ipairs(Z.officers or {}) do
-				if O.phase ~= "combat" or O.down or not zone_entity_exists(O.ped) then continue end
+				if O.phase ~= "combat" or O.down or O.vault or not zone_entity_exists(O.ped) then continue end
 				stars = stars or stars_for(Z, her)
 				if O.has_flash then
 					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
@@ -1285,6 +1314,85 @@ function Squad.left_alone(dt: number): ()
 					wlog(Z, O, string.format("the game ended his fight and he stands still, %.0f m from her: %s (%s)", metres_from_her(O.ped), how, tostring(taken)))
 				end
 			end
+		end
+	end
+end
+
+-- THE VAULT PATROL, big bank only (zone_big_vault_patrol, as wished by the user, 2026-12-31): so many officers on foot who do not see her go down and walk from
+-- place to place around the vault. Whoever sees her, or stands next to her, is handed back to the game's police AI at once; the next one takes his place.
+-- The places are standing places of the bank's guards. Locked doors open for them (ZED_BigDoors.luau, units_open_doors).
+Squad.VAULT = { { -967.8, -1231.1 }, { -966.9, -1235.1 }, { -963.7, -1237.6 }, { -965.9, -1243.7 }, { -974.1, -1253.6 } }
+Squad.VAULT_IN = { -960.2, -1242.7 } -- inside the vault, once its door is open
+Squad.VAULT_DOOR = "0x2CBB0CADF6E3B17B"
+local function vault_go(O: any, pace: number): ()
+	local V = O.vault
+	local p = Squad.VAULT[V.n] or Squad.VAULT_IN
+	V.x, V.y, V.still, V.wait = p[1], p[2], 0.0, 0.0
+	nat(N.CLEAR_TASKS_SOFT, O.ped, false, false)
+	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", O.ped, V.x, V.y, -0.18, pace, string.rep("\0", 16), false, 0, -1.0) -- TASK::TASK_GO_TO_COORD_ANY_MEANS
+end
+function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.watch
+	Squad.vault_t = (Squad.vault_t or 0.0) + dt
+	if Squad.vault_t < 1.0 or SLOW.paused then return end
+	local step = Squad.vault_t
+	Squad.vault_t = 0.0
+	local Z, her = SLOW.heist.zones[99], player()
+	local want = math.clamp(math.floor(tonumber(CFG.zone_big_vault_patrol) or 2), 0, 8)
+	if not Z or not her then return end
+	local on = want > 0 and not Z.retreating and not Z.far and stars_for(Z, her) > 0
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(hx) ~= "number" then return end
+	local ok, r = pcall(ncall, "0x568293CB26F4DBBC", "u64->f32", Squad.VAULT_DOOR) -- OBJECT::_GET_DOOR_OPEN_RATIO
+	local places = #Squad.VAULT + (ok and type(r) == "number" and math.abs(r) > 0.5 and 1 or 0)
+	local n, best, best_d = 0, nil, 90.0
+	for _, O in ipairs(Z.officers or {}) do
+		if O.down or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.vault = nil continue end
+		O.vault_off = math.max(0.0, (O.vault_off or 0.0) - step)
+		if not O.vault and (n >= want or not on or O.marksman or O.phase ~= "combat" or O.vault_off > 0.0 or not O.arm_done) then continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(x) ~= "number" then continue end
+		local d = dist(x, y, z, hx, hy, hz)
+		local sees = d < 4.0 or d < 45.0 and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true
+		local V = O.vault
+		if V then
+			if sees or not on or V.fails >= 4 then
+				O.vault, O.vault_off = nil, sees and 15.0 or 60.0
+				if on then officer_pursue(Z, O, her, "", true) end -- without stars the zone's own patrol takes over
+				if (Z.vault_said or 0) < 12 then
+					Z.vault_said = (Z.vault_said or 0) + 1
+					log_(string.format("vault patrol: %s (%s, after %.0f s, %d places)", not on and "over" or sees and "he sees her, the game's police AI takes over" or "he does not get there, back to the others",
+						string.format("%.0f, %.0f, %.1f", x, y, z), V.t, V.seen))
+				end
+				continue
+			end
+			n += 1
+			V.t += step
+			if (x - V.x) ^ 2 + (y - V.y) ^ 2 < 4.0 and math.abs(z + 0.2) < 1.8 then
+				V.wait += step
+				if V.wait >= 4.0 then
+					V.seen, V.fails, V.n = V.seen + 1, 0, V.n % places + 1
+					vault_go(O, 1.0)
+				end
+			else
+				V.still = V.px and (x - V.px) ^ 2 + (y - V.py) ^ 2 < 0.2 and V.still + step or 0.0
+				if V.still >= 7.0 then -- something holds him up: another place
+					V.fails, V.n = V.fails + 1, V.n % places + 1
+					vault_go(O, V.seen > 0 and 1.0 or 2.0)
+				end
+			end
+			V.px, V.py = x, y
+		elseif not sees and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+			local far = math.sqrt((x + 967.0) ^ 2 + (y + 1240.0) ^ 2)
+			if far < best_d then best, best_d = O, far end
+		end
+	end
+	if best and n < want then -- one at a time
+		best.vault = { n = (Z.vault_next or 0) % #Squad.VAULT + 1, t = 0.0, seen = 0, fails = 0, still = 0.0, wait = 0.0 }
+		Z.vault_next = (Z.vault_next or 0) + 2
+		vault_go(best, 2.0)
+		if (Z.vault_said or 0) < 12 then
+			Z.vault_said = (Z.vault_said or 0) + 1
+			log_(string.format("vault patrol: an officer goes down, %.0f m to go (%d of %d)", best_d, n + 1, want))
 		end
 	end
 end
@@ -2003,9 +2111,14 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		end
 	end
 
-	-- Continue an already-started asynchronous VISE spawn before considering a new one.
 	local P = Z.spawn_state
 	if P then
+		P.age = (P.age or 0.0) + math.max(0.0, step or 0.0)
+		if P.age > 60.0 then -- whatever holds it up: the next one must be able to come
+			log_("units: a car was not ready after 60 s, given up; bank=" .. tostring(Z.i))
+			Z.spawn_state = nil
+			return
+		end
 		if not P.vehicle then
 			local status, entity = tracked_poll(P.vehicle_req)
 			if status == "failed" then zone_spawn_fail(Z, "vehicle model rejected (buffalo MM3-64=0x4A107770FE63D53A; request result state=3)") return end
@@ -2051,7 +2164,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				P.route_retry = 0
 				if P.hunt then -- not to the bank: after her, below
 					P.route_started = true
-					local _, D = next(Z.dispatch_destinations or {}) -- where he goes if she loses her stars while the red zone is there
+					local D = Z.last_place -- where he goes if she loses her stars while the red zone is there
 					if D then P.target_x, P.target_y, P.target_z = D.x, D.y, D.z end
 				else
 					zone_start_bank_route(Z, P)
@@ -3224,6 +3337,8 @@ function Squad.watch(dt: number): ()
 			if not ok then log_("harder: " .. tostring(err)) end
 			ok, err = pcall(Squad.left_alone, step)
 			if not ok then log_("officers: " .. tostring(err)) end
+			ok, err = pcall(Squad.vault_patrol, step)
+			if not ok then log_("vault patrol: " .. tostring(err)) end
 		end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end

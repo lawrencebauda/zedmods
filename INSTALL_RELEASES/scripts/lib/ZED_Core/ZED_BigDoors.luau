@@ -242,7 +242,8 @@ function SLOW.door_shut(id: string): ()
 	local breaks = rule.kick ~= false or SLOW.door_rams(rule)
 	-- own words on a door that only the snap gun opens, and she has none: sealed, else the game would still offer BREAK OPEN beside them
 	local waits = SLOW.locked_custom(rule) ~= nil and not breaks and not (SLOW.SNAP and SLOW.SNAP.have)
-	local kind = waits and 0 or rule.snap_gun ~= false and 0x1FC2 or breaks and 0x1FC0 or 0
+	local own = rule.breach_prompt == true and rule.kick ~= false -- our own BREACH is there: nothing of the game beside it
+	local kind = (waits or own) and 0 or rule.snap_gun ~= false and 0x1FC2 or breaks and 0x1FC0 or 0
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	-- 0x200000 goes with the lock in the game's own scripts (VISE notes); with it the game's switch is dead and shows no prompt
 	local more = rule.button and 0x200000 or 0
@@ -662,6 +663,42 @@ function SLOW.door_object(ped, m: any, x: number, y: number): ()
 		ESP.door_bind(rec, e, model)
 	end
 end
+-- BREACH on a door whose kick the game does not offer in words (breach_prompt, D22). She turns to it, the lock goes off and she runs through it: the game's own
+-- movement and its own way of pushing a door open. Does it not move in half a second, it is swung open. Alarm and "stays open" as with a kick.
+SLOW.door_barge = {} :: any
+function SLOW.door_barge_start(ped, m: any, spot: any, dx: number, dy: number): ()
+	local B, C, id = SLOW.door_barge, SLOW.cards, m.door_id
+	if B.on then return end
+	local fine, faces = pcall(Animation.face, ped, spot, { clock = E.clock, cancel = Input.move_watch(E.clock) })
+	if not fine then log_("doors: turning to the door: " .. tostring(faces)) end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	C.forced = C.forced or {}
+	C.forced[id] = true
+	SLOW.door_free(id)
+	LOGN.n = 0
+	log_("cards: " .. SLOW.door_name(id) .. " breached with our own prompt, alarm: " .. tostring(SLOW.door_rings(SLOW.door_rule(id))))
+	if type(x) == "number" then
+		B.on, B.t, B.id, B.x, B.y = true, 0, id, x + dx * 2.6, y + dy * 2.6
+		B.watch = Input.move_watch(E.clock)
+		NPC.go(ped, B.x, B.y, z, 2.0) -- she runs
+	end
+	if SLOW.door_rings(SLOW.door_rule(id)) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
+end
+function SLOW.door_barge_tick(ped, x: number, y: number): () -- every frame
+	local B = SLOW.door_barge
+	if not B.on then return end
+	B.t += 1
+	local r = math.abs(tonumber(nat(N.DOOR_GET_RATIO, B.id)) or 0.0)
+	local done = (x - B.x) ^ 2 + (y - B.y) ^ 2 < 0.5 or B.t > 90 or B.t > 10 and B.watch()
+	if (B.t == 30 or done and B.t < 30) and r < 0.1 then
+		SLOW.cards.drive = SLOW.cards.drive or {}
+		SLOW.cards.drive[B.id] = { t = 0, to = 1.0 }
+	end
+	if done then
+		B.on = false
+		nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- hers again
+	end
+end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	WP.card = WP.card or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
@@ -674,6 +711,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
 		SLOW.door_pass_tick()
+		SLOW.door_barge_tick(ped, x, y)
 		SLOW.door_drive_tick()
 		SLOW.door_start_tick(x, y, z)
 		SLOW.door_switch_tick(x, y, z)
@@ -883,7 +921,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local pad = SLOW.pad_side(best, q, fx, fy, side)
 	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
 	SLOW.door_offered(best) -- only writes to vise.log
-	local native = SLOW.door_native(best.door_id)
+	local own = rule.breach_prompt == true and rule.kick ~= false
+	local native = not own and SLOW.door_native(best.door_id) -- with our own BREACH the game's answer does not count
 	-- a snap gun in her pocket only counts where the door takes one: on D22 and D2 (snap_gun = false) she had the card and saw no prompt at all because of it
 	local picks = gun and rule.snap_gun ~= false
 	if C.at_door ~= best.door_id then -- what is offered here, once per visit, for vise.log
@@ -909,11 +948,22 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	local spot = given and { x = given[1] + fx * side * 0.08, y = given[2] + fy * side * 0.08, z = given[3], h = 0.0 }
 		or pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
-	local key = have and (pad and "card_tap" or "card_use") or "card_needed"
+	local breach = own and not have
+	if breach then
+		local g = type(rule.handle) == "table" and rule.handle or nil
+		spot = g and { x = g[1] + fx * side * 0.08, y = g[2] + fy * side * 0.08, z = g[3], h = 0.0 } or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
+		if SLOW.door_barge.on then return end
+	end
+	local key = breach and "door_breach" or have and (pad and "card_tap" or "card_use") or "card_needed"
 	spot.grey = Prompts.faded(key)
-	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0), spot,
-		0.0, (pad or given) and 0.0 or 0.25, not have and SLOW.locked_custom(rule) or Prompts.get(key, name), 1 / 60)
+	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0) + (breach and 20000 or 0), spot,
+		0.0, (pad or given or breach) and 0.0 or 0.25, not have and not breach and SLOW.locked_custom(rule) or Prompts.get(key, name), 1 / 60)
 	if pad and have and not hit and not spot.grey and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
+	if hit and breach then
+		wp_drop("card")
+		SLOW.door_barge_start(ped, best, spot, fx * -side, fy * -side)
+		return
+	end
 	if hit and have then
 		wp_drop("card")
 		local function unlock(): ()

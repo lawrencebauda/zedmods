@@ -399,6 +399,7 @@ return {
 		zone_flash = true, -- ALL BANKS: every officer of ours has one flash grenade in his pocket; using it is up to the game's own AI; false = none
 		zone_big_harder = true, -- BIG BANK only: after its alarm, the longer you stay inside the harder it gets: better aim, faster replacements, more officers who push harder; false = always the same
 		zone_big_harder_seconds = 45, -- BIG BANK only: seconds inside for one level, there are 4
+		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},
@@ -489,6 +490,8 @@ return {
 		--   prompt    "OPEN" (or any words) = the words shown once she may open the door; using it opens the door. The other switches still count:
 		--             keycard = true: "... NEEDED" until she has the card, then OPEN. After that the door stays unlocked.
 		--             keycard, snap_gun, kick, rammable all false: OPEN from the start, nothing needed. Needs locked = true.
+		--   breach_prompt = true: the game shows no words for its kick on this door (D22): the mod shows its own BREACH there (words: ZED_Prompts.luau, door_breach),
+		--             she runs into the door and it gives way. Needs kick = true; alarm = true rings as with any kick.
 		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Without its card it is dead and shows locked_prompt;
 		--             with the card the game's own OPEN is there, and once opened the door stays unlocked. keycard = false: anyone may use it.
 		--             prompt, snap_gun, kick, rammable do nothing on such a door. A sticky bomb or breaching charge opens it in any case.
@@ -531,7 +534,7 @@ return {
 			{ id = "0x9DD21EB3DF735384", name = "D19", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -943.048, y = -1252.179, z = 4.919,  h = 1.8227, prompt_at = "auto", handle = { -943.60, -1252.09, 4.96 } },
 			{ id = "0x78BC048F40BFE264", name = "D20", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -950.152, y = -1255.865, z = 4.904,  h = 2.7913, prompt_at = "auto", handle = { -950.86, -1256.37, 4.96 } },
 			{ id = "0x3795C6E77E92B97F", name = "D21", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -967.719, y = -1262.072, z = 5.623,  h = 5.933, prompt_at = "auto", handle = { -966.96, -1261.62, 5.68 }, reader = { -968.24, -1261.32, 5.95 }, reader2 = { -968.10, -1261.13, 5.88 } },
-			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, prompt_at = "auto", handle = { -983.53, -1238.95, 5.68 }, reader = { -983.01, -1239.18, 5.73 } },
+			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, prompt_at = "auto", handle = { -983.53, -1238.95, 5.68 }, reader = { -983.01, -1239.18, 5.73 } },
 			{ id = "0x97D4948F31F54438", name = "D23", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.516, y = -1217.939, z = 4.894,  h = 2.1193, prompt_at = "auto", handle = { -957.02, -1218.00, 4.96 } },
 			{ id = "0xFF6A138D1BA5A908", name = "D24", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },

@@ -119,9 +119,8 @@ Notice.LIST = {
 Notice.LINES = {
 	item_charge = "Drill Charge", -- the game's own message: "+1 Drill Charge", "+8 Drill Charges"
 	item_charges = "Drill Charges",
-	item_breach = "Breaching Charge",
+	breach_added = "+%d Breaching Charge added.", -- when she takes it from his counter; %d = how many
 	drill_added = "Bank drill added.", -- when she has taken the drill
-	breach_bought = "Breaching Charge on the counter",
 	no_funds = "Not enough funds", -- in red, its font and place: funds_* in Hud.LOOK (ZED_Hud.luau)
 }
 
