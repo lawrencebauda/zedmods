@@ -1362,7 +1362,7 @@ function Squad.left_alone(dt: number): ()
 				end
 				local ok, fights = pcall(ncall, "PED::IS_PED_IN_COMBAT", "h,h->b", O.ped, her)
 				local ok2, speed = pcall(ncall, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.ped)
-				if stars <= 0 or not ok or fights == true or not ok2 or type(speed) ~= "number" or speed > 0.3 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+				if stars <= 0 or O.board or not ok or fights == true or not ok2 or type(speed) ~= "number" or speed > 0.3 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
 					O.idle_t = 0.0
 					continue
 				end
@@ -2134,10 +2134,46 @@ end
 --   the further behind her, the more power; next to her he has the usual power again. Only said when it changes.
 Squad.N_DRIVER_TUNE = { "0x1B9C1D158B720C17", "h,f32,f32,f32->" }
 Squad.GEARS = { -- metres behind her from which it counts, power in percent (MODIFY_VEHICLE_TOP_SPEED), more torque on top, corner speed
-	{ from = 0.0, name = "close", power = 0.0, torque = 0.0, corner = 1.10 },
-	{ from = 45.0, name = "behind", power = 20.0, torque = 0.2, corner = 1.20 },
-	{ from = 120.0, name = "far behind", power = 40.0, torque = 0.4, corner = 1.30 },
+	{ from = 0.0, name = "close", power = 0.0, torque = 0.3, corner = 1.10 },
+	{ from = 45.0, name = "behind", power = 20.0, torque = 0.9, corner = 1.20 },
+	{ from = 120.0, name = "far behind", power = 40.0, torque = 1.6, corner = 1.30 },
 }
+-- BACK INTO THE CAR. Once they had parked and got out they went after her on foot, also when she drove off: nobody ever sent them back (vise.log, build .204: no car
+-- in the whole pursuit). She drives, is more than 45 m away and his car stands near him: he runs to it and gets in (the game's own order), then the game's police AI has him again.
+function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz: number, fast: number, dt: number): ()
+	O.board_off = math.max(0.0, (O.board_off or 0.0) - dt)
+	local B = O.board
+	if B then
+		B.t += dt
+		if officer_in_cruiser(O) then
+			-- the driver waits a moment for the other one who is still running
+			local mate = O.partner_rec
+			if mate and mate.board and not mate.down and B.t < 7.0 and zone_entity_exists(mate.ped) and not officer_in_cruiser(mate) then return end
+			O.board = nil
+			officer_pursue(Z, O, her, "back in his car after " .. math.floor(B.t) .. " s")
+		elseif B.t > 12.0 or not zone_entity_exists(O.vehicle) then
+			O.board, O.board_off = nil, 20.0
+			officer_pursue(Z, O, her, "he did not get into his car, on foot again")
+		end
+		return
+	end
+	if O.board_off > 0.0 or CFG.zone_back_to_car == false or O.vault or (O.phase ~= "combat" and O.pursuing ~= true) or fast < 8.0 then return end
+	if nat(SLOW.N_IN_VEHICLE, her, false) ~= true or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or not zone_entity_exists(O.vehicle) or wrecked(O.vehicle) then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+	local cx, cy = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+	if type(x) ~= "number" or type(cx) ~= "number" then return end
+	if (x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2 < 45.0 * 45.0 or (x - cx) ^ 2 + (y - cy) ^ 2 > 70.0 * 70.0 then return end
+	-- the second man drives when the first is down
+	local lead = O.leader
+	local seat = O.partner and lead and not lead.down and zone_entity_exists(lead.ped) and not Squad.down(lead.ped) and 0 or -1
+	if pcall(ncall, "TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->", O.ped, O.vehicle, 12000, seat, 3.0, 0) then
+		O.board = { t = 0.0 }
+		if Squad.chase_lines < 80 then
+			Squad.chase_lines += 1
+			log_(string.format("chase: she drives off, %s runs back to his car, %.0f m away; bank %d", seat == 0 and "the second man" or "an officer", math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2), Z.i))
+		end
+	end
+end
 Squad.chase_lines = 0
 Squad.regear = {} :: any
 function Squad.drive_tick(Z: any, her: any, step: number): ()
@@ -2158,9 +2194,12 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 			if not O.drives then
 				O.drives = true
 				pcall(ncall, "PED::SET_DRIVER_ABILITY", "h,f32->", O.ped, 1.0)
+				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 115, true) -- UseVehicle: the game's police AI may use cars in a fight
+				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 135, false) -- DisableVehiclePursuit
 				pcall(ncall, "PED::SET_DRIVER_AGGRESSIVENESS", "h,f32->", O.ped, math.clamp(tonumber(CFG.zone_driver_boldness) or 1.0, 0.0, 1.0))
 			end
 			local car = O.vehicle
+			if wanted and type(hx) == "number" then Squad.back_to_car(Z, O, her, hx, hy, hz, fast, dt) else O.board = nil end
 			if car and not seen[car] and officer_in_cruiser(O) then
 				seen[car] = true
 				Z.gears = Z.gears or {}
@@ -2180,7 +2219,7 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 					Squad.regear[car] = nil
 					G.n = n
 					pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0))
-					pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, g.torque)
+					pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, g.torque * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
 				end
 				pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.1, 1.0, g.corner * math.clamp(tonumber(CFG.zone_driver_corners) or 1.0, 0.5, 1.5))
 				G.log += dt

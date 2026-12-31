@@ -88,6 +88,8 @@ return {
 	zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
 	zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
 	zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
+	zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
+	zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 	zone_despawn_distance = 450.0, -- helicopter cleanup distance from the player
 	zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 	zone_cruiser_despawn_distance = 175.0, -- despawn each withdrawing cruiser and its driver at this distance

@@ -102,7 +102,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.204: our officers drive better and catch up with a fast player") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.205: officers get back into their cars to follow her, more pull, two texts removed") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -222,9 +222,6 @@ function SLOW.ease(key: string, on: boolean, dt: number?): number
 end
 function SLOW.dim(c: any, a: number): any
 	return { c[1], c[2], c[3], (c[4] or 1) * a }
-end
-function SLOW.cctv_notice()
-	if CFG.cctv_notice then Notice.show("police_called") end
 end
 function SLOW.fixed(name: string): boolean
 	return CFG.fix.enabled == true and CFG.fix[name] == true
@@ -995,7 +992,7 @@ vise.on_tick(function(dt: number)
 				-- Previously the outside path made only a zone, while the inside
 				-- path made only a response record; neither path did both.
 				SLOW.zone_make(i)
-				if not SLOW.first_told(i, x, y) then SLOW.cctv_notice() end -- else the notice about the officers comes with the alarm
+				SLOW.first_told(i, x, y) -- the very first bank: its notice about the officers. No other notice that the police come (wished by the user)
 				local Z = T.zones[i]
 				if Z then
 					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",

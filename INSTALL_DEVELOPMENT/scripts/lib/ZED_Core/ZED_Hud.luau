@@ -909,8 +909,8 @@ if UI then
 			local ty = cy + D / 2 + 22
 			local cap = 17
 			local size = Draw.cap_size and Draw.cap_size(cap, "condensed") or cap / 0.7
-			shadowed(step, cx, ty, { size = size, face = "condensed", align = "center", capline = true, tracking = 1.2,
-				color = fin and fa(PINK) or fa(WHITE) })
+			if not fin then shadowed(step, cx, ty, { size = size, face = "condensed", align = "center", capline = true, tracking = 1.2,
+				color = fa(WHITE) }) end
 			if not fin then
 				local csz = Draw.cap_size and Draw.cap_size(9, "plain") or 13
 				shadowed(HACK.code, cx, ty + cap + 12, { size = csz, align = "center", capline = true, tracking = 1.5,
@@ -974,7 +974,7 @@ if UI then
 				shadowed(string.format("%d%%", math.floor(p * 100)), cx, cy - cap / 2,
 					{ size = size, face = "heavy", align = "center", capline = true, color = fa(WHITE) })
 			end
-			local step = fin and "VAULT ACCESS GRANTED" or (SLOW.hold_paused and TEXT.drill_resume or
+			local step = fin and "" or (SLOW.hold_paused and TEXT.drill_resume or -- at 100 % only the tick in the ring, no words (wished by the user)
 				(p < 0.02 and "INITIALIZING DRILL..." or (p < 0.35 and "DEVICE CONNECTED" or
 				(p < 0.75 and "BYPASSING VAULT LOCK" or "DISABLING LOCK MECHANISM"))))
 			local ty, cap = cy + D / 2 + 22, 17

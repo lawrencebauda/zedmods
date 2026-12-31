@@ -289,7 +289,6 @@ return {
 		badge_dy = 0, -- move the badge row down (+) / up (-) in screen units
 		native_gauges = true, -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
 		timer_show_radius = 120.0, -- metres from the bank door where the timer is visible
-		cctv_notice = true, -- false = no notice when the police are called; its words: police_called in ZED_Notice.luau
 		zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)
 		zone_helicopter_marker_fade_end = 450.0, -- remove the helicopter HUD marker at or beyond this distance (metres)
 	},
@@ -386,6 +385,8 @@ return {
 		zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
 		zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
 		zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
+		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
+		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
 		zone_cruiser_fuel_protection = true, -- fuel tank takes no damage and cannot catch fire
