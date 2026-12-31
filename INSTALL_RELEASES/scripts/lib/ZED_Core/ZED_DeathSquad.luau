@@ -2791,8 +2791,8 @@ local function native_heli_look(dt: number): ()
 	end
 end
 
--- HOW FULL THE GAME IS, looked at before each car or helicopter of ours: its tables hold 600 people and 700 vehicles (VISE, entity-lifecycle-1.0.2.1.md). Nearly
--- full = we wait. Written to vise.log every time, so a crash right after one of our cars can be judged (build .189: the game stopped itself a few frames after
+-- HOW FULL THE GAME IS, looked at before each car or helicopter of ours: its tables hold 600 people and 700 vehicles (VISE, entity-lifecycle-1.0.2.1.md). Ten free
+-- places for vehicles and twenty for people stay for the game, else we wait. Written to vise.log every time, so a crash right after one of our cars can be judged (build .189: the game stopped itself a few frames after
 -- a helicopter was asked for, with nothing of ours in the call stack).
 function Squad.room_for_more(what: string): boolean
 	local function count(kind: number, usual: number): (number, number) -- _POOL_GET_COUNT and not _POOL_SNAPSHOT: that one would swap the list ZED_NPC.luau walks through
@@ -2802,7 +2802,8 @@ function Squad.room_for_more(what: string): boolean
 	end
 	local peds, peds_most = count(0, 600)
 	local cars, cars_most = count(1, 700)
-	local fine = peds < peds_most * 0.9 and cars < cars_most * 0.9
+	-- places left, not per cent: a normal street already holds 640 to 657 of 700 vehicles (vise.log, build .192). With "90 % full" no unit ever came.
+	local fine = peds < peds_most - 20 and cars < cars_most - 10
 	Squad.spawn_n = (Squad.spawn_n or 0) + 1
 	log_(string.format("spawn %d: %s, the game holds %d of %d people and %d of %d vehicles%s", Squad.spawn_n, what, peds, peds_most, cars, cars_most, fine and "" or ": too full, waiting"))
 	return fine
