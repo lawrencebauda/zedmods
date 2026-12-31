@@ -360,6 +360,7 @@ function Squad.down(ped: any): boolean
 	if not dead and not hurt and not (low and health > 0) then return false end
 	local speed = Squad.car_speed(ped)
 	Squad.readings = string.format("dead=%s, incapacitated=%s, health=%s, %s", tostring(dead), tostring(hurt), tostring(okh and health), speed and string.format("in a car at %.0f km/h", speed * 3.6) or "not in a car")
+	Squad.stunned = speed ~= nil and not dead and not low -- he may come round again
 	return speed == nil or speed < 1.5 or dead and low
 end
 local function wrecked(vehicle: any): boolean
@@ -401,7 +402,10 @@ local function officer_down(Z: any, O: any, dt: number): boolean
 	O.down_look = (O.down_look or 0.0) - dt
 	if O.down_look > 0.0 then return false end
 	O.down_look = 0.5
-	if not Squad.down(O.ped) then return false end
+	if not Squad.down(O.ped) then O.down_n = 0 return false end
+	-- in his car: stunned by a crash he comes round again after a moment (vise.log, build .210: "incapacitated" with health 150), so that has to last three seconds
+	O.down_n = (O.down_n or 0) + 1
+	if O.down_n < 6 and Squad.stunned then return false end
 	O.down, O.down_t, O.phase = true, 0.0, "down"
 	log_(string.format("clean-up: %s is down, no more orders for him (%s); bank=%s", O.partner and "a backup officer" or "an officer", Squad.readings, tostring(Z.i)))
 	return true
@@ -1658,7 +1662,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		if zone_entity_exists(O.ped) and officer_down(Z, O, math.max(0.0, tonumber(step) or 0.0)) then
 			O.pursuing = false
 			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
-			if not rides(O.ped) and (distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0))) then
+			if not rides(O.ped) and (O.down_t >= 10.0 and distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0))) then
 				delete_entity(O.ped)
 				table.remove(Z.officers, idx)
 				log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i))
@@ -2167,6 +2171,37 @@ Squad.GEARS = { -- metres behind her from which it counts, power in percent (MOD
 	{ from = 45.0, name = "behind", power = 20.0, torque = 0.9, corner = 1.45 },
 	{ from = 120.0, name = "far behind", power = 40.0, torque = 1.6, corner = 1.55 },
 }
+-- FAR BEHIND AND UNSEEN (wished by the user): to catch up they take corners as no player could. From 80 m when she does not have the car on her screen, from 160 m
+-- always; as soon as she sees it nearer than that, or it is within 65 m, it drives like the others again. Their power, corner speed and grip (Squad.hold_road) all change together.
+--   down, hold = as in Squad.GRIP     full = m/s from which it is pressed down with all of it
+Squad.FAR = { from = 80.0, back = 65.0, always = 160.0, name = "far behind and unseen, on rails", power = 60.0, torque = 2.5, down = 3.0, hold = 25.0, full = 9.0 }
+function Squad.gear_of(G: any): any return G.far and Squad.FAR or Squad.GEARS[math.max(1, G.n)] or Squad.GEARS[1] end
+function Squad.set_gear(car: any, G: any): () -- its power, and how the driver takes corners
+	local g = Squad.gear_of(G)
+	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0))
+	Squad.set_pull(car, G)
+	Squad.set_corners(car, G)
+end
+function Squad.set_pull(car: any, G: any): ()
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, (G.no_pull and 0.0 or Squad.gear_of(G).torque) * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
+end
+function Squad.set_corners(car: any, G: any): ()
+	local corner = G.far and math.clamp(tonumber(CFG.zone_far_corners) or 2.2, 1.0, 4.0) or Squad.gear_of(G).corner
+	pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, G.far and 1.3 or 1.1, G.far and 1.3 or 1.0, corner * math.clamp(tonumber(CFG.zone_driver_corners) or 1.0, 0.5, 1.5))
+end
+function Squad.far_look(car: any, G: any, dt: number): () -- five times a second
+	G.far_t = (G.far_t or 0.0) - dt
+	if G.far_t > 0.0 then return end
+	G.far_t = 0.2
+	local away, F = G.away_now or 0.0, Squad.FAR
+	G.hidden = away >= F.back and nat(Squad.N_ON_SCREEN, car) == false
+	local far = (tonumber(CFG.zone_far_corners) or 2.2) > 0.0 and CFG.zone_cruiser_catch_up ~= false
+		and (away >= F.always or G.hidden and away >= (G.far and F.back or F.from))
+	if far ~= (G.far == true) then
+		G.far = far
+		Squad.set_gear(car, G)
+	end
+end
 -- BACK INTO THE CAR. Once they had parked and got out they went after her on foot, also when she drove off: nobody ever sent them back (vise.log, build .204: no car
 -- in the whole pursuit). She drives, is more than 45 m away and his car stands near him: he runs to it and gets in (the game's own order), then the game's police AI has him again.
 function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz: number, fast: number, dt: number): ()
@@ -2458,28 +2493,29 @@ function Squad.hold_road(car: any, G: any, hx: number, hy: number, dt: number): 
 	local l = math.sqrt(fx * fx + fy * fy)
 	if l < 0.5 then return end -- on its side or its nose
 	fx, fy = fx / l, fy / l
-	local W = Squad.GRIP
+	local W, far = Squad.GRIP, G.far == true and Squad.FAR or nil
+	if far then k = math.max(k, 1.0) end
 	local ahead, side = vx * fx + vy * fy, vx * fy - vy * fx -- side: plus = it slides to its right
 	local v = math.sqrt(vx * vx + vy * vy)
 	if v > 3.0 then
-		local full = math.min(1.0, v / 20.0)
-		pcall(ncall, Squad.N_PRESS[1], Squad.N_PRESS[2], car, 1, 0.0, 0.0, -W.down * math.min(k, 2.0) * 9.81 * full * full * dt, 0, true, true, false)
+		local full = math.min(1.0, v / (far and far.full or 20.0))
+		pcall(ncall, Squad.N_PRESS[1], Squad.N_PRESS[2], car, 1, 0.0, 0.0, -(far and far.down or W.down * math.min(k, 2.0)) * 9.81 * full * full * dt, 0, true, true, false)
 	end
 	-- slides?
 	local slip = math.abs(side)
-	if slip > 2.5 then G.slide = 0.6 else G.slide = math.max(0.0, (G.slide or 0.0) - dt) end
+	if slip > 2.5 and not far then G.slide = 0.6 else G.slide = math.max(0.0, (G.slide or 0.0) - dt) end
 	local off = G.slide > 0.0
 	if off ~= (G.no_pull == true) then
 		G.no_pull = off
 		G.slides = (G.slides or 0) + (off and 1 or 0)
-		pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, off and 0.0 or (Squad.GEARS[math.max(1, G.n)] or Squad.GEARS[1]).torque * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
+		Squad.set_pull(car, G)
 	end
 	if G.pit and G.pit.kind == "PIT" then return end
 	-- (lining up with her corner it moves a little sideways on purpose)
-	if slip > (G.lines and 2.2 or 0.6) and v > 4.0 and ahead > 0.0 then
-		local rate = ((G.pit_off or 0.0) > 0.0 and W.back or W.hold) * k
+	if slip > (G.lines and 2.2 or far and 0.1 or 0.6) and v > 4.0 and ahead > 0.0 then
+		local rate = ((G.pit_off or 0.0) > 0.0 and W.back or far and far.hold or W.hold) * k
 		local left = side * math.exp(-rate * dt)
-		local gain = (math.sqrt(ahead * ahead + side * side - left * left) - ahead) * W.keep
+		local gain = (math.sqrt(ahead * ahead + side * side - left * left) - ahead) * (far and 1.0 or W.keep)
 		local dx, dy = fx * gain + fy * (left - side), fy * gain - fx * (left - side)
 		pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + dx, vy + dy, vz or 0.0)
 	end
@@ -2497,6 +2533,101 @@ function Squad.hold_road(car: any, G: any, hx: number, hy: number, dt: number): 
 	end
 	if want then pcall(ncall, Squad.N_SPIN[1], Squad.N_SPIN[2], car, 0.0, 0.0, want * math.min(k, 1.5)) end
 end
+-- ON RAILS, up to 300 km/h (wished by the user: every corner with 100 % accuracy while they cannot be seen). No grip in the world makes a corner at that speed, so the car
+-- does not have to find its way: it follows the very line SHE has driven, a point every four metres, metre by metre through every corner. Only far behind and not on
+-- her screen; the nearer it comes the more it takes her own speed, so it is an ordinary police car again when she can see it. Blocked for 2 s = the game's driver has it for 4 s.
+Squad.RAIL = { gap = 4.0, keep = 400, join = 12.0, up = 25.0, down = 45.0, said = 0 }
+function Squad.trail(Z: any, H: any): () -- her line; T[n] = a point, n goes on counting
+	local T = Z.trail
+	if T then
+		local e = T[T.last]
+		local d = dist(H.x, H.y, H.z, e.x, e.y, e.z)
+		if d < Squad.RAIL.gap then return end
+		if d > 40.0 then T = nil end -- taken somewhere else
+	end
+	if not T then
+		T = { first = 1, last = 0 }
+		Z.trail = T
+	end
+	T.last += 1
+	T[T.last] = { x = H.x, y = H.y, z = H.z }
+	if T.last - T.first >= Squad.RAIL.keep then
+		T[T.first] = nil
+		T.first += 1
+	end
+end
+function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- true = it is on her line now, nothing else moves it
+	local C, T = Squad.RAIL, Z.trail
+	G.rail_off = math.max(0.0, (G.rail_off or 0.0) - dt)
+	local top = math.clamp(tonumber(CFG.zone_far_speed) or 300.0, 0.0, 300.0) / 3.6
+	if not (G.far and G.hidden and T and top > 5.0 and G.rail_off <= 0.0) then G.rail = nil return false end
+	if G.rail_T ~= T then G.rail, G.rail_T = nil, T end -- a new line
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	local fx, fy, fz = nat(FORWARD, car)
+	local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" or (fx * fx + fy * fy) < 0.4 then G.rail = nil return false end
+	if G.rail and G.rail < T.first then G.rail = nil end
+	if not G.rail then
+		G.rail_look = (G.rail_look or 0.0) - dt
+		if G.rail_look > 0.0 then return false end
+		G.rail_look = 0.25
+		local best, at = C.join, nil
+		for n = T.last - 1, T.first, -1 do -- the newest pass over this place wins
+			local a = T[n]
+			local d = math.sqrt((a.x - x) ^ 2 + (a.y - y) ^ 2)
+			if d < best - 1.0 and math.abs(a.z - z) < 3.0 then best, at = d, n end
+		end
+		if not at then return false end
+		G.rail, G.rail_v, G.rail_still = at, math.max(3.0, math.sqrt(vx * vx + vy * vy)), 0.0
+		if C.said < 20 then
+			C.said += 1
+			log_(string.format("chase: car of bank %s, %.0f m from her and unseen: on her line now, %.0f km/h", tostring(Z.i), G.away_now or 0.0, G.rail_v * 3.6))
+		end
+	end
+	-- which piece of the line is it on?
+	local i, along, len = G.rail, 0.0, 1.0
+	while true do
+		local a, b = T[i], T[i + 1]
+		if not a or not b then G.rail = nil return false end -- her end of it
+		local dx, dy = b.x - a.x, b.y - a.y
+		len = math.max(0.1, math.sqrt(dx * dx + dy * dy))
+		along = ((x - a.x) * dx + (y - a.y) * dy) / len
+		if along < len then break end
+		i += 1
+	end
+	G.rail = i
+	-- the place on the line a little ahead of it
+	local left = math.max(0.0, along) + math.max(3.0, G.rail_v * math.max(0.04, 1.6 * dt)) -- never less than it moves in a frame
+	local a, b = T[i], T[i + 1]
+	while left > len and T[i + 2] do
+		left -= len
+		i += 1
+		a, b = T[i], T[i + 1]
+		len = math.max(0.1, math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2))
+	end
+	local q = math.min(1.0, left / len)
+	local tx, ty = a.x + (b.x - a.x) * q - x, a.y + (b.y - a.y) * q - y
+	local m = math.sqrt(tx * tx + ty * ty)
+	if m < 0.5 then G.rail = nil return false end
+	tx, ty = tx / m, ty / m
+	-- how fast: up to the top far away, her own speed where it is let go
+	local real = math.sqrt(vx * vx + vy * vy)
+	local go = math.clamp(math.max(0.0, H.v) + 8.0 + ((G.away_now or 0.0) - Squad.FAR.back) * 0.6, 12.0, top)
+	G.rail_still = real < 3.0 and (G.rail_still or 0.0) + dt or 0.0
+	if G.rail_still >= 2.0 then
+		G.rail, G.rail_off = nil, 4.0
+		return false
+	end
+	if real < G.rail_v - 12.0 then G.rail_v = real end -- it has hit something
+	G.rail_v = if G.rail_v < go then math.min(go, G.rail_v + C.up * dt) else math.max(go, G.rail_v - C.down * dt)
+	local v = G.rail_v
+	local up = (b.z - a.z) / len * v + math.clamp((a.z + (b.z - a.z) * q - z) * 2.0, -4.0, 1.0)
+	pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, tx * v, ty * v, math.clamp(up, -20.0, 20.0))
+	local turn = math.atan2(tx * fy - ty * fx, tx * fx + ty * fy) -- plus = to the right of its nose
+	pcall(ncall, Squad.N_SPIN[1], Squad.N_SPIN[2], car, 0.0, 0.0, -math.clamp(turn * 12.0, -10.0, 10.0))
+	G.rail_top = math.max(G.rail_top or 0.0, v)
+	return true
+end
 function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 	if CFG.zone_ramming == false or SLOW.paused or dt <= 0.0 then return end
 	dt = math.min(dt, 0.1)
@@ -2504,27 +2635,30 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 		for _, Z in pairs(list) do
 			local hers = Z.road_car
 			if not hers or not Z.gears or not zone_entity_exists(hers) then continue end
-			local H = nil :: any
+			local x, y, z = nat(N.GET_ENTITY_COORDS, hers, true)
+			local fx, fy = nat(FORWARD, hers)
+			local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, hers, false)
+			if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" then continue end
+			local l = math.sqrt(fx * fx + fy * fy)
+			local H = { x = x, y = y, z = z, fx = l > 0.3 and fx / l or 0.0, fy = l > 0.3 and fy / l or 0.0, v = 0.0 }
+			H.v = vx * H.fx + vy * H.fy
+			Squad.trail(Z, H)
 			for car, G in pairs(Z.gears) do
 				-- only with a man at the wheel: without one nothing pushes or steers the car any more, and it has no extra pull
 				local man = G.man
 				if man and (man.down or not zone_entity_exists(man.ped)) then
-					G.man, G.order, G.away_now, G.pit, G.lines, G.n = nil, nil, nil, nil, false, 0
+					G.man, G.order, G.away_now, G.pit, G.lines, G.n, G.far = nil, nil, nil, nil, false, 0, false
 					if zone_entity_exists(car) then
 						pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
 						log_(string.format("chase: a car of bank %s has no driver any more (%s), %.0f km/h: it is left alone", tostring(Z.i), man.down and "he is down" or "HE IS GONE",
 							(tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6))
 					end
 				end
-				if G.man and G.order and G.away_now and G.away_now < 300.0 and zone_entity_exists(car) then
-					if not H then
-						local x, y, z = nat(N.GET_ENTITY_COORDS, hers, true)
-						local fx, fy = nat(FORWARD, hers)
-						local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, hers, false)
-						if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" then break end
-						local l = math.sqrt(fx * fx + fy * fy)
-						H = { x = x, y = y, z = z, fx = l > 0.3 and fx / l or 0.0, fy = l > 0.3 and fy / l or 0.0, v = 0.0 }
-						H.v = vx * H.fx + vy * H.fy
+				if G.man and G.order and G.away_now and G.away_now < 600.0 and zone_entity_exists(car) then
+					Squad.far_look(car, G, dt)
+					if Squad.rail(Z, car, G, H, dt) then
+						G.pit, G.lines = nil, false
+						continue
 					end
 					Squad.hold_road(car, G, H.x, H.y, dt)
 					-- (she hardly moves: the game's own ramming is enough)
@@ -2609,12 +2743,11 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 						if away >= g.from - (i <= G.n and 10.0 or 0.0) then n = i end -- 10 m less to fall back again, or it would change to and fro
 					end
 				end
-				local g = Squad.GEARS[n]
+				if not after then G.far = false end
 				if n ~= G.n or Squad.regear[car] then
 					Squad.regear[car] = nil
 					G.n = n
-					pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0))
-					pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, (G.no_pull and 0.0 or g.torque) * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
+					Squad.set_gear(car, G)
 				end
 				-- who sits at the wheel: the first man, or the second when the first is down
 				local lead = O.leader
@@ -2625,13 +2758,13 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 					G.order, G.slow = nil, 0.0
 					if after and not O.board then officer_pursue(Z, O, her, road and "back to the game's AI" or "she stopped or is out of sight") end
 				end
-				pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.1, 1.0, g.corner * math.clamp(tonumber(CFG.zone_driver_corners) or 1.0, 0.5, 1.5))
+				Squad.set_corners(car, G)
 				G.log += dt
 				if after and fast > 8.0 and G.log >= 5.0 and Squad.chase_lines < 80 then
 					G.log = 0.0
 					Squad.chase_lines += 1
 					local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0
-					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, driver %s, %s", Z.i, away, g.name, v * 3.6, fast * 3.6, G.slides or 0,
+					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, top speed on her line %.0f km/h, driver %s, %s", Z.i, away, Squad.gear_of(G).name, v * 3.6, fast * 3.6, G.slides or 0, (G.rail_top or 0.0) * 3.6,
 						nat({ "0x805BFB3500369134", "h->b" }, O.ped) == false and "INVISIBLE" or "there", -- ENTITY::IS_ENTITY_VISIBLE
 						G.away and (away < G.away and "catching up" or "falling behind") or "first look"))
 					G.away = away
@@ -2640,7 +2773,7 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 		end
 	end
 	for car, G in pairs(Z.gears or {}) do
-		if not seen[car] then G.away_now = nil end -- nobody at the wheel
+		if not seen[car] then G.away_now, G.far = nil, false end -- nobody at the wheel
 		if not seen[car] and not zone_entity_exists(car) then Z.gears[car] = nil end
 	end
 end

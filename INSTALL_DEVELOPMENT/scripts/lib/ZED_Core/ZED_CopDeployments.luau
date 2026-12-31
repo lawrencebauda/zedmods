@@ -88,6 +88,8 @@ return {
 	zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
 	zone_driver_corners = 1.0, -- how fast they take corners in a chase: higher = faster, but they crash more often (0.5 to 1.5)
 	zone_driver_grip = 1.0, -- how well their cars hold the road in a chase: 0 = like any car, 2 = as if on rails (0 to 3)
+	zone_far_corners = 2.2, -- far behind you and out of your sight they take corners this much faster than normal and hold the road as if on rails (1 to 4); 0 = off
+	zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
 	zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
 	zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 	zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
