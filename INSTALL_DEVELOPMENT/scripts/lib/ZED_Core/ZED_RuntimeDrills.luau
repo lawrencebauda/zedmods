@@ -97,7 +97,7 @@ local function anim_params(dict: number, clip: number, var): buffer
 	buffer.writef32(p, 0x24, blend)
 	buffer.writei32(p, 0x28, var.dur)
 	buffer.writeu32(p, 0x38, var.flags)
-	buffer.writef32(p, 0x50, blend)
+	buffer.writef32(p, 0x50, var.over or blend)
 	return p
 end
 
@@ -122,6 +122,50 @@ local function wait_clip(ped, dh: number, ch: number, stop_at: number, max_s: nu
 			if type(ph) == "number" and ph >= stop_at then break end
 		end
 	end
+end
+
+-- KNEELING DOWN AT THE DOOR (enter_anim = false). From standing straight into the kneeling clip she was on her knees from one frame to the next, the game did not blend
+-- the two (video of the user, build .198). There is no clip that only kneels down, but the one she stands up with is right there and looks good: shown backwards it is
+-- the kneeling down, and it ends in just the pose the drilling clip begins with. The game takes no negative rate, so every frame shows it a little earlier, as the
+-- reverse pick-up in ZED_Pickup.luau does (checked in game there). The last centimetres to the exact spot go along with it instead of a push beforehand.
+local FALLS = { "0xA7E3A4AAB81B1688", "h->b" } -- PED::IS_PED_RAGDOLL
+local function kneel_down(ped, dh: number): ()
+	local to = ANIM_STATE.kneel_to
+	ANIM_STATE.kneel_to = nil
+	local eh = j32(DRILL_EXIT)
+	local function show(phase: number, blend: number): ()
+		local p = anim_params(dh, eh, { dur = -1, flags = 2, blend = blend, over = blend > 0 and -1.0 or 0.0 })
+		buffer.writef32(p, 0x10, phase) -- where in the clip
+		buffer.writef32(p, 0x14, 0.001) -- it stands still, the next frame shows the next picture
+		nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+	end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	local h = nat(N.GET_ENTITY_HEADING, ped)
+	local moves = to and type(x) == "number" and type(h) == "number"
+	local turn = moves and math.atan2(math.sin(to.h - h), math.cos(to.h - h)) or 0.0
+	local from, ease = math.clamp(tonumber(CFG.kneel_from) or 0.9, 0.3, 0.98), 0.25
+	local len = math.clamp(tonumber(CFG.kneel_seconds) or 1.6, 0.4, 5.0)
+	show(from, ease) -- upright, the end of standing up
+	local t0, frames = ANIM_STATE.clock or 0, 0
+	while frames < 900 do
+		vise.wait(0)
+		frames += 1
+		if nat(FALLS, ped) == true then break end
+		local t = (ANIM_STATE.clock or 0) - t0
+		local k = math.min(1.0, t / (ease + len))
+		if moves then
+			local s = k * k * (3 - 2 * k)
+			nat(N.SET_COORDS, ped, x + (to.x - x) * s, y + (to.y - y) * s, z, false, false, false, 0.0)
+			nat(N.SET_ENTITY_HEADING, ped, h + turn * s)
+		end
+		if t > ease then
+			local q = math.min(1.0, (t - ease) / len)
+			show(math.max(0.01, from * (1.0 - q * q * (3 - 2 * q))), 0.0)
+		end
+		if k >= 1.0 then break end
+	end
+	log_(string.format("kneel: down in %.1f s (%d pictures), %.2f m and %.0f degrees onto the exact spot on the way", (ANIM_STATE.clock or 0) - t0, frames,
+		moves and math.sqrt((to.x - x) ^ 2 + (to.y - y) ^ 2) or 0.0, math.deg(turn)))
 end
 
 local function play_drill_anim(ped): boolean
@@ -153,11 +197,11 @@ local function play_drill_anim(ped): boolean
 		log_("drill anim: " .. DRILL_ENTER .. " playing=" .. tostring(entered))
 		if entered then wait_clip(ped, dh, eh, CFG.enter_cut, CFG.enter_max_seconds, h0) end
 	end
+	if not CFG.enter_anim then kneel_down(ped, dh) end
 	for _, clip in ipairs(DRILL_CLIPS) do
 		local chash = j32(clip)
 		for _, var in ipairs(order) do
-			-- without the clip before it she goes from standing straight into the kneeling one: the game blends the two, over a longer time so that it looks like kneeling down
-			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, blend = not CFG.enter_anim and 0.7 or nil }))
+			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, over = not CFG.enter_anim and -1.0 or nil }))
 			for _ = 1, 12 do vise.wait(0) end
 			if nat(N.IS_PLAYING_ANIM, ped, dh, chash, 3) == true then
 				log_("drill anim: " .. clip .. " playing (variant " .. var.name .. ")")

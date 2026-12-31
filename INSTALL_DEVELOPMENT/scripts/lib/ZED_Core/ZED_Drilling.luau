@@ -112,7 +112,8 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 		done = function(ok: boolean, info: any)
 			if ok then
 				log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found"))
-				Animation.settle(ped, spot, Drilling.clock, 0.3)
+				if CFG.enter_anim or not CFG.drill_anim then Animation.settle(ped, spot, Drilling.clock, 0.3)
+				else ANIM_STATE.kneel_to = spot end -- goes along with the kneeling down, see ZED_RuntimeDrills.luau
 				local fine, err = pcall(start)
 				if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
 			else
@@ -352,6 +353,12 @@ end
 local function open_vault(ped, vi: number): ()
 	local v = VAULTS[vi]
 	Sound.stop()
+	-- success.wav at 100 %, asked for by the user. One frame after the drill sound has stopped, and not from this tick: it waits below until she has stood up.
+	Sound.success(v.door.x, v.door.y, v.door.z)
+	Animation.job(function()
+		vise.wait(0)
+		Sound.success_flush()
+	end)
 	stop_drill_anim(ped, true)
 	if CFG.drill_anim then
 		nat(N.STOP_ANIM_TASK, ped, j32(DRILL_DICT), j32(DRILL_EXIT), ANIM_BLEND)
