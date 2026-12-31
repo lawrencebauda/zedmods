@@ -57,20 +57,7 @@
 -- Original author credit retained. This module is a factory and MUST be initialized
 -- through the ZED Big One adapter; do not load it directly or merge its state into
 -- the existing eight-bank SLOW namespace.
--- The parts, each in its own file. In this file: the lift, the vault music, the marker on the map.
--- The ORDER matters: later parts use what earlier ones set up.
-local PARTS = {
-	require("ZED_Core/ZED_BigData"),
-	require("ZED_Core/ZED_BigLoot"),
-	require("ZED_Core/ZED_BigCards"),
-	require("ZED_Core/ZED_BigPuzzles"),
-	require("ZED_Core/ZED_BigDoors"),
-	require("ZED_Core/ZED_DoorList").big_one, -- and the labels of ZED_Debug.luau, if it is there
-	require("ZED_Core/ZED_BigRooms"),
-	require("ZED_Core/ZED_NPC").big_one,
-	require("ZED_Core/ZED_BigBreach"),
-}
-
+-- In this file: the lift, the vault music, the marker on the map. A part of the big bank, loaded last by ZED_BigBank.luau.
 local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
@@ -84,7 +71,6 @@ local log_ = E.log_
 local nat = E.nat
 local toast = E.toast
 
-for _, part in ipairs(PARTS) do part(E) end
 
 SLOW.ICON = { cams = { "0x079C51C137F8B7AF", "0x0851F3CE07336BD8", "0x0DBB54B0E7CB4895", "0x2B4C9BB29B6B2FD2", "0x2FB2CA84ED501FEE", "0x3142D7F86EBD196B",
 	"0x3922D4C307C838DF", "0x4B8E332D11BCDE52", "0x8F4D00657C5FF577", "0xA106BF227F316DB5", "0xE3AE032C9DD1E87F", "0xED0081B4F2435A9D", "0xF031198594174B3B" }, n = 0 } :: any

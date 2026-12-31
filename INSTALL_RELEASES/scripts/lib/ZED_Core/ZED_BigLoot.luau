@@ -14,6 +14,18 @@ local log_ = E.log_
 local nat = E.nat
 local player = E.player
 
+SLOW.SG_ITEM = { BDC9610CA967B2BB = "7465B636", ["96CBFC2474941578"] = "26A61AB8", CD618C56171950A2 = "59D07DB0" }
+SLOW.sg_no, SLOW.sg_wait = setmetatable({}, { __mode = "k" }) :: any, setmetatable({}, { __mode = "k" }) :: any
+function SLOW.stack_save(): ()
+	local groups = {}
+	for _, group in SLOW.sg or {} do
+		local pieces = {}
+		for _, object in ipairs(group) do pieces[#pieces + 1] = object.hex end
+		if group[1] then groups[#groups + 1] = { item = group[1].item, pieces = pieces } end
+	end
+	pcall(vise.storage.set, "zed_big_stacks", groups)
+end
+
 SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
 
 SLOW.vm_way = 1
@@ -580,5 +592,198 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	local ok, err = pcall(SLOW.vm_put, ped, best)
 	SLOW.vm_busy = false
 	if not ok then if LOGS then log_("vault money: " .. tostring(err)) end end
+end
+
+local function aim_ray(ped: any): (string?, any)
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local rx, _, rz = nat(N.CAM_ROT, 2)
+	if type(cx) ~= "number" or type(rx) ~= "number" then return nil, nil end
+	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
+	local dx, dy, dz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
+	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx + dx * 40, cy + dy * 40, cz + dz * 40, -1, ped, 4)
+	if type(probe) ~= "number" or probe == 0 then return nil, nil end
+	local hit, hpos, hnorm, hent = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	nat(N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
+	if buffer.readi32(hit, 0) == 0 then return nil, nil end
+	local pos = { x = buffer.readf32(hpos, 0), y = buffer.readf32(hpos, 4), z = buffer.readf32(hpos, 8) }
+	local ent = buffer.tostring(hent)
+	local model = vise.native.handle_valid(ent) and nat(N.GET_ENTITY_MODEL, ent) or nil
+	return type(model) == "string" and "0x" .. string.upper(string.sub(model, 3)) or nil, pos
+end
+SLOW.FILL = { q = {} :: { any }, spots = {} :: { any }, made = {} :: { any }, asked = false,
+	wall = "0xAC811E2FB2108556", boxes = { "0xE4A78CEC641A1112", "0xA46BCC5B8CC063F4" },
+	cash = "0xCD618C56171950A2", gems = "0x69C287D1C3AEC28E",
+	loot = {
+		"0xC7C9683ED955DFAE", "0x30310B5AE0CB1AA4", "0xC5A418B61A19EE87", "0xD9D20D66C1F566C0", "0xD3D3CFCA17D54A6D", "0x7C2A6834E8126EBC",
+		"0xCFC2061A2F863A6C", "0x04AEB13B59C6E82E", "0x5BB1AE42914D08D8", "0x431D7D57B87B378B", "0x2575665343C693A1", "0x027F7D402D6E72C6",
+		"0x511584C421A8E33D", "0xABBC0CD7075A8806", "0x1C98EAD6BDF2E1C0", "0x157AF4612453B94D", "0xE80FA4F45C021B76", "0x5470C83CD5D34AB5",
+		"0xEFFFD54F1D2716A5", "0x87404901322AE615", "0xB8F7F201163058E3", "0x02F0A54EDC3001D2", "0xA696888355E27D7A", "0x835467D409DEC45F",
+		"0xA52EB6EE3D6D2989", "0x4AC0C875D0CA22B7", "0x6AEB78E1D02E5460", "0x7B6FEE9FCA26241B", "0x8670CFF00E6A21A2", "0x12607DC663ABA62B",
+		"0x553E0B96439B7133", "0xA58F01EEDEA115E1", "0x36B249628227C613", "0xC8EBED70ABE6C7A3", "0x6E0051F4509277B7", "0x96CBFC2474941578",
+		"0xBDC9610CA967B2BB", "0xCD618C56171950A2", "0xBD2A16E130122F21", "0x12ED3C80EFE31982", "0xDFBAD4AE3DE8D159", "0xC245A457A083B27E",
+		"0xD272163847A7E566", "0x700A7B9C80F38305", "0x016D1AEB8A3E48D9", "0xE9B93D92C153ECB5", "0x3599C138B724163D", "0xC02B1330023C3C80",
+		"0x33812FEADA58AB2F", "0xCBB396010E97BBD7", "0x53F5C08B01E85891", "0x9DD354F039C69EC7", "0xDDDCF9C971EFC8D6", "0x43D7F2A355812703",
+		"0x99B4D5245434442A", "0x984F3DE9F93EE2CD", "0x4622341466E1FC28", "0x6CE1C77FC589BB0A", "0xAB291F1A62BEA86E", "0xB70B0947AD626E7B",
+		"0xFD9524DB2F9E8205", "0x4BE895B7477AA36D", "0xDB571EC1D236377B", "0x6617D8869E9FB710", "0x69C287D1C3AEC28E", "0xEDE127ABF12E9D32",
+		"0x829A6A27DD16B256", "0xEAC5CEF31D1D305D", "0x61BB9BF638014684", "0xC6A6113C2A8959A1", "0xAC5D0B28C1F6FA64", "0x45075705CC9B5130",
+		"0x74EFFD6EDC188807", "0xE469D8051CD462C4", "0xF1F19320D4AE81EE", "0xB1DD460FE6E62BEF", "0xFA161DCB900A9258", "0xC8BBEB480E43AB44",
+		"0x948126A18D535287", "0x6B8A49D58760F47B", "0x874395619D7154EA", "0x65D943A461954265", "0xCD54D8DFD62038EC", "0x5C326CD71A2E708D",
+		"0xE6CF196F34C8891E", "0xE3827BCEDEDAF9E6", "0x62A5397F8EF19F47", "0xFEB687F05F668B2D", "0x3ACB277CF79A37B2", "0x39C1F616D04E11E6",
+		"0xEC2CD56AA352595B", "0xC2AF22DA1DFBF013", "0xC25BCF927B3C3022", "0xE8F3AE49843C38A3", "0x2DA4072112343E0F", "0xAE5B79177A968498",
+		"0x4C2D6B9B0289C890", "0x0B3602A3CBB4B3C7", "0xBFBE1F3F93A833CE", "0xFF8B3E411C1167FA", "0xC96D64D0BC1F5C56", "0x213AA1F7B0845B0B",
+		"0x4A543B4CBC6C0C83", "0x7D70BEC5A5387907", "0xDE13AF301EE7E397", "0x411529DFA70F0826", "0x2BB078243368D79B", "0x9BC373C8FACDF075",
+		"0x1C2DD82D1452E9FB", "0x925FE2D690EE519F", "0xC14E0D0278ACCDA4", "0x95AF6A8E855DF338", "0x6035749AC4139137", "0x41054BB62A72C184",
+		"0x7C5A02ED6570C399", "0x1E9400161524EE6D", "0x1C855826A2F5AFD2", "0xAC1E7338AB198C8E", "0xE26DFC73F93B57C0", "0x2404839A23947A30",
+		"0x9BCBE90817360D1A", "0x236919E55A2F6956", "0x30F7B02D4308A168", "0x98D776DCAB6FE0ED", "0x9AFAF447BC1C96CE", "0xFBE7A0A7D75D8BCB",
+		"0xFBC74DA20F40423A", "0x6BE6672496CB1ADA", "0xEDF226BDECAD13E9", "0x9DC39A3EE8BFF591", "0x7028CDB93BB82548", "0xEE2D64A931532A79",
+		"0xAC0D7BEF9C9804C7", "0x3262AF799F4256B0", "0x780D34CA17DD268C", "0xCED5A017FA6A2C9F", "0x9BDEAD2FDBB494AB", "0x52D38534A0CBDA9D",
+		"0x87158C198ED5847D", "0xB8332A1FE58BBBE5", "0xF638699B0D21B98E", "0x767D8C9098EBA3AE", "0x0B27F31D60A35201", "0x8BC412577E254F4D",
+		"0x3CD0FB9012983D63", "0x573170C776ED1B37", "0x2695DBAD08642C13", "0xCD9EBF3EB5AFC126", "0x3599B79B4F0E2AB1", "0xF1245EA5F5417FCB",
+		"0xABAA2C79CB0F5EDC", "0xABAA27E4E327F32C", "0x74755A92DD1AF8E8", "0xA518D6DC1179B9BE", "0xBB5ED1E0C1B81E14", "0x9299CB3BAF0623E0",
+		"0x10971A2D91887CE8", "0xECB750FA16E48A15", "0xCA3D1140C610471F", "0x80939A7D642026F0", "0xCF401F1574C4DCCC", "0xEA25E4FF5818FB02",
+		"0x6015259DC161C3B1", "0x381ABB59DEFECB36", "0xDEBC49E32D51FEA7", "0x81D1446432C248DA", "0x15139100C3264604", "0xA9D07EFF4C8C2BD3",
+		"0xFBD6767189E79FD7", "0xCC49653CA89E7856", "0x0C8BD86BA2414B35", "0x6ECA459002E6AB17", "0xB133DD68681E47E6", "0x00F9A4E7D615EFAB",
+		"0x52A8146D048E377F", "0x3678CF35C3A425B8", "0x6C00709E9E7EA450", "0xE0E79A942FE47901", "0xEB20CCF9E20A45E8", "0x487BEFFAF4956610",
+		"0x02EE69B8D83DC9AD", "0xEAE8E3A3756BD62E", "0x416271DB8B6E1F37", "0x5ED0DE1F61F75D51", "0xA6F23023D0252F8E", "0xAF67CE8A6A4FDB04",
+		"0xC1E86424F1CECDCB", "0xB3378AB85DE9E166", "0xB2C19A7049F9C5AB", "0x50FFEDFD1E072396", "0xF13972907929244D", "0xF40688934D08F508",
+		"0x8F60140FF705A341", "0xFAC30A996732A3F1", "0xC278E526D92A4F0C", "0xEAC83181A182AAAE", "0x469760037144CCB4", "0x482B36F9313E2381",
+		"0x32A76E4D3DC29C0E", "0xBB57A5ECE4B7BDC1", "0xA72C773CC75195F6", "0xEC04EA63BEC22302", "0x47F147C481712832", "0x44E32B2C09F77DEE",
+		"0x9A4384230EBB2B11", "0x3AF8F7FDB4624662", "0xB5830C0B19B19B15", "0x31A39E901CF8A1E0", "0x3D4E6BAB298C4404", "0x6400BAAC1F0E6FCC",
+		"0xDF1B1A0786278C9C", "0xE8FDDEEB91AE4AF3", "0x6141F469A30D7A68", "0xD39A6963F2650FB5", "0xE21E936483AAA52E", "0x7475CF12A70F63A0",
+		"0xBD1A9B240250278D", "0x550AFCF066DFCD33", "0xB99790C7B0BD7BE9", "0x7795F744C7EA9EAB", "0x1B5C3BB49E81530B", "0x5C9FFF05286B9054",
+		"0x5028F5B83E364D18", "0x6B58CA7138F6819A", "0x7A14F2F38548AEB7", "0x6B9EF4A0594238CC", "0x4D59533840BD4C6D", "0x6F30E2D2D291506E",
+		"0xCD86B441BF06884A", "0x7DAF62A15C4762F4", "0x89BFA0CC9F8FEE26", "0xE021D46233012D51", "0x19B6868FF30B2A5C", "0x38D594D67231B5E3",
+		"0xBE5DF6901672317A", "0x892FA7F8E9AF9CA9", "0xBEE66D3D1E04FBD2", "0x2ED3EE33ED341BB8", "0x0A72316A154ED3DC", "0x0BFF230EA48D183A",
+		"0x75E5091F00937DAB", "0x9B3B085FA81A1E2C", "0xEF0E41BF77FF0880", "0xF39C66B122D440B1", "0x0F9AD4AE26839A80", "0x88D08EC933D1A04C",
+		"0x43B79C4FE23EC459", "0xA3C3545CDECDAA3C", "0x01562FD6ACE829C9", "0xE2DE160ED8CD10C7", "0xA1D4316986F67948", "0x3C9505901757566A",
+		"0x3CE38E8B9614E598", "0x5F99F9E7ED86C391", "0xDC7CE92A3A44B3DE", "0x2035B2DB76704308", "0xD7A291FA6F10405B", "0x9D2F2608BEE30465",
+		"0x4F90BA394C93F049", "0x1BA065CABD498193", "0xD2CC05B1FD0C4990", "0xDB074155EC59BB12", "0x084A601BAD8B21BA", "0x684E9E02C2D3DADF",
+		"0x65DD0D4A9217254B", "0xFAD3AA4D58CAA593", "0x66F7326C4DA64C21", "0x1CF5FF086CF6A253", "0x27D177B62588F5C5", "0xF3A314AE974B8C75",
+	 } }
+function SLOW.fill_clear(): ()
+	for _, o in ipairs(SLOW.FILL.made) do
+		SLOW.kill(o.ent)
+	end
+	SLOW.FILL.q, SLOW.FILL.spots, SLOW.FILL.made = {}, {}, {}
+end
+function SLOW.fill_near(o: any): any
+	for _, c in ipairs(SLOW.scan_near(player(), o.x, o.y, o.z, 0.8, true)) do
+		if string.lower(c.m) == string.lower(o.key) and not o.old[c.e] and not SLOW.MINE[c.e] then
+			SLOW.MINE[c.e] = true
+			return c.e
+		end
+	end
+	return nil
+end
+function SLOW.fill_shot(p: any): ()
+	local F = SLOW.FILL
+	if #F.q < 20 then F.q[#F.q + 1] = { x = p.x, y = p.y, z = p.z, t = 1.0, tries = 0 } end
+	if not F.asked then
+		F.asked = true
+		Props.want(F.cash)
+		Props.want(F.gems)
+	end
+end
+function SLOW.fill_ray(ped, q: any, x: number, y: number, z: number): (string?, any, any)
+	local dx, dy, dz = q.x - x, q.y - y, q.z - (z + 0.5)
+	local k = 1 + 0.4 / math.max(0.3, math.sqrt(dx * dx + dy * dy + dz * dz))
+	local probe = nat(N.LOS_PROBE, x, y, z + 0.5, x + dx * k, y + dy * k, z + 0.5 + dz * k, -1, ped, 4)
+	if type(probe) ~= "number" or probe == 0 then return nil, nil, nil end
+	local hit, hpos, hnorm, hent = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	nat(N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
+	local e = buffer.tostring(hent)
+	if buffer.readi32(hit, 0) == 0 or not vise.native.handle_valid(e) then return nil, nil, nil end
+	local m = nat(N.GET_ENTITY_MODEL, e)
+	return type(m) == "string" and "0x" .. string.upper(string.sub(m, 3)) or nil,
+		{ x = buffer.readf32(hpos, 0), y = buffer.readf32(hpos, 4), z = buffer.readf32(hpos, 8) }, e
+end
+function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
+	local F = SLOW.FILL
+	if not q.at then
+		local m, at, e = SLOW.fill_ray(ped, q, x, y, z)
+		for _, k in ipairs(F.loot) do
+			if k == m then if LOGS then log_("locker: already full, seen " .. k) end return true end
+		end
+		local box = m == F.boxes[1] or m == F.boxes[2]
+		if not at or (m ~= F.wall and not box) then
+			q.tries += 1
+			q.t = 0.5
+			if q.tries >= 8 then if LOGS then log_("locker: view blocked by " .. tostring(m)) end return true end
+			return false
+		end
+		for _, s in ipairs(F.spots) do
+			if dist(s.x, s.y, s.z, q.x, q.y, q.z) < 0.2 then return true end
+		end
+		F.spots[#F.spots + 1] = q
+		local deep = dist(q.x, q.y, q.z, at.x, at.y, at.z)
+		q.at = { x = q.x, y = q.y, z = q.z }
+		q.hole = m == F.wall and deep > 0.08 and deep < 0.8 and { x = at.x, y = at.y, z = at.z } or nil
+		if LOGS then log_(string.format("locker %d: ray hits %s, %.2f m behind the shot", #F.spots, box and "its door" or "the wall", deep)) end
+	end
+	local at = q.at
+	local where = string.format("shot (%.2f, %.2f, %.2f)", q.x, q.y, q.z)
+	local from = q.k or 1
+	for i = from, math.min(#F.loot, from + 44) do
+		local k = F.loot[i]
+		if nat(N.OBJ_EXISTS, at.x, at.y, at.z, 0.25, k, false) == true then
+			if LOGS then log_("locker: already full, " .. k .. ", " .. where) end
+			return true
+		end
+	end
+	q.k = from + 45
+	if q.k <= #F.loot then return false end
+	if q.roll == nil then q.roll, q.gems = math.random() < CFG.locker_fill, math.random() < CFG.locker_gems end
+	if #F.made >= CFG.locker_max then if LOGS then log_("locker: enough loot for this vault") end return true end
+	if not q.roll then if LOGS then log_("locker: stays empty, " .. where) end return true end
+	local gems = q.gems
+	local key = gems and F.gems or F.cash
+	if not Props.loaded(key) then if LOGS then log_("locker: model not loaded yet") end q.t = 0.5 q.tries += 1 return q.tries >= 8 end
+	local dx, dy = x - at.x, y - at.y
+	local d = math.max(0.1, math.sqrt(dx * dx + dy * dy))
+	local o = { x = at.x + dx / d * 0.15, y = at.y + dy / d * 0.15, z = at.z + 0.05, key = key, t = 0.3, n = 0 } :: any
+	if q.hole then o.x, o.y, o.z = (at.x + q.hole.x) / 2, (at.y + q.hole.y) / 2, at.z end
+	o.old = SLOW.seen_near(ped, o.x, o.y, o.z, 1.5)
+	local ok = Props.make(key, o.x, o.y, o.z)
+	if LOGS then log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where) end
+	if ok then F.made[#F.made + 1] = o end
+	return true
+end
+function SLOW.fill_tick(ped, x: number, y: number, z: number, dt: number): ()
+	local F = SLOW.FILL
+	for i = #F.q, 1, -1 do
+		local q = F.q[i]
+		q.t -= dt
+		if q.t <= 0 and SLOW.fill_open(ped, q, x, y, z) then table.remove(F.q, i) end
+	end
+	for _, o in ipairs(F.made) do
+		if not o.done then
+			o.t -= dt
+			if o.t <= 0 then
+				o.t = 1.0
+				if not o.ent then
+					o.ent = SLOW.fill_near(o)
+					o.n += 1
+					if not o.ent and o.n >= 5 then o.done = true if LOGS then log_("locker: object not found") end end
+				elseif not vise.native.handle_valid(o.ent) or nat(N.ENTITY_EXISTS, o.ent) ~= true then
+					o.ent, o.done = nil, true
+					if LOGS then log_("locker: object taken") end
+				elseif not o.told then
+					o.told = true
+					SLOW.vm_solid(o.ent)
+					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, o.ent, true)
+					if type(ex) == "number" then if LOGS then log_(string.format("locker: object asked (%.2f, %.2f, %.2f), rests at (%.2f, %.2f, %.2f)", o.x, o.y, o.z, ex, ey, ez)) end end
+				end
+			end
+		end
+	end
+end
+function SLOW.fill_scan(ped: any, x: number, y: number, z: number, dt: number): ()
+	if SLOW.BANG and SLOW.BANG.blown and not SLOW.REST.closed then
+		if nat(N.SHOOTING, ped) == true then
+			local model, hit = aim_ray(ped)
+			if hit and model == SLOW.FILL.wall then SLOW.fill_shot(hit) end
+		end
+		SLOW.fill_tick(ped, x, y, z, dt)
+	end
 end
 end

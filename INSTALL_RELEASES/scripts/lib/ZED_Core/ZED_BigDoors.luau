@@ -1001,4 +1001,44 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end })
 	end
 end
+
+local MARKS = { list = nil, n = 0, rounds = 0, seen = {} } :: any
+local SKIP = { ["0x35B017BFD2270403"] = true }
+function SLOW.marks_step(px: number, py: number, pz: number): ()
+	if MARKS.n >= #(MARKS.list or {}) then
+		MARKS.n = 0
+		MARKS.rounds -= 1
+		if not MARKS.list or MARKS.rounds <= 0 then
+			MARKS.list, MARKS.rounds = {}, 5
+			local ok, marks = SLOW.heist_data("heist_marks")
+			for _, m in ok and type(marks) == "table" and marks or {} do
+				if type(m) == "table" and m.kind == "door_obj" and type(m.model) == "string" and m.model ~= "nil" and not SKIP[m.model] and m.action ~= "lock"
+					and not SLOW.CARD_NAME[m.role or ""] and not SLOW.door_held(m.door_id) and type(m.x) == "number" and type(m.door_id) == "string" and #m.door_id > 3 then
+					table.insert(MARKS.list, m)
+				end
+			end
+		end
+	end
+	MARKS.n += 1
+	local m = MARKS.list[MARKS.n]
+	if not m or dist(px, py, pz, m.x, m.y, m.z) >= 60 then return end
+	local id, state = m.door_id, nil
+	local fx, fy = px + 966.0, py + 1242.0
+	local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0
+	local locked = nat(N.DOOR_IS_LOCKED, id)
+	if SLOW.REST.closed and not inside and m.z > 4.0 and m.z < 8.0 then
+		if locked ~= true then nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end
+		nat(N.DOOR_LOCK_STATE, id, 1)
+		nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+		state = "bank closed, locked"
+	else
+		nat(N.DOOR_LOCK_STATE, id, 0)
+		nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
+		state = "id " .. tostring(id) .. ", was locked: " .. tostring(locked)
+	end
+	if MARKS.seen[m] ~= state then
+		MARKS.seen[m] = state
+		if LOGS then log_(string.format("mission doors: mark %d (%.1f, %.1f): %s", MARKS.n, m.x, m.y, tostring(state))) end
+	end
+end
 end

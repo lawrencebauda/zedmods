@@ -50,7 +50,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Prompts.luau                 [repo]  REQUIRED the words of every prompt
     │   │   ├── ZED_CustomPrompt.luau            [repo]  REQUIRED how a prompt is shown (look, faded prompt, keys)
     │   │   ├── ZED_Focus.luau                   [repo]  REQUIRED the bank cards in the game's Focus view (glow, rings; picture ZED_Images/card_ring.png)
-    │   │   ├── ZED_BigAdapter.luau              [repo]  Big One (Sinfrontera) loader
+    │   │   ├── ZED_BigBank.luau                 [repo]  Big One (Sinfrontera): its state and its own tick
     │   │   ├── ZED_BigHeist.luau                [repo]  Big One: loads its parts; lift, vault music, map marker
     │   │   ├── ZED_BigData / BigLoot / BigCards / BigPuzzles / BigDoors / BigRooms / BigBreach.luau  [repo]  REQUIRED, the parts
     │   │   ├── ZED_BigWords.luau                [repo]  Big One texts

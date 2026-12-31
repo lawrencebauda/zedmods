@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.232: starts again (one tick handler too many in .231); asks the game once a frame, sets the big bank up in small steps") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.233: the big bank is our own code with a tick of its own, loading things there no longer holds up the police and the rest") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -281,7 +281,7 @@ if UI then
 	vise.on_tick(function(dt: number)
 		UI_KEEP = math.max(0, UI_KEEP - (dt or 0))
 		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
-		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
+		-- SLOW.big_ui (set by ZED_BigBank.luau) the whole HUD slept there until an alarm or wanted level woke it.
 		-- ESP.awake: away from the banks the ESP menu opened but was never drawn, and no ESP either (reported by the user, vise.log of build .218). Only with debug_esp.
 		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not (ESP and ESP.awake()) and not CustomPrompt.awake() then return end
 		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
@@ -295,11 +295,10 @@ end
 
 require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
 
--- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
--- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
-local BIG = require("ZED_Core/ZED_BigAdapter")()
+-- The big bank (Sinfrontera): its own state and, behind this file's tick, its own tick
+local BIG = require("ZED_Core/ZED_BigBank")()
 
-local perf_frame = 0 -- SLOW.frames when the main tick began
+local perf_frame = 0 -- the frame in which the main tick began
 local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
 	if not LOGS then return nil end -- only for the log
 	local t = Core.Logs.ms()
@@ -310,7 +309,7 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	local ended = ZED_Bank_perf_clock()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
-	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
+	if Core.frame() ~= perf_frame then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
 	if LOGS then Core.Logs.part(label, ms) end
 	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
 		SLOW.hitches = (SLOW.hitches or 0) + 1
@@ -320,7 +319,7 @@ end
 
 vise.on_tick(function(dt: number)
 	local main_perf_started = ZED_Bank_perf_clock()
-	perf_frame = SLOW.frames or 0
+	perf_frame = Core.frame()
 	SLOW.doing = nil
 	Input.poll(dt or 0)
 	Sound.probe_tick(dt or 0)
@@ -339,8 +338,9 @@ vise.on_tick(function(dt: number)
 	if type(x) ~= "number" then return end
 	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
+		if BIG.busy() then return end -- it waits for something to load; the new ped a moment later
 		if LOGS then log_("new player ped (save loaded or character switched): resetting the mod's session state") end
-		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
+		if BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
 		Sound.stop()
 		Sound.alarm_stop()
 		Sound.hack_stop()
@@ -363,12 +363,7 @@ vise.on_tick(function(dt: number)
 	end
 	SLOW.ped = ped
 
-	local big_perf_phase = ZED_Bank_perf_clock()
-	if BIG and BIG.ready then
-		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
-		if not ok_big then if LOGS then log_("[Big One] tick failed: " .. tostring(err_big)) end end
-	end
-	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
+	BIG.go(ped, x, y, z, dt or 0.0)
 
 	if not FREED_ON_LOAD then
 		FREED_ON_LOAD = true
@@ -431,7 +426,7 @@ vise.on_tick(function(dt: number)
 					-- the drill stays where it is until she puts a bag down
 				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
-			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
+			-- a breaching charge on his counter: first its own prompt (ZED_BigBank.luau), both would listen to the same key
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
 			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
@@ -1170,6 +1165,7 @@ vise.on_tick(function(dt: number)
 	CustomPrompt.sweep()
 	ZED_Bank_perf_report("main tick total", main_perf_started)
 end)
+BIG.start()
 
 Vaults.load_vaults()
 if ESP then SLOW.xyz_load() end -- positions saved with the editor of the debug menu
@@ -1179,7 +1175,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
-	if BIG and BIG.ready then pcall(BIG.unload) end
+	if BIG.ready then pcall(BIG.unload) end
 	pcall(vise.storage.set, "alarm_guard", 0) -- the plugin lets the game's alarms ring again at once
 	pcall(Sound.stop)
 	pcall(Sound.timer_stop)

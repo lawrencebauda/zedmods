@@ -147,7 +147,7 @@ function YAS.pay(price: number): string
 	return "ok"
 end
 
--- The breaching charge for the Big One's vault. SLOW.charge_shop comes from ZED_BigAdapter.luau (nil without the Big One):
+-- The breaching charge for the Big One's vault. SLOW.charge_shop comes from ZED_BigBank.luau (nil without the Big One):
 --   .sells()  he offers it: from his second message on, after the first robbed bank        .waiting()  one lies on his counter        .order()  put one there
 local function sells_breach(): boolean
 	local C = SLOW.charge_shop
@@ -493,7 +493,7 @@ COUNTER.spawn = function(ped): boolean
 	if LOGS then log_("pickup: counter drill not found after the spawn") end
 	return false
 end
--- THE BREACHING CHARGE ON HIS DESK, where the drill lay: there while one waits for her. Called every tick by ZED_BigAdapter.luau; one step a tick, no
+-- THE BREACHING CHARGE ON HIS DESK, where the drill lay: there while one waits for her. Called every tick by ZED_BigBank.luau; one step a tick, no
 -- vise.wait in here. Model and pose from Bank Heist Mod v1.1.0 (COUNTER.fits.charge): it stands on the table top like the drill lies on it.
 local LIES = { key = Props.KEY.charge, fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
 	old = nil :: any, step = "load" }

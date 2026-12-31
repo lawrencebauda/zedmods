@@ -330,7 +330,7 @@ function SLOW.code_lost(ped): ()
 	G.alarm = true
 	if G.fail then G.fail() return end
 	do
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 		Notice.show("trouble")
 	end
 end
@@ -570,7 +570,7 @@ function SLOW.wire_cut(ped): ()
 	G.state, G.t = "lost", 2.4
 	LOGN.n = 0
 	if LOGS then log_("wire game: third shock, the alarm goes off") end
-	nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+	SLOW.call_police(ped, CFG.wanted_on_alarm)
 	Notice.show("trouble")
 end
 function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()

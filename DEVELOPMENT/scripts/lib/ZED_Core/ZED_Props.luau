@@ -105,6 +105,43 @@ function Props.takeable(e: any, on: boolean, way: number): ()
 	if T then pcall(vise.native.call, T[2], "h,b->", e, not on) end
 end
 
+-- EVERYTHING NEAR A PLACE, objects and people, the nearest first: { e = entity, m = model, x, y, z, d = metres }. all = also a second one of the same model on exactly the same spot.
+-- It asks for five kinds one after the other: not every frame.
+function Props.scan(ped: any, x: number, y: number, z: number, radius: number, all: boolean?): { any }
+	local found, seen = {}, {}
+	for kind = 0, 4 do
+		local set = nat(N.ITEMSET_NEW, true)
+		if set == nil then continue end
+		nat(N.NEAR_POINT, x, y, z, radius, set, kind)
+		for index = 0, math.min(tonumber(nat(N.ITEMSET_SIZE, set)) or 0, 400) - 1 do
+			local item = nat(N.ITEMSET_AT, index, set)
+			local e = item ~= nil and nat(N.ITEM_ENTITY, item) or nil
+			if e == nil or e == ped or not vise.native.handle_valid(e) then continue end
+			local model = tostring(nat(N.GET_ENTITY_MODEL, e))
+			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
+			ex, ey, ez = tonumber(ex) or 0, tonumber(ey) or 0, tonumber(ez) or 0
+			local key = not all and string.format("%s %.3f %.3f %.3f", model, ex, ey, ez) or nil
+			if key and seen[key] then continue end
+			if key then seen[key] = true end
+			found[#found + 1] = { e = e, m = model, x = ex, y = ey, z = ez, d = Core.dist(x, y, z, ex, ey, ez) }
+		end
+		nat(N.ITEMSET_FREE, set)
+	end
+	table.sort(found, function(a, b) return a.d < b.d end)
+	return found
+end
+-- what is there already, before we make something: { [entity] = true }
+function Props.seen(ped: any, x: number, y: number, z: number, radius: number): any
+	local t = {}
+	for _, o in ipairs(Props.scan(ped, x, y, z, radius, true)) do t[o.e] = true end
+	return t
+end
+function Props.size(model: string): (number, number, number) -- width, depth, height of a model
+	local lo, hi = buffer.create(32), buffer.create(32)
+	pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi)
+	return buffer.readf32(hi, 0) - buffer.readf32(lo, 0), buffer.readf32(hi, 4) - buffer.readf32(lo, 4), buffer.readf32(hi, 8) - buffer.readf32(lo, 8)
+end
+
 -- WHAT IS OURS. Only what stands on this list is ever deleted.
 SLOW.MINE = {} :: { [any]: boolean }
 SLOW.HID = {} :: { [any]: boolean }

@@ -3,7 +3,7 @@
 -- ZED_Bank BIG ONE: PLACES - where everything is in the big bank: doors, readers, cards, people, rooms, lift, garage door.
 --   SLOW.BUILT.heist_marks / heist_npcs / heist_rooms / heist_seats ...      SLOW.heist_data("heist_marks") gives a list to use
 -- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- A part of the big bank: only ZED_BigBank.luau loads it, with E = what it hands over. SLOW, CFG and N are the Big One's OWN
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================

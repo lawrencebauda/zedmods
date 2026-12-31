@@ -5,7 +5,7 @@
 --   SLOW.door_forced(ped, m)  kicked or rammed        SLOW.door_switch_tick  the garage switch (X2)        SLOW.hot_keep / hot_take  saving the settings
 --   SLOW.card_tick(ped, x, y, z)  every tick: cards, doors and their prompts        SLOW.snap_have(ped)  a snap gun in the bag
 -- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- A part of the big bank: only ZED_BigBank.luau loads it, with E = what it hands over. SLOW, CFG and N are the Big One's OWN
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
@@ -824,7 +824,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				if not C.pos[id] and dist(x, y, z, m.x, m.y, m.z) < 15.0 then
 					local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
 					local e, hp = SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x + fx * 4, m.y + fy * 4, m.z + 0.3)
-					-- the door itself? Told by its model; never ask the game for the id of what a ray has hit (see heist_doors in ZED_BigAdapter.luau)
+					-- the door itself? Told by its model; never ask the game for the id of what a ray has hit (see heist_doors in ZED_BigBank.luau)
 					if e and hp and type(m.model) == "string" and string.upper(tostring(nat(N.GET_ENTITY_MODEL, e))) == string.upper(m.model) then C.pos[id] = hp
 					else C.pos[id] = { x = m.x + fx * 0.9, y = m.y + fy * 0.9, z = m.z } end
 				end
@@ -1048,6 +1048,50 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			C.busy = nil
 			if not ok then opened() end -- she walked on: the door opens all the same, as before
 		end })
+	end
+end
+
+-- ===== THE OTHER DOORS OF THE BANK, without a card: open while the bank is open, the entrances locked while it is closed =====
+-- One door at each call (ZED_BigBank.luau): all of them in one frame were 33 calls and more. The id of every door stands in ZED_BigData.luau (door_id). Up to build .188 the game was
+-- asked for it again and again (OBJECT::_GET_DOOR_FROM_ENTITY) with whatever a ray from the mark had hit; asked about something that is no door it reads bad memory, and that ended
+-- the game (vise.log of .180 and .188).
+local MARKS = { list = nil, n = 0, rounds = 0, seen = {} } :: any
+local SKIP = { ["0x35B017BFD2270403"] = true }
+function SLOW.marks_step(px: number, py: number, pz: number): ()
+	if MARKS.n >= #(MARKS.list or {}) then -- a new round; the list anew every fifth time
+		MARKS.n = 0
+		MARKS.rounds -= 1
+		if not MARKS.list or MARKS.rounds <= 0 then
+			MARKS.list, MARKS.rounds = {}, 5
+			local ok, marks = SLOW.heist_data("heist_marks")
+			for _, m in ok and type(marks) == "table" and marks or {} do
+				if type(m) == "table" and m.kind == "door_obj" and type(m.model) == "string" and m.model ~= "nil" and not SKIP[m.model] and m.action ~= "lock"
+					and not SLOW.CARD_NAME[m.role or ""] and not SLOW.door_held(m.door_id) and type(m.x) == "number" and type(m.door_id) == "string" and #m.door_id > 3 then
+					table.insert(MARKS.list, m)
+				end
+			end
+		end
+	end
+	MARKS.n += 1
+	local m = MARKS.list[MARKS.n]
+	if not m or dist(px, py, pz, m.x, m.y, m.z) >= 60 then return end
+	local id, state = m.door_id, nil
+	local fx, fy = px + 966.0, py + 1242.0
+	local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0
+	local locked = nat(N.DOOR_IS_LOCKED, id)
+	if SLOW.REST.closed and not inside and m.z > 4.0 and m.z < 8.0 then
+		if locked ~= true then nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end
+		nat(N.DOOR_LOCK_STATE, id, 1)
+		nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+		state = "bank closed, locked"
+	else
+		nat(N.DOOR_LOCK_STATE, id, 0)
+		nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
+		state = "id " .. tostring(id) .. ", was locked: " .. tostring(locked)
+	end
+	if MARKS.seen[m] ~= state then
+		MARKS.seen[m] = state
+		if LOGS then log_(string.format("mission doors: mark %d (%.1f, %.1f): %s", MARKS.n, m.x, m.y, tostring(state))) end
 	end
 end
 end

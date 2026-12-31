@@ -8,7 +8,7 @@
 --   Focus.drop(entity)               ALWAYS before one of them is deleted: its look is taken off
 --   Focus.on(ped)                    true while the player has the game's Focus view on
 --   Focus.next_look()                the testing version's menu: goes through the looks
---   Focus.tick(ped)                  every frame, ZED_BankState.luau           Focus.draw(Draw, dt)   every HUD frame, ZED_BigAdapter.luau
+--   Focus.tick(ped)                  every frame, ZED_BankState.luau           Focus.draw(Draw, dt)   every HUD frame, ZED_BigBank.luau
 -- Used by: the bank cards of the Big One (ZED_BigCards.luau).
 --
 -- THE GLOW is the game's: its "entity masks", the looks it gives people and things in Focus. Natives: VISE docs, re-shards/hud-ui-camera and

@@ -120,7 +120,7 @@ Notice.LINES = {
 
 -- ===== nothing to edit from here on =====
 Notice.draw = nil :: any -- function(text, warn, seconds, look, fade_in, fade_out), from ZED_Hud.luau
-Notice.translate = nil :: any -- function(text), from ZED_BigAdapter.luau
+Notice.translate = nil :: any -- function(text), from ZED_BigBank.luau
 Notice.now = 0.0 -- seconds, counted up in ZED_BankState.luau
 local shown_at = {} :: { [string]: number }
 local shown_words = {} :: { [string]: string }

@@ -1314,7 +1314,7 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	if not cut then NPC.bank_alarm() end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
-		if type(w) ~= "number" or w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
+		if type(w) ~= "number" or w < CFG.wanted_on_alarm then SLOW.call_police(ped, CFG.wanted_on_alarm) end
 	end
 	for n, L in P.live do if not E.dead[n] then NPC.eye_order(ped, n, L) end end
 end

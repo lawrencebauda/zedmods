@@ -315,7 +315,7 @@ function SLOW.bang_blow(ped): ()
 	if C.alarm_cut then
 		Notice.show("big_vault_silent")
 	else
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 		V.loud, V.loud_t, V.loud_n = 12.0, 1.0, 0
 		Notice.show("trouble")
 	end
@@ -342,7 +342,7 @@ function SLOW.bang_loud(ped, dt: number): ()
 		SLOW.say_dev("dev_no_stars")
 	elseif w < CFG.wanted_on_alarm then
 		V.loud_n += 1
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 	end
 	if V.loud and V.loud <= 0 then V.loud = nil end
 end

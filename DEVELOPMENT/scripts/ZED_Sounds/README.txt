@@ -33,7 +33,7 @@ Place your own licensed/owned vault music file in this folder:
 The adapter also tries the matching .opus file when the configured path ends
 in .wav. The default path is configured in:
 
-  lib/ZED_Core/ZED_BigAdapter.luau
+  lib/ZED_Core/ZED_BigBank.luau
   BIG_CFG.vault_music_path
 
 Press F12 in-game to cycle tracks and F11 to enable/disable vault music.

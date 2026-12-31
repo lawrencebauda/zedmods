@@ -61,7 +61,7 @@ end
 
 function CustomPrompt.sweep(): ()
 	for name, P in pairs(slots) do
-		if not P.want then
+		if not P.want and not (CustomPrompt.hold and string.sub(name, 1, #CustomPrompt.hold) == CustomPrompt.hold) then
 			if P.id then CustomPrompt.drop(name) end
 			if P.fade then P.fade.left = math.min(P.fade.left, 8) end
 		end

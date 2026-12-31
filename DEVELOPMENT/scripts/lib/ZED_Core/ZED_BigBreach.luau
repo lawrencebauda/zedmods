@@ -3,7 +3,7 @@
 -- ZED_Bank BIG ONE: BREACH - the breaching charge: Yasmani sells it, placing it on the vault door, the countdown, the blast, the loud part after it.
 --   SLOW.bang_tick(...)  every tick        SLOW.bang_draw(...)  the countdown        SLOW.breach_ready() / breach_take()  getting the charge
 -- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- A part of the big bank: only ZED_BigBank.luau loads it, with E = what it hands over. SLOW, CFG and N are the Big One's OWN
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
@@ -326,7 +326,7 @@ function SLOW.bang_blow(ped): ()
 	if C.alarm_cut then
 		Notice.show("big_vault_silent")
 	else
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 		V.loud, V.loud_t, V.loud_n = 12.0, 1.0, 0
 		Notice.show("trouble")
 	end
@@ -353,7 +353,7 @@ function SLOW.bang_loud(ped, dt: number): ()
 		SLOW.say_dev("dev_no_stars")
 	elseif w < CFG.wanted_on_alarm then
 		V.loud_n += 1
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 	end
 	if V.loud and V.loud <= 0 then V.loud = nil end
 end

@@ -15,7 +15,7 @@
 -- 3. WITNESSES
 --   NPC.witness_tick(ped, dt)        true = the bank's alarm may ring    NPC.witness         the case that is running, nil = nobody
 -- 4. THE BIG BANK
---   NPC.big_one(E)                   once, from ZED_BigHeist.luau. Then:
+--   NPC.big_one(E)                   once, from ZED_BigBank.luau. Then:
 --   NPC.tick(...) / eye_tick(...)    every tick: who is there, walks, sits / what they notice          NPC.CROWD.live   everybody who is there now
 --   NPC.eye_alarm(ped, why, text, who)   sets off the alarm              NPC.eye_reset("why")   back to normal        NPC.eye_zone(x, y, z)   may she be here?
 --   NPC.EYE                          what they know: .alarm .who .count  NPC.EYE_FREE        rooms where she may be
@@ -829,7 +829,7 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 end
 
 -- ===== 4. THE BIG BANK: people, what the guards see, warning, chasing, the alarm =====
--- E = what ZED_BigAdapter.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
+-- E = what ZED_BigBank.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
 function NPC.big_one(E: any): ()
 local ACQ = E.ACQ
 local CFG = E.CFG
@@ -1427,7 +1427,7 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	if not cut then NPC.bank_alarm() end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
-		if type(w) ~= "number" or w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
+		if type(w) ~= "number" or w < CFG.wanted_on_alarm then SLOW.call_police(ped, CFG.wanted_on_alarm) end
 	end
 	for n, L in P.live do if not E.dead[n] then NPC.eye_order(ped, n, L) end end
 end

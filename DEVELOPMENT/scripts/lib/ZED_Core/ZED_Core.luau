@@ -304,6 +304,15 @@ local N = {
 	NEAREST_SITE = { "0x9CC1940246AC4957", "v3,f32,b,b->u32" },
 	SET_VISIBLE = { "0x37B27ED0E86B4B03", "h,b->" },
 	SET_COLLISION = { "0xF6BAC47309907DF6", "h,b,b,b->" },
+	DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" },
+	DOOR_LOCK_STATE = { "0x1DE879FD25AF2169", "u64,i32->" },
+	-- everything near a place (Props.scan): ITEMSETS::*, MISC::_GET_ENTITY_FROM_ITEM, ENTITY::_GET_ENTITIES_NEAR_POINT
+	ITEMSET_NEW = { "0xCCDFF9A55E50E9F7", "b->u64" },
+	ITEMSET_FREE = { "0xEFAB646D8ED43960", "u64->" },
+	ITEMSET_SIZE = { "0x539FE756AA0D1C8A", "u64->i32" },
+	ITEMSET_AT = { "0xF05489EDD8A5D1D3", "i32,u64->u64" },
+	ITEM_ENTITY = { "0x2B1050F111FB3F50", "u64->h" },
+	NEAR_POINT = { "0xF9ACE1E1A64A83B4", "v3,f32,u64,i32->i32" },
 }
 local Core = { names_resolved = false } :: any
 local function resolve_names(): ()
@@ -337,6 +346,7 @@ function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
 -- VISE ALLOWS EIGHT vise.on_tick IN ONE SCRIPT; with a ninth it refuses the whole mod (build .231, vise.log: "Luau tick handler limit exceeded"). So whatever is to run every frame and never
 -- waits (no vise.wait in it!) does not get one of its own but joins this one: Core.each_frame(f).
 local each = {} :: { any }
+function Core.frame(): number return frame end -- the number of this frame
 function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number) -- the first of all the mod's ticks: a new frame, all questions are new
 	frame += 1

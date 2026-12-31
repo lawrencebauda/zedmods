@@ -9,7 +9,7 @@
 --   CustomPrompt.screen("spikes", "B", "", "DEPLOY SPIKE STRIP", faded)    the same look, but at a fixed place on the screen, for use in a car: call it every tick
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
--- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
+-- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigBank.luau (Big One, slots "big_..."), ZED_BigDoors.luau
 -- (doors, through the adapter), ZED_DLC.luau (calls start once; it draws once per HUD frame).
 -- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
 -- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Settings.luau, the words: ZED_Prompts.luau (of a door: locked_prompt in the settings).
@@ -79,10 +79,10 @@ end
 function CustomPrompt.drop_all(): ()
 	for name, P in pairs(slots) do if P.id then CustomPrompt.drop(name) end end
 end
--- End of a tick: takes away what was not asked for.
+-- End of a tick: takes away what was not asked for. CustomPrompt.hold = "big_": the big bank waits for something to load in the middle of its tick, its prompts stay (ZED_BigBank.luau).
 function CustomPrompt.sweep(): ()
 	for name, P in pairs(slots) do
-		if not P.want then
+		if not P.want and not (CustomPrompt.hold and string.sub(name, 1, #CustomPrompt.hold) == CustomPrompt.hold) then
 			if P.id then CustomPrompt.drop(name) end
 			if P.fade then P.fade.left = math.min(P.fade.left, 8) end -- not at once: this can run while the Big One tick is paused
 		end

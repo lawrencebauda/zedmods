@@ -3,7 +3,7 @@
 -- ZED_Bank DOOR LIST - every door of the big bank with its place and its object. The doors themselves (ZED_BigDoors.luau) need it, and the labels in ZED_Debug.luau show it.
 --   DoorList.DOORS            .all, .by[door id] = { id, name, kind, m = mark, e = object, model, lo, hi, mid }
 --   DoorList.doors_build()    makes the list, once          DoorList.door_bind(rec, object, model)   remembers the object of a door
---   DoorList.big_one(E)       loaded once by ZED_BigHeist.luau
+--   DoorList.big_one(E)       loaded once by ZED_BigBank.luau
 -- GTA VI + VISE only (no GTA V / FiveM). Parts adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod).
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")

@@ -11,7 +11,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.232: starts again (one tick handler too many in .231); asks the game once a frame, sets the big bank up in small steps")
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.233: the big bank is our own code with a tick of its own, loading things there no longer holds up the police and the rest")
 
 local VAULTS = Core.VAULTS
 
@@ -188,7 +188,7 @@ end
 
 require("ZED_Core/ZED_Menu")
 
-local BIG = require("ZED_Core/ZED_BigAdapter")()
+local BIG = require("ZED_Core/ZED_BigBank")()
 
 local perf_frame = 0
 local function ZED_Bank_perf_clock(): number?
@@ -201,7 +201,7 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	local ended = ZED_Bank_perf_clock()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
-	if (SLOW.frames or 0) - perf_frame > 1 then return end
+	if Core.frame() ~= perf_frame then return end
 	if LOGS then Core.Logs.part(label, ms) end
 	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then
 		SLOW.hitches = (SLOW.hitches or 0) + 1
@@ -211,7 +211,7 @@ end
 
 vise.on_tick(function(dt: number)
 	local main_perf_started = ZED_Bank_perf_clock()
-	perf_frame = SLOW.frames or 0
+	perf_frame = Core.frame()
 	SLOW.doing = nil
 	Input.poll(dt or 0)
 	Sound.probe_tick(dt or 0)
@@ -230,8 +230,9 @@ vise.on_tick(function(dt: number)
 	if type(x) ~= "number" then return end
 
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
+		if BIG.busy() then return end
 		if LOGS then log_("new player ped (save loaded or character switched): resetting the mod's session state") end
-		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
+		if BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
 		Sound.stop()
 		Sound.alarm_stop()
 		Sound.hack_stop()
@@ -254,12 +255,7 @@ vise.on_tick(function(dt: number)
 	end
 	SLOW.ped = ped
 
-	local big_perf_phase = ZED_Bank_perf_clock()
-	if BIG and BIG.ready then
-		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
-		if not ok_big then if LOGS then log_("[Big One] tick failed: " .. tostring(err_big)) end end
-	end
-	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
+	BIG.go(ped, x, y, z, dt or 0.0)
 
 	if not FREED_ON_LOAD then
 		FREED_ON_LOAD = true
@@ -1044,6 +1040,7 @@ vise.on_tick(function(dt: number)
 	CustomPrompt.sweep()
 	ZED_Bank_perf_report("main tick total", main_perf_started)
 end)
+BIG.start()
 
 Vaults.load_vaults()
 if ESP then SLOW.xyz_load() end
@@ -1053,7 +1050,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
-	if BIG and BIG.ready then pcall(BIG.unload) end
+	if BIG.ready then pcall(BIG.unload) end
 	pcall(vise.storage.set, "alarm_guard", 0)
 	pcall(Sound.stop)
 	pcall(Sound.timer_stop)

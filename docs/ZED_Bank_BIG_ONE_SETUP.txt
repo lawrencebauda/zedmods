@@ -26,7 +26,7 @@ ZED_BankHeist — Sinfrontera Big One integration
 Required alongside the existing ZED_BankHeist files:
 
   ZED_DLC.luau
-  lib/ZED_Core/ZED_BigAdapter.luau
+  lib/ZED_Core/ZED_BigBank.luau
   lib/ZED_Core/ZED_BigHeist.luau
   lib/ZED_Core/ZED_BigWords.luau
   lib/ZED_Core/ZED_RuntimeMapPlacements.luau
@@ -48,7 +48,7 @@ Music:
     vault_song_4.wav
   F12 cycles these paths; F11 enables/disables playback. Music starts disabled.
   You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
-  lib/ZED_Core/ZED_BigAdapter.luau.
+  lib/ZED_Core/ZED_BigBank.luau.
 
 Optional companion plugins (DEVELOPMENT/plugins/ZED_Bank_*.asi; copy them into the VISE plugins folder):
   plugins/ZED_BigBank.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events

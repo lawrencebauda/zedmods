@@ -7,7 +7,7 @@ The original: **Bank Heist Mod v1.1.5 by SIEMIPIER** (https://github.com/SIEMIPI
 
 | Topic | Original | Functions | Ours |
 | :--- | :--- | :--- | :--- |
-| Languages of the texts | `bhm.luau` 16–239 | `TR.t` … `TR.read` | `ZED_BigWords`, `ZED_BigAdapter` |
+| Languages of the texts | `bhm.luau` 16–239 | `TR.t` … `TR.read` | `ZED_BigWords`, `ZED_BigBank` |
 | Calling the game, log, distances | `bhm.luau` 240–500 | `resolve_names` … `dist` | `ZED_Core`, `ZED_Logs` |
 | The small banks: places, saving, nearest | `bhm.luau` 501–699 | `CFG.corners` … `nearest_vault` | `ZED_Vaults` |
 | Prompts in the world | `bhm.luau` 700–736 | `wp_drop` … `drill_prompt` | `ZED_CustomPrompt`, `ZED_Prompts` |
@@ -37,7 +37,7 @@ The original: **Bank Heist Mod v1.1.5 by SIEMIPIER** (https://github.com/SIEMIPI
 | Sounds | `bhm.luau` 1656–1704 | `snd_ok` … `snd_listener` | `ZED_Sound` (rewritten) |
 | Is she inside the bank? | `bhm.luau` 2966–2993 | `in_bank_interior` | `ZED_Vaults` |
 | Witnesses, crimes, stars | `bhm.luau` 3224–3276 | `SLOW.absolve_tick` … `SLOW.clean_crimes` | `ZED_BankState` |
-| Loot in the small lockers | `bhm.luau` 3342–3462 | `SLOW.fill_clear` … `SLOW.fill_tick` | `ZED_BigAdapter` |
+| Loot in the small lockers | `bhm.luau` 3342–3462 | `SLOW.fill_clear` … `SLOW.fill_tick` | `ZED_BigLoot` |
 | Bank counts as robbed, profile points | `bhm.luau` 3463–3541 | `SLOW.site_info` … `SLOW.reward` | `ZED_BankState` |
 | Story missions first | `bhm.luau` 3542–3585 | `SLOW.mission_pause` | `ZED_BankState` |
 | Typing at the security PC | `bhm.luau` 3586–3618 | `SLOW.type_on` … `SLOW.type_off` | `ZED_DLC` (`SLOW.pc_start`), `ZED_Animation` (our own way) |
@@ -49,13 +49,13 @@ The original: **Bank Heist Mod v1.1.5 by SIEMIPIER** (https://github.com/SIEMIPI
 | :--- | :--- | :--- | :--- |
 | Rooms: where is she | `bhm_heist.luau` 2274–2320 | `SLOW.room_load` … `SLOW.room_near` | `ZED_BigRooms` |
 | Elevator | `bhm_heist.luau` 2207–2273 | `SLOW.lift_save` … `SLOW.lift_tick` | `ZED_BigHeist` |
-| Doors: list and locks | `bhm.luau` 4070–4160 | `SLOW.heist_doors` … `SLOW.heist_try` | `ZED_BigAdapter`, `ZED_BigDoors`, `ZED_DoorList` |
+| Doors: list and locks | `bhm.luau` 4070–4160 | `SLOW.heist_doors` … `SLOW.heist_try` | `ZED_BigDoors` (`SLOW.marks_step`), `ZED_DoorList` |
 | Key cards: places, spawning, sweeping | `bhm_heist.luau` 736–914 | `SLOW.card_look` … `SLOW.card_sweep` | `ZED_BigCards` |
 | Card readers at the doors | `bhm_heist.luau` 915–1202 | `SLOW.keypad_find` … `SLOW.keypad_side` | `ZED_BigCards` |
 | Everything about cards and doors, each frame | `bhm_heist.luau` 2041–2206 | `SLOW.card_tick` | `ZED_BigDoors` |
-| Closed for 3 days, robbed | `bhm.luau` 2699–2781 | `SLOW.rest_save` … `SLOW.rest_tick` | `ZED_BigAdapter` |
+| Closed for 3 days, robbed | `bhm.luau` 2699–2781 | `SLOW.rest_save` … `SLOW.rest_tick` | `ZED_BigBank` |
 | Mark on the map | `bhm_heist.luau` 3370–3447 | `SLOW.closed_tip` … `SLOW.mark_tick` | `ZED_BigHeist` |
-| Card on the map: the game's own bank rows | `bhm.luau` 2566–2848 | `SLOW.nat_place` … `SLOW.nat_tick` | `ZED_BigAdapter` (only a small part) |
+| Card on the map: the game's own bank rows | `bhm.luau` 2566–2848 | `SLOW.nat_place` … `SLOW.nat_tick` | `ZED_BigBank` (only a small part) |
 
 ## The Big One: puzzles
 

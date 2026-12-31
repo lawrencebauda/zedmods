@@ -4,7 +4,7 @@
 --   SLOW.code_start / wire_start / mir_start(ped, spot, on_win)        *_tick every tick, *_draw on the HUD        SLOW.try_locked(key)
 --   SLOW.gar_call(hash, signature, ...)  a native that is not in N, without an error when it fails
 -- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
--- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- A part of the big bank: only ZED_BigBank.luau loads it, with E = what it hands over. SLOW, CFG and N are the Big One's OWN
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
@@ -344,7 +344,7 @@ function SLOW.code_lost(ped): ()
 	G.alarm = true
 	if G.fail then G.fail() return end
 	do
-		nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+		SLOW.call_police(ped, CFG.wanted_on_alarm)
 		Notice.show("trouble")
 	end
 end
@@ -584,7 +584,7 @@ function SLOW.wire_cut(ped): ()
 	G.state, G.t = "lost", 2.4
 	LOGN.n = 0
 	if LOGS then log_("wire game: third shock, the alarm goes off") end
-	nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
+	SLOW.call_police(ped, CFG.wanted_on_alarm)
 	Notice.show("trouble")
 end
 function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()

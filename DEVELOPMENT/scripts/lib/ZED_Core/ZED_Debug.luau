@@ -13,7 +13,7 @@
 --   (prop_esp)                   every object around her: name, id, place and offset from her; xyz_save_key writes the whole list to vise.log
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
 --   ESP.borders                  true = the borders of the small banks are shown
---   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigHeist.luau. Then:
+--   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigBank.luau. Then:
 --     ESP.DOORS                  every door: .all, .by[door id] = { id, name, kind, m = mark, e = object }, also used by ZED_BigDoors.luau
 --     ESP.doors_build() / doors_find(...) / doors_fill(x, y, z)      the list, the objects, the labels        ESP.door_opens(rec)   "SEC CARD / KICK"
 --     ESP.scan_start(...) / scan_step(...)   looks for doors in the game's own list (only reads)              ESP.rooms_fill(x, y, z)   dots and cards
@@ -1654,7 +1654,7 @@ end
 function ESP.overlay(nearest_vault: any): ()
 	xyz_start(nearest_vault)
 	props_start()
-	vise.on_tick(function(dt: number)
+	Core.each_frame(function(dt: number) -- VISE allows eight ticks, all are taken
 		xyz_tick(dt)
 		if CFG.debug_esp == true then ESP.menu_tick(dt or 0.0) end
 		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
@@ -1791,7 +1791,7 @@ function ESP.circles()
 end
 
 -- ===== 4. THE BIG BANK: doors, rooms, cards =====
--- E = what ZED_BigAdapter.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
+-- E = what ZED_BigBank.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
 function ESP.big_one(E: any): ()
 local CFG, LOGN, N, SLOW = E.CFG, E.LOGN, E.N, E.SLOW
 if not ESP.big_cfg then
