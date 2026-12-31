@@ -299,17 +299,19 @@ local function log_(msg: string): () if Logs then Logs.write(msg) end end
 local ncall = Logs and Logs.stopwatch(vise.native.call) or vise.native.call :: any
 Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debug, nil
 
-local SHARED, WRITES = {} :: { [any]: any }, {} :: { [any]: boolean }
+local SHARED, WRITES = {} :: { [any]: any }, {} :: { [string]: boolean }
 local frame, HER = 1, nil :: any
+local ticks = 0
 local share = CFG.share_answers ~= false
 SHARED[N.PLAYER_PED_ID], SHARED[N.GET_ENTITY_COORDS], SHARED[N.GET_WANTED] = {}, { yes = {} }, {}
 function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
 
 local each = {} :: { any }
-function Core.frame(): number return frame end
+function Core.frame(): number return ticks end
 function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number)
 	frame += 1
+	ticks += 1
 	if LOGS then Logs.frame(dt or 0.0) end
 	for _, f in ipairs(each) do
 		local ok, err = pcall(f, dt or 0.0)
@@ -335,10 +337,12 @@ local function nat(entry, ...)
 			kept = nil
 		end
 	elseif share then
-		local w = WRITES[entry]
+
+		local kind = entry[2] or ""
+		local w = WRITES[kind]
 		if w == nil then
-			w = string.sub(entry[2] or "", -2) == "->"
-			WRITES[entry] = w
+			w = string.sub(kind, -2) == "->"
+			WRITES[kind] = w
 		end
 		if w then
 			local who = ...

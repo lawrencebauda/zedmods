@@ -338,18 +338,20 @@ Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debu
 -- ONE ANSWER A FRAME (performance.share_answers): in a chase nearly half of all calls into the game asked again what had been asked a moment before in the same frame, above all where
 -- she is and how many stars she has. The game changes neither within a frame, so the first answer is kept until the next one. Only about HER, and only these four questions:
 -- her ped, her place, her stars, is she in a vehicle (ZED_DLC.luau adds that one). Whatever the mod itself does to her forgets the answers at once.
-local SHARED, WRITES = {} :: { [any]: any }, {} :: { [any]: boolean }
-local frame, HER = 1, nil :: any
+local SHARED, WRITES = {} :: { [any]: any }, {} :: { [string]: boolean }
+local frame, HER = 1, nil :: any -- frame: also goes up when an answer about her has to be forgotten. The real number of the frame is ticks
+local ticks = 0
 local share = CFG.share_answers ~= false
 SHARED[N.PLAYER_PED_ID], SHARED[N.GET_ENTITY_COORDS], SHARED[N.GET_WANTED] = {}, { yes = {} }, {}
 function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
 -- VISE ALLOWS EIGHT vise.on_tick IN ONE SCRIPT; with a ninth it refuses the whole mod (build .231, vise.log: "Luau tick handler limit exceeded"). So whatever is to run every frame and never
 -- waits (no vise.wait in it!) does not get one of its own but joins this one: Core.each_frame(f).
 local each = {} :: { any }
-function Core.frame(): number return frame end -- the number of this frame
+function Core.frame(): number return ticks end -- the number of this frame
 function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number) -- the first of all the mod's ticks: a new frame, all questions are new
 	frame += 1
+	ticks += 1
 	if LOGS then Logs.frame(dt or 0.0) end
 	for _, f in ipairs(each) do
 		local ok, err = pcall(f, dt or 0.0)
@@ -375,10 +377,13 @@ local function nat(entry, ...)
 			kept = nil
 		end
 	elseif share then
-		local w = WRITES[entry]
+		-- Remembered by the kind of the call ("h,b->b"), a few dozen texts. NEVER by the entry itself: nat({ "0x..", "h->b" }, x) makes a new one at every call, and each of them was kept for
+		-- ever (builds .231 to .234): half a megabyte a minute, until VISE's 16 MB were full and the mod stopped.
+		local kind = entry[2] or ""
+		local w = WRITES[kind]
 		if w == nil then -- gives nothing back = it does something
-			w = string.sub(entry[2] or "", -2) == "->"
-			WRITES[entry] = w
+			w = string.sub(kind, -2) == "->"
+			WRITES[kind] = w
 		end
 		if w then
 			local who = ...
