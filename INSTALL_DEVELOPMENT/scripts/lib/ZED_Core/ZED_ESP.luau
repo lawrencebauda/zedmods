@@ -718,12 +718,15 @@ function ESP.props_scan(dt: number): ()
 end
 function ESP.props_write(): ()
 	if CFG.prop_esp ~= true or not ESP.here then return end
-	log_(string.format("props: %d within %.0f m of her at %.3f, %.3f, %.3f, heading %.4f", #ESP.props, ESP.prop_menu.range, ESP.here.x, ESP.here.y, ESP.here.z, ESP.here.h))
+	local at, list = ESP.here, {}
+	list[1] = string.format("props: %d within %.0f m of her at %.3f, %.3f, %.3f, heading %.4f", #ESP.props, ESP.prop_menu.range, at.x, at.y, at.z, at.h)
 	for i, p in ipairs(ESP.props) do
 		local r, f, u = prop_offset(p)
-		log_(string.format("props: %d %s id %s { x = %.3f, y = %.3f, z = %.3f%s } %.2f m, offset right %+.3f forward %+.3f up %+.3f%s", i, p.name or "(name not known)", p.id, p.x, p.y, p.z, p.h and string.format(", h = %.4f", p.h) or "",
-			p.d, r, f, u, p.ours and ", OURS" or ""))
+		list[#list + 1] = string.format("props: %d %s id %s { x = %.3f, y = %.3f, z = %.3f%s } %.2f m, offset right %+.3f forward %+.3f up %+.3f%s", i, p.name or "(name not known)", p.id, p.x, p.y, p.z,
+			p.h and string.format(", h = %.4f", p.h) or "", dist(at.x, at.y, at.z, p.x, p.y, p.z), r, f, u, p.ours and ", OURS" or "")
 	end
+	list[#list + 1] = "props: end of the list"
+	ESP.lines = list
 end
 -- THE MENU OF ALL ESP (esp_key, Numpad +, opens and closes it; wished by the user): every one with its own switch, all at once, and for the props how far, look again by
 -- hand or by itself. Numpad 8 / 2 = up / down, 4 / 6 = change, 5 = press. The arrows and letters belong to the game. What is switched here stays until the game or the
@@ -805,8 +808,17 @@ local ROWS = {
 	switch("BIG ROOMS", "room_esp", true),
 	{ name = "SAVE TO LOG", press = function() xyz_write() end },
 } :: { any }
+-- does anything of the ESP have to be drawn? Away from the banks the whole drawing sleeps otherwise (ZED_DLC.luau)
+function ESP.awake(): boolean
+	return CFG.debug_esp == true and (ESP.prop_menu.open or not ESP.hidden and (CFG.prop_esp == true or CFG.xyz_esp == true))
+end
 function ESP.menu_tick(dt: number): () -- every frame, also while all of it is off
 	local M = ESP.prop_menu
+	for _ = 1, 10 do -- VISE takes 16 lines in a tick and drops the rest, so a long list goes out bit by bit
+		local line = ESP.lines and table.remove(ESP.lines, 1)
+		if not line then break end
+		log_(line)
+	end
 	M.flash = math.max(0.0, (M.flash or 0.0) - dt)
 	if CFG.esp_key ~= "" and SLOW.key_just(CFG.esp_key) then
 		M.open, M.drawn = not M.open, false
@@ -901,7 +913,7 @@ local function props_start(): ()
 				local free = true
 				for _, b in boxes do if math.abs(b[1] - s.x) < 170 and math.abs(b[2] - (s.y + 14)) < b[3] then free = false end end
 				if free then
-					if not text(string.format("%s %.1fm", s.p.name and string.gsub(s.p.name, "^prop_am_", "") or s.p.id, s.p.d), s.x, s.y + 8, s.p.ours and ORANGE or PINK) then break end
+					if not text(string.format("%s %.1fm", s.p.name and string.gsub(s.p.name, "^prop_am_", "") or s.p.id, dist(ESP.here.x, ESP.here.y, ESP.here.z, s.p.x, s.p.y, s.p.z)), s.x, s.y + 8, s.p.ours and ORANGE or PINK) then break end
 					boxes[#boxes + 1] = { s.x, s.y + 14, 18 }
 				end
 			end
