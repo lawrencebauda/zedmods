@@ -240,7 +240,7 @@ return {
 		first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 		first_bank_kills = 3, -- your first bank counts only after you killed this many of the police sent there (the helicopter does not count), then got away
 		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
-		yasmani_text_after = 20.0, -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
+		yasmani_text_after = 20.0, -- seconds before Yasmani's text, counted from when you first move the character yourself (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 		yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
 		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
@@ -386,6 +386,9 @@ return {
 	-- ========================================================================
 	cruisers = {
 		zone_cruisers_max = 4, -- max active cruiser responses per red zone
+		zone_big_chase_cruisers = 6, -- BIG BANK only: once the chase has left the bank, at most this many cruisers are after you
+		zone_big_chase_again = 30.0, -- BIG BANK only: ... and only one new cruiser in this many seconds. Back at the bank the usual numbers count again
+		zone_big_chase_distance = 100.0, -- BIG BANK only: "left the bank" = further away from it than this many metres
 		zone_partner_chance = 0.5, -- chance (0-1) that a cruiser carries a second officer (backup) in the passenger seat
 		zone_partner_board_wait = 12.0, -- seconds the lead waits for the backup officer to re-board before driving off
 		zone_cruiser_spawn_dist = 45.0, -- distance outside the red zone to spawn responding cruisers
@@ -551,8 +554,8 @@ return {
 		puzzle_roof_radius = 1.4, -- the same at the alarm box on the roof (wires)
 		puzzle_leave_radius = 2.5, -- how far you may walk away before a minigame closes, up to 10; always at least 0.5 more than the numbers above
 		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
-		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle opens, in seconds; no time runs meanwhile; 0 = none
-		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave the code puzzle with Backspace (B), in seconds; 0 = none
+		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle or the alarm box on the roof opens, in seconds; no time runs meanwhile; 0 = none
+		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave one of them with Backspace (B), in seconds; 0 = none
 		puzzle_lanes = 5, -- lanes (columns) of numbers in the code puzzle, 4 to 8; more = harder
 		card_animations = true, -- she reaches for a card, puts it away, and holds the card to the reader at a door; false = both happen at once, without moving
 		people_apart = 0.9, -- after the alarm: metres between two people who duck; who is nearer goes a step aside first; 0 = off
@@ -581,6 +584,7 @@ return {
 		--                     our police. The right card and the Snap Gun stay silent
 		--             false = no alarm from this door, however it is opened. (No such entry, as in older files: the same as kick)
 		--   blast_alarm  true = blowing this door open sets off the alarm at once, also with alarm = false; false = never. (No such entry: as alarm says)
+		--   own_prompt  true = the game shows only its dot on this door and never the words (D25): the dot is gone, the words come in the game's own kind of prompt. Needs breach_prompt = true
 		--   snap_own  true = the mod's own USE SNAP GUN there, it opens the door at once without the mini-game. For doors where the game shows only its dot (D25). Needs snap_gun = false
 		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
@@ -641,7 +645,7 @@ return {
 			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, prompt_at = "auto", handle = { -983.53, -1238.95, 5.68 }, reader = { -983.01, -1239.18, 5.73 } },
 			{ id = "0x97D4948F31F54438", name = "D23", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.516, y = -1217.939, z = 4.894,  h = 2.1193, prompt_at = "auto", handle = { -957.02, -1218.00, 4.96 } },
 			{ id = "0xFF6A138D1BA5A908", name = "D24", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
-			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, snap_own = true, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -978.44, -1243.37, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
+			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = false, snap_own = true, own_prompt = true, kick = true,  breach_prompt = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -978.44, -1243.37, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  modded = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
 			{ id = "0x1E595BE4F4838117", name = "X2",  modded = true,  locked = true,  is_open = false, keycard = true,  card = "any", snap_gun = false, kick = false, rammable = false, alarm = false, blast_alarm = true, locked_prompt = "BANK CARD REQUIRED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  alarm = false, locked_prompt = "auto", x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },

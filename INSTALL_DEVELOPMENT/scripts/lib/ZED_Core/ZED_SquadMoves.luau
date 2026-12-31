@@ -55,12 +55,13 @@ local function damage(Z: any, car: any, G: any): () -- three times a second
 	if lost <= 0.0005 then return end
 	local was = G.eng
 	G.eng = math.max(0.0, G.eng - lost)
-	if math.abs(G.eng - e) > 0.01 then -- the game shows it: smoke, a stuttering engine
+	-- Written back only where the car is to take MORE than the game lets it (strength over 1). Up to build .226 every small dent was written back: cars with 5 % of a dent had a dead engine (vise.log)
+	if strong > 1.0 and G.eng - e > 0.05 then
 		pcall(ncall, SET_ENGINE, "h,f32->", car, G.eng)
 		G.game_e = tonumber(nat(ENGINE, car)) or G.eng
 	end
 	if CFG.cruiser_damaged_engine == false then return end
-	if was >= 0.6 and G.eng < 0.6 then state_say(string.format("engine damaged (%.2f, body %.2f): it loses power; bank=%s", G.eng, b, tostring(Z.i))) end
+	if was >= 0.6 and G.eng < 0.6 then state_say(string.format("engine damaged (%.2f, the game says %.2f, body %.2f): it loses power; bank=%s", G.eng, e, b, tostring(Z.i))) end
 	if math.abs(Squad.engine(G) - (G.eng_set or 1.0)) > 0.05 then
 		G.eng_set = Squad.engine(G)
 		Squad.set_gear(car, G)
@@ -541,29 +542,93 @@ end
 -- THE HELICOPTER OF THE BIG BANK STAYS ON HER (reported by the user: it fled when she shot at it). Handed to the game's police AI the pilot climbed to 150 to 217 m and hung 200 m away,
 -- out of reach of its own gunners (vise.log, build .225). So he keeps the kind of order that has always worked on patrol, round HER instead of the bank, and nothing that happens to
 -- him breaks it: shots do not make him leave. Said again when she has moved on, once a second at most.
+-- HOW HIGH (reported by the user: "it disappeared when the chase started"). With every new order he climbed over the highest thing around and never came down again: 207, 259, 355, 428 m
+-- (vise.log, build .226). So the game's own height avoidance is off while he is after her; how high the roofs are under him and on his way is asked for here, and what is missing to the
+-- right height or distance is given to the helicopter as a soft push, never more than it could fly. Touches something = five seconds the game's way.
+local ROOFS = { "0x12754704D63DB404", "f32,f32->f32" } -- PATH::GET_APPROX_HEIGHT_FOR_POINT
+local function roof(x: number, y: number): number?
+	local h = nat(ROOFS, x, y)
+	return type(h) == "number" and h == h and h > -200.0 and h < 2000.0 and h or nil
+end
 function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
-	H.follow_t = (H.follow_t or 99.0) + dt
-	if H.follow_t < 1.0 then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
-	if type(x) ~= "number" then return end
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+	if type(x) ~= "number" or type(hx) ~= "number" or H.lost then return end
 	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, her, false)
 	if type(vx) ~= "number" then vx, vy = 0.0, 0.0 end
+	local wx, wy, wz = nat(SLOW.N_ENTITY_VELOCITY, H.vehicle, false)
+	if type(wx) ~= "number" then return end
+	local hers = math.sqrt(vx * vx + vy * vy)
 	local tx, ty = x + vx * 2.0, y + vy * 2.0 -- where she is going to be
-	if H.follow_x and (tx - H.follow_x) ^ 2 + (ty - H.follow_y) ^ 2 < 20.0 * 20.0 and H.follow_t < 8.0 then return end
-	local first = H.follow_x == nil or H.follow_t >= 99.0
-	H.follow_t, H.follow_x, H.follow_y = 0.0, tx, ty
-	if first then
-		pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
-		pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
-		for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end -- AlwaysFight, DisableFleeFromCombat
+	-- the height: above her, above the tower of the bank, above every roof below him and on the next seconds of his way
+	H.roof_t = (H.roof_t or 1.0) + dt
+	if H.roof_t >= 0.25 then
+		H.roof_t = 0.0
+		local most, known = -200.0, true
+		for i = 0, 4 do
+			local h = roof(hx + wx * i * 0.8, hy + wy * i * 0.8)
+			if h then most = math.max(most, h) else known = false end
+		end
+		H.roof = known and most or nil
 	end
 	local up = math.clamp(tonumber(CFG.zone_big_helicopter_follow_height) or 45.0, 25.0, 150.0)
 	local tz = z + up
-	if (tx - Z.x) ^ 2 + (ty - Z.y) ^ 2 < 90.0 * 90.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end -- over the tower
-	local speed = math.clamp(math.sqrt(vx * vx + vy * vy) * 1.3 + 15.0, 25.0, 80.0)
-	local none = string.rep(string.char(0), 16)
-	pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, tx, ty, tz, 4, speed, 30.0, -1.0, math.floor(up + 10.0), -1.0, 16,
-		0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	if (tx - Z.x) ^ 2 + (ty - Z.y) ^ 2 < 90.0 * 90.0 or (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 < 90.0 * 90.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end -- over the tower
+	tz = math.max(tz, H.roof and H.roof + 18.0 or z + 80.0)
+	H.touched = math.max(0.0, (H.touched or 0.0) - dt)
+	if nat(Squad.N_COLLIDED, H.vehicle) == true then H.touched = 5.0 end
+	local own = H.roof ~= nil and H.touched <= 0.0 -- the roofs are known and he has touched nothing
+	if own ~= (H.low == true) then
+		H.low = own
+		nat(Squad.N_NO_ROOF_HEIGHT, H.vehicle, own)
+	end
+	-- the order for the pilot
+	H.follow_t = (H.follow_t or 99.0) + dt
+	local far = H.follow_x == nil or (tx - H.follow_x) ^ 2 + (ty - H.follow_y) ^ 2 >= 20.0 * 20.0 or math.abs(tz - (H.follow_z or tz)) > 12.0
+	if H.follow_t >= 8.0 or far and H.follow_t >= 1.0 then
+		local first = H.follow_x == nil or H.follow_t >= 99.0
+		H.follow_t, H.follow_x, H.follow_y, H.follow_z = 0.0, tx, ty, tz
+		if first then
+			pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+			pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+			for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end -- AlwaysFight, DisableFleeFromCombat
+		end
+		local speed = math.clamp(hers * 1.3 + 15.0, 25.0, 80.0)
+		local none = string.rep(string.char(0), 16)
+		pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, tx, ty, tz, 4, speed, 30.0, -1.0, math.max(20, math.floor(tz)), -1.0, 16,
+			0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	end
+	-- the push
+	if not own then return end
+	local ax, ay, az = 0.0, 0.0, 0.0
+	local off = hz - tz
+	if off > 10.0 then az = math.clamp(-math.clamp(off * 0.4, 4.0, 18.0) - wz, -16.0 * dt, 16.0 * dt)
+	elseif off < -8.0 then az = math.clamp(math.clamp(-off * 0.4, 4.0, 12.0) - wz, -16.0 * dt, 16.0 * dt) end
+	local dx, dy = tx - hx, ty - hy
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 70.0 then
+		local go = math.min(85.0, hers + math.clamp((d - 50.0) * 0.4, 8.0, 40.0))
+		local bx, by = dx / d * go - wx, dy / d * go - wy
+		local l = math.sqrt(bx * bx + by * by)
+		if l > 0.5 then ax, ay = bx / l * math.min(l, 11.0 * dt), by / l * math.min(l, 11.0 * dt) end
+	end
+	if ax ~= 0.0 or ay ~= 0.0 or az ~= 0.0 then pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", H.vehicle, wx + ax, wy + ay, wz + az) end
+end
+-- THE CRUISERS OF THE BIG BANK IN A CHASE (wished by the user): once she is away from it there are at most zone_big_chase_cruisers, and one new car every zone_big_chase_again seconds.
+-- Back at the bank everything is as it was. true = none may be sent now. live = cars with somebody of the crew on his feet
+function Squad.chase_limit(Z: any, her: any, live: number, dt: number): boolean
+	local x, y = nil :: any, nil :: any
+	if her and X.exists(her) then x, y = nat(N.GET_ENTITY_COORDS, her, true) end
+	local wide = math.clamp(tonumber(CFG.zone_big_chase_distance) or 100.0, 50.0, 1000.0)
+	local d = type(x) == "number" and math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) or 0.0
+	local on = d > (Z.chasing and wide - 20.0 or wide) and (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
+	if on ~= (Z.chasing == true) then
+		Z.chasing, Z.chase_gap = on, 0.0
+		log_(string.format("big bank: %s, %d cars with officers", on and "the chase has left the bank: few cars from now on" or "back at the bank: as many cars as before", live))
+	end
+	Z.chase_gap = (Z.chase_gap or 0.0) + dt
+	if not on then return false end
+	return live >= math.clamp(math.floor(tonumber(CFG.zone_big_chase_cruisers) or 6), 0, 12) or Z.chase_gap < math.max(1.0, tonumber(CFG.zone_big_chase_again) or 30.0)
 end
 
 end

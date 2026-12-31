@@ -242,9 +242,10 @@ function SLOW.door_shut(id: string): ()
 	local breaks = rule.kick ~= false or SLOW.door_rams(rule)
 	-- own words on a door that only the snap gun opens, and she has none: sealed, else the game would still offer BREAK OPEN beside them
 	local waits = SLOW.locked_custom(rule) ~= nil and not breaks and not (SLOW.SNAP and SLOW.SNAP.have)
+	-- own_prompt (D25): sealed, so the game does not put its dot there; the words are ours in the game's own prompt, and SLOW.door_barge opens it.
 	-- breach_prompt (D22) changes NOTHING here: the lock must be the real one that gives way, or the game cannot kick it. Builds .187 to .195 sealed the door
 	-- instead and imitated the kick; before, with 0x1FC1, the game's own kick worked on it (vise.log of builds .14 to .180).
-	local kind = waits and 0 or rule.snap_gun ~= false and 0x1FC2 or breaks and 0x1FC0 or 0
+	local kind = (waits or rule.own_prompt == true) and 0 or rule.snap_gun ~= false and 0x1FC2 or breaks and 0x1FC0 or 0
 	nat(N.DOOR_LOCK_STATE, id, 1)
 	-- 0x200000 goes with the lock in the game's own scripts (VISE notes); with it the game's switch is dead and shows no prompt
 	local more = rule.button and 0x200000 or 0
@@ -985,6 +986,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local g = rule[pad.slot]
 		if tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then pad = { x = g[1], y = g[2], z = g[3], h = pad.h, slot = pad.slot, door = pad.door } end
 	end
+	if not pad and rule.own_prompt == true then given = rule.handle end -- where the game would have it
 	if type(given) ~= "table" or not (tonumber(given[1]) and tonumber(given[2]) and tonumber(given[3])) then given = nil end
 	local spot = given and { x = given[1] + fx * side * 0.08, y = given[2] + fy * side * 0.08, z = given[3], h = 0.0 }
 		or pad and { x = pad.x + lx * 0.06, y = pad.y + ly * 0.06, z = pad.z, h = 0.0 }
@@ -994,7 +996,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local g = type(rule.handle) == "table" and rule.handle or nil
 		spot = g and { x = g[1] + fx * side * 0.08, y = g[2] + fy * side * 0.08, z = g[3], h = 0.0 } or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
 		if SLOW.door_barge.on then return end
-		if not Prompts.faded("door_breach") then spot.key = "R" end -- the game's own key for it
+		if rule.own_prompt ~= true and not Prompts.faded("door_breach") then spot.key = "R" end -- the game's own key for it. own_prompt: no drawn one, the game's own kind
 	end
 	local key = breach and "door_breach" or have and (pad and "card_tap" or "card_use") or "card_needed"
 	spot.grey = Prompts.faded(key)
@@ -1002,7 +1004,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		0.0, (pad or given or breach) and 0.0 or 0.25, not have and not breach and SLOW.locked_custom(rule) or Prompts.get(key, name), 1 / 60)
 	if pad and have and not hit and not spot.grey and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if breach then
-		if spot.key and (vise.input.just_pressed("R") == true or Input.device() == "pad" and pad_just("B")) then SLOW.door_barge_start(ped, best, x, y, z, fx * -side, fy * -side) end
+		if hit and rule.own_prompt == true or spot.key and (vise.input.just_pressed("R") == true or Input.device() == "pad" and pad_just("B")) then SLOW.door_barge_start(ped, best, x, y, z, fx * -side, fy * -side) end
 		return
 	end
 	if hit and have then

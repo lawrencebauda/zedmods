@@ -775,10 +775,39 @@ function STORY.past(dt: number): boolean
 	return false
 end
 
+-- IS SHE REALLY PLAYING? (reported by the user: his first message came while the camera was still flying about before the game had given her the character.) The game being on the
+-- screen is not enough: the game's own camera behind her has to be the one that is shown, no cutscene, and once after the start she has to have walked or driven by her own keys.
+local PLAYS = { moved = 0.0, look = 0.0, ok = false, on = false } :: any
+local function she_plays(dt: number): boolean
+	local P = PLAYS
+	P.look -= dt
+	if P.look > 0.0 then return P.on end
+	local step = 0.1 - P.look
+	P.look = 0.1
+	local function asks(name: string): any
+		local ok, yes = pcall(vise.native.call, name, "->b")
+		return if ok then yes else nil
+	end
+	P.on = false
+	if not Hud.visible() or asks("CAMERA::IS_GAMEPLAY_CAM_RENDERING") == false or asks("ANIMSCENE::_IS_CUTSCENE_PLAYING") == true then return false end
+	if not P.ok then
+		local x, y = nat(N.GET_ENTITY_COORDS, Core.player(), true)
+		if type(x) ~= "number" then return false end
+		local went = P.x and math.sqrt((x - P.x) ^ 2 + (y - P.y) ^ 2) or 0.0
+		P.x, P.y = x, y
+		-- her keys and her steps at the same time; further than 8 m in a tenth of a second = put there by the game
+		if Input.moving() and went > 0.03 and went < 8.0 then P.moved += step end
+		if P.moved < 0.5 then return false end
+		P.ok = true
+		log_("Yasmani: she has the character in her hands, his first message comes in " .. math.floor(CFG.yasmani_text_after) .. " s")
+	end
+	P.on = true
+	return true
+end
 local function kit_text_tick(dt: number): ()
 	if not CFG.kit_required then return end
 	if not KIT.texted and not KIT.drill and (not CFG.kit_after_story or STORY.past(dt)) then
-		if Hud.visible() then KIT_T = KIT_T + dt end -- the time she can see the game, not the loading before it
+		if she_plays(dt) then KIT_T = KIT_T + dt end -- the time she plays, not the loading or the flying camera before it
 		if KIT_T >= CFG.yasmani_text_after then
 			KIT.texted = true
 			Shop.save_kit()

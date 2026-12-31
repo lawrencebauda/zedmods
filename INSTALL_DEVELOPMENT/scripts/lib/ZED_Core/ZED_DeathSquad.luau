@@ -2991,6 +2991,11 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				end
 				if empty >= 10 then return end
 			end
+			local live, manned = 0, {}
+			for _, O in ipairs(Z.officers or {}) do
+				if O.vehicle and not O.down and not manned[O.vehicle] and zone_entity_exists(O.ped) then manned[O.vehicle] = true live += 1 end
+			end
+			if Squad.chase_limit(Z, player_ped, live, math.max(0.0, step or 0.0)) then return end
 			if places == 0 and (late == true or (Z.usual_sent or 0) >= (CFG.zone_cruisers_max or 3)) then return end
 		end
 	end
@@ -3174,6 +3179,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 			.. tostring(req))
 		return
 	end
+	Z.chase_gap = 0.0 -- (the big bank: Squad.chase_limit)
 	Z.spawn_state = { vehicle_req = req, vehicle_model = vehicle_model, cop_model = cop_model,
 		sx = sx, sy = sy, sz = sz, heading = heading,
 		lead_ff50 = lead_ff50, extra = places > 0, hunt = Z.far ~= nil,

@@ -250,8 +250,8 @@ end
 SLOW.CODE = { on = false, lost = 0, cols = 5, rows = 6, time = 60.0 } :: any
 -- its music; every frame from ZED_BankState.luau, because the Big One's own tick stands still while models load
 function Core.SLOW.code_music(dt: number): ()
-	local G = SLOW.CODE
-	Sound.puzzle(G.on and not G.outro and not Core.SLOW.paused, dt)
+	local G, W = SLOW.CODE, SLOW.WIRE -- the alarm box on the roof has the same (wished by the user)
+	Sound.puzzle((G.on and not G.outro or W.on and not W.outro) and not Core.SLOW.paused, dt)
 end
 function SLOW.code_pair(not_these: any): number
 	for _ = 1, 50 do
@@ -531,6 +531,8 @@ function SLOW.wire_start(ped, at: any, done: any): ()
 	local G = SLOW.WIRE
 	if not G.w or G.state ~= "play" then SLOW.wire_new() end
 	G.on, G.at, G.done, G.wait = true, at, done, 0.25
+	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
+	G.intro, G.outro = G.intro_len, nil
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	local e = SLOW.try_at(at)
 	G.hits = e.n
@@ -541,6 +543,17 @@ function SLOW.wire_stop(ped): ()
 	if not G.on then return end
 	G.on = false
 	SLOW.place_end()
+end
+-- she leaves it: the sound and the glitch backwards, as at the security PC (SLOW.code_cancel)
+function SLOW.wire_cancel(ped): ()
+	local G = SLOW.WIRE
+	if G.outro then return end
+	Sound.puzzle_cancel()
+	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+	if G.outro_len <= 0 then SLOW.wire_stop(ped) return end
+	G.outro = G.outro_len
+	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end
+	G.intro = 0.0
 end
 function SLOW.wire_cut(ped): ()
 	local G = SLOW.WIRE
@@ -564,6 +577,7 @@ function SLOW.wire_cut(ped): ()
 	end
 	G.hits = SLOW.try_lost(G.at)
 	G.flash = 0.5
+	Sound.error()
 	if G.hits < 3 then return end
 	G.state, G.t = "lost", 2.4
 	LOGN.n = 0
@@ -575,8 +589,20 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local G = SLOW.WIRE
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
+	if MAP.on or math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") + 2.0 or math.abs(z - G.at.z) > 2.0 then SLOW.wire_stop(ped) return end
+	if G.state == "play" and math.sqrt((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2) > SLOW.puzzle_far("roof") then SLOW.wire_cancel(ped) end -- walked away: that is leaving it, too
+	if not G.on then return end
 	SLOW.hold_still()
+	if G.outro then
+		G.outro -= dt
+		if G.outro <= 0 then SLOW.wire_stop(ped) end
+		return
+	end
+	if G.intro > 0 then -- the glitch: nothing moves, only leaving works
+		G.intro -= dt
+		if SLOW.leave_now() then SLOW.wire_cancel(ped) end
+		return
+	end
 	if G.wait > 0 then G.wait -= dt return end
 	if G.state ~= "play" then
 		G.t -= dt
@@ -605,8 +631,9 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	G.flash = math.max(0, G.flash - dt)
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and SLOW.pad_press(b)) end
-	if SLOW.leave_now() then SLOW.wire_stop(ped) return end
+	if SLOW.leave_now() then SLOW.wire_cancel(ped) return end
 	local up, down = SLOW.nav(G, dt, 0.16)
+	if up or down then Sound.puzzle_move() end
 	if up then G.sel = (G.sel - 2) % 5 + 1 end
 	if down then G.sel = G.sel % 5 + 1 end
 	if G.flash <= 0 and (kp("ENTER", "A") or kp("SPACE")) then SLOW.wire_cut(ped) end
@@ -617,6 +644,11 @@ function SLOW.wire_draw(Draw: any): ()
 	if not G.on or not G.w then return end
 	local W, H = 760, 560
 	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
+	local glitch = nil
+	if G.outro or (G.intro or 0) > 0 then -- the same as the code puzzle: it comes with the glitch and goes with it backwards
+		glitch = Hud.glitch(Draw, math.clamp(G.outro and G.outro / G.outro_len or 1 - G.intro / G.intro_len, 0, 1), G.outro and G.outro_len or G.intro_len, x0, y0, W, H)
+		Draw = glitch
+	end
 	local INK, GREEN, RED, OFF = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 58, 64, 74, 1 }
 	local function text(str: string, x: number, y: number, size: number, col: any, align: string?): ()
 		Draw.text(TR.t(str), x, y, { size = size / 0.7, face = "condensed", capline = true, color = col, align = align or "left" })
@@ -669,6 +701,7 @@ function SLOW.wire_draw(Draw: any): ()
 		end
 	end
 	end
+	if glitch then glitch.over() return end
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 64, { { key = "W / S", pad = "DPAD", text = KEYS.wire_pick }, { key = "ENTER", pad = "A", text = KEYS.wire_cut }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.MIR = { on = false, cols = 9, rows = 6, time = 60.0, tries = 0 } :: any

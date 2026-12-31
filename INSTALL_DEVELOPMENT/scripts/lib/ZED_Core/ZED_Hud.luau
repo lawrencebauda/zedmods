@@ -450,6 +450,9 @@ function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W
 			at = to
 		end
 	end
+	function D.shape(name: string, x: number, y: number, w: number, h: number, c: any): () -- the lamps of the wires
+		if y > top and y + h < low then Draw.shape(name, x + shift(y + h / 2), y, w, h, c) end
+	end
 	-- the numbers of the lanes: EVERY one of them runs, each stops at a moment of its own (some of them stood still, reported by the user)
 	function D.number(i: number, real: string): (string, number)
 		local stop = 0.55 + 0.4 * ((math.sin(i * 91.7) * 43758.5) % 1)
