@@ -60,9 +60,18 @@ end
 -- Natives from the VISE docs: _INVENTORY_GET_INVENTORY_ID_FROM_PED h->i32, _INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID i32,u32,b->u64.
 -- Per-door rules come from settings big_one.doors (locked / keycard / snap_gun per door id). Missing door = all true.
 SLOW.DOOR_DEFAULT = { locked = true, keycard = true, snap_gun = true } :: any
+-- The line of a door. By its id, not by looking through all 102 lines each time (performance.door_index): that was a fifth of all the work of the scripts.
+local INDEX = { list = nil :: any, n = 0, by = {} :: { [string]: any } }
 function SLOW.door_listed(id: string): any
 	local list = CFG.doors
 	if type(list) == "table" then
+		if Core.CFG.door_index ~= false then
+			if INDEX.list ~= list or INDEX.n ~= #list then -- the first time, or another list
+				INDEX.list, INDEX.n, INDEX.by = list, #list, {}
+				for _, d in list do if type(d) == "table" and type(d.id) == "string" and INDEX.by[d.id] == nil then INDEX.by[d.id] = d end end
+			end
+			return INDEX.by[id]
+		end
 		for _, d in list do
 			if type(d) == "table" and d.id == id then return d end
 		end
@@ -760,12 +769,25 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		if Core.ESP then Core.ESP.doors_tick(ped, x, y, z) end -- the labels of the doors, rooms and cards
 	end
+	-- ONCE A SECOND: cards, doors and readers. All of it in one frame was the stutter of 15 to 36 ms when she came to the bank (vise.log, builds .221 to .228). So it is done in small
+	-- steps now (performance.big_bank_in_steps): one place of a card in a frame, then the cards, then two doors in a frame. A round takes about a quarter of a second, nobody sees it.
+	local steps = Core.CFG.big_bank_in_steps ~= false
 	if C.t <= 0 then
 		C.t = 60
+		SLOW.doing = "cards and locks"
 		SLOW.card_read()
 		SLOW.big_leave(ped, x, y, z)
-		SLOW.card_sweep(ped, x, y, z)
 		SLOW.door_apply(x, y, z)
+		C.round = C.round or { sweep = true, n = 0 }
+	end
+	local Q = C.round
+	if Q and Q.sweep then
+		SLOW.doing = "looks for old cards"
+		if SLOW.card_sweep(ped, x, y, z, steps) ~= false then Q.sweep = false end -- false = there is one more place
+	end
+	if Q and not Q.sweep and Q.n == 0 then
+		Q.n = 1
+		SLOW.doing = "puts the cards down"
 		for _, m in C.list do
 			local near = dist(x, y, z, m.x, m.y, m.z) < 30.0 and not SLOW.REST.closed
 			if SLOW.REST.closed and C.ent[m.kind] then SLOW.card_drop(m.kind) end
@@ -773,11 +795,17 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			if e and not (vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then e = nil C.ent[m.kind] = nil end
 			if not near then C.try[m.kind] = nil
 			elseif not e and not C.have[SLOW.CARD_KIND[m.kind]] and not (m.kind == "s3_card" and C.have.card2) and (C.try[m.kind] or 0) < 3 then
+				C.round = nil -- it waits for the card to load; the doors in the next round
 				SLOW.card_spawn(ped, m)
 				return
 			end
 		end
-		for _, m in C.doors do
+	end
+	if Q and Q.n > 0 then
+		local last = steps and math.min(Q.n + 1, #C.doors) or #C.doors
+		for n = Q.n, last do
+			local m = C.doors[n]
+			SLOW.doing = "locks and readers, door " .. n
 			if dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 				local id = m.door_id
 				C.forced = C.forced or {}
@@ -802,6 +830,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
+		Q.n = last + 1
+		if last >= #C.doors then C.round = nil end
 	end
 	for _, m in C.list do
 		if C.ent[m.kind] and dist(x, y, z, m.x, m.y, m.z) < 12.0 then

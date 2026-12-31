@@ -77,6 +77,16 @@ return {
 	},
 
 	-- ========================================================================
+	-- 1b. PERFORMANCE
+	-- The mod does less work that nobody can see. false = as before build .231, to compare. vise.log says every ten seconds what it brings ("performance").
+	-- ========================================================================
+	performance = {
+		share_answers = true, -- asks the game only once a frame where you are and how many stars you have, all parts of the mod share the answer
+		door_index = true, -- BIG BANK: finds the line of a door at once instead of looking through the whole list
+		big_bank_in_steps = true, -- BIG BANK: cards, locks and readers are put in place bit by bit, not all in one frame (that was the stutter when you came near)
+	},
+
+	-- ========================================================================
 	-- 2. CONTROLS (keyboard + controller)
 	-- Every key / pad binding. Key names are VISE input names.
 	-- ========================================================================

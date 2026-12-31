@@ -128,6 +128,9 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
   - `ZED_Debug.luau`: everything for testing (labels, borders, dots, debug menu, position editor, its switches, the short testing times). Everywhere else: `if Core.ESP then Core.ESP.frame(dt) end`.
   - `ZED_Logs.luau`: everything that writes to vise.log. Every log line: `if LOGS then log_("text") end` with `local LOGS = Core.LOGS`. A log line only writes: never give ammunition, set a text or change anything inside one.
 - The real times stand in `ZED_Settings.luau`, testing times in `Debug.TIMES`.
+- **Nothing is obfuscated**, in neither folder (rule of the owner, 2027-01-01).
+- **One answer a frame** (`Core.nat`, build .231): her ped, place, stars and "in a vehicle" are asked once a frame, the first answer counts until the next one. Ask them with `nat(N...)`, never with a call of your own; whatever the mod does to her through `nat` forgets them at once. Something new only joins with `Core.share(entry)` if the game cannot change it within a frame.
+- **The big bank is set up in steps** (`SLOW.card_tick`, build .231): two doors a frame. Never put all doors, cards or readers into one frame again, that was the stutter of 15 to 36 ms.
 - `docs/LUAU_FILES.md` lists every file and its calls; after adding, renaming or deleting one run `python3 dev/make_file_table.py`.
 - Every notice stands in `ZED_Notice.luau` (words, fonts, seconds, native or not); show it with `Notice.show("name", ...)`, never write its text into another file. VISE has no verified font styling for the game's own notice.
 - Another person changes what he does (pose, walk, turn, flee): `Animation.act(npc, { ... })`; before an order of your own `Animation.free(npc)`. Never `N.CLEAR_TASKS`, `SET_COORDS` or `SET_ENTITY_HEADING` on somebody the player can see.

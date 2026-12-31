@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.230: ZED_Debug.luau and ZED_Logs.luau can be deleted, the mod plays the same without them") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.231: asks the game once a frame, finds doors at once, sets the big bank up in small steps") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -190,6 +190,7 @@ SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: an
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
 SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
 SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
+Core.share(SLOW.N_IN_VEHICLE)
 SLOW.N_GET_ENTITY_SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }
 SLOW.N_FORGET = { "0x765EEACC6CBCDD50", "h,u32,h->" }
 -- red zone: a red circle on the minimap over the bank. Walking into it: stars and the alarm again
@@ -310,15 +311,17 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	if ended == nil then return end
 	local ms = (ended - started) * 1000.0
 	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
+	if LOGS then Core.Logs.part(label, ms) end
 	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
 		SLOW.hitches = (SLOW.hitches or 0) + 1
-		if LOGS then log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms)) end
+		if LOGS then log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms%s", label, ms, SLOW.doing and " (" .. SLOW.doing .. ")" or "")) end
 	end
 end
 
 vise.on_tick(function(dt: number)
 	local main_perf_started = ZED_Bank_perf_clock()
 	perf_frame = SLOW.frames or 0
+	SLOW.doing = nil
 	Input.poll(dt or 0)
 	Sound.probe_tick(dt or 0)
 	Sound.success_flush()

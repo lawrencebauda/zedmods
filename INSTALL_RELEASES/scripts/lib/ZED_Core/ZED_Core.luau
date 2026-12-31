@@ -8,6 +8,7 @@
 --   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
 --   Core.log("text")    writes to vise.log (ZED_Logs.luau), the same line at most three times. Always: if LOGS then log_("text") end   with   local LOGS = Core.LOGS
 --   Core.ESP            the running ZED_Debug.luau, nil without that file
+--   Core.share(entry)   its answer about her is asked once a frame, see SHARED below
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
 --   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
 --   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_DLC.luau
@@ -324,13 +325,57 @@ local function log_(msg: string): () if Logs then Logs.write(msg) end end
 local ncall = Logs and Logs.stopwatch(vise.native.call) or vise.native.call :: any -- the stopwatch: calls into the game that take 4 ms or more are logged by name
 Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debug, nil
 
+-- ONE ANSWER A FRAME (performance.share_answers): in a chase nearly half of all calls into the game asked again what had been asked a moment before in the same frame, above all where
+-- she is and how many stars she has. The game changes neither within a frame, so the first answer is kept until the next one. Only about HER, and only these four questions:
+-- her ped, her place, her stars, is she in a vehicle (ZED_DLC.luau adds that one). Whatever the mod itself does to her forgets the answers at once.
+local SHARED, WRITES = {} :: { [any]: any }, {} :: { [any]: boolean }
+local frame, HER = 1, nil :: any
+local share = CFG.share_answers ~= false
+SHARED[N.PLAYER_PED_ID], SHARED[N.GET_ENTITY_COORDS], SHARED[N.GET_WANTED] = {}, { yes = {} }, {}
+function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
+vise.on_tick(function(dt: number) -- the first of all the mod's ticks: a new frame, all questions are new
+	frame += 1
+	if LOGS then Logs.frame(dt or 0.0) end
+end)
+
 local function nat(entry, ...)
 	if entry == nil then -- N.SOMETHING is missing
 		if Logs then Logs.missing(...) end
 		return nil
 	end
+	local kept = share and SHARED[entry]
+	if kept then
+		local who, flag = ...
+		if entry == N.PLAYER_PED_ID or who ~= nil and who == HER then
+			kept = flag == true and (kept.yes or kept) or kept -- asked in two ways: two answers
+			if kept.frame == frame then
+				if LOGS then Logs.saved() end
+				return kept.a, kept.b, kept.c
+			end
+		else
+			kept = nil
+		end
+	elseif share then
+		local w = WRITES[entry]
+		if w == nil then -- gives nothing back = it does something
+			w = string.sub(entry[2] or "", -2) == "->"
+			WRITES[entry] = w
+		end
+		if w then
+			local who = ...
+			if who == HER or type(who) ~= "string" then frame += 1 end -- it may be about her: forget
+		end
+	end
 	if LOGS then Logs.count(entry[1]) end
 	local ok, a, b, c = pcall(ncall, entry[1], entry[2], ...)
+	if kept and ok and a ~= nil then
+		kept.frame, kept.a, kept.b, kept.c = frame, a, b, c
+		if entry == N.PLAYER_PED_ID and a ~= HER then
+			HER = a
+			frame += 1 -- another character
+			kept.frame = frame
+		end
+	end
 	if not ok then
 		if LOGS then log_("native " .. entry[1] .. " failed: " .. tostring(a)) end
 		return nil

@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.230**: it plays the same, only the testing parts were moved.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.231**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -192,6 +192,17 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 
+### Performance
+The mod leaves out work that nobody can see. All three are in the section `performance` of `ZED_Settings.luau`; set one to `false` to compare.
+
+| Setting | What it does |
+| :--- | :--- |
+| `share_answers` | Asks the game only once a frame where you are and how many stars you have |
+| `door_index` | Big One: finds a door at once instead of looking through the whole list |
+| `big_bank_in_steps` | Big One: puts cards, locks and readers in place bit by bit, against the stutter when you come near |
+
+The testing version writes a line with `performance` to `vise.log` every 10 seconds.
+
 ## Compared with the Bank Heist Mod by SIEMIPIER
 The [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) is where this mod comes from. The Big One is adapted from it, and so are
 Yasmani, the drill and other parts of the small banks. It is a great mod and worth playing on its own.
@@ -279,7 +290,7 @@ If one of these matters to you, the original is the better choice:
 3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 
-The release has been readable since build .229. `OBFUSCATE = True` in `dev/make_release.py` hides the code again.
+Nothing is obfuscated, in neither folder.
 **The public builds .221 and .228 never started:** unscrambling their texts took more steps than VISE allows.
 
 ## Files
@@ -292,7 +303,7 @@ The release has been readable since build .229. `OBFUSCATE = True` in `dev/make_
 | `dev/` | Tools and the source of the two plugins |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
-| `backups/` | An old copy from before the merge |
+| `backups/` | Copies to go back to: build .230, the last one before the optimizations, and an old one from before the merge |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?

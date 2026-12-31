@@ -220,7 +220,8 @@ function SLOW.card_mix(kind: string): any
 	if LOGS then log_(string.format("cards: %s lies on spot %d of %d", kind, n, #mine)) end
 	return mine[n]
 end
-function SLOW.card_sweep(ped, x: number, y: number, z: number): ()
+-- single = only one place, the next one in the next frame. true = nothing left to look at
+function SLOW.card_sweep(ped, x: number, y: number, z: number, single: boolean?): boolean
 	local C = SLOW.cards
 	for _, m in C.all do
 		local k = m.kind .. SLOW.card_key(m)
@@ -232,8 +233,10 @@ function SLOW.card_sweep(ped, x: number, y: number, z: number): ()
 					if mk == l[1] and o.e ~= C.ent.s1_card and o.e ~= C.ent.s3_card then SLOW.kill(o.e) end
 				end
 			end
+			if single then return false end
 		end
 	end
+	return true
 end
 SLOW.KEYPADS = { ["0xB7CF00AA35C2846C"] = true, ["0xA2ED78721A83F6B9"] = true }
 function SLOW.keypad_find(ped, m: any): any

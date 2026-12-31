@@ -49,7 +49,7 @@ for key, value in TIMES.items():
 
 # without the two files nothing may be missing: only ZED_Core.luau asks for them, and every log line stands behind "if LOGS then" and does nothing but write
 def check_optional():
-    from obfuscate import TOKEN
+    from lua_tokens import TOKEN
     names = {"log_", "big_log", "wlog", "pad_log", "lift_say", "gun_say", "state_say", "flash_say"}
     before = {"=", "(", ",", "{", "+", "-", "*", "/", "<", ">", "~", ":", "."} | {"and", "or", "not", "return", "function", "local", "if", "elseif", "while", "until"}
     # what may be asked while a log line is put together: it only reads or makes text
@@ -93,10 +93,7 @@ lic = out / "scripts" / "ZED_Licenses"
 lic.mkdir()
 shutil.copyfile(root / "LICENSE", lic / "LICENSE.txt")
 shutil.copyfile(root / "THIRD-PARTY-NOTICES.md", lic / "THIRD-PARTY-NOTICES.txt")
-OBFUSCATE = False # readable, as the user wants it since build .229; True = unreadable
-if OBFUSCATE:
-    import obfuscate
-    obfuscate.run(out)
+# readable, always: the user wants nothing obfuscated (2027-01-01)
 import load_check # does it still load in the game? Stops here if not
 print("loads in the game: development", load_check.check(src / "scripts"), "and release", load_check.check(out / "scripts"), "steps of 120000")
 print("INSTALL_RELEASES:", sum(p.is_file() for p in out.rglob("*")), "files, without", " and ".join(ONLY_TESTING))
