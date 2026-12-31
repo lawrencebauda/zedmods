@@ -283,6 +283,8 @@ return {
 	hud = {
 		fade_in_seconds = 0.25,
 		fade_out_seconds = 0.5,
+		glitch_seconds = 0.9, -- the glitch when the loading ring of the security PC or the vault drill comes, in seconds; 0 = none (big bank: puzzle_glitch_seconds)
+		glitch_out_seconds = 0.5, -- the same backwards when it goes; 0 = none
 		status_badges = false, -- the mod's round status badges (off)
 		status_rows = false, -- with the badges off: true shows the old text rows instead
 		badge_dx = 0, -- move the badge row left (+) / right (-) in screen units

@@ -28,7 +28,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_CustomPrompt` | How a prompt is shown, also the greyed ones; its words are in `ZED_Prompts` | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BankState, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms |
-| `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
+| `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, Vaults |
 
@@ -66,7 +66,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | Props | - | BigHeist |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, ESP, Input, NPC, Notice, Prompts | BigAdapter, BigCards, BigLoot, BigPuzzles, BigRooms, Props | BigHeist |
 | `ZED_BigCards` | Keycards, card readers, the alarm box on the roof | Focus, NPC, Notice, Prompts, Props | BigAdapter, BigBreach, BigData, BigDoors, BigHeist, BigLoot, BigPuzzles | BigHeist |
-| `ZED_BigPuzzles` | The three puzzles: code (PC), wires (roof), mirrors (cameras) | Animation, Input, Notice, Prompts, Sound | - | BigHeist |
+| `ZED_BigPuzzles` | The three puzzles: code (PC), wires (roof), mirrors (cameras) | Animation, Hud, Input, Notice, Prompts, Sound | - | BigHeist |
 | `ZED_BigRooms` | Which room she is in and who may be there; the badges | - | BigData | BigHeist |
 | `ZED_BigBreach` | The breaching charge on the vault door | Hud, NPC, Notice, Prompts, Props | BigAdapter, BigCards, BigHeist, BigLoot, BigPuzzles | BigHeist |
 | `ZED_BigLoot` | Money and gems in the vault | Input, Props | BigAdapter, BigBreach, BigData | BigHeist |

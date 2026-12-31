@@ -418,6 +418,84 @@ Hud.CARD = CARD
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
 
 -- MG = the drill mini-game's values (ZED_DLC.luau)
+-- THE GLITCH of the code puzzle in the big bank and of the loading rings (security PC, vault drill): what is drawn through this falls into place by itself. The picture opens from a line in the
+-- middle, bands of it jump sideways, letters are scrambled, red and blue shadows, bits of noise. All of it gets less until the real picture stands still.
+-- q = 0 at the start, 1 at the end, len = how many seconds it takes; backwards for leaving. x0, y0, W, H = the picture. Gives back what is needed of Draw:
+-- width, rect, text; number(i, "42") = a number that still runs, over() = the noise, drawn last; shift, amp, open, rnd for pictures (a ring).
+-- o (all left out = the big puzzle): band = height of the bands, jump = how far they jump, noise = size of the noise, ghosts = red and blue on every text
+function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W: number, H: number, o: any?): any
+	local small = o or {}
+	local tick = math.floor(q * len * 20) -- a new pattern 20 times a second
+	local function rnd(n: number): number
+		local v = math.sin(n * 12.9898 + tick * 78.233) * 43758.5453
+		return v - math.floor(v)
+	end
+	local open = math.clamp(q / 0.22, 0.012, 1)
+	open = open * open * (3 - 2 * open)
+	local top, low = y0 + H / 2 - H / 2 * open, y0 + H / 2 + H / 2 * open
+	local amp = (1 - math.clamp((q - 0.15) / 0.85, 0, 1)) ^ 1.3
+	local BAND, JUMP, NOISE = small.band or 40, small.jump or 200, small.noise or 1
+	local function shift(y: number): number
+		local b = math.floor((y - y0) / BAND)
+		return rnd(b) < 0.15 + 0.5 * amp and (rnd(b + 50) - 0.5) * JUMP * amp or 0
+	end
+	local HEX = "0123456789ABCDEF"
+	local D = { width = Draw.width, shift = shift, amp = amp, open = open, rnd = rnd }
+	function D.rect(x: number, y: number, w: number, h: number, c: any): ()
+		local at = y
+		while at < y + h do -- cut where the bands meet
+			local to = math.min(y + h, y0 + (math.floor((at - y0) / BAND) + 1) * BAND)
+			local a, b = math.max(at, top), math.min(to, low)
+			if b > a then Draw.rect(x + shift(at + 0.5), a, w, b - a, c) end
+			at = to
+		end
+	end
+	-- the numbers of the lanes: EVERY one of them runs, each stops at a moment of its own (some of them stood still, reported by the user)
+	function D.number(i: number, real: string): (string, number)
+		local stop = 0.55 + 0.4 * ((math.sin(i * 91.7) * 43758.5) % 1)
+		if q >= stop then return real, 0.0 end
+		return string.format("%02d", math.floor(rnd(i * 3 + 700) * 100) % 100), (rnd(i * 5 + 900) - 0.5) * 14 * math.max(amp, 0.25)
+	end
+	function D.text(str: string, x: number, y: number, o: any): ()
+		if y < top or y + o.size * 0.7 > low then return end
+		local out = {}
+		for i = 1, #str do
+			local ch = string.sub(str, i, i)
+			if string.byte(ch) < 128 and ch ~= " " and rnd(i * 7 + x + y * 3) < amp * 0.8 then
+				local n = math.floor(rnd(i * 13 + x * 5 + y) * 16) % 16 + 1
+				ch = string.sub(HEX, n, n)
+			end
+			out[i] = ch
+		end
+		local s, sx = table.concat(out), x + shift(y)
+		local off = (small.ghosts and 5 or 9) * amp
+		if off > 0.8 and small.ghosts or off > 0.8 and o.size > 27 and (y < y0 + 160 or rnd(x + y) < 0.2) then -- the headline, the code, some of the numbers
+			local g = table.clone(o)
+			g.color = { 255, 40, 70, 0.65 }
+			Draw.text(s, sx - off, y, g)
+			g.color = { 40, 220, 255, 0.65 }
+			Draw.text(s, sx + off, y, g)
+		end
+		Draw.text(s, sx, y, o)
+	end
+	-- noise and the bright line, over the picture
+	function D.over(): ()
+		for i = 1, math.floor(16 * amp) do
+			local y = y0 + rnd(i + 200) * H
+			local h = (2 + rnd(i + 300) * 9) * math.max(NOISE, 0.5)
+			local w = (20 + rnd(i + 400) * 180) * NOISE
+			local x = x0 + rnd(i + 500) * (W - w)
+			local c = i % 3 == 0 and { 255, 40, 70, 0.55 } or i % 3 == 1 and { 40, 220, 255, 0.55 } or { 240, 244, 248, 0.35 }
+			if y > top and y + h < low then Draw.rect(x, y, w, h, c) end
+		end
+		if q < 0.3 then
+			local a = 1 - q / 0.3
+			Draw.rect(x0 - 20 * a, top - 2, W + 40 * a, 3, { 170, 240, 248, a })
+			Draw.rect(x0 - 20 * a, low - 1, W + 40 * a, 3, { 170, 240, 248, a })
+		end
+	end
+	return D
+end
 function Hud.gauges(MG: any): ()
 local GAME_HUD_SET = "0xF8BC25F8571FC0C1"
 local GAUGE = { set = false, held = false, retry = 0.0, t = 0.0, bound = false }
@@ -857,65 +935,102 @@ if UI then
 			Draw.text(text, x + 1.5, y + 1.5, SH_O)
 			Draw.text(text, x, y, o)
 		end
-		UI.hud(function(dt: number)
-			dt = dt or 0
-			local shown = SLOW.ease("hack", HACK.on or HACK.done > 0, dt)
-			if not (HACK.on or HACK.done > 0) then return end
-			if UI.busy and UI.busy() then return end
-			if HACK.done > 0 then HACK.done = math.max(0, HACK.done - dt) end
-			set_ready(dt)
-			ring_ready(dt)
-			local fin = not HACK.on
-			local t = fin and 1 or math.clamp(HACK.t, 0, 1)
-			local fade = fin and math.min(shown, math.clamp(HACK.done / math.max(0.01, CFG.fade_out_seconds), 0, 1)) or shown
-			local function fa(c: any, m: number?): any return { c[1], c[2], c[3], (c[4] or 1) * fade * (m or 1) } end
-			HACK.code_t -= dt
-			if HACK.code_t <= 0 then
+		-- THE LOADING RINGS of the security PC and the vault drill. They come and go with the glitch of the big bank's code puzzle (wished by the user):
+		-- glitch_seconds / glitch_out_seconds in ZED_Settings.luau, 0 = without it.
+		local RINGS = { hack = { t = 0.0, q = 0.0 }, drill = { t = 0.0, q = 0.0 } } :: any
+		local SMALL = { band = 14, jump = 90, noise = 0.45, ghosts = true }
+		-- on = it is wanted. Gives back: drawn or not, how far the glitch is (1 = the still picture), its length
+		local function ring_stage(R: any, on: boolean, dt: number): (boolean, number, number)
+			local come = math.clamp(tonumber(CFG.glitch_seconds) or 0.9, 0.0, 5.0)
+			local go = math.clamp(tonumber(CFG.glitch_out_seconds) or 0.5, 0.0, 3.0)
+			if on then
+				if not R.on then R.on, R.t, R.out = true, come * (R.out and R.q or 0.0), nil end -- wanted again while it went: from there back
+				R.t += dt
+				R.q = come > 0 and math.min(1, R.t / come) or 1
+				return true, R.q, come
+			end
+			if R.on then R.on, R.out = false, go * R.q end
+			if not R.out then return false, 0, go end
+			R.out -= dt
+			if R.out <= 0 then R.out, R.q = nil, 0.0 return false, 0, go end
+			R.q = go > 0 and R.out / go or 1
+			return true, R.q, go
+		end
+		-- R.p = 0 to 1, R.fin = the tick, R.step = the words under it, R.code = the running signs
+		local function ring_draw(R: any, q: number, len: number, dt: number): ()
+			R.code_t = (R.code_t or 0.0) - dt
+			if R.code_t <= 0 then
 				local b = {}
 				for k = 1, 20 do
 					local r = math.random(1, 16)
 					b[k] = string.sub(HEX, r, r) .. ((k % 4 == 0) and " " or "")
 				end
-				HACK.code_t, HACK.code = 0.06, table.concat(b)
+				R.code_t, R.code = 0.06, table.concat(b)
 			end
 			local cx, cy = Draw.width() / 2, Draw.height() / 2
 			local D = 104
-			local T = D * 5 / 64
-			local B = T * 0.8
+			local B = D * 5 / 64 * 0.8
+			local W, H = 340, 210
+			local G = q < 1 and Hud.glitch(Draw, q, len, cx - W / 2, cy - 72, W, H, SMALL) or nil
+			local P = G or Draw
+			local rx, see = cx, 1.0
+			if G then
+				rx += G.shift(cy)
+				see = G.rnd(31) < G.amp * 0.3 and 0.15 or G.open -- the ring flickers
+			end
+			local function fa(col: any, m: number?): any return { col[1], col[2], col[3], (col[4] or 1) * see * (m or 1) } end
 			if GAUGE.set then
-				local ga = fin and (0.25 + 0.5 * fade) or (0.12 + 0.1 * math.sin(t * 40))
 				local gw = D * 1.5
-				Draw.image({ key = GAME_HUD_SET, name = "hud_i8d3" }, cx - gw / 2, cy - gw / 2, gw, gw, fa({ 255, 140, 200, ga }))
+				Draw.image({ key = GAME_HUD_SET, name = "hud_i8d3" }, rx - gw / 2, cy - gw / 2, gw, gw, fa({ 255, 140, 200, R.fin and 0.6 or 0.12 + 0.1 * math.sin(R.p * 40) }))
 			end
 			local ri = D / 2 - 2 * B
-			Draw.shape("circle", cx - ri, cy - ri, ri * 2, ri * 2, fa(CENTRE))
+			Draw.shape("circle", rx - ri, cy - ri, ri * 2, ri * 2, fa(CENTRE))
 			if GRING.fill then
-				local R = 60 * D / 104
-				ring_arc(GRING.fill, cx, cy, R, 0, 1, fa(TRACK))
-				ring_arc(GRING.fill, cx, cy, R, 0, t, fa(PINK_FILL))
+				local r = 60 * D / 104
+				local off = G and 7 * G.amp or 0
+				if off > 0.8 then -- red and blue beside it, as at the big bank
+					ring_arc(GRING.fill, rx - off, cy, r, 0, 1, fa({ 255, 40, 70, 0.5 }))
+					ring_arc(GRING.fill, rx + off, cy, r, 0, 1, fa({ 40, 220, 255, 0.5 }))
+				end
+				ring_arc(GRING.fill, rx, cy, r, 0, 1, fa(TRACK))
+				ring_arc(GRING.fill, rx, cy, r, 0, R.p, fa(PINK_FILL))
 			else
-				Draw.shape("ring", cx - D / 2, cy - D / 2, D, D, fa(TRACK))
-				arc(cx, cy, D / 2 - B, 0, t, 2 * B, fa(PINK_FILL), 0.35)
+				Draw.shape("ring", rx - D / 2, cy - D / 2, D, D, fa(TRACK))
+				arc(rx, cy, D / 2 - B, 0, R.p, 2 * B, fa(PINK_FILL), 0.35)
 			end
-			if fin then
-				Draw.shape("check", cx - 13, cy - 13, 26, 26, fa(WHITE))
+			local function say(str: string, x: number, y: number, o: any): ()
+				if G then G.text(str, x, y, o) else shadowed(str, x, y, o) end
+			end
+			if R.fin then
+				Draw.shape("check", rx - 13, cy - 13, 26, 26, fa(WHITE))
 			else
 				local cap = 16
-				local size = Draw.cap_size and Draw.cap_size(cap, "heavy") or cap / 0.7
-				Draw.text(string.format("%d%%", math.floor(t * 100)), cx, cy - cap / 2,
-					{ size = size, face = "heavy", align = "center", capline = true, color = fa(WHITE) })
+				local num, jump = string.format("%d", math.floor(R.p * 100)), 0.0
+				if G then num, jump = G.number(7, num) end
+				say(num .. "%", rx + jump, cy - cap / 2, { size = Draw.cap_size and Draw.cap_size(cap, "heavy") or cap / 0.7, face = "heavy", align = "center", capline = true, color = WHITE })
+				local ty = cy + D / 2 + 22
+				cap = 17
+				say(R.step or "", cx, ty, { size = Draw.cap_size and Draw.cap_size(cap, "condensed") or cap / 0.7, face = "condensed", align = "center", capline = true, tracking = 1.2,
+					color = WHITE })
+				say(R.code, cx, ty + cap + 12, { size = Draw.cap_size and Draw.cap_size(9, "plain") or 13, align = "center", capline = true, tracking = 1.5, color = { 220, 220, 230, 0.55 } })
 			end
-			local step = fin and "" or STEPS[math.min(3, math.floor(t * 3) + 1)]
-			local ty = cy + D / 2 + 22
-			local cap = 17
-			local size = Draw.cap_size and Draw.cap_size(cap, "condensed") or cap / 0.7
-			if not fin then shadowed(step, cx, ty, { size = size, face = "condensed", align = "center", capline = true, tracking = 1.2,
-				color = fa(WHITE) }) end
-			if not fin then
-				local csz = Draw.cap_size and Draw.cap_size(9, "plain") or 13
-				shadowed(HACK.code, cx, ty + cap + 12, { size = csz, align = "center", capline = true, tracking = 1.5,
-					color = fa({ 220, 220, 230, 0.55 }) })
-			end
+			if G then G.over() end
+		end
+		UI.hud(function(dt: number) -- the security PC
+			dt = dt or 0
+			local R = RINGS.hack
+			if not (HACK.on or HACK.done > 0 or R.on or R.out) or UI.busy and UI.busy() then return end
+			if HACK.done > 0 then HACK.done = math.max(0, HACK.done - dt) end
+			set_ready(dt)
+			ring_ready(dt)
+			if HACK.on then
+				R.p, R.fin = math.clamp(HACK.t, 0, 1), false
+				R.step = STEPS[math.min(3, math.floor(R.p * 3) + 1)]
+			elseif HACK.done > 0 then
+				R.p, R.fin = 1, true
+			end -- broken off: it goes as it was
+			local seen, q, len = ring_stage(R, HACK.on or HACK.done > (tonumber(CFG.glitch_out_seconds) or 0.5), dt)
+			if seen then ring_draw(R, q, len, dt) end
 		end)
 		local DG = {
 			l = { size = 15, face = "condensed", capline = true, tracking = 1.2, color = WHITE },
@@ -933,73 +1048,30 @@ if UI then
 			m[1], m[2], m[3], m[4] = a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f, 1
 			return m
 		end
-		local DRILL_CODE = { t = 0.0, value = "" }
-		UI.hud(function(dt: number)
+		UI.hud(function(dt: number) -- the vault drill
 			dt = dt or 0
 			if (SLOW.hold_t or 0) > 0 then SLOW.hold_t = math.max(0, SLOW.hold_t - dt) end
+			local R = RINGS.drill
 			local active = (SLOW.hold_t or 0) > 0 and S.mode == "drilling" and not CFG.drill_minigame
-			local shown = SLOW.ease("drillbar", active, dt)
-			if shown <= 0 or (UI.busy and UI.busy()) then return end
+			if not (active or R.on or R.out) or UI.busy and UI.busy() then return end
 			set_ready(dt)
 			ring_ready(dt)
 			local p = math.clamp(S.progress, 0, 1)
-			local cx, cy = Draw.width() / 2, Draw.height() / 2
-			local D, T = 104, 104 * 5 / 64
-			local B = T * 0.8
-			local fin = p >= 1
-			local fade = shown
-			local function fa(c: any, m: number?): any
-				return { c[1], c[2], c[3], (c[4] or 1) * fade * (m or 1) }
+			if active or R.on and p >= 1 then
+				R.p = p
+				if p >= 1 and not R.fin then R.hold = 0.9 end -- the tick stays for a moment
+				R.fin = p >= 1
+				R.step = SLOW.hold_paused and TEXT.drill_resume or (p < 0.02 and "INITIALIZING DRILL..." or (p < 0.35 and "DEVICE CONNECTED" or
+					(p < 0.75 and "BYPASSING VAULT LOCK" or "DISABLING LOCK MECHANISM")))
 			end
-			if GAUGE.set then
-				local ga = 0.12 + 0.1 * math.sin(p * 40)
-				local gw = D * 1.5
-				Draw.image({ key = GAME_HUD_SET, name = "hud_i8d3" }, cx - gw / 2, cy - gw / 2, gw, gw, fa({ 255, 140, 200, ga }))
-			end
-			local ri = D / 2 - 2 * B
-			Draw.shape("circle", cx - ri, cy - ri, ri * 2, ri * 2, fa(CENTRE))
-			if GRING.fill then
-				local R = 60 * D / 104
-				ring_arc(GRING.fill, cx, cy, R, 0, 1, fa(TRACK))
-				ring_arc(GRING.fill, cx, cy, R, 0, p, fa(PINK_FILL))
-			else
-				Draw.shape("ring", cx - D / 2, cy - D / 2, D, D, fa(TRACK))
-				arc(cx, cy, D / 2 - B, 0, p, 2 * B, fa(PINK_FILL), 0.35)
-			end
-			if fin then
-				Draw.shape("check", cx - 13, cy - 13, 26, 26, fa(WHITE))
-			else
-				local cap = 16
-				local size = Draw.cap_size and Draw.cap_size(cap, "heavy") or cap / 0.7
-				shadowed(string.format("%d%%", math.floor(p * 100)), cx, cy - cap / 2,
-					{ size = size, face = "heavy", align = "center", capline = true, color = fa(WHITE) })
-			end
-			local step = fin and "" or (SLOW.hold_paused and TEXT.drill_resume or -- at 100 % only the tick in the ring, no words (wished by the user)
-				(p < 0.02 and "INITIALIZING DRILL..." or (p < 0.35 and "DEVICE CONNECTED" or
-				(p < 0.75 and "BYPASSING VAULT LOCK" or "DISABLING LOCK MECHANISM"))))
-			local ty, cap = cy + D / 2 + 22, 17
-			local size = Draw.cap_size and Draw.cap_size(cap, "condensed") or cap / 0.7
-			shadowed(step, cx, ty, { size = size, face = "condensed", align = "center", capline = true,
-				tracking = 1.2, color = fin and fa(PINK) or fa(WHITE) })
-			if not fin then
-				DRILL_CODE.t -= dt
-				if DRILL_CODE.t <= 0 then
-					local b = {}
-					for k = 1, 20 do
-						local n = math.random(1, 16)
-						b[k] = string.sub(HEX, n, n) .. ((k % 4 == 0) and " " or "")
-					end
-					DRILL_CODE.value, DRILL_CODE.t = table.concat(b), 0.06
-				end
-				local csz = Draw.cap_size and Draw.cap_size(9, "plain") or 13
-				shadowed(DRILL_CODE.value, cx, ty + cap + 12, { size = csz, align = "center",
-					capline = true, tracking = 1.5, color = fa({ 220, 220, 230, 0.55 }) })
-			end
+			R.hold = math.max(0, (R.hold or 0) - dt)
+			local seen, q, len = ring_stage(R, active and not R.fin or R.hold > 0, dt)
+			if seen then ring_draw(R, q, len, dt) end
 		end)
 		UI.hud(function(dt: number)
 			local on = S.mode == "drilling" and CFG.drill_minigame and CFG.native_gauges
 			if not on then
-				if GAUGE.held and not (HACK.on or HACK.done > 0 or ACQ.t > 0) then
+				if GAUGE.held and not (HACK.on or HACK.done > 0 or ACQ.t > 0 or RINGS.hack.q > 0 or RINGS.drill.q > 0) then
 					local g = (vise :: any).gameui
 					if g and g.texture_set_release then pcall(g.texture_set_release, GAME_HUD_SET) end
 					GAUGE.held, GAUGE.set = false, false

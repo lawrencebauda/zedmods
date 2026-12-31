@@ -13,6 +13,7 @@ local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local Sound = require("ZED_Core/ZED_Sound")
 local Core = require("ZED_Core/ZED_Core")
+local Hud = require("ZED_Core/ZED_Hud")
 
 return function(E: any): ()
 local ACQ = E.ACQ
@@ -455,80 +456,9 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	G.left -= dt
 	if G.left <= 0 then G.left = 0 SLOW.code_lost(ped) end
 end
--- THE GLITCH at the start (puzzle_glitch_seconds): the puzzle is drawn through this, so it falls into place by itself. The picture opens from a line in the
--- middle, bands of it jump sideways, letters are scrambled, red and blue shadows, bits of noise. All of it gets less until the real picture stands still.
--- q = 0 at the start, 1 at the end. Gives back what code_draw needs of Draw: width, rect, text.
+-- THE GLITCH (puzzle_glitch_seconds): Hud.glitch in ZED_Hud.luau, the loading rings of the small banks have the same
 function SLOW.glitch(Draw: any, q: number, x0: number, y0: number, W: number, H: number): any
-	local tick = math.floor(q * (SLOW.CODE.outro and SLOW.CODE.outro_len or SLOW.CODE.intro_len) * 20) -- a new pattern 20 times a second
-	local function rnd(n: number): number
-		local v = math.sin(n * 12.9898 + tick * 78.233) * 43758.5453
-		return v - math.floor(v)
-	end
-	local open = math.clamp(q / 0.22, 0.012, 1)
-	open = open * open * (3 - 2 * open)
-	local top, low = y0 + H / 2 - H / 2 * open, y0 + H / 2 + H / 2 * open
-	local amp = (1 - math.clamp((q - 0.15) / 0.85, 0, 1)) ^ 1.3
-	local BAND = 40
-	local function shift(y: number): number
-		local b = math.floor((y - y0) / BAND)
-		return rnd(b) < 0.15 + 0.5 * amp and (rnd(b + 50) - 0.5) * 200 * amp or 0
-	end
-	local HEX = "0123456789ABCDEF"
-	local D = { width = Draw.width }
-	function D.rect(x: number, y: number, w: number, h: number, c: any): ()
-		local at = y
-		while at < y + h do -- cut where the bands meet
-			local to = math.min(y + h, y0 + (math.floor((at - y0) / BAND) + 1) * BAND)
-			local a, b = math.max(at, top), math.min(to, low)
-			if b > a then Draw.rect(x + shift(at + 0.5), a, w, b - a, c) end
-			at = to
-		end
-	end
-	-- the numbers of the lanes: EVERY one of them runs, each stops at a moment of its own (some of them stood still, reported by the user)
-	function D.number(i: number, real: string): (string, number)
-		local stop = 0.55 + 0.4 * ((math.sin(i * 91.7) * 43758.5) % 1)
-		if q >= stop then return real, 0.0 end
-		return string.format("%02d", math.floor(rnd(i * 3 + 700) * 100) % 100), (rnd(i * 5 + 900) - 0.5) * 14 * math.max(amp, 0.25)
-	end
-	function D.text(str: string, x: number, y: number, o: any): ()
-		if y < top or y + o.size * 0.7 > low then return end
-		local out = {}
-		for i = 1, #str do
-			local ch = string.sub(str, i, i)
-			if string.byte(ch) < 128 and ch ~= " " and rnd(i * 7 + x + y * 3) < amp * 0.8 then
-				local n = math.floor(rnd(i * 13 + x * 5 + y) * 16) % 16 + 1
-				ch = string.sub(HEX, n, n)
-			end
-			out[i] = ch
-		end
-		local s, sx = table.concat(out), x + shift(y)
-		local off = 9 * amp
-		if off > 0.8 and o.size > 27 and (y < y0 + 160 or rnd(x + y) < 0.2) then -- the headline, the code, some of the numbers
-			local g = table.clone(o)
-			g.color = { 255, 40, 70, 0.65 }
-			Draw.text(s, sx - off, y, g)
-			g.color = { 40, 220, 255, 0.65 }
-			Draw.text(s, sx + off, y, g)
-		end
-		Draw.text(s, sx, y, o)
-	end
-	-- noise and the bright line, over the picture
-	function D.over(): ()
-		for i = 1, math.floor(16 * amp) do
-			local y = y0 + rnd(i + 200) * H
-			local h = 2 + rnd(i + 300) * 9
-			local w = 20 + rnd(i + 400) * 180
-			local x = x0 + rnd(i + 500) * (W - w)
-			local c = i % 3 == 0 and { 255, 40, 70, 0.55 } or i % 3 == 1 and { 40, 220, 255, 0.55 } or { 240, 244, 248, 0.35 }
-			if y > top and y + h < low then Draw.rect(x, y, w, h, c) end
-		end
-		if q < 0.3 then
-			local a = 1 - q / 0.3
-			Draw.rect(x0 - 20 * a, top - 2, W + 40 * a, 3, { 170, 240, 248, a })
-			Draw.rect(x0 - 20 * a, low - 1, W + 40 * a, 3, { 170, 240, 248, a })
-		end
-	end
-	return D
+	return Hud.glitch(Draw, q, SLOW.CODE.outro and SLOW.CODE.outro_len or SLOW.CODE.intro_len, x0, y0, W, H)
 end
 function SLOW.code_draw(Draw: any): ()
 	local G = SLOW.CODE
