@@ -1,5 +1,5 @@
 ﻿# Uploads the logs to GitHub every time the game (vodka.exe) has closed: vise.log, and the last session of the launcher's log.
-# This file belongs in C:\VodkaLogs, next to Start_Vodka_Watcher.bat. Start that one; it also stops a watcher that is still running.
+# Start it with Start_Vodka_Watcher.bat in the same folder; that also stops a watcher that is still running. $RepoDir = your clone of the repo.
 # --- CONFIGURATION ---
 $LogFilePath      = "C:\GAMES\Grand Theft Auto VI\VODKA\vise.log"
 $LauncherLogPath  = "$env:APPDATA\app.skuza.vodka\logs\launcher.log"
