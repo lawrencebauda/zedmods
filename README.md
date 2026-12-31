@@ -86,6 +86,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 ## Police
 - **They don't cheat.** Our officers and the helicopter only know where you are once they have seen you.
 - **At a bank:** up to 4 fast, bulletproof cruisers with tactical officers, and a black helicopter.
+- **Flash grenades:** each officer carries one and uses it when you are 7 to 25 m away, at most one every 12 seconds.
 - **They never appear in front of you,** only where your camera isn't looking.
 - **When your stars are gone,** they walk back to their cars and drive away.
 

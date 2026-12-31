@@ -945,6 +945,11 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	local okh, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
 	wlog(Z, O, string.format("acquisition check: HAS_PED_GOT_WEAPON(%s)=%s", weapon_name(weapon), okh and tostring(has) or "call failed"))
 	if okh and has == true then
+		if CFG.zone_flash ~= false and not O.has_flash then -- one flash grenade each, before his own weapon goes into his hands
+			local okf, gotf = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, Squad.FLASH, 1)
+			O.has_flash = okf and gotf ~= 0
+			wlog(Z, O, "flash grenade: " .. (O.has_flash and "he has one" or "the game did not give him one"))
+		end
 		local oke = pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
 		if not O.marksman then pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) end -- given without spare rounds: with an empty pistol they fought with their fists
@@ -960,6 +965,9 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	end
 end
 
+-- FLASH GRENADES (zone_flash, as wished by the user 2026-12-31): the game's own, 0x82ACE2D4 (Kerosene, data/weapons.txt), one for each officer.
+Squad.FLASH = 0x82ACE2D4
+
 -- NOBODY FIGHTS WITH HIS FISTS (reported by the user): an officer on foot who is after her and has had nothing in his hands for a moment is told to
 -- draw the weapon he owns, or gets the usual one when he owns none. Everything else (dropping, holstering, cover, aiming) stays the game's business.
 local EMPTY = { [0] = true, [0xA2719263] = true, [0x5595784F] = true } -- unarmed; the last one is what the game reads for our officers without a weapon
@@ -972,7 +980,7 @@ function Squad.keep_armed(dt: number): ()
 		for _, Z in pairs(list) do
 			for _, O in ipairs(Z.officers or {}) do
 				-- the ones with the FF-50 have it in their hands as soon as they stand next to their car, whatever they do
-				if not O.arm_done or O.down or O.phase ~= "combat" and not O.marksman or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
+				if not O.arm_done or O.down or O.flash or O.phase ~= "combat" and not O.marksman or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
 					or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or nat(IS_RAGDOLL, O.ped) == true or Squad.down(O.ped) then
 					O.bare_t = 0.0
 					continue
@@ -1236,7 +1244,7 @@ function Squad.push(dt: number): ()
 	end
 	for _, O in ready do
 		O.push_look = (O.push_look or 0.0) + dt
-		if O.push_look < 0.5 then continue end
+		if O.push_look < 0.5 or O.flash then continue end -- O.flash: he is throwing
 		local step = O.push_look
 		O.push_look = 0.0
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, O.ped, true)
@@ -1289,6 +1297,79 @@ function Squad.push(dt: number): ()
 				P.turn += math.max(1, #ready) -- each has rooms of his own
 				P.t, P.still = 0.0, 0.0
 				push_go(O, P.to.x, P.to.y, P.to.z)
+			end
+		end
+	end
+end
+
+-- HOW THEY USE THEIR FLASH GRENADE. One officer at a time, every zone_flash_seconds at most: on foot, after her, he sees her or saw her in the last three
+-- seconds, 7 to 25 m away and on her floor. He throws at where he saw her last. The ones with the FF-50 keep theirs, their rifle stays in their hands.
+--   1. the grenade into his hand   2. TASK::_TASK_FORCE_SHOOT_AT_COORD_WHILE_AIMING (VISE: signature found in the game, nobody has tried it with a grenade)
+--   3. the grenade has left his inventory = thrown, everything else is the game's. Not thrown after 2.5 s: the game's own flash explosion (tag 53, his) goes
+--      off at that place instead, so it works either way; vise.log says which of the two it was   4. his own weapon back, and on after her
+local function flash_end(Z: any, O: any, her: any): ()
+	O.flash = nil
+	pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0, true, 0, false, false, 0)
+	if O.phase == "combat" then officer_pursue(Z, O, her, "", true) end
+	if O.push then O.push.mode, O.push.lost = "fight", 0.0 end
+end
+local function flash_step(Z: any, O: any, her: any, dt: number): ()
+	local F = O.flash
+	F.t += dt
+	if O.down or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.flash = nil return end
+	if nat({ "0xA7E3A4AAB81B1688", "h->b" }, O.ped) == true or O.phase ~= "combat" then flash_end(Z, O, her) return end -- hit, or called off: he keeps it
+	if not F.asked then
+		if F.t >= 0.5 then
+			F.asked = true
+			F.ok = pcall(ncall, "0xF3B516B4BECDC0B1", "h,v3,i32,i32,b->", O.ped, F.x, F.y, F.z, 2000, 0, false)
+		end
+		return
+	end
+	local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
+	if ok and has ~= true then
+		if not F.thrown then
+			O.has_flash, F.thrown = false, F.t
+			wlog(Z, O, string.format("flash grenade: THROWN by himself after %.1f s", F.t))
+		elseif F.t - F.thrown >= 0.5 then
+			flash_end(Z, O, her)
+		end
+	elseif F.t >= 3.0 then
+		O.has_flash = false
+		local okx = pcall(ncall, "0x9B2B2FE927B56E85", "h,v3,i32,f32,b,b,f32->", O.ped, F.x, F.y, F.z - 0.7, 53, 1.0, true, false, 1.0) -- FIRE::ADD_OWNED_EXPLOSION
+		wlog(Z, O, string.format("flash grenade: he did not throw it (order accepted=%s), it goes off by the mod (accepted=%s)", tostring(F.ok), tostring(okx)))
+		pcall(ncall, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, 4, 0) -- 4 = throwables
+		flash_end(Z, O, her)
+	end
+end
+function Squad.flash_tick(dt: number): ()
+	if CFG.zone_flash == false or SLOW.paused then return end
+	local her = player()
+	if not her then return end
+	Squad.flash_wait, Squad.flash_clock = math.max(0.0, (Squad.flash_wait or 0.0) - dt), (Squad.flash_clock or 0.0) + dt
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) ~= "number" then return end
+	local on_foot = nat(SLOW.N_IN_VEHICLE, her, false) ~= true
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			local stars = nil
+			for _, O in ipairs(Z.officers or {}) do
+				if O.flash then
+					flash_step(Z, O, her, dt)
+				elseif Squad.flash_wait <= 0.0 and on_foot and O.has_flash and O.arm_done and O.phase == "combat" and not O.marksman and not O.down and zone_entity_exists(O.ped) then
+					stars = stars or stars_for(Z, her)
+					if stars <= 0 then break end
+					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, O.ped, true)
+					if type(ex) ~= "number" or math.abs(ez - z) > 2.5 or dist(ex, ey, ez, x, y, z) > 40.0 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+					if cached_los(O, O.ped, her) then O.saw = { x = x, y = y, z = z, t = Squad.flash_clock } end
+					local at = O.saw
+					local metres = at and dist(ex, ey, ez, at.x, at.y, at.z) or 0.0
+					if at and Squad.flash_clock - at.t <= 3.0 and metres >= 7.0 and metres <= 25.0 then
+						Squad.flash_wait = math.max(3.5, tonumber(CFG.zone_flash_seconds) or 12.0)
+						O.flash = { t = 0.0, x = at.x, y = at.y, z = at.z }
+						pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, Squad.FLASH, true, 0, false, false, 0)
+						wlog(Z, O, string.format("flash grenade: in his hand, %.0f m to where he saw her", metres))
+					end
+				end
 			end
 		end
 	end
@@ -3214,6 +3295,8 @@ function Squad.watch(dt: number): ()
 			if not ok then log_("weapons: " .. tostring(err)) end
 			ok, err = pcall(Squad.push, step)
 			if not ok then log_("push: " .. tostring(err)) end
+			ok, err = pcall(Squad.flash_tick, step)
+			if not ok then log_("flash grenades: " .. tostring(err)) end
 		end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
