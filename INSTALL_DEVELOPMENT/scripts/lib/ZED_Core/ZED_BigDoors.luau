@@ -107,8 +107,82 @@ function SLOW.door_own(marks: any): any
 	return out
 end
 -- Locks a door. One that hangs open is swung shut first and locked as soon as it is there; nothing waits for it meanwhile.
+-- OUR OFFICERS AND THE GUARDS OF THE BANK GET THROUGH LOCKED DOORS (settings: units_open_doors), as wished by the user: no clipping, the game's own way. The game lets its
+-- people open every door that is not locked, with its own animation. So the lock is lifted for the one who stands in front of the door and faces it, through the game's
+-- own door system; HE opens it. As soon as nobody of them is there any more the door closes and is locked again. For her the door is locked the rest of the time, but
+-- she can slip through while one of them has it open. Before, the 1 s loop below locked the door again in his face (vise.log of build .181: D22).
+-- Not used: OBJECT::_SET_DOOR_ACCESS_GROUP / _TYPE. By name they are what the game's police use, but nobody knows their values.
+SLOW.PASS = { on = {}, told = {} } :: any
+function SLOW.door_pass_people(): { any }
+	local list = {}
+	local function add(e: any): ()
+		if nat(N.ENTITY_EXISTS, e) ~= true then return end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
+		if type(x) ~= "number" or (x + 960) ^ 2 + (y + 1240) ^ 2 > 3600.0 or NPC.down(e) then return end
+		local h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
+		list[#list + 1] = { x = x, y = y, z = z, fx = -math.sin(h), fy = math.cos(h) }
+	end
+	for _, units in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, k in { 99, 1099 } do
+			local Z = units and units[k]
+			for _, O in ipairs(Z and Z.officers or {}) do if O.ped and not O.down then add(O.ped) end end
+		end
+	end
+	if NPC.EYE.alarm then
+		for n, L in NPC.CROWD.live do if NPC.EYE_GUARD[n.kind] and L.e and not NPC.EYE.dead[n] then add(L.e) end end
+	end
+	return list
+end
+function SLOW.door_pass_tick(): () -- five times a second
+	local P, C = SLOW.PASS, SLOW.cards
+	if SLOW.FR.n % 12 ~= 5 then return end
+	local people = CFG.units_open_doors ~= false and not SLOW.REST.closed and SLOW.door_pass_people() or {}
+	if #people == 0 and next(P.on) == nil then return end
+	for _, m in C.doors do
+		local id = m.door_id
+		local on = P.on[id]
+		local rule = SLOW.door_rule(id)
+		if C.open[id] or C.forced and C.forced[id] or rule.locked == false or rule.button then P.on[id] = nil continue end
+		-- the door itself; m is the place in front of it, 0.9 m away (C.pos is only known once she was within 15 m)
+		local q = C.pos[id] or (m.center and m) or { x = m.x - math.sin(m.h or 0) * 0.9, y = m.y + math.cos(m.h or 0) * 0.9 }
+		local there = false
+		for _, w in people do
+			local dx, dy = q.x - w.x, q.y - w.y
+			local d = math.sqrt(dx * dx + dy * dy)
+			if math.abs(w.z - m.z) < 1.6 and (on and d < 2.2 or d < 1.7 and dx * w.fx + dy * w.fy > 0.4 * d) then there = true break end
+		end
+		if there then
+			if not on then
+				on = {}
+				P.on[id] = on
+				C.shut[id] = nil
+				if C.closing then C.closing[id] = nil end
+				if C.relock then C.relock[id] = nil end
+				P.told[id] = (P.told[id] or 0) + 1
+				if P.told[id] <= 2 then
+					LOGN.n = 0
+					log_("doors: " .. SLOW.door_name(id) .. ": one of the officers or guards stands before it, unlocked for him")
+				end
+				SLOW.door_free(id)
+			end
+			on.gone = 0
+		elseif on then
+			on.gone += 1
+			if on.gone >= 4 then
+				P.on[id] = nil
+				C.closing = C.closing or {}
+				C.closing[id] = SLOW.FR.n -- door_lock closes it and locks it once it is shut
+				if P.told[id] <= 2 then
+					LOGN.n = 0
+					log_(string.format("doors: %s: he is through (open ratio %.2f), it closes and is locked again", SLOW.door_name(id), tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0))
+				end
+			end
+		end
+	end
+end
 function SLOW.door_lock(m: any): ()
 	local C, id = SLOW.cards, m.door_id
+	if SLOW.PASS.on[id] then return end -- an officer or guard is just going through
 	C.closing = C.closing or {}
 	local rule = SLOW.door_rule(id)
 	if rule.is_open == true then -- starts open: never locked, door_start_tick swings it open
@@ -553,6 +627,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		if C.closing and next(C.closing) ~= nil then
 			for _, m in C.doors do if C.closing[m.door_id] then SLOW.door_lock(m) end end
 		end
+		SLOW.door_pass_tick()
 		SLOW.door_drive_tick()
 		SLOW.door_start_tick(x, y, z)
 		SLOW.door_switch_tick(x, y, z)
@@ -720,7 +795,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
 		local r = SLOW.door_rule(m.door_id)
-		if q and not r.button and (r.prompt or not C.open[m.door_id] and not (C.forced and C.forced[m.door_id])) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt or SLOW.locked_custom(r)) and math.abs(z - m.z) < 1.5 then
+		if q and not r.button and not SLOW.PASS.on[m.door_id] and (r.prompt or not C.open[m.door_id] and not (C.forced and C.forced[m.door_id])) and r.locked ~= false and (r.keycard ~= false or r.snap_gun ~= false or r.prompt or SLOW.locked_custom(r)) and math.abs(z - m.z) < 1.5 then
 			local d = math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2)
 			for _, sl in SLOW.PAD_SLOT do
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]

@@ -85,6 +85,7 @@ return function(): any
 		wanted_on_alarm = 4,
 		big_heist_seconds = 300,
 		guard_accuracy = 65,
+		units_open_doors = true,
 		vault_money_loose = 15,
 		vault_music = false,
 		vault_music_volume = 0.6,

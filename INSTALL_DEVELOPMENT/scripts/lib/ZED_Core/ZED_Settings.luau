@@ -438,6 +438,7 @@ return {
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		big_heist_seconds = 60, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
 		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
+		units_open_doors = true, -- our officers and the guards of the bank (after the alarm) get through locked doors: the lock is lifted while one of them stands before the door, he opens it himself, then it is locked again; false = locked for them too
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
 		-- the next three count for the guards of ALL banks
 		guard_sight_range = 45.0, -- metres: beyond this distance a guard is not sent after you, even when he sees you (whether he does is the game's own answer)
