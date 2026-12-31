@@ -518,7 +518,7 @@ function SLOW.code_draw(Draw: any): ()
 	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "ARROWS", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any
-SLOW.WIRE_CLIP = "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct"
+SLOW.WIRE_CLIP = Animation.CLIPS.work[1] -- was the clip for a button under a counter, over and over: looked funny at the alarm box (reported by the user)
 function SLOW.wire_new(): ()
 	local G = SLOW.WIRE
 	G.w, G.sel, G.flash, G.state, G.t = {}, 1, 0.0, "play", 0.0

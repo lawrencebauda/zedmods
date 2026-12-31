@@ -1321,6 +1321,53 @@ function NPC.eye_order(ped, n: any, L: any): ()
 		end })
 	end
 end
+-- NOBODY IN THE SAME PLACE (reported by the user: some ducked at the same coordinates). After the alarm, twice a second: two who are not on the move and nearer to each other than
+-- people_apart: the one who comes later in the list gets up, goes a step or two to a free place in the same room and ducks there. Three times at most for one person.
+function NPC.apart(ped: any, step: number): ()
+	local E, need = NPC.EYE, math.clamp(tonumber(CFG.people_apart) or 0.9, 0.0, 2.0)
+	E.apart_t = (E.apart_t or 0.0) - step
+	if need <= 0.0 or E.apart_t > 0.0 then return end
+	E.apart_t = 0.5
+	local at = {}
+	for _, n in NPC.load() do
+		local L = NPC.CROWD.live[n]
+		if L and NPC.ok(L.e) and not E.dead[n] and not L.out then
+			local x, y, z = nat(N.GET_ENTITY_COORDS, L.e, true)
+			if type(x) == "number" then
+				at[#at + 1] = { n = n, L = L, x = x, y = y, z = z, still = (tonumber(nat({ "ENTITY::GET_ENTITY_SPEED", "h->f32" }, L.e)) or 0.0) < 0.4 }
+			end
+		end
+	end
+	local function free(x: number, y: number, z: number, me: any): boolean
+		for _, o in at do if o ~= me and math.abs(o.z - z) < 1.5 and (o.x - x) ^ 2 + (o.y - y) ^ 2 < (need + 0.1) ^ 2 then return false end end
+		return true
+	end
+	for i, a in at do
+		local L = a.L
+		if not a.still or L.rise or L.sit or NPC.EYE_GUARD[a.n.kind] or NPC.falls(L.e) or Animation.acting(L.e) or (L.moved or 0) >= 3 then continue end
+		local near = false
+		for j = 1, i - 1 do
+			local b = at[j]
+			near = near or b.still and math.abs(b.z - a.z) < 1.5 and (b.x - a.x) ^ 2 + (b.y - a.y) ^ 2 < need * need
+		end
+		if not near then continue end
+		L.moved = (L.moved or 0) + 1
+		local room = SLOW.room_at(a.x, a.y, a.z)
+		local turn = math.random() * 6.28
+		for k = 0, 15 do
+			local r, w = need + (k < 8 and 0.3 or 1.0), turn + k * 0.785
+			local x, y = a.x + math.cos(w) * r, a.y + math.sin(w) * r
+			if free(x, y, a.z, a) and SLOW.room_at(x, y, a.z) == room and SLOW.ray(L.e, a.x, a.y, a.z, x + math.cos(w) * 0.3, y + math.sin(w) * 0.3, a.z) == nil then
+				a.x, a.y = x, y
+				if L.moved == 1 then log_("people: " .. NPC.name(a.n) .. " ducks in somebody else's place, goes a step aside") end
+				Animation.act(L.e, { wait = 0.6, pace = 2.0, spot = { x = x, y = y, z = a.z }, order = function(e: any)
+					pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
+				end })
+				break
+			end
+		end
+	end
+end
 -- a guard after the alarm: NPC.guard_hunt in part 1. Back at his post he only attacks in restricted areas.
 function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number, free: boolean): ()
 	local E = NPC.EYE
@@ -1628,7 +1675,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			end
 		end
 	end
-	if E.alarm then return end
+	if E.alarm then NPC.apart(ped, step) return end
 	if not E.who then NPC.talk(ped, x, y, z) end
 	if seen and not E.who then
 		E.seen_t += step

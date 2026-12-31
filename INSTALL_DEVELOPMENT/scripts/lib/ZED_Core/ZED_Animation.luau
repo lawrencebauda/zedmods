@@ -60,6 +60,15 @@
 --   NEVER use N.CLEAR_TASKS (CLEAR_PED_TASKS_IMMEDIATELY), SET_ENTITY_COORDS or SET_ENTITY_HEADING on somebody the player can see: those are the jumps.
 --   Example: the people of the big bank (ZED_NPC.luau).
 --
+-- 4b. HER HANDS AT WORK: small scenes, ready to use
+--   Animation.CLIPS                  the clips of the game this mod uses for that; every one has been seen playing in the game. New ones belong here
+--   Animation.grab(ped, o)           TAKES a small thing: walks up to it, looks at it, reaches, it goes into her hand and into her pocket
+--       o.point = { x, y, z }        where it lies     o.prop = the thing (may be nil)     o.clock = f, seconds that only go up (REQUIRED)
+--       o.take = f                   called once, when her hand is there: from now on it is hers. o.done = f(ok), called at the end; false = the player walked on
+--   Animation.tap(ped, o)            HOLDS A CARD to a reader: o.point = the reader, o.model = key of the card's model, o.touch = f, called once at the reader, o.done = f(ok)
+--   Both come back at once. Never without an end: when a clip does not load or play, take / touch and done are called all the same.
+--   Example: the cards and the doors of the big bank (ZED_BigDoors.luau).
+--
 -- 5. PROPS IN A HAND
 --   local hand = Animation.hand(ped, bone, model, { x, y, z })   gets the hand ready; call it a second or so before the prop is taken, in a coroutine (it waits
 --                                    a few frames). bone = index of the hand point (PH_R_Hand), model = key of any LOADED model, x, y, z = a place nobody
@@ -707,6 +716,155 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 	return self
 end
 -- [END PROTECTED: walking up to it]
+
+-- ===== her hands at work: taking a card, holding it to a reader =====
+
+local PICK = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@"
+Animation.CLIPS = {
+	reach = { PICK .. "stand_enter", "enter_back_rf" }, -- a hand goes out to a counter: 0.9 s
+	lift = { PICK .. "stand_exit_withprop", "exit_front" }, -- takes something up from there
+	pocket = { "ambient@iteminteraction@inspection@misc@harddrive@righthand@female@2h", "putaway" }, -- a small thing in the right hand is put away: 1.2 s
+	work = { "ambient@scenarios@stand@counter@computer@female_a@average@base", "base" }, -- both hands busy in front of her, goes round and round
+}
+-- how a card sits in her right hand: offset from the hand point in metres, turn in degrees (change here when it looks wrong in the game)
+Animation.CARD_HOLD = { x = 0.0, y = 0.0, z = 0.0, rx = 0, ry = 0, rz = 0 }
+Animation.REACH = 0.57 -- metres in front of her where the hand of the reach goes to
+local HAND_BONE = { "0x41A551CEC0BD72F7", "h,i32->i32" } -- PED::GET_PED_BONE_INDEX
+local CLIP_TIME = { "0x61D7758C9D8ADFC7", "h,u32,u32->f32" } -- ENTITY::GET_ENTITY_ANIM_CURRENT_TIME
+local BLEND = 0.35
+-- plays clips one after the other, each blends into the next. A step: { clip, at = 0..1, fn = called there, leave = 0..1 on to the next }
+-- false = the player walked on (only as long as free() is true), or nothing played
+local function chain(ped: any, steps: any, clock: any, off: any, free: any, each: any, over: number): boolean
+	local t0 = clock()
+	for _, s in ipairs(steps) do nat(N.REQ_ANIM_DICT, vise.joaat(s.clip[1])) end
+	while true do
+		local ready = true
+		for _, s in ipairs(steps) do ready = ready and nat(N.ANIM_DICT_LOADED, vise.joaat(s.clip[1])) == true end
+		if ready then break end
+		if clock() - t0 > 3.0 then log_("animation: the clips for her hands did not load") return true end
+		if off() then return false end
+		vise.wait(0)
+	end
+	for i, s in ipairs(steps) do
+		local dh, ch, last = vise.joaat(s.clip[1]), vise.joaat(s.clip[2]), i == #steps
+		local p = buffer.create(0x200) -- ScriptedAnimParams, as in at_place
+		buffer.writeu32(p, 0x08, dh)
+		buffer.writeu32(p, 0x0C, ch)
+		buffer.writef32(p, 0x14, 1.0)
+		buffer.writef32(p, 0x18, 1.0)
+		buffer.writef32(p, 0x20, BLEND)
+		buffer.writef32(p, 0x24, BLEND)
+		buffer.writei32(p, 0x28, -1)
+		buffer.writeu32(p, 0x38, (last and 0 or 2) + over) -- 2 = holds its last pose until the next one takes over
+		buffer.writef32(p, 0x50, BLEND)
+		nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+		local from, seen, done = clock(), false, s.fn == nil
+		while clock() - from < 4.0 do
+			vise.wait(0)
+			each()
+			if free() and off() then
+				if over > 0 then Animation.stop_clip(ped, dh, ch, BLEND) else nat(N.CLEAR_TASKS_SOFT, ped, false, false) end
+				return false
+			end
+			if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) == true then
+				seen = true
+				local at = tonumber(nat(CLIP_TIME, ped, dh, ch)) or 0.0
+				if not done and at >= (s.at or 0.5) then done = true s.fn() end
+				if done and at >= (s.leave or 0.97) then break end
+			elseif seen or clock() - from > 0.6 then
+				break
+			end
+		end
+		if not done then s.fn() end
+		if not seen then log_("animation: " .. s.clip[2] .. " did not play") break end
+	end
+	return true
+end
+-- both scenes: hands free, up to the thing, look at it, then the clips
+local function hands_on(ped: any, o: any, what: string, scene: any): ()
+	Animation.job(function()
+		local hands = Animation.hands(ped)
+		local hit, ok = false, false
+		local tidy = nil :: any
+		local function act(): () -- take / touch: once, whatever happens
+			if hit then return end
+			hit = true
+			local fine, err = pcall(o.take or o.touch)
+			if not fine then log_("animation: " .. what .. ": " .. tostring(err)) end
+		end
+		local fine, err = pcall(function()
+			local off = Input.move_watch(o.clock)
+			local full = Animation.carried(ped)
+			if full >= 2 then ok = true act() return end -- a bag in each hand: no hand is free
+			hands:holster()
+			local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+			if type(x) ~= "number" then ok = true act() return end
+			local dx, dy = o.point.x - x, o.point.y - y
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d > (o.touch and 1.35 or Animation.REACH + 0.35) then -- (at a door she stands right already: a step there only twisted her about)
+				-- too far for her arm: a step or two up to it. Furniture in the way: she reaches from where she gets to
+				local spot = { x = o.point.x - dx / d * Animation.REACH, y = o.point.y - dy / d * Animation.REACH, z = o.point.z, h = math.atan2(-dx, dy) }
+				local there, info = Animation.walk_to(ped, spot, { clock = o.clock, cancel = off })
+				if not there and info and info.cancelled then return end
+			end
+			if not Animation.face(ped, o.point, { clock = o.clock, cancel = off }) and off() then return end
+			hands:empty()
+			local bone = nat(HAND_BONE, ped, 28422) -- PH_R_Hand
+			tidy = { bone = type(bone) == "number" and bone > 0 and bone or nil }
+			ok = scene(tidy, off, function(): boolean return not hit end, full > 0 and Animation.OVER_CARRY or 0, act)
+		end)
+		if not fine then
+			log_("animation: " .. what .. ": " .. tostring(err))
+			nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+			ok = true
+		end
+		if ok then act() end
+		if tidy then
+			if tidy.hand then tidy.hand:stop() end
+			if tidy.prop then SLOW.kill(tidy.prop) end
+		end
+		hands:draw()
+		log_(string.format("animation: %s: %s", what, hit and "done" or "the player walked on"))
+		if o.done then pcall(o.done, hit) end
+	end)
+end
+function Animation.grab(ped: any, o: any): ()
+	hands_on(ped, o, "takes it", function(T: any, off: any, free: any, over: number, act: any): boolean
+		local function each(): () if T.hand then T.hand:tick(o.clock()) end end
+		if o.prop and T.bone and o.model then T.hand = Animation.hand(ped, T.bone, o.model, { o.point.x, o.point.y, o.point.z - 3.0 }) end
+		return chain(ped, {
+			{ clip = Animation.CLIPS.reach, leave = 0.62 },
+			{ clip = Animation.CLIPS.lift, at = 0.06, leave = 0.26, fn = function()
+				act()
+				if not o.prop or not vise.native.handle_valid(o.prop) or nat(N.ENTITY_EXISTS, o.prop) ~= true then return end
+				T.prop = o.prop -- from here on it is taken away at the end, whatever happens
+				local H = Animation.CARD_HOLD
+				if T.bone then
+					Props.hold(o.prop, false)
+					if not (T.hand and T.hand:take(o.prop, H, 0.2, o.clock())) then Props.attach(o.prop, ped, T.bone, H.x, H.y, H.z, math.rad(H.rx), math.rad(H.ry), math.rad(H.rz), true) end
+				else
+					Props.show(o.prop, false)
+				end
+			end },
+			{ clip = Animation.CLIPS.pocket, at = 0.5, leave = 0.9, fn = function() if T.prop then Props.show(T.prop, false) end end },
+		}, o.clock, off, free, each, over)
+	end)
+end
+function Animation.tap(ped: any, o: any): ()
+	hands_on(ped, o, "holds the card to the reader", function(T: any, off: any, free: any, over: number, act: any): boolean
+		if o.model and T.bone and Props.load(o.model, 30) then T.prop = Animation.hidden_prop(o.model, { o.point.x, o.point.y, o.point.z - 3.0 }, 20) end
+		if T.prop then
+			local H = Animation.CARD_HOLD
+			Props.hold(T.prop, false)
+			Props.attach(T.prop, ped, T.bone, H.x, H.y, H.z, math.rad(H.rx), math.rad(H.ry), math.rad(H.rz), true)
+		end
+		return chain(ped, {
+			{ clip = Animation.CLIPS.reach, at = 0.25, leave = 0.62, fn = function() if T.prop then Props.show(T.prop, true) end end }, -- it comes out as the arm goes forward
+			{ clip = Animation.CLIPS.lift, at = 0.05, leave = 0.24, fn = act },
+			{ clip = Animation.CLIPS.pocket, at = 0.5, leave = 0.9, fn = function() if T.prop then Props.show(T.prop, false) end end },
+		}, o.clock, off, free, function() end, over)
+	end)
+end
 
 -- ===== other people =====
 

@@ -116,6 +116,7 @@ return {
 		key_spikes = "B", -- drops a spike strip behind you while you drive a DQ cruiser, one of the police cars this mod sends (no other police car); "" = no key
 		pad_spikes = "", -- the same on the controller, for example "DPAD_LEFT"; "" = none, because the game itself uses every button in a car
 		spikes_prompt = true, -- "B DROP SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready; false = no prompt (its words: ZED_Prompts.luau)
+		spikes_key_ammo = 3, -- how many a DQ cruiser holds when you steal it, less what its officers have already dropped; 0 = no limit
 		spikes_key_again = 5.0, -- seconds until you can drop the next one
 		fix_toggle_key = "F11", -- turns all fixes on / off while playing ("" = no key)
 	},
@@ -401,15 +402,27 @@ return {
 		zone_far_corners = 2.2, -- far behind you and out of your sight they take corners this much faster than normal and hold the road as if on rails (1 to 4); 0 = off
 		zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
 		zone_cruiser_catch_up = true, -- the further behind you, the faster they catch up, also where you can see them (then only on straights, with normal corners)
+		zone_band_stop = 40.0, -- catching up (rubber banding): closer than this many metres they are ordinary cars, no help any more
+		zone_band_watched = 4.0, -- they get no help while you look at them; only when you have looked at them for this many seconds without a break they do
+		zone_band_seconds = 15.0, -- YOU CAN GET AWAY: after this many seconds of help a car gets none ...
+		zone_band_rest = 10.0, -- ... for this many seconds
+		zone_escape_distance = 300.0, -- YOU CAN GET AWAY: cars further behind than this many metres get no help at all
 		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
 		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
 		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
+		zone_pit_hit_speed = 12.0, -- how much faster than you, in km/h, a cruiser may be when it hits you (2 to 60)
+		zone_pit_no_throw = true, -- your car is not thrown through the air when they hit it; false = whatever the game makes of it
 		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
 		zone_spikes_first = 12.0, -- seconds of chase before the first one
 		zone_spikes_again = 25.0, -- seconds until the next one
-		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, what you drive, where you are
+		zone_spikes_accuracy = 80, -- out of 100 strips so many lie in your way, the others beside it (0 to 100). You can still steer around them
+		zone_spikes_ammo = 3, -- how many each cruiser has; 0 = no limit
+		zone_spikes_boost = 1.0, -- how hard they speed up to get past you: 0.5 = gently, 2 = brutally (0.3 to 3)
+		zone_spikes_tactics = true, -- a second cruiser closes the other side of your lane, and the one in front swerves away after the drop; false = only the drop
+		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, where you are
+		zone_radio_vehicle = false, -- also what you drive. Off: the radio then spoke of an "unidentified aircraft"
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
@@ -436,9 +449,16 @@ return {
 		zone_big_ff50_shot_seconds = 2.0, -- BIG BANK only: officers with the FF-50 have ONE round per reload; at least this many seconds between two shots; 0 = full magazines
 		zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you have stars
 		zone_flash = true, -- ALL BANKS: every officer of ours has one flash grenade in his pocket; using it is up to the game's own AI; false = none
+		zone_flash_throw = true, -- ALL BANKS: they throw them at where they see you, or have just seen you; false = only when the game's own AI wants to (hardly ever)
+		zone_flash_every = 12.0, -- seconds between two throws, whoever throws
+		zone_flash_memory = 8.0, -- you are out of sight: for so many seconds they still throw at where they saw you last
 		zone_flash_again = 20.0, -- seconds after an officer has thrown his flash grenade until he has a new one; 0 = only one for each
 		zone_big_harder = true, -- BIG BANK only: after its alarm, the longer you stay inside the harder it gets: better aim, faster replacements, more officers who push harder; false = always the same
 		zone_big_harder_seconds = 45, -- BIG BANK only: seconds inside for one level, there are 4
+		zone_big_elevator = true, -- BIG BANK only: when you stay on its roof, officers come up with the elevator; false = they do not
+		zone_big_elevator_seconds = 10.0, -- BIG BANK only: how long you have to be up there before they come
+		zone_big_elevator_officers = 3, -- BIG BANK only: how many ride up together (1 to 4)
+		zone_big_elevator_again = 20.0, -- BIG BANK only: seconds until the next ones
 		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
@@ -456,6 +476,9 @@ return {
 		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
 		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
+		zone_helicopter_relief_range = 400.0, -- ... as soon as the game's one is this near to you, in metres
+		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
+		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 		zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier
@@ -513,6 +536,8 @@ return {
 		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle opens, in seconds; no time runs meanwhile; 0 = none
 		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave the code puzzle with Backspace (B), in seconds; 0 = none
 		puzzle_lanes = 5, -- lanes (columns) of numbers in the code puzzle, 4 to 8; more = harder
+		card_animations = true, -- she reaches for a card, puts it away, and holds the card to the reader at a door; false = both happen at once, without moving
+		people_apart = 0.9, -- after the alarm: metres between two people who duck; who is nearer goes a step aside first; 0 = off
 		card_focus_look = 4, -- the cards in the game's Focus view: which of its looks they get, 1 to 35; 0 = off
 		card_focus_ring = 0.35, -- the pulsing rings around the cards in Focus (drawn by the mod): how far they reach, in metres; 0 = none
 		card_focus_ring_alpha = 0.17, -- how strong these rings are, 0 to 1 (0.15 = like the game's own)
@@ -537,6 +562,7 @@ return {
 		--   alarm     true  = kicking, ramming or blowing this door open sets off the bank's alarm: 4 stars (not when you cut the alarm on the roof) and
 		--                     our police. The right card and the Snap Gun stay silent
 		--             false = no alarm from this door, however it is opened. (No such entry, as in older files: the same as kick)
+		--   blast_alarm  true = blowing this door open sets off the alarm at once, also with alarm = false; false = never. (No such entry: as alarm says)
 		-- Examples:  keycard only          -> keycard = true,  snap_gun = false, kick = false
 		--            snap gun only         -> keycard = false, snap_gun = true,  kick = false
 		--            card, snap gun, kick  -> all three true
@@ -598,7 +624,7 @@ return {
 			{ id = "0xFF6A138D1BA5A908", name = "D24", modded = true,  locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, prompt_at = "auto", handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, prompt_at = "auto", handle = { -979.25, -1243.08, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },
 			{ id = "0x2FD07CC475C1D79D", name = "X1",  modded = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -954.734, y = -1235.0,   z = -0.019, h = 5.9329, prompt_at = "auto", handle = { -954.36, -1235.14, -0.12 } },
-			{ id = "0x1E595BE4F4838117", name = "X2",  modded = true,  locked = true,  is_open = false, keycard = true,  card = "any", snap_gun = false, kick = false, rammable = false, alarm = false, locked_prompt = "BANK CARD REQUIRED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
+			{ id = "0x1E595BE4F4838117", name = "X2",  modded = true,  locked = true,  is_open = false, keycard = true,  card = "any", snap_gun = false, kick = false, rammable = false, alarm = false, blast_alarm = true, locked_prompt = "BANK CARD REQUIRED", x = -959.341, y = -1215.424, z = 0.166,  h = 5.9341, button = { -962.62, -1214.48, -1.13 }, prompt_at = "auto", handle = { -958.97, -1215.56, 0.07 } },
 			{ id = "0xA8922091492D71AA", name = "X3",  modded = true,  locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  alarm = false, locked_prompt = "auto", x = -961.6,   y = -1230.677, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -961.74, -1231.05, -0.12 } },
 			{ id = "0xE5C97112ADB02A14", name = "X4",  modded = false, locked = true,  is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = false, rammable = true,  alarm = false, locked_prompt = "auto", x = -963.383, y = -1235.775, z = -0.023, h = 4.3621, prompt_at = "auto", handle = { -963.52, -1236.15, -0.12 } },
 			{ id = "0x7F46F70C393E0286", name = "X5",  modded = false, locked = false, is_open = false, keycard = true,  card = 1, snap_gun = true,  kick = true,  rammable = false, alarm = true,  locked_prompt = "auto", x = -961.151, y = -1235.585, z = 0.002,  h = 4.3621, prompt_at = "auto", handle = { -961.29, -1235.96, -0.10 } },

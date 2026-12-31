@@ -1,0 +1,289 @@
+-- ============================================================================
+-- ZED_Bank SQUAD MOVES - what our officers do on foot besides the game's own police AI:
+--   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
+--   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
+--
+-- A part of ZED_DeathSquad.luau (that file is near the 256 KB a script file may have): only that one loads it, and calls these from Squad.watch.
+-- Settings: zone_big_elevator*, zone_flash* in ZED_Settings.luau. vise.log: lines with "elevator:" and "flash grenade:".
+-- Asked for by the user, 2026-12-31. GTA VI + VISE only (no GTA V / FiveM); read AI_MODDING_CONTEXT.md before changing a native.
+-- ============================================================================
+local Core = require("ZED_Core/ZED_Core")
+local Props = require("ZED_Core/ZED_Props")
+local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
+
+return function(Squad: any, X: any): ()
+
+-- SHE CAMPS ON THE ROOF of the big bank (wished by the user): they come up with the elevator. After zone_big_elevator_seconds up there, up to zone_big_elevator_officers who
+-- do not see her run to the elevator in the lobby, wait for it, get in, ride up and go after her from there; then the next ones.
+-- The elevator is the game's own (VISE: MISC::_..._ELEVATOR); it is told where to go, its doors do the rest. UNVERIFIED IN GAME when written: whether it takes them along. So who is
+-- still down there when it has arrived is put into it, behind its closed doors or where she does not look; never seen. vise.log: lines with "elevator:".
+Squad.LIFT = { id = 0xD72E9CC2 - 0x100000000, lobby = 1, roof = 6, x = -975.22, y = -1234.97, z = 5.62, -- its car in the lobby (vise.log, she got in)
+	fx = 0.94, fy = -0.34, -- the way out of it there
+	up = { -980.38, -1233.02, 45.54 }, land = { -978.56, -1242.84, 45.54 }, -- its car on the roof; the place before the door to the roof (D25)
+	camp = 0.0, off = 0.0, said = 0 }
+local function lift_say(text: string): ()
+	if Squad.LIFT.said < 40 then
+		Squad.LIFT.said += 1
+		log_("elevator: " .. text)
+	end
+end
+local function lift_ask(hash: string, sig: string, ...: any): any
+	local ok, r = pcall(ncall, hash, sig, ...)
+	return ok and r or nil
+end
+local function lift_send(floor: number): () lift_ask("0x44237F5568BF8AB6", "i32,i32,b->", Squad.LIFT.id, floor, true) end
+local function lift_floor(): number? return tonumber(lift_ask("0x3E6850828449100F", "i32->i32", Squad.LIFT.id)) end
+local function lift_doors(): number return tonumber(lift_ask("0x94EEF9AB986182A1", "i32->f32", Squad.LIFT.id)) or 0.0 end
+local function lift_car(): (number?, number, number)
+	local car = lift_ask("0x4AA9A66CA9376574", "i32->h", Squad.LIFT.id)
+	if type(car) ~= "string" or not vise.native.handle_valid(car) or not X.exists(car) then return nil, 0.0, 0.0 end
+	return nat(N.GET_ENTITY_COORDS, car, true)
+end
+local function lift_go(ped: any, x: number, y: number, z: number, pace: number): ()
+	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", ped, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0) -- TASK::TASK_GO_TO_COORD_ANY_MEANS
+end
+function Squad.lift_tick(step: number): () -- four times a second, from Squad.watch
+	local L = Squad.LIFT
+	local Z, her = SLOW.heist.zones[99], player()
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if her then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
+	local on = Z and type(hx) == "number" and not SLOW.paused and CFG.zone_big_elevator ~= false and not Z.retreating and X.stars(Z, her) > 0
+		and hz > 40.0 and (hx + 965.0) ^ 2 + (hy + 1240.0) ^ 2 < 3600.0
+	L.camp = on and L.camp + step or 0.0
+	L.off = math.max(0.0, L.off - step)
+	local function free(O: any, why: string): ()
+		O.lift = nil
+		if Z and her and X.exists(O.ped) and not O.down then X.pursue(Z, O, her, why, true) end
+	end
+	local R = L.run
+	if not R then
+		if L.camp < math.max(0.0, tonumber(CFG.zone_big_elevator_seconds) or 10.0) or not on or L.off > 0.0 then return end
+		L.off = 3.0
+		local near = {}
+		for _, O in ipairs(Z.officers or {}) do
+			if O.down or O.marksman or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			if type(x) == "number" and z < 40.0 then near[#near + 1] = { O = O, d = dist(x, y, z, L.x, L.y, L.z) } end
+		end
+		if #near == 0 then return end
+		table.sort(near, function(a, b) return a.d < b.d end)
+		R = { list = {}, step = "walk", t = 0.0, again = 0.0 }
+		for i = 1, math.min(#near, math.clamp(math.floor(tonumber(CFG.zone_big_elevator_officers) or 3), 1, 4)) do
+			local O = near[i].O
+			O.vault, O.lift = nil, true
+			local across = (i - 2) * 0.8
+			table.insert(R.list, { O = O, x = L.x + L.fx * 2.2 - L.fy * across, y = L.y + L.fy * 2.2 + L.fx * across })
+			nat(N.CLEAR_TASKS_SOFT, O.ped, false, false)
+			lift_go(O.ped, R.list[i].x, R.list[i].y, L.z, 2.0)
+		end
+		L.run = R
+		lift_say(string.format("she has been on the roof for %.0f s: %d officer(s) go to the elevator, the nearest %.0f m away", L.camp, #R.list, near[1].d))
+		return
+	end
+	-- who is still with it
+	for i = #R.list, 1, -1 do
+		local O = R.list[i].O
+		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then
+			O.lift = nil
+			table.remove(R.list, i)
+		end
+	end
+	local function stop(why: string, wait: number): ()
+		for _, P in ipairs(R.list) do free(P.O, why) end
+		lift_say(why)
+		L.run, L.off = nil, wait
+	end
+	if #R.list == 0 then return stop("nobody is left of them", 5.0) end
+	-- she has come down, or she is in it herself: they do without
+	if R.step ~= "ride" and (not on or lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, her) == true) then return stop(on and "she is in it herself" or "she is not up there any more", 5.0) end
+	R.t += step
+	R.again += step
+	local function next_step(name: string): () R.step, R.t, R.again = name, 0.0, 0.0 end
+	if R.step == "walk" or R.step == "call" then
+		local here = 0
+		for _, P in ipairs(R.list) do
+			local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+			P.near = type(x) == "number" and (x - P.x) ^ 2 + (y - P.y) ^ 2 < 6.0 and math.abs(z - L.z) < 1.5
+			if P.near then here += 1
+			elseif R.again >= 4.0 then lift_go(P.O.ped, P.x, P.y, L.z, 2.0) end -- something else gave him an order, or he is held up
+		end
+		if R.again >= 4.0 then R.again = 0.0 end
+		if R.step == "walk" then
+			if here == #R.list or here > 0 and R.t > 30.0 then
+				for i = #R.list, 1, -1 do -- who is still far away does not come
+					if not R.list[i].near then free(table.remove(R.list, i).O, "") end
+				end
+				lift_ask("0x4DF095208267EDC3", "i32->", L.id) -- MISC::_ENABLE_ALL_FLOORS_OF_ELEVATOR
+				lift_send(L.lobby)
+				next_step("call")
+			elseif R.t > 60.0 then return stop("they do not get to the elevator", 30.0) end
+		else
+			local open = lift_floor() == L.lobby and lift_doors() > 0.5
+			if open or R.t > 20.0 then
+				if not open then lift_say(string.format("it does not come (floor %s, doors %.2f)", tostring(lift_floor()), lift_doors())) end
+				local cx, cy = lift_car()
+				if not open or not cx or (cx - L.x) ^ 2 + (cy - L.y) ^ 2 > 9.0 then cx, cy = L.x, L.y end
+				if open then
+					for i, P in ipairs(R.list) do
+						nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
+						lift_go(P.O.ped, cx :: number + (i - 2) * 0.3, cy + (i - 2) * -0.45, L.z, 1.0)
+					end
+				end
+				next_step(open and "board" or "ride")
+			end
+		end
+	elseif R.step == "board" then
+		local inside = 0
+		for _, P in ipairs(R.list) do if lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, P.O.ped) == true then inside += 1 end end
+		if inside == #R.list or R.t > 8.0 then
+			lift_say(string.format("%d of %d are in it after %.0f s, up to the roof", inside, #R.list, R.t))
+			lift_send(L.roof)
+			next_step("ride")
+		end
+	elseif R.step == "ride" then
+		local there = lift_floor() == L.roof
+		if there and R.t > 3.0 or R.t > 40.0 then
+			local cx, cy, cz = lift_car()
+			local shut = there and lift_doors() < 0.2
+			if not there or not cx or cz < 40.0 then cx, cy, cz = L.up[1], L.up[2], L.up[3] - 0.94 end
+			local rode, put = 0, 0
+			for i, P in ipairs(R.list) do
+				local _, _, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+				if type(z) == "number" and z > 40.0 then rode += 1 continue end
+				-- it left without him: he is set down where it stops. In it when it is there and she cannot look into it, else in front of the door to the roof
+				local a = there and (shut or not Squad.in_view(cx :: number, cy, cz + 1.0, 1.5)) and { cx, cy, cz + 0.94 } or L.land
+				if not Squad.in_view(a[1], a[2], a[3], 1.5) or a ~= L.land and shut then
+					nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
+					put += 1
+				end
+			end
+			if rode + put < #R.list and R.t < 60.0 then return end -- she looks there: a moment later
+			lift_say(string.format("on the roof after %.0f s, it says floor %s: %d rode up, %d were set down out of her sight", R.t, tostring(lift_floor()), rode, put))
+			for _, P in ipairs(R.list) do free(P.O, "came up with the elevator") end
+			L.watch = { list = R.list, t = 0.0 }
+			L.run, L.off = nil, math.max(5.0, tonumber(CFG.zone_big_elevator_again) or 20.0)
+		end
+	end
+end
+-- somebody who does not get out of it (its doors stay shut): in front of the door to the roof, when she does not look
+function Squad.lift_after(step: number): ()
+	local W = Squad.LIFT.watch
+	if not W then return end
+	W.t += step
+	if W.t < 10.0 then return end
+	Squad.LIFT.watch = nil
+	local u, a = Squad.LIFT.up, Squad.LIFT.land
+	for i, P in ipairs(W.list) do
+		if not X.exists(P.O.ped) or P.O.down then continue end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+		if type(x) == "number" and z > 40.0 and (x - u[1]) ^ 2 + (y - u[2]) ^ 2 < 2.5 and not Squad.in_view(a[1], a[2], a[3], 1.5) and X.unseen(P.O.ped, 0.0) then
+			nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
+			lift_say("an officer did not get out of it, he stands before the door to the roof now")
+		end
+	end
+end
+
+-- FLASH GRENADES (reported by the user: they do not use theirs at the big bank). Each carries the game's own, but the game's AI hardly ever throws one (twice in all logs), and
+-- ordering a throw did nothing (5 of 5, build .169). So the throw is ours: a small dark can flies from his hand in an arc, lies there for a moment - time to run - and goes off
+-- with the game's own flash explosion. FAIR: only somebody who sees her, or saw her in the last zone_flash_memory seconds and has a free line to that place, can throw; never
+-- closer than FL.near, and it lands a step or two beside her. One at a time, zone_flash_every seconds between two; who has thrown waits zone_flash_again for his next one.
+Squad.flashes = {} :: { any }
+local FL = { key = nil :: any, near = 6.0, far = 26.0, fuse = 1.3, off = 6.0, said = 0, tag = 53 } -- 53 = EXP_TAG_FLASHBANG
+local RIGHT_HAND = { "0x41A551CEC0BD72F7", "h,i32->i32" } -- PED::GET_PED_BONE_INDEX
+local function flash_say(text: string): ()
+	if FL.said < 40 then
+		FL.said += 1
+		log_("flash grenade: " .. text)
+	end
+end
+function Squad.flash_look(step: number): () -- four times a second, from Squad.watch
+	FL.off = math.max(0.0, FL.off - step)
+	local her = player()
+	if CFG.zone_flash == false or CFG.zone_flash_throw == false or SLOW.paused or not her or not Props.can_make() then return end
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(hx) ~= "number" then return end
+	local drives = nat(SLOW.N_IN_VEHICLE, her, false) == true
+	local best, best_d, best_Z = nil :: any, FL.far, nil :: any
+	for _, Z in pairs(SLOW.heist.zones) do
+		if Z.retreating or drives or X.stars(Z, her) <= 0 then continue end
+		for _, O in ipairs(Z.officers or {}) do
+			O.flash_wait = math.max(0.0, (O.flash_wait or 0.0) - step)
+			if O.down or O.lift or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) then continue end
+			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			if type(x) ~= "number" then continue end
+			local d = dist(x, y, z, hx, hy, hz)
+			if d > 45.0 then O.saw = nil continue end
+			if nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true then O.saw = { x = hx, y = hy, z = hz, t = 0.0 }
+			elseif O.saw then
+				O.saw.t += step
+				if O.saw.t > math.max(0.0, tonumber(CFG.zone_flash_memory) or 8.0) then O.saw = nil end
+			end
+			local W = O.saw
+			if not W or FL.off > 0.0 or O.marksman or O.flash_wait > 0.0 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or Squad.down(O.ped) then continue end
+			local far = dist(x, y, z, W.x, W.y, W.z)
+			if far > FL.near and far < best_d and math.abs(W.z - z) < 5.0 then best, best_d, best_Z = O, far, Z end
+		end
+	end
+	if not best then return end
+	FL.key = FL.key or vise.mm3_64("prop_am_energy_blackdragon_can_01a") -- a black can, the nearest thing among the props of the game (Kerosene, data/objects.txt)
+	Props.want(FL.key)
+	if not Props.loaded(FL.key) then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, best.ped, true)
+	local bone = tonumber(nat(RIGHT_HAND, best.ped, 28422)) or 0
+	local px, py, pz = nil :: any, nil :: any, nil :: any
+	if bone > 0 then px, py, pz = nat({ "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3" }, best.ped, bone) end
+	if type(px) ~= "number" or dist(px, py, pz, x, y, z) > 2.0 then px, py, pz = x, y, z + 0.6 end
+	-- beside her, on his side of her: never through her or behind her cover
+	local W = best.saw
+	local a, r = math.atan2(y - W.y, x - W.x) + (math.random() - 0.5) * 2.0, 1.2 + math.random() * 1.6
+	local tx, ty, tz = W.x + math.cos(a) * r, W.y + math.sin(a) * r, W.z - 0.92
+	-- a free way there?
+	local probe = nat(N.LOS_PROBE, px, py, pz + 0.3, tx, ty, tz + 0.6, 1, best.ped, 4)
+	if type(probe) == "number" and probe ~= 0 then
+		local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+		nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+		if buffer.readi32(hit, 0) ~= 0 then
+			FL.off = 1.0 -- a wall: looked again soon
+			return
+		end
+	end
+	local F = { t = 0.0, x = px, y = py, z = pz, tx = tx, ty = ty, tz = tz, len = math.clamp(best_d / 13.0, 0.5, 1.6), up = math.clamp(best_d * 0.09, 0.4, 1.4) } :: any
+	-- made under the floor, then it is in his hand
+	F.mx, F.my, F.mz = px, py, z - 3.0
+	F.old = Props.before(F.mx, F.my, F.mz, 1.0, FL.key)
+	if not Props.make(FL.key, F.mx, F.my, F.mz) then FL.off = 10.0 return end
+	table.insert(Squad.flashes, F)
+	FL.off = math.max(3.0, tonumber(CFG.zone_flash_every) or 12.0)
+	best.flash_wait = math.max(FL.off, tonumber(CFG.zone_flash_again) or 20.0)
+	flash_say(string.format("an officer throws one from %.0f m; bank=%s, he %s", best_d, tostring(best_Z.i), W.t <= 0.0 and "sees her" or string.format("saw her there %.0f s ago", W.t)))
+end
+function Squad.flash_fly(dt: number): () -- every frame while one is in the air
+	for i = #Squad.flashes, 1, -1 do
+		local F = Squad.flashes[i]
+		F.wait = (F.wait or 0.0) + dt
+		if not F.e then
+			F.e = Props.new(F.mx, F.my, F.mz, 1.0, FL.key, F.old)
+			if F.e then Props.still(F.e)
+			elseif F.wait > 1.0 then
+				table.remove(Squad.flashes, i)
+				flash_say("the game did not make it")
+			end
+			if not F.e then continue end
+		end
+		F.t += dt
+		local q = math.min(1.0, F.t / F.len)
+		if q < 1.0 or not F.lies then
+			nat(N.SET_COORDS, F.e, F.x + (F.tx - F.x) * q, F.y + (F.ty - F.y) * q, F.z + (F.tz - F.z) * q + 4.0 * F.up * q * (1.0 - q), false, false, false, 0.0)
+			nat(N.SET_ROT, F.e, (F.t * 9.0) % 6.28, math.pi / 2, 0.0, 2, false)
+			F.lies = q >= 1.0
+		end
+		if F.t >= F.len + FL.fuse then
+			table.remove(Squad.flashes, i)
+			Props.kill(F.e)
+			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4) -- FIRE::ADD_EXPLOSION
+			flash_say(ok and "it went off" or "the game refused: " .. tostring(err))
+		end
+	end
+end
+
+end

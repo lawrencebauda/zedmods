@@ -11,7 +11,7 @@
 -- every car that rolls over it, only our cruisers take no damage.
 --
 -- HOW IT GOES:  passes    a cruiser drives beside her until it is in front, then into her lane
---               drops     only far enough ahead that she can still steer around it (0.9 s, at least 16 m). Only now the strip is made, no car carries one
+--               drops     each cruiser has zone_spikes_ammo of them; only far enough ahead that she can still steer around it (0.9 s, at least 16 m). Only now the strip is made, no car carries one
 --                         (wished by the user, it costs nothing until then). Hidden until all of it is there, some frames later: it falls and unfolds across the lane
 --               hits      every wheel of hers that rolls over it loses its tyre, no other one. Police tyres are run-flat, the cruisers behind her do not care
 -- Settings: zone_spikes* in ZED_Settings.luau. vise.log: lines with "spikes:".
@@ -209,78 +209,144 @@ local function drop(car: any, m: any): any -- the strip, nil = it did not work
 	return L
 end
 
+-- HOW MANY A CRUISER HAS LEFT. One of ours that she has stolen has only what its officers have not used.
+Spikes.used = {} :: { [any]: number }
+function Spikes.left(car: any, setting: any): number -- 0 in the settings = no limit
+	local most = math.floor(tonumber(setting) or 3)
+	return most <= 0 and 99 or math.max(0, most - (Spikes.used[car] or 0))
+end
+local function spent(car: any): () Spikes.used[car] = (Spikes.used[car] or 0) + 1 end
+
+-- the car is told outright how fast it goes ahead (v) and to her right (s), and its nose follows, like the cars on her line (Squad.rail). Pushing it a little sideways in every
+-- frame, as in build .213, did nothing: its tyres held against that, and 17 of 17 cruisers stayed behind her (vise.log).
+local function drive(car: any, D: any, H: any, v: number, side: number, want: number, me: any, dt: number): ()
+	local quick = math.max(16.0, H.v * 0.4) * me.boost
+	D.v = if D.v < v then math.min(v, D.v + quick * dt) else math.max(v, D.v - 20.0 * dt)
+	local s = math.clamp((want - side) * 2.0, -5.5, 5.5)
+	D.s = D.s + math.clamp(s - D.s, -20.0 * dt, 20.0 * dt)
+	-- up and down with the road: its nose tells how steep it is. It used to be 1 m/s at most: uphill it drove into the road
+	local up = math.clamp(math.min(me.vz, me.fz * D.v + 1.0), -25.0, 15.0)
+	local tx, ty = H.fx * D.v + H.fy * D.s, H.fy * D.v - H.fx * D.s
+	pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, tx, ty, up)
+	local turn = math.atan2(tx * me.fy - ty * me.fx, tx * me.fx + ty * me.fy) -- plus = to the right of its nose
+	pcall(vise.native.call, "ENTITY::SET_ENTITY_ANGULAR_VELOCITY", "h,v3->", car, 0.0, 0.0, -math.clamp(turn * 8.0, -4.0, 4.0))
+end
+local function shut(J: any): () J.car, J.guard, J.lost = nil, nil, 0.0 end
+
 -- WHO GOES IN FRONT, and the way there. J = the job, one per zone at a time.
+--   1. passes: out to the side, a boost (zone_spikes_boost), past her nose           2. a second one closes the other side of her lane, so she cannot simply swerve
+--   3. cuts in where she WILL be (in a bend she comes further round), drops          4. peels off to the side, at speed, so it is out of the way
+-- 2 and 4 = zone_spikes_tactics. AIM: zone_spikes_accuracy out of 100 are laid across her path, the others beside it. Steering around one is still hers to do.
 function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	if CFG.zone_spikes == false then return false end
 	local J = Z.spikes
 	if not J then
-		J = { off = tonumber(CFG.zone_spikes_first) or 12.0 }
+		J = { off = tonumber(CFG.zone_spikes_first) or 12.0, lost = 0.0 }
 		Z.spikes = J
 	end
 	Spikes.going[Z] = J
 	if J.stamp ~= SLOW.frames then -- once a frame, whichever car asks first
 		J.stamp = SLOW.frames
 		J.off = math.max(0.0, J.off - dt)
-		-- is she driving straight on?
-		local turn = J.fx and math.abs(J.fx * H.fy - J.fy * H.fx) / dt or 0.0
+		-- is she driving straight on? bend = how fast she turns, plus = to her right
+		local bend = J.fx and (J.fy * H.fx - J.fx * H.fy) / dt or 0.0
 		J.fx, J.fy = H.fx, H.fy
-		J.straight = turn < 0.35 and (J.straight or 0.0) + dt or 0.0
+		J.bend = (J.bend or 0.0) + (math.clamp(bend, -1.0, 1.0) - (J.bend or 0.0)) * math.min(1.0, 8.0 * dt)
+		J.straight = math.abs(bend) < 0.45 and (J.straight or 0.0) + dt or 0.0
 	end
 	if M and M.bad or Spikes.fails >= 6 then return false end
-	if J.car and J.car ~= car then
-		if there(J.car) then return false end
-		J.car = nil
-	end
+	if J.car and J.car ~= car and not there(J.car) then shut(J) end
+	local tactics = CFG.zone_spikes_tactics ~= false
+	local peel = J.peel and J.peel.car == car and J.peel or nil
+	local helps = tactics and J.car and J.car ~= car and (J.guard == nil or J.guard.car == car)
+	if J.car and J.car ~= car and not helps and not peel then return false end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
-	local fx, fy = nat(FORWARD, car)
+	local fx, fy, fz = nat(FORWARD, car)
 	local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, car, false)
 	if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" then return false end
 	local rx, ry = x - H.x, y - H.y
 	local along, side = rx * H.fx + ry * H.fy, rx * H.fy - ry * H.fx -- plus = in front of her; plus = on her right
-	local v = vx * H.fx + vy * H.fy
+	local v, real = vx * H.fx + vy * H.fy, math.sqrt(vx * vx + vy * vy)
+	local same = fx * H.fx + fy * H.fy
+	local me = { fx = fx, fy = fy, fz = tonumber(fz) or 0.0, vz = tonumber(vz) or 0.0, boost = math.clamp(tonumber(CFG.zone_spikes_boost) or 1.0, 0.3, 3.0) }
+	-- 4. off to the side after the drop
+	if peel then
+		peel.t -= dt
+		if peel.t <= 0.0 or same < 0.6 or real < 4.0 or nat(ALL_WHEELS, car) ~= true then J.peel = nil return false end
+		drive(car, peel, H, math.max(H.v, 3.0) + 9.0, side, peel.side, me, dt)
+		return true
+	end
+	-- uphill 40 m further on is much higher than 3 m: with a fixed limit most of them were called off for nothing (vise.log, build .221)
+	local level = math.abs(z - H.z) < 3.0 + 0.2 * math.abs(along)
+	-- 2. the one beside her
+	if helps then
+		local on = J.along and J.along > -4.0 and level and same > 0.8 and along > -30.0 and along < 4.0 and math.abs(side) < 8.0 and H.v > 6.0 and not G.pit and nat(ALL_WHEELS, car) == true
+		if not on then
+			if J.guard then J.guard = nil end
+			return false
+		end
+		local D = J.guard
+		if not D then
+			D = { car = car, v = math.max(v, 3.0), s = 0.0 }
+			J.guard = D
+		end
+		if real < D.v - 12.0 then D.v = math.max(real, 3.0) end
+		local out = side * -J.by > 2.3 -- on his side of her already
+		local go = if out or along < -8.5 then H.v + math.clamp((-1.5 - along) * 0.8, -6.0, 9.0) else H.v - 1.5 -- never into her from behind
+		drive(car, D, H, math.max(go, 3.0), side, -J.by * 3.5, me, dt)
+		return true
+	end
 	-- how fast she drives does not matter (wished by the user), only that she does not reverse
-	local fits = H.v > -1.0 and fx * H.fx + fy * H.fy > 0.65 and math.abs(z - H.z) < 3.0 and math.abs(side) < 12.0 and along > -45.0 and along < 60.0
+	local fits = H.v > 0.5 and same > 0.65 and level and math.abs(side) < 12.0 and along > -60.0 and along < 70.0
 	if not J.car then
-		if J.off > 0.0 or J.straight < 0.3 or not fits or v < H.v - 20.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
-		J.car, J.t = car, 0.0
+		if J.off > 0.0 or J.straight < 0.3 or not fits or v < H.v - 20.0 or G.pit or nat(ALL_WHEELS, car) ~= true or Spikes.left(car, CFG.zone_spikes_ammo) <= 0 then return false end
+		J.car, J.t, J.lost, J.guard = car, 0.0, 0.0, nil
 		J.by = (side >= 0.0 and 1.0 or -1.0) * (J.flip and -1.0 or 1.0) -- the last one did not get past on that side: the other one
-		J.v, J.s, J.best = math.max(v, 3.0), 0.0, along
-		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip", math.abs(along), along < 0 and "behind" or "in front of"))
+		J.v, J.s = math.max(v, 3.0), 0.0
+		J.good = math.random() * 100.0 < math.clamp(tonumber(CFG.zone_spikes_accuracy) or 80.0, 0.0, 100.0)
+		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip, it has %d left, he aims %s", math.abs(along), along < 0 and "behind" or "in front of",
+			Spikes.left(car, CFG.zone_spikes_ammo), J.good and "well" or "badly"))
 	end
 	J.t += dt
-	if J.t > 10.0 or not fits then -- it did not work out: another one tries it soon
-		say(string.format("he did not make it: %s after %.1f s, %.0f m %s her, %.1f m to the side, he %.0f and she %.0f km/h, %.0f degrees apart, strip %s", fits and "too long" or "lost her", J.t,
-			math.abs(along), along < 0 and "behind" or "in front of", side, v * 3.6, H.v * 3.6, math.deg(math.acos(math.clamp(fx * H.fx + fy * H.fy, -1.0, 1.0))), M and M.ok and "ready" or "not loaded"))
-		J.car, J.off, J.flip = nil, 3.0, not J.flip
+	J.along = along
+	J.lost = fits and 0.0 or (J.lost or 0.0) + dt -- a short moment (a bump, a corner, she brakes) does not end it
+	if J.t > 14.0 or J.lost > 1.5 then -- it did not work out: another one tries it soon
+		say(string.format("he did not make it: %s after %.1f s, %.0f m %s her, %.1f m to the side, %.1f m higher, he %.0f and she %.0f km/h, %.0f degrees apart, strip %s", fits and "too long" or "lost her", J.t,
+			math.abs(along), along < 0 and "behind" or "in front of", side, z - H.z, v * 3.6, H.v * 3.6, math.deg(math.acos(math.clamp(same, -1.0, 1.0))), M and M.ok and "ready" or "not loaded"))
+		J.off, J.flip = 3.0, not J.flip
+		shut(J)
 		return false
 	end
 	local m = model(dt) -- the first time the game loads it while the cruiser is on its way
+	if not fits then
+		J.v, J.s = math.max(v, 3.0), 0.0
+		return false -- the game's driver has it for that moment
+	end
 	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
-	if m and along >= need and math.abs(side) < 1.8 and J.straight > 0.1 then
-		if drop(car, m) then say(string.format("a cruiser drops them %.0f m in front of her, she %.0f km/h, %.1f m of road", along, H.v * 3.6, m.n * m.len)) end
-		J.car, J.off = nil, math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
+	-- 3. where she will be when she gets there: to the side of straight ahead, in the bend she drives now
+	local secs = math.clamp(along / math.max(H.v, 3.0), 0.0, 1.2)
+	local aim = math.clamp(0.5 * J.bend * H.v * secs * secs, -2.5, 2.5)
+	local beside = m and m.n * m.len / 2 + 1.1 or 4.0 -- so far to the side none of her wheels touches it
+	if not J.good then aim += J.by * (beside + 0.4) end
+	if m and along >= need and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
+		if drop(car, m) then
+			spent(car)
+			say(string.format("a cruiser drops them %.0f m in front of her, %.1f m to the side (%s), she %.0f km/h, %.1f m of road, it has %d left", along, side, J.good and "in her way" or "badly aimed", H.v * 3.6,
+				m.n * m.len, Spikes.left(car, CFG.zone_spikes_ammo)))
+			if tactics then J.peel = { car = car, t = 1.6, v = J.v, s = J.s, side = side + J.by * 4.0 } end
+		end
+		J.off = math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
+		shut(J)
 		return true
 	end
-	-- The way there. It is told outright how fast it goes ahead and sideways, and its nose follows, like the cars on her line (Squad.rail). Pushing it a little sideways in
-	-- every frame, as in build .213, did nothing: its tyres held against that, and 17 of 17 cruisers stayed behind her (vise.log).
-	-- Behind her it first gets out to the side, only then it speeds up; past her nose it moves into her lane.
-	local real = math.sqrt(vx * vx + vy * vy)
+	-- 1. behind her it first gets out to the side, only then it speeds up; past her nose it moves into her lane
 	if real < J.v - 12.0 then J.v = math.max(real, 3.0) end -- it has hit something
 	local out = math.abs(side) > 2.3 or along > 6.0
-	local want = along < 7.5 and J.by * 3.6 or 0.0
 	local go = H.v
-	if along < -7.5 and not out then go = H.v + 4.0 -- close up while it gets out
+	if along < -7.5 and not out then go = H.v + 6.0 -- close up while it gets out
 	elseif not out then go = H.v - 1.0 -- right behind her bumper: not into her
-	elseif along < need + 4.0 then go = H.v + math.max(12.0, H.v * 0.3) end -- the faster she is, the faster it has to be to get past her
-	go = math.clamp(go, 3.0, 110.0)
-	J.v = if J.v < go then math.min(go, J.v + math.max(16.0, H.v * 0.4) * dt) else math.max(go, J.v - 20.0 * dt)
-	local s = math.clamp((want - side) * 2.0, -5.5, 5.5)
-	J.s = J.s + math.clamp(s - J.s, -20.0 * dt, 20.0 * dt)
-	local down = math.min(vz or 0.0, 1.0) -- not over the bumps at a jump
-	pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, H.fx * J.v + H.fy * J.s, H.fy * J.v - H.fx * J.s, down)
-	local tx, ty = H.fx * J.v + H.fy * J.s, H.fy * J.v - H.fx * J.s
-	local turn = math.atan2(tx * fy - ty * fx, tx * fx + ty * fy) -- plus = to the right of its nose
-	pcall(vise.native.call, "ENTITY::SET_ENTITY_ANGULAR_VELOCITY", "h,v3->", car, 0.0, 0.0, -math.clamp(turn * 8.0, -4.0, 4.0))
+	elseif along < need + 4.0 then go = H.v + math.max(14.0, H.v * 0.35) * me.boost end -- the faster she is, the faster it has to be to get past her
+	drive(car, J, H, math.clamp(go, 3.0, 115.0), side, along < 7.5 and J.by * 3.6 or aim, me, dt)
 	return true
 end
 
@@ -292,7 +358,7 @@ local function dq_look(): ()
 			for _, c in ipairs(Z.cruisers or {}) do Spikes.dq[c] = true end
 		end
 	end
-	for c in pairs(Spikes.dq) do if not there(c) then Spikes.dq[c] = nil end end
+	for c in pairs(Spikes.dq) do if not there(c) then Spikes.dq[c], Spikes.used[c] = nil, nil end end
 end
 -- HITS: which wheels of this car have rolled over it since the last frame?
 local function wheels(L: any, car: any, hers: boolean): ()
@@ -384,9 +450,11 @@ local function player_tick(dt: number): ()
 		end
 	end
 	if not P.car then return end
-	if CFG.spikes_prompt ~= false then -- faded until the next one is ready
-		CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop"), P.off > 0.0 or Prompts.faded("spikes_drop"))
+	local left = Spikes.left(P.car, CFG.spikes_key_ammo)
+	if CFG.spikes_prompt ~= false then -- faded until the next one is ready, and for good when there is none left
+		CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop") .. (left < 99 and " (" .. left .. ")" or ""), P.off > 0.0 or left <= 0 or Prompts.faded("spikes_drop"))
 	end
+	if left <= 0 then return end
 	if CFG.key_spikes ~= "" and Input.key_just(CFG.key_spikes) or CFG.pad_spikes ~= "" and Input.pad_just(CFG.pad_spikes) then P.want = 1.5 end -- the first one may still have to load
 	if P.want <= 0.0 or P.off > 0.0 then return end
 	local m = model(dt)
@@ -395,6 +463,7 @@ local function player_tick(dt: number): ()
 	local L = drop(P.car, m)
 	if L then
 		L.mine = true
+		spent(P.car)
 		P.off = math.max(1.0, tonumber(CFG.spikes_key_again) or 5.0)
 		say(string.format("she drops them behind her cruiser, %.1f m of road", L.half * 2))
 	end
@@ -403,7 +472,8 @@ function Spikes.tick(her: any, dt: number): ()
 	player_tick(dt)
 	for Z, J in pairs(Spikes.going) do -- a job whose zone or car is gone, or that nobody goes on with
 		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then
-			J.car, J.off = nil, 5.0
+			J.off = 5.0
+			shut(J)
 			say("he gave it up: the chase order ended, or he was far behind")
 		end
 		if (J.stamp or 0) < (SLOW.frames or 0) - 3600 then Spikes.going[Z] = nil end

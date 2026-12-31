@@ -10,6 +10,7 @@
 -- ============================================================================
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local Animation = require("ZED_Core/ZED_Animation")
+local Focus = require("ZED_Core/ZED_Focus") -- the glow of the cards
 local Input = require("ZED_Core/ZED_Input")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
@@ -25,7 +26,6 @@ local N = E.N
 local S = E.S
 local SLOW = E.SLOW
 local WP = E.WP
-local anim_once = E.anim_once
 local dist = E.dist
 local log_ = E.log_
 local nat = E.nat
@@ -528,7 +528,9 @@ function SLOW.door_blast_tick(ped, x: number, y: number, z: number): ()
 				if SLOW.gar_call("0x27D3446F29D227B9", "i32,v3,f32->b", tag, m.x, m.y, m.z - 0.8, 4.5) == true then
 					if math.abs(tonumber(nat(N.DOOR_GET_RATIO, m.door_id)) or 0.0) < 0.5 then
 						SLOW.door_use(m, tag == 1 and "a sticky bomb" or "a breaching charge")
-						if SLOW.door_rings(SLOW.door_rule(m.door_id)) then NPC.eye_alarm(ped, "blown door", "You forced a door", nil) end
+						local rule = SLOW.door_rule(m.door_id)
+						-- blown open = the alarm in this very moment (wished by the user), whatever "alarm" says about it; blast_alarm = false: not
+						if rule.blast_alarm == true or rule.blast_alarm == nil and SLOW.door_rings(rule) then NPC.eye_alarm(ped, "blown door", "You forced a door", nil) end
 					end
 					break
 				end
@@ -820,19 +822,32 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			SLOW.gar_call("0xF206D80B2D261FB3", "v3,i32,i32,i32,f32,f32->", m.x, m.y, m.z + 0.22, 90, 190, 255, 0.7, 3.0)
 		end
 	end
-	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on or SLOW.PLACE.on then return end
+	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on or SLOW.PLACE.on or (C.busy or 0.0) > E.clock() then return end
 	if SLOW.REST.closed then return end
 	for n, m in C.list do
 		local role = SLOW.CARD_KIND[m.kind]
 		if not C.have[role] and not (role == "blank" and C.have.card2) and math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) < 1.8 and math.abs(z - m.z) < 1.8 then
 			if world_prompt("card", n, { x = m.x, y = m.y, z = m.z, h = 0.0, grey = Prompts.faded("card_take") }, 0.0, 0.15, Prompts.get("card_take", SLOW.CARD_NAME[role]), 1 / 60) then
 				wp_drop("card")
-				C.have[role] = true
-				SLOW.card_drop(m.kind)
-				LOGN.n = 0
-				log_("cards: " .. role .. " taken")
-				local card = SLOW.CARD_NAME[role]
-				Notice.show("card_taken", string.sub(card, 1, 1) .. string.lower(string.sub(card, 2))) -- "Security card"
+				local e = C.ent[m.kind]
+				local function take(): ()
+					C.have[role] = true
+					if e and C.ent[m.kind] == e and CFG.card_animations ~= false then -- it is in her hand now: Animation.grab takes it away at the end
+						Focus.drop(e)
+						C.ent[m.kind], C.try[m.kind] = nil, nil
+						if C.old then C.old[m.kind] = nil end
+					else
+						SLOW.card_drop(m.kind)
+					end
+					LOGN.n = 0
+					log_("cards: " .. role .. " taken")
+					local card = SLOW.CARD_NAME[role]
+					Notice.show("card_taken", string.sub(card, 1, 1) .. string.lower(string.sub(card, 2))) -- "Security card"
+				end
+				if CFG.card_animations == false then take() return end
+				C.busy = E.clock() + 15.0 -- no prompt meanwhile
+				Animation.grab(ped, { point = { x = m.x, y = m.y, z = m.z }, prop = e, model = e and SLOW.CARD_LOOKS[SLOW.card_look(m)][1] or nil, clock = E.clock, take = take,
+					done = function(_ok: boolean) C.busy = nil end })
 			end
 			return
 		end
@@ -1002,15 +1017,20 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				end
 			end
 		end
-		-- she turns to the prompt; whoever walks on meanwhile gets the door open without the animation
-		local fine, faces = pcall(Animation.face, ped, spot, { clock = E.clock, cancel = Input.move_watch(E.clock) })
-		if not fine then log_("cards: turning to the reader: " .. tostring(faces)) end
-		if fine and faces then pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, unlock, true) end
-		if not C.open[best.door_id] then unlock() end
-		LOGN.n = 0
-		Notice.show("door_unlocked")
-		C.t = 1
-		log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", tostring(best.role), SLOW.door_name(best.door_id), tostring(nat(N.DOOR_IS_LOCKED, best.door_id))))
+		local door, role = best.door_id, best.role
+		local function opened(): ()
+			if not C.open[door] then unlock() end
+			LOGN.n = 0
+			Notice.show("door_unlocked")
+			C.t = 1
+			log_(string.format("cards: %s%s used on %s, locked now: %s", snap and "snap gun instead of " or "", tostring(role), SLOW.door_name(door), tostring(nat(N.DOOR_IS_LOCKED, door))))
+		end
+		if CFG.card_animations == false then opened() return end
+		C.busy = E.clock() + 15.0 -- no prompt meanwhile
+		Animation.tap(ped, { point = { x = spot.x, y = spot.y, z = spot.z }, model = SLOW.CARD_LOOKS[SLOW.CARD_PLAN_B][1], clock = E.clock, touch = opened, done = function(ok: boolean)
+			C.busy = nil
+			if not ok then opened() end -- she walked on: the door opens all the same, as before
+		end })
 	end
 end
 end

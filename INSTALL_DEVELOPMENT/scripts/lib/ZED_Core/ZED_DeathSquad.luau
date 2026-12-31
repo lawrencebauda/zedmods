@@ -1152,7 +1152,7 @@ end
 
 -- FLASH GRENADES (zone_flash, as wished by the user 2026-12-31): the game's own, 0x82ACE2D4 (Kerosene, data/weapons.txt), one for each officer.
 -- Using it is the game's own business: builds .169 ordered a throw (_TASK_FORCE_SHOOT_AT_COORD_WHILE_AIMING), nobody threw (vise.log, 5 of 5) and he stood still
--- for three seconds. Squad.left_alone writes it to the log when one is gone from somebody's pocket.
+-- for three seconds. Squad.left_alone writes it to the log when one is gone from somebody's pocket: twice in all logs up to build .221. So most throws are ours: ZED_SquadMoves.luau.
 Squad.FLASH = 0x82ACE2D4
 
 -- NOBODY FIGHTS WITH HIS FISTS (reported by the user): an officer on foot who is after her and has had nothing in his hands for a moment is told to
@@ -1378,7 +1378,7 @@ function Squad.left_alone(dt: number): ()
 		for _, Z in pairs(list) do
 			local stars = nil
 			for _, O in ipairs(Z.officers or {}) do
-				if O.phase ~= "combat" or O.down or O.vault or not zone_entity_exists(O.ped) then continue end
+				if O.phase ~= "combat" or O.down or O.vault or O.lift or not zone_entity_exists(O.ped) then continue end
 				stars = stars or stars_for(Z, her)
 				if O.has_flash then
 					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
@@ -1451,7 +1451,7 @@ function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.w
 	for _, O in ipairs(Z.officers or {}) do
 		if O.down or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.vault = nil continue end
 		O.vault_off = math.max(0.0, (O.vault_off or 0.0) - step)
-		if not O.vault and (n >= want or not on or O.marksman or O.phase ~= "combat" or O.vault_off > 0.0 or not O.arm_done) then continue end
+		if not O.vault and (n >= want or not on or O.marksman or O.lift or O.phase ~= "combat" or O.vault_off > 0.0 or not O.arm_done) then continue end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 		if type(x) ~= "number" then continue end
 		local d = dist(x, y, z, hx, hy, hz)
@@ -1499,6 +1499,8 @@ function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.w
 		end
 	end
 end
+
+require("ZED_Core/ZED_SquadMoves")(Squad, { pursue = officer_pursue, stars = stars_for, exists = zone_entity_exists, unseen = unseen }) -- the elevator to the roof, flash grenades
 
 -- THE HUNT, big bank only (zone_big_hunt, as wished by the user 2026-12-31): from its alarm on until ALL her stars are gone our units stay after her,
 -- wherever she goes, next to the game's own police. Who falls is replaced (zone_big_again), who is left behind too (LEFT_AGAIN), and as soon as she is
@@ -2199,13 +2201,31 @@ function Squad.far_look(car: any, G: any, dt: number): () -- five times a second
 	if G.far_t > 0.0 then return end
 	G.far_t = 0.2
 	local away, F = G.away_now or 0.0, Squad.FAR
-	G.hidden = away >= F.back and nat(Squad.N_ON_SCREEN, car) == false
+	G.shown = nat(Squad.N_ON_SCREEN, car) ~= false
+	G.hidden = away >= F.back and not G.shown
 	local far = (tonumber(CFG.zone_far_corners) or 2.2) > 0.0 and CFG.zone_cruiser_catch_up ~= false
-		and G.hidden and away >= (G.far and F.back or F.from)
+		and G.hidden and (G.help == true or G.rail ~= nil and (G.rail_v or 0.0) > math.max(20.0, G.rail_her or 0.0) + 3.0) and away >= (G.far and F.back or F.from)
 	if far ~= (G.far == true) then
 		G.far = far
 		Squad.set_gear(car, G)
 	end
+end
+-- WHEN DOES A CAR GET HELP TO CATCH UP (rubber banding; rules of the user, build .222)? Not while she looks at it, unless she has looked at it all the time for
+-- zone_band_watched seconds. Never closer than zone_band_stop: from there it is an ordinary car. AND SHE CAN GET AWAY: none further away than zone_escape_distance, and after
+-- zone_band_seconds of help it has none for zone_band_rest seconds. Everything that makes them faster asks G.help: gears, rails, Squad.band. (Not the car with the spike strip.)
+function Squad.helped(G: any, dt: number): ()
+	local away = G.away_now or 0.0
+	if G.shown then G.watched, G.blink = (G.watched or 0.0) + dt, 0.0
+	else
+		G.blink = (G.blink or 0.0) + dt
+		if G.blink > 1.5 then G.watched = 0.0 end
+	end
+	G.rest = math.max(0.0, (G.rest or 0.0) - dt)
+	local ok = CFG.zone_cruiser_catch_up ~= false and G.rest <= 0.0 and away > (tonumber(CFG.zone_band_stop) or 40.0) and away < (tonumber(CFG.zone_escape_distance) or 300.0)
+		and (not G.shown or (G.watched or 0.0) >= (tonumber(CFG.zone_band_watched) or 4.0))
+	G.help_t = math.max(0.0, (G.help_t or 0.0) + (ok and dt or -dt * 0.5))
+	if G.help_t >= math.max(1.0, tonumber(CFG.zone_band_seconds) or 15.0) then G.help_t, G.rest, ok = 0.0, math.max(0.0, tonumber(CFG.zone_band_rest) or 10.0), false end
+	G.help = ok
 end
 -- BACK INTO THE CAR. Once they had parked and got out they went after her on foot, also when she drove off: nobody ever sent them back (vise.log, build .204: no car
 -- in the whole pursuit). She drives, is more than 45 m away and his car stands near him: he runs to it and gets in (the game's own order), then the game's police AI has him again.
@@ -2226,7 +2246,7 @@ function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz:
 		end
 		return
 	end
-	if O.board_off > 0.0 or CFG.zone_back_to_car == false or O.vault or (O.phase ~= "combat" and O.pursuing ~= true) or fast < 8.0 then return end
+	if O.board_off > 0.0 or CFG.zone_back_to_car == false or O.vault or O.lift or (O.phase ~= "combat" and O.pursuing ~= true) or fast < 8.0 then return end
 	if nat(SLOW.N_IN_VEHICLE, her, false) ~= true or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or not zone_entity_exists(O.vehicle) or wrecked(O.vehicle) then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 	local cx, cy = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
@@ -2326,7 +2346,10 @@ function Squad.radio(Z: any, her: any, hx: number, hy: number, hz: number, dt: n
 		if ok and zone_entity_exists(v) then car = v end
 	end
 	-- a car nobody has reported yet comes first; then where she is and what she looks like take turns
-	local what = car and R.car ~= car and "vehicle" or R.n % 2 == 0 and "location" or car and R.n % 4 == 1 and "vehicle" or "suspect"
+	-- "UNIDENTIFIED AIRCRAFT" on the radio (reported by the user, build .221): the only call of ours that describes a vehicle. VISE's notes give that native other values than
+	-- the ped and the car it gets here (h,u64,u64), and the game never took it (vise.log: false every time). So it is off: zone_radio_vehicle.
+	local says = CFG.zone_radio_vehicle == true and car or nil
+	local what = says and R.car ~= says and "vehicle" or R.n % 2 == 0 and "location" or says and R.n % 4 == 1 and "vehicle" or "suspect"
 	if not Squad.fused("radio " .. what) then R.n += 1 return end
 	local ok, res
 	if what == "vehicle" then
@@ -2429,7 +2452,7 @@ end
 --   close in  6 to 60 m behind: gains on her, and lines up with one of her rear corners
 --   PIT       beside her rear corner: turns into it for half a second          push  right behind her: shoves her
 -- Everything is a push on the car (ENTITY::SET_ENTITY_VELOCITY), the hit itself is the game's own physics. Which side: where the car already is.
-Squad.PIT = { near = 60.0, gain = 11.0, pull = 10.0, side = 1.9, turn = 17.0, shove = 12.0, len = 0.5, again = 1.6, said = 0 }
+Squad.PIT = { near = 60.0, gain = 4.0, pull = 5.0, side = 1.9, turn = 14.0, shove = 7.0, across = 3.2, len = 0.5, again = 1.6, said = 0 }
 local FORWARD = { "ENTITY::GET_ENTITY_FORWARD_VECTOR", "h->v3" }
 local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
 function Squad.pit_car(Z: any, car: any, G: any, H: any, dt: number): ()
@@ -2459,9 +2482,10 @@ function Squad.pit_car(Z: any, car: any, G: any, H: any, dt: number): ()
 	if M then
 		M.t += dt
 		if M.kind == "PIT" then
-			turn = M.s * P.turn * k * dt
+			local over = (vx * H.fy - vy * H.fx) * M.s -- how fast it already moves towards her: more than that threw her car about
+			turn = M.s * math.clamp(P.across * k - over, 0.0, P.turn * k * dt)
 			if v < H.v + 1.5 then ahead = P.pull * k * dt end -- not to fall back while he turns in
-		elseif v < H.v + P.gain + 3.0 then
+		elseif v < math.min(H.v, M.v) + Squad.hit_speed() then -- M.v: her speed when it began. It used to run after the speed it gave her: 78 -> 123 km/h (vise.log, build .221)
 			ahead = P.shove * k * dt
 		end
 		if M.t >= P.len then
@@ -2470,7 +2494,7 @@ function Squad.pit_car(Z: any, car: any, G: any, H: any, dt: number): ()
 			if P.said < 40 then table.insert(Z.pits, { kind = M.kind, t = 0.0, v = M.v, h = M.h, along = M.along, side = M.side }) end
 		end
 	else
-		if v < H.v + P.gain and along < -5.0 then ahead = P.pull * k * dt end
+		if v < H.v + P.gain and along < -5.0 and along > -30.0 then ahead = P.pull * k * dt end
 		G.lines = along > -22.0
 		if along > -22.0 then -- lines up with the corner on his side
 			local want = (side >= 0 and 1.0 or -1.0) * P.side
@@ -2480,6 +2504,47 @@ function Squad.pit_car(Z: any, car: any, G: any, H: any, dt: number): ()
 	if ahead ~= 0.0 or turn ~= 0.0 then
 		pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + H.fx * ahead + H.fy * turn, vy + H.fy * ahead - H.fx * turn, vz or 0.0)
 	end
+end
+-- NOBODY IS THROWN OFF THE MAP (reported by the user, build .221). A car whose speed is set by us hits like one of endless weight. So:
+--   Squad.soft       the nearer a cruiser comes from behind, the less faster than she it may be; at her bumper zone_pit_hit_speed, sideways a little
+--   Squad.no_throw   her own car: while one of ours touches it, no jump in its speed and none upwards. What slows her down (a wall) stays as the game makes it
+function Squad.hit_speed(): number return math.clamp(tonumber(CFG.zone_pit_hit_speed) or 12.0, 2.0, 60.0) / 3.6 * math.max(0.4, math.clamp(tonumber(CFG.zone_pit_force) or 1.0, 0.0, 3.0)) end
+function Squad.soft(Z: any, car: any, H: any, dt: number): ()
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	if type(x) ~= "number" or math.abs(z - H.z) > 4.0 then return end
+	local rx, ry = x - H.x, y - H.y
+	local along, side = rx * H.fx + ry * H.fy, rx * H.fy - ry * H.fx
+	if along > 6.0 or along < -80.0 or math.abs(side) > 5.0 then return end
+	if along > -8.0 and math.abs(side) < 3.4 then Z.touch = 0.6 end
+	local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(vx) ~= "number" then return end
+	local v, s = vx * H.fx + vy * H.fy, vx * H.fy - vy * H.fx
+	local dv, ds, gap = 0.0, 0.0, -along - 5.0
+	local over = v - math.max(H.v, 0.0) - Squad.hit_speed() - math.sqrt(14.0 * math.max(0.0, gap))
+	if along < -2.0 and over > 0.0 then dv = -math.min(over, gap < 3.0 and over or 30.0 * dt) end
+	local most = Squad.PIT.across * math.max(0.4, math.clamp(tonumber(CFG.zone_pit_force) or 1.0, 0.0, 3.0)) + 0.5
+	local to_her = side > 0.0 and -s or s
+	if along > -6.5 and math.abs(side) > 0.9 and to_her > most then ds = (side > 0.0 and 1.0 or -1.0) * (to_her - most) end
+	if dv ~= 0.0 or ds ~= 0.0 then
+		pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + H.fx * dv + H.fy * ds, vy + H.fy * dv - H.fx * ds, vz or 0.0)
+	end
+end
+function Squad.no_throw(Z: any, hers: any, vx: number, vy: number, vz: number, dt: number): ()
+	local P = Z.her_was
+	Z.touch = math.max(0.0, (Z.touch or 0.0) - dt)
+	if P and P.car == hers and Z.touch > 0.0 and CFG.zone_pit_no_throw ~= false then
+		local was, now = math.sqrt(P.x * P.x + P.y * P.y), math.sqrt(vx * vx + vy * vy)
+		local most = was + 1.0 + 12.0 * dt
+		local q = now > most and most / now or 1.0
+		local up = math.min(vz, math.max(P.z, 0.0) + 1.0 + 10.0 * dt)
+		if q < 1.0 or up < vz then
+			Z.thrown = (Z.thrown or 0) + 1
+			if Z.thrown <= 10 then log_(string.format("chase: her car was about to be thrown (%.0f -> %.0f km/h, %.1f m/s upwards in one frame): held back", was * 3.6, now * 3.6, vz)) end
+			vx, vy, vz = vx * q, vy * q, up
+			pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", hers, vx, vy, vz)
+		end
+	end
+	Z.her_was = { car = hers, x = vx, y = vy, z = vz }
 end
 -- HANDLING (reported by the user: they slip in corners, in a PIT and when they get back onto the road). For every car of ours in a chase, every frame, on its wheels:
 --   downforce   pressed onto the road, more with its speed: real grip for the tyres. Kerosene does it like this (MIT, src/vehicles.cpp, "Grip"), tried in the game there
@@ -2618,6 +2683,8 @@ function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- tr
 	-- how fast: up to the top far away, her own speed where it is let go
 	local real = math.sqrt(vx * vx + vy * vy)
 	local go = math.clamp(math.max(0.0, H.v) + 8.0 + ((G.away_now or 0.0) - Squad.FAR.back) * 0.6, 12.0, top)
+	G.rail_her = math.max(0.0, H.v)
+	if G.help ~= true then go = math.min(go, math.max(20.0, G.rail_her)) end -- its help is over: it slows down on the line, then the game's driver has it
 	G.rail_still = real < 3.0 and (G.rail_still or 0.0) + dt or 0.0
 	if G.rail_still >= 2.0 then
 		G.rail, G.rail_off = nil, 4.0
@@ -2633,12 +2700,12 @@ function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- tr
 	G.rail_top = math.max(G.rail_top or 0.0, v)
 	return true
 end
--- WHERE SHE CAN SEE THEM they catch up as well (wished by the user), but like a car: more speed only on a straight, further behind = more. Before a corner it is slowed
+-- WHERE SHE CAN SEE THEM they catch up as well (wished by the user; when: Squad.helped), but like a car: more speed only on a straight, further behind = more. Before a corner it is slowed
 -- down to what a very good driver takes it with, or to the speed she had there. What comes is read from the line she has driven; away from it, only as long as it goes straight towards her.
-Squad.BAND = { from = 35.0, gain = 0.25, most = 28.0, pull = 11.0, brake = 14.0, grip = 18.0, look = 1.6 }
+Squad.BAND = { gain = 0.25, most = 28.0, pull = 11.0, brake = 14.0, grip = 18.0, look = 1.6 }
 function Squad.band(Z: any, car: any, G: any, H: any, dt: number): ()
 	local away = G.away_now or 0.0
-	if CFG.zone_cruiser_catch_up == false or away < Squad.BAND.from or G.no_pull or G.pit or H.v < 3.0 or nat(ALL_WHEELS, car) ~= true then return end
+	if CFG.zone_cruiser_catch_up == false or away < (tonumber(CFG.zone_band_stop) or 40.0) or G.no_pull or G.pit or H.v < 3.0 or nat(ALL_WHEELS, car) ~= true then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, car, false)
@@ -2689,7 +2756,7 @@ function Squad.band(Z: any, car: any, G: any, H: any, dt: number): ()
 	local go = math.min(83.0, H.v + math.clamp((away - 15.0) * Squad.BAND.gain, 5.0, Squad.BAND.most), G.corner_v)
 	local more = 0.0
 	if v > G.corner_v + 1.0 then more = -math.min(Squad.BAND.brake * dt, v - G.corner_v)
-	elseif G.straight and v < go then more = math.min(Squad.BAND.pull * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0) * dt, go - v) end
+	elseif G.help and G.straight and v < go then more = math.min(Squad.BAND.pull * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0) * dt, go - v) end
 	if more ~= 0.0 then pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + fx * more, vy + fy * more, vz or 0.0) end
 end
 function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
@@ -2701,8 +2768,9 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 			if not hers or not Z.gears or not zone_entity_exists(hers) then continue end
 			local x, y, z = nat(N.GET_ENTITY_COORDS, hers, true)
 			local fx, fy = nat(FORWARD, hers)
-			local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, hers, false)
+			local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, hers, false)
 			if type(x) ~= "number" or type(fx) ~= "number" or type(vx) ~= "number" then continue end
+			Squad.no_throw(Z, hers, vx, vy, vz or 0.0, dt)
 			local l = math.sqrt(fx * fx + fy * fy)
 			local H = { x = x, y = y, z = z, fx = l > 0.3 and fx / l or 0.0, fy = l > 0.3 and fy / l or 0.0, v = 0.0 }
 			H.v = vx * H.fx + vy * H.fy
@@ -2719,6 +2787,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					end
 				end
 				if G.man and G.order and G.away_now and G.away_now < 600.0 and zone_entity_exists(car) then
+					Squad.helped(G, dt)
 					Squad.far_look(car, G, dt)
 					if Squad.rail(Z, car, G, H, dt) then
 						G.pit, G.lines = nil, false
@@ -2733,6 +2802,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					-- (she hardly moves: the game's own ramming is enough)
 					Squad.band(Z, car, G, H, dt)
 					if CFG.zone_pit ~= false and G.away_now < Squad.PIT.near + 25.0 and H.v >= 6.0 then Squad.pit_car(Z, car, G, H, dt) else G.pit, G.lines = nil, false end
+					Squad.soft(Z, car, H, dt) -- last: no matter what made it that fast
 				end
 			end
 			for i = #(Z.pits or {}), 1, -1 do -- what came of it, a second and a half later
@@ -2808,7 +2878,7 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 				local away = after and math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2) or 0.0
 				G.away_now = after and away or nil
 				local n = 1
-				if after and CFG.zone_cruiser_catch_up ~= false then
+				if after and G.help then
 					for i, g in ipairs(Squad.GEARS) do
 						if away >= g.from - (i <= G.n and 10.0 or 0.0) then n = i end -- 10 m less to fall back again, or it would change to and fro
 					end
@@ -3600,7 +3670,7 @@ function Squad.room_for_more(what: string): boolean
 end
 -- THE GAME'S OWN POLICE HELICOPTER TAKES OVER (wished by the user): once it is on the scene and after her, ours flies away and is taken away out of her sight, and no
 -- new one of ours comes as long as the game's is there. On the scene = in the air, a police pilot at the stick (the same person model as ours, seen in the game),
--- not one of ours, within 250 m of her for three seconds while she has stars. Gone = dead, down or 500 m away for ten seconds.
+-- not one of ours, within zone_helicopter_relief_range of her for a second while she has stars. Gone = dead, down or 200 m further away for ten seconds.
 -- All people of the game are looked through for a police pilot, 48 in a tick, a new round every 2 s; the one that is found is simply asked where it is.
 Squad.GAME_HELI = { car = nil :: any, near = 0.0, far = 0.0, on = false, at = -1, count = 0, wait = 0.0, stamp = -1 }
 function Squad.game_heli(her: any, dt: number): boolean
@@ -3618,9 +3688,10 @@ function Squad.game_heli(her: any, dt: number): boolean
 		local up = nat(Squad.N_ABOVE_GROUND, G.car, false)
 		if pilot and zone_entity_exists(pilot) and not Squad.down(pilot) and type(x) == "number" and type(up) == "number" and up > 8.0 then away = dist(x, y, z, px, py, pz) end
 	end
-	G.near = wanted and away and away <= 250.0 and G.near + dt or 0.0
-	G.far = (not away or away > 500.0) and G.far + dt or 0.0
-	if not G.on and G.near >= 3.0 then
+	local reach = math.clamp(tonumber(CFG.zone_helicopter_relief_range) or 400.0, 50.0, 1000.0)
+	G.near = wanted and away and away <= reach and G.near + dt or 0.0
+	G.far = (not away or away > reach + 200.0) and G.far + dt or 0.0
+	if not G.on and G.near >= 1.0 then
 		G.on = true
 		log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves", away or 0.0))
 	elseif G.far >= 10.0 or not wanted and G.on and G.near == 0.0 and G.far > 3.0 then
@@ -3707,6 +3778,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		Z.heli_spawn_angle = angle
 		local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 		local radius = (Z.r or 25.0) + ((CFG.zone_helicopter_spawn_radius or 90.0) * range_multiplier)
+			+ (Z.i == 99 and math.clamp(tonumber(CFG.zone_big_helicopter_farther) or 80.0, 0.0, 300.0) or 0.0)
 		local sx, sy, sz, how = Squad.hidden_spot(Z, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
 		if not sx then
 			Z.helicopter_cooldown = 0.5
@@ -4257,6 +4329,12 @@ function Squad.watch(dt: number): ()
 			if not ok then log_("officers: " .. tostring(err)) end
 			ok, err = pcall(Squad.vault_patrol, step)
 			if not ok then log_("vault patrol: " .. tostring(err)) end
+			ok, err = pcall(Squad.lift_tick, step)
+			if not ok then log_("elevator: " .. tostring(err)) end
+			ok, err = pcall(Squad.flash_look, step)
+			if not ok then log_("flash grenade: " .. tostring(err)) end
+			ok, err = pcall(Squad.lift_after, step)
+			if not ok then log_("elevator: " .. tostring(err)) end
 		end
 	end
 	local ok_pit, why_pit = pcall(Squad.pit_tick, dt)
@@ -4268,6 +4346,10 @@ function Squad.watch(dt: number): ()
 	end
 	local ok_sp, why_sp = pcall(Spikes.tick, hers, dt)
 	if not ok_sp then log_("spikes: " .. tostring(why_sp)) end
+	if #Squad.flashes > 0 then
+		local ok_fl, why_fl = pcall(Squad.flash_fly, dt)
+		if not ok_fl then log_("flash grenade: " .. tostring(why_fl)) end
+	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
 	if next(Squad.assigned) ~= nil then Squad.icons_follow(dt) end
 end
@@ -4284,7 +4366,13 @@ function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm 
 	local Z = SLOW.heist.zones[99]
 	if Z and not Z.retreating then return end
 	local ok, zone, there = Squad.to_big_bank()
-	if ok and type(zone) == "table" then zone.quiet = quiet == true end
+	if ok and type(zone) == "table" then
+		zone.quiet = quiet == true
+		if not there and not zone.helicopter then -- its helicopter comes later than the cars (wished by the user)
+			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
+			log_(string.format("helicopter: comes in %.0f s; bank=99", zone.helicopter_cooldown))
+		end
+	end
 	log_("[Big One] alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or there and "the units are still after her" or "our units are sent"))
 end
 

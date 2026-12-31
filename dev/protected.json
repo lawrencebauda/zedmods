@@ -9,7 +9,7 @@
  },
  "our police": {
   "file": "ZED_DeathSquad.luau",
-  "sha256": "19b707b1a1289a547d3d47723b32b6ce4acb2cb511b83bb36dd236c1dd370fb6"
+  "sha256": "a80f7ce1d88fa91caadd9a68837a8ae871ceb0956cc976b073af7e1bf20a220f"
  },
  "place at the door and drill": {
   "file": "ZED_Drilling.luau",
@@ -29,11 +29,11 @@
  },
  "numbers of our police": {
   "file": "ZED_Settings.luau",
-  "sha256": "ca4fca0dbd0121102e4b05674763b7a5031dabfa511841b573aede2e46eec470"
+  "sha256": "a233a6823a98696546f89599b88eacdcfadbe1228e94f88e39987220064d583c"
  },
  "numbers of the helicopter": {
   "file": "ZED_Settings.luau",
-  "sha256": "0a47688803a0cf6414a3ac930577a393c0c84dd41e1007edd5f1de763ec748b6"
+  "sha256": "91d92e9aeb30c9e60c518879c83b8c45d9ac5fda94966ab3d31808506082b2e6"
  },
  "what the helicopter sees": {
   "file": "ZED_Settings.luau",
