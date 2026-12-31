@@ -9,12 +9,12 @@
 [INFO] vehicle durability: 1.0.2.1 sites verified (hooks lazy until opt-in)
 [INFO] timecycle: 1.0.2.1 image verified (status=ready, hook lazy until opt-in)
 [INFO] weapon tuning: 1.0.2.1 catalog bound
+[INFO] update reminder: newer release 1.2.5
 [INFO] plugin 'vise-textures.asi' started before the game
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] update reminder: newer release 1.2.5
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 586 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 577 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -178,10 +178,10 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=55 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=61 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 35 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000002F0078
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 41 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000002A0B4A
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
@@ -189,7 +189,7 @@
 [INFO] controller: no PlayStation controller found yet (keeps looking)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0xBD167806A000C89F,0x200016B368B07) pos=(-933.1,-1251.7,4.5) clock=18:12 base=0x7FF8C0A30000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x83DAD1A7EC3805F6,0x200016B368BC5) pos=(-933.1,-1251.7,4.5) clock=18:12 base=0x7FF8C0A30000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -212,12 +212,11 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 9 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000002F0078 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.8 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8C0A30000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
-[INFO] overlay: game picture 3840x2160, game window 1533x847
+[INFO] overlay: game picture 3840x2160, game window 2560x1440
 [INFO] logo: Custom's logo comes from VISE's pictures
 [INFO] song: entity station lookup found; song lines follow each radio's station exactly
 [INFO] song: hooked the radio song / artist text natives at game+4C0BBD0 / game+4C0BD00 (answer only for Custom)
@@ -230,47 +229,47 @@
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0c6b0020 count 141 wheel 22
-[INFO] wheel: tpl +000: 90531d300d000000 0e00dc300d000000 2000000004000000 b0531d300d000000
-[INFO] wheel: tpl +020: 306e807f0e000000 f054827f0e000000 d81b867f0e000000 8031867f0e000000
-[INFO] wheel: tpl +040: 0000000000000000 0000000000000000 701300000d000000 0000000000000000
-[INFO] wheel: tpl +060: 0000000000000000 0100000000000000 ba35b6aa00000000 0000000000000000
-[INFO] wheel: tpl +080: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0C0: e01300000d000000 0000000000000000 0000000000000000 0100000000000000
-[INFO] wheel: tpl +0E0: 8ecc325700000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +100: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: obj d0da4d6b0 count 141 wheel 22
+[INFO] wheel: tpl +000: c0c098300d000000 0e00000000000000 2000000004000000 e0c098300d000000
+[INFO] wheel: tpl +020: 306e807f0e000000 f054827f0e000000 9009867f0e000000 8031867f0e000000
+[INFO] wheel: tpl +040: 7298e4d6d41f9c32 9e251ed71d5aaf2c 422c0720fb550a09 24964692606ef1f9
+[INFO] wheel: tpl +060: dc1de28643b0b0ab f2f8b3d1b6596da2 00a8dc106556d836 d293dd12794a096b
+[INFO] wheel: tpl +080: f9c4f3e243e19229 b65554d4b1d274a0 1b0a1e225713bab4 ebc7f30d75f035f0
+[INFO] wheel: tpl +0A0: 92317c02a23aa43a e3cad3a6777c79bf ecc5ae312e7f089b 47eda4cfbb9e439e
+[INFO] wheel: tpl +0C0: 5a4f3c0bdb0e76d7 69bdf2a68294deb9 4a6e1720fde48f24 c2104c6e7b6fe4cb
+[INFO] wheel: tpl +0E0: 63473d2b61836b57 2af04f4fe436ff1f a63104208d5e2e48 41c393c208fe03a1
+[INFO] wheel: tpl +100: 5419c5c24acca923 ed9b02fd848ec51b 2615e85bf11620b7 3a5e53a53b153197
 [INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 af2c9c1d63579db4 028d3cf767adb47c
 [INFO] wheel: tpl +140: be35ecd7ae2c9c1d bb77ef9d54bb688d 69f4bf56324e0d20 00000000ffffffff
-[INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 00000000e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 28551d300d000000 0000000000000000
-[INFO] wheel: tpl +1A0: c01400000d000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +200: 0000000000000000 0000000000000000 101600000d000000 0000000000000000
-[INFO] wheel: tpl +220: 0000000000000000 0100000000000000 f16ea19000000000 0000000000000000
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 0000000000000000 ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 00561d300d000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +160: 7f00000000000000 000000006227c7d0 bff7c10ae8030000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 58c298300d000000 b277bc0aa3b11029
+[INFO] wheel: tpl +1A0: 6f87e7c7d951fa03 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 0eaa60f9ff3f6d5d 03c4545a9ef7507d c34ac0cb6cafb2f8
+[INFO] wheel: tpl +1E0: c89bdfe1a58f9489 e988854b18af85fd f507814ecc6704df 44f93589669ba7d7
+[INFO] wheel: tpl +200: 1c131893bba63335 10e8e0ff3bcccadb 5d8d9b97af35cae7 2266b50fa445be1f
+[INFO] wheel: tpl +220: 38b7139e49d3f686 1b7f76b05988a822 ca250db455ad8ece 710fa80e74fbd66c
+[INFO] wheel: tpl +240: 25528d19e58d142f 6824a116bcbdda87 f2820972562b33b3 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 30c398300d000000 45aaec04defe1c75 948005c46ea58885
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: f2a33f0600000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +2C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +2E0: 0000000000000000 0000000000000000 301500000d000000 0000000000000000
-[INFO] wheel: tpl +300: 0000000000000000 0100000000000000 49fd90ed00000000 0000000000000000
-[INFO] wheel: tpl +320: 0000000000000000 0000000000000000 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +2A0: fc9cd10a9605e8d6 990cb45122bc4149 22831427c76f58e3 d39c504e69f6bbf6
+[INFO] wheel: tpl +2C0: 3c4b3136f8e7ac98 442bc50b9ea9c62c db098905a441a746 9d02c2d7c186ee5b
+[INFO] wheel: tpl +2E0: 9fde72ecd2a01a36 c9c1fe9f6d1fc1b8 b54d0442301709d7 47ae8a8037f9c8a0
+[INFO] wheel: tpl +300: 80112a97e5f3c690 e227cc90fbdbc8f7 b0bca22e42a6d4f3 1ec986abe458dd78
+[INFO] wheel: tpl +320: d0ff09ea83ed66ad df1d1e3b8304f26c ffffffff00000000 00000000e016093d
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: e05ac90d0d000000 0000000000000000 0000000000000000 5494c90d0d000000
-[INFO] wheel: tpl +380: d80bc80d0d000000 0000000000000000 0000000000000000 027f6abc7493d83f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 a00f94300d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 e0747c300d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 1300000000000001 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +400: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +440: 000000000d000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +460: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4A0: 0000000000000000 0000000000000000 000000000d000000 0000000000000000
-[INFO] wheel: tpl +4C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +360: c09ac70d0d000000 0000000000000000 0000000000000000 34d4c70d0d000000
+[INFO] wheel: tpl +380: b84bc60d0d000000 0000000000000000 0000000000000000 18e689fa3742d93f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 a00352300d000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 07000000caf73e01 f058e4300d000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 130000006ec0ea01 0000000000000000 00000000179c412f 0000000000000000
+[INFO] wheel: tpl +400: 00000000297b4286 0000000000000000 00000000e57c4238 0000000000000000
+[INFO] wheel: tpl +420: 000000004c6797db 0000000000000000 00000000b058b002 0000000000000000
+[INFO] wheel: tpl +440: 00000000f1f40c9a 0000000000000000 000000007c06d2ed 0000000000000000
+[INFO] wheel: tpl +460: 0000000025490334 0000000000000000 00000000f9d3dcb0 0000000000000000
+[INFO] wheel: tpl +480: 000000004c525343 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4A0: 00000000bbbbbbbb 0000000000000000 00000000bbbbbbbb 0000000000000000
+[INFO] wheel: tpl +4C0: 0000000006000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4E0: 00000000000045d0 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +540: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -279,22 +278,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 3b997c4fffffffff
+[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 a85eef8cffffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000000000000
-[INFO] wheel: tpl +660: f0591d3060060000 7006000000000104 005a1d300d000000 1100dc300d000000
+[INFO] wheel: tpl +660: 20c7983060060000 7006000000000104 30c798300d000000 1100000000000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 0000021A29C50000 (F60CF1EA) from template d301d5390 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 00000190FC170000 (F60CF1EA) from template d3098c0c0 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010100000000
-[INFO] wheel: obj +020: c05344300d000000 0000000000000000 106744300d000000 0100000000000000
-[INFO] wheel: ui table d228591c0 count 24 capacity 24
-[INFO] wheel: ui table moved to 0000021A29C60000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010101000000
+[INFO] wheel: obj +020: 704698300d000000 0000000001000000 c05998300d000000 0100000001000000
+[INFO] wheel: ui table d30a53e50 count 24 capacity 24
+[INFO] wheel: ui table moved to 00000190FC180000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -315,27 +314,21 @@
 [INFO] ui_kit: drawing with game (game sprites)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[WARN] perf hitch: severe 90556us top vise-luau 90129us, vise-compat-vicehook 228us, gta6-custom-radio 168us
+[WARN] perf hitch: severe 90963us top vise-luau 90750us, gta6-custom-radio 154us, vise-menu 31us
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE9000000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=5)
-[INFO] radios: radio object 000200586B368B0C: off (station 00000000)
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 938 ms
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EA6000000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=5)
+[INFO] radios: radio object 000200546B368BCA: off (station 00000000)
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 958 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[INFO] radios: radio object 000200C66B368B0C: off (station 00000000)
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000002F0078 (no separate ViceHookOverlay window)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
 [INFO] radio HUD: renderer=VISE
+[INFO] radios: radio object 000200BF6B368BCA: off (station 00000000)
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
 [INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
-[INFO] [ViceHook] [Kerosene] input: key messages of window 0000000000510F0E seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] remember: wardrobe.Keep Changes in Save = 0
 [INFO] [ViceHook] [Kerosene] remember: player.God Mode = 1
 [INFO] [ViceHook] [Kerosene] remember: player.Unlimited Stamina = 1
@@ -343,34 +336,480 @@
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.Scan Radius = 5
 [INFO] [ViceHook] [Kerosene] remember: 5 option(s) restored
 [INFO] [ViceHook] [Kerosene] Restored 5 options from last time (Settings > Remember Options)
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] script ticks: 464 in the last 10 s (46.4 Hz, every game frame); 1039 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] world list: 653 vehicles, read in 1.2 ms (again after 0.25 s)
+[INFO] script ticks: 468 in the last 10 s (46.8 Hz, every game frame); 1263 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] world list: 654 vehicles, read in 1.2 ms (again after 0.25 s)
+[INFO] radios: radio object 000202F46B368BCE: on (station F2082835)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[INFO] ui_kit: last 600 ticks: 3 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 8.3 s (waiting for music; position 398334 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 8.3 s for music
-[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 4 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[WARN] game ui phone: home registered home=0000001A83D654B8
 [INFO] radios: a radio object is gone
-[INFO] [ViceHook] [Kerosene] input: key messages of window 0000000000520F0E seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
-[INFO] [ViceHook] [Kerosene] input: key messages of window 000000000088073C seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 6.6 s (waiting for music; position 1213950 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 6.6 s for music
+[INFO] script ticks: 560 in the last 10 s (56.0 Hz, every game frame); 513 game script contexts passed over (no resource container)
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 3 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
 [INFO] native radio: Custom's voice playing
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] script ticks: 576 in the last 10 s (57.6 Hz, every game frame); 932 game script contexts passed over (no resource container)
+[INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] native radio: a voice of station buffer 0 ended after 5.5 s (waiting for music; position 2369534 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 5.5 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 2277; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 3.7 s (waiting for music; position 3813886 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 3.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] script ticks: 599 in the last 10 s (59.9 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] script ticks: 601 in the last 10 s (60.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 13.0 s (waiting for music; position 5064702 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 13.0 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 4.4 s (waiting for music; position 6818304 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.4 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] radios: a radio object is gone
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 6818; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 ended after 18.1 s (waiting for music; position 8112640 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 18.1 s for music
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 27.0 s (waiting for music; position 10576384 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 27.0 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 8411; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] native radio: Custom's voice stopped
 [INFO] native radio: Custom's voice playing
-[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 177 in the last 10 s (17.7 Hz, every game frame); 369 game script contexts passed over (no resource container)
-[INFO] native radio: a voice of station buffer 0 ended after 18.2 s (waiting for music; position 1637374 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 18.2 s for music
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11252; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 88.5 s (waiting for music; position 13902336 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 88.5 s for music
 [INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000002A0B4A (no separate ViceHookOverlay window)
+[WARN] game ui phone: grid clear field=0000001A83D654E0 home=0000001A83D654B8
+[WARN] game ui phone: grid clear field=0000001A83D654E8 home=0000001A83D654B8 (not home+0x28)
+[INFO] [ViceHook] [Kerosene] camera rotations are radians
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000002A0B4A seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] radios: radio object 000203846B368CEA: off (station 00000000)
+[INFO] radios: a radio object is gone
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 60, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 130, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[WARN] perf hitch: severe 24942us top vise-luau 24600us, gta6-custom-radio 170us, vise-compat-vicehook 142us
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 225, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] keyboard: in the driver's seat the layer doesn't make W the throttle (its pad: LT 0.00, RT 0.00, left stick Y 1.00): Kerosene adds it while the key is held (settings.ini keyboard_driving=0 turns this off)
+[INFO] [ViceHook] [Kerosene] vehicle buffalo (Coupes & Sedans): a road vehicle
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: car radio off
+[INFO] custom-radio: game radio station F3992334 (wheel current=clone: 0)
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 2550; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 13.0 s (waiting for music; position 42023424 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 13.0 s for music
+[INFO] radios: a radio object is gone
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: a voice of station buffer 0 ended after 1.7 s (waiting for music; position 43388416 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 1.7 s for music
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: a voice of station buffer 0 ended after 0.6 s (waiting for music; position 43563520 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 0.6 s for music
+[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations get The Vault's track table back (still with their own sound)
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 7.3 s (waiting for music; position 43637760 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 7.3 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] input: a 125 ms tap of key 0x73 fell between two of ViceHook's key reads; the menu got it
+[INFO] [ViceHook] [Kerosene] input: a 110 ms tap of key 0x73 fell between two of ViceHook's key reads; the menu got it
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] radios: radio object 000203946B368DDA: off (station 00000000)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 4221; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 13.0 s (waiting for music; position 49495040 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 13.0 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 11.7 s (waiting for music; position 51261440 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 11.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: game radio station 2D31AB60 (wheel current=clone: 0)
+[INFO] radios: a radio object is gone
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] native radio: a voice of station buffer 0 ended after 26.2 s (waiting for music; position 52589568 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 26.2 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 9551; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 50.7 s (waiting for music; position 55455742 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 50.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 7069; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W 0x73; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 1.00
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] Ghost Observer on: frozen, invisible, ignored, freecam
+[INFO] [ViceHook] [Kerosene] player: Everyone Ignores You: a ped fighting you was told to stop (logged once a session)
+[INFO] [ViceHook] [Kerosene] freecam: trying camera type 0x019286A9 (handle 515)
+[INFO] [ViceHook] [Kerosene] freecam: camera type 0x019286A9 renders
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] spooner: the mouse's own counts don't reach Kerosene: the cursor's steps turn the camera
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11252; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, A held): the layer's GetAsyncKeyState says UP; Windows' (through ViceHook) down; the game's keyboard reading: no keys; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 0.00
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] Ghost Observer off
+[INFO] [ViceHook] [Kerosene] freecam: camera: 2819 frames at 44.9 fps, the longest 100 ms; uneven by 2.24 ms a frame, the camera's steps by 0.70 ms; on screen 0.0 frames after it's set; mouse: not moved; smoothing 30%
+[INFO] [ViceHook] [Kerosene] freecam: trying camera type 0x019286A9 (handle 516)
+[INFO] [ViceHook] [Kerosene] freecam: camera type 0x019286A9 renders
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] vise-menu: using a native DirectComposition surface for the D3D11 overlay
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, A held): the layer's GetAsyncKeyState says UP; Windows' (through ViceHook) down; the game's keyboard reading: no keys; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 0.00
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11252; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11253; lowest game buffer 0 bytes, short pumps 0, cushion used 0
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 601 in the last 10 s (60.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 222.4 s (waiting for music; position 59014142 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 222.4 s for music
+[INFO] native radio: a voice of station buffer 0 ended after 0.3 s (waiting for music; position 80456702 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 0.3 s for music
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11065; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 11254; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ViceHook] [Kerosene] freecam: camera: 8394 frames at 38.0 fps, the longest 90 ms; uneven by 2.07 ms a frame, the camera's steps by 0.41 ms; on screen 0.0 frames after it's set; mouse: not moved; smoothing 30%
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 1.00
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: game radio station BD4F1E73 (wheel current=clone: 0)
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] native radio: a voice of station buffer 0 ended after 99.8 s (waiting for music; position 80493054 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 99.8 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 ended after 0.0 s (waiting for music; position 90265086 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 0.0 s for music
+[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations play The Vault's sound again (your music still replaces it)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 4.8 s (waiting for music; position 90274814 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.8 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 4370; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: game radio station BD4F1E73 (wheel current=clone: 0)
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 34.9 s (waiting for music; position 93065214 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 34.9 s for music
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] radios: radio object 0002019A6B368FEA: off (station 00000000)
+[INFO] radios: radio object 0002019B6B368FEA: off (station 00000000)
+[INFO] radios: radio object 0002019C6B368FEA: off (station 00000000)
+[INFO] native radio: a voice of station buffer 0 ended after 5.9 s (waiting for music; position 96464894 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 5.9 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, S held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: S 0x73; the game's pad: buttons 0x0000, LT 1.00, RT 0.00, left stick 0.00 0.00
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, S held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: S 0x73; the game's pad: buttons 0x0000, LT 1.00, RT 0.00, left stick 0.00 0.00
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] heat: path = memory search (ViceHook game fields not usable: gameFieldInfo gave nothing)
+[INFO] [ViceHook] [Kerosene] heat: path = memory search: searched 0 MB in memory in 0.00 s (0 MB not in memory left out): 0 candidate(s), 0 police record(s)
+[INFO] [ViceHook] [Kerosene] heat: 0 record(s) cleared (highest heat level 0)
+[INFO] [ViceHook] [Kerosene] player: Clear Wanted Level: stars 0 -> 0, 0 heat record(s) cleared (heat level 0)
+[INFO] [ViceHook] [Kerosene] No wanted level or heat to clear
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 9803; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] native radio: a voice of station buffer 0 ended after 18.7 s (waiting for music; position 97719806 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 18.7 s for music
+[INFO] radios: a radio object is gone
+[INFO] radios: radio object 000202E56B369007: off (station A7E557A1)
+[INFO] native radio: Custom's voice stopped
+[INFO] radios: radio object 000202E56B369007: off (station 00000000)
+[INFO] radios: radio object 000202E76B369008: off (station 00000000)
+[INFO] radios: radio object 000202E66B369008: off (station 00000000)
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W 0x73; the game's pad: buttons 0x0000, LT 0.00, RT 1.00, left stick 0.00 0.00
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, S held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: S; the game's pad: buttons 0x0000, LT 1.00, RT 0.00, left stick 0.00 0.00
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] heat: path = memory search (ViceHook game fields not usable: gameFieldInfo gave nothing)
+[INFO] [ViceHook] [Kerosene] heat: path = memory search: searched 0 MB in memory in 0.00 s (0 MB not in memory left out): 0 candidate(s), 0 police record(s)
+[INFO] [ViceHook] [Kerosene] No heat: the icons only show while the police are searching
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] radios: radio object 000203026B369008: on (station A7E557A1)
+[INFO] native radio: a voice of station buffer 0 ended after 5.4 s (waiting for music; position 100300286 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 5.4 s for music
+[INFO] radios: a radio object is gone
+[INFO] native radio: Custom's voice stopped
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] radios: radio object 0002014A6B369016: on, on Custom (station F60CF1EA)
+[INFO] [ViceHook] [Kerosene] Vehicle repaired
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 112, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 19.3 s (waiting for music; position 101772286 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 19.3 s for music
+[INFO] radios: a radio object is gone
+[INFO] native radio: a voice of station buffer 0 ended after 1.6 s (waiting for music; position 103669246 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 1.6 s for music
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 7641; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] native radio: a voice of station buffer 0 ended after 16.1 s (waiting for music; position 103892990 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 16.1 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 2.7 s (waiting for music; position 105980926 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 2.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 4.1 s (waiting for music; position 107199486 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.1 s for music
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] freecam: trying camera type 0x019286A9 (handle 518)
+[INFO] [ViceHook] [Kerosene] freecam: camera type 0x019286A9 renders
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000002A0B4A (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000002A0B4A. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] Add / Remove Favorite: Num /
+[INFO] [ViceHook] [Kerosene] Added to Favorites (1 / 50): Detached Freecam
+[INFO] [ViceHook] [Kerosene] Removed from Favorites: Detached Freecam
+[INFO] [ViceHook] [Kerosene] Added to Favorites (1 / 50): Detached Freecam
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] Go to the row you want, on any page, and press Enter (Right on a link binds its page)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 2944; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] Press the key for Creator & Freecam > Detached Freecam (Ctrl, Alt or Shift too), or hold one pad button and press another. Esc: no key, Backspace: cancel
+[INFO] native radio: a voice of station buffer 0 ended after 8.8 s (waiting for music; position 113162750 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 8.8 s for music
+[INFO] [ViceHook] [Kerosene] keybinds: Num / runs Creator & Freecam > Detached Freecam (creator_freecam|Detached Freecam)
+[INFO] [ViceHook] [Kerosene] Num / now runs Creator & Freecam > Detached Freecam
+[INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] keybinds: Num / -> Creator & Freecam > Detached Freecam
+[INFO] [ViceHook] [Kerosene] Detached Freecam: off
+[INFO] [ViceHook] [Kerosene] freecam: camera: 3387 frames at 51.9 fps, the longest 32 ms; uneven by 2.05 ms a frame, the camera's steps by 0.31 ms; on screen 0.0 frames after it's set; mouse: not moved; smoothing 30%
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: game radio station BD4F1E73 (wheel current=clone: 0)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] radios: radio object 000200F86B3690AE: off (station 00000000)
+[INFO] radios: radio object 000200F96B3690AE: off (station 00000000)
+[INFO] radios: radio object 000200FB6B3690AE: off (station 00000000)
+[INFO] radios: radio object 000200FC6B3690AE: off (station A9A65866)
+[INFO] radios: radio object 000200FC6B3690AE: off (station 00000000)
+[INFO] radios: radio object 000201046B3690AE: off (station 00000000)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 5.0 s (waiting for music; position 115741694 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 5.0 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] [ViceHook] [Kerosene] keybinds: Num / -> Creator & Freecam > Detached Freecam
+[INFO] [ViceHook] [Kerosene] Detached Freecam: on
+[INFO] [ViceHook] [Kerosene] freecam: trying camera type 0x019286A9 (handle 519)
+[INFO] [ViceHook] [Kerosene] freecam: camera type 0x019286A9 renders
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 ended after 1.5 s (waiting for music; position 118048766 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 1.5 s for music
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] keybinds: Num / -> Creator & Freecam > Detached Freecam
+[INFO] [ViceHook] [Kerosene] Detached Freecam: off
+[INFO] [ViceHook] [Kerosene] freecam: camera: 731 frames at 50.7 fps, the longest 27 ms; uneven by 2.01 ms a frame, the camera's steps by 0.15 ms; on screen 0.0 frames after it's set; mouse: through the game's camera; smoothing 30%
+[INFO] native radio: a voice of station buffer 0 ended after 6.8 s (waiting for music; position 118224894 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 6.8 s for music
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion -0.00 s, rebuilt 0, waiting pumps 4152; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: Custom's voice stopped
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: car radio on
+[INFO] custom-radio: game radio station BD4F1E73 (wheel current=clone: 0)
+[INFO] radios: radio object 0002008A6B368E35: on (station BD4F1E73)
+[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 1.9 s (waiting for music; position 119456766 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 1.9 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] radios: a radio object is gone
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 ended after 0.7 s (waiting for music; position 120496126 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 0.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 6.5 s (waiting for music; position 120829950 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 6.5 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] native radio: a voice of station buffer 0 ended after 4.0 s (waiting for music; position 122165246 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.0 s for music
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] native radio: a voice of station buffer 0 ended after 4.5 s (waiting for music; position 122573310 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.5 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3770; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 110, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 8.7 s (waiting for music; position 124439038 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 8.7 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
