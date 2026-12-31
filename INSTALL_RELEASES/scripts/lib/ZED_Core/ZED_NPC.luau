@@ -1222,7 +1222,24 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 	-- as at the small banks: the red zone is over AND the stars are gone for guard_calm_seconds
 	local Z = SLOW.heist.zones[99]
 	local calm = not (Z and not Z.retreating) and (E.clear or 0) >= (tonumber(CFG.guard_calm_seconds) or 8.0)
-	E.last = NPC.guard_hunt(ped, L, { name = NPC.name(n), home = n, near = near, calm = calm, blind = calm and free, last = E.last }, x, y, z, ex, ey, ez)
+	-- how well he aims (guard_accuracy, 1-100; 0 = the game decides). Read back now and then: the game puts its own value back
+	local aim = math.floor(math.clamp(tonumber(CFG.guard_accuracy) or 65, 0, 100))
+	L.aim_t = (L.aim_t or 0.0) - 0.3
+	if aim > 0 and L.aim_t <= 0 then
+		L.aim_t = 1.5
+		local ok, has = pcall(vise.native.call, "PED::GET_PED_ACCURACY", "h->i32", L.e)
+		if not ok or type(has) ~= "number" or math.abs(has - aim) > 1 then
+			local set = pcall(vise.native.call, "PED::SET_PED_ACCURACY", "h,i32->", L.e, aim)
+			if not L.aim_said then
+				L.aim_said = true
+				log_(string.format("guards: aim of %s: was %s, set to %d (accepted=%s)", NPC.name(n), tostring(has), aim, tostring(set)))
+			end
+		end
+	end
+	-- guards and our officers tell each other where she was seen last
+	local last = Z and Z.seen_at or E.last
+	E.last = NPC.guard_hunt(ped, L, { name = NPC.name(n), home = n, near = near, calm = calm, blind = calm and free, last = last }, x, y, z, ex, ey, ez)
+	if Z and E.last ~= last then Z.seen_at = E.last end
 end
 -- The game's own robbery-site alarm (siren, bank lockdown) for the Big One, once per run, unless the alarm was cut at the
 -- security PC. Same native the eight banks use (_TRIGGER_ROBBERY_SITE_ALARM, u32 site id from the nearest robbery site).
@@ -1247,6 +1264,7 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)
 	E.clear, E.case = 0.0, nil
 	E.last = type(lx) == "number" and type(ly) == "number" and type(lz) == "number" and { x = lx, y = ly, z = lz } or nil -- the alarm tells where
+	if SLOW.heist.zones[99] then SLOW.heist.zones[99].seen_at = E.last end
 	for _, L in P.live do L.knew = nil end
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
@@ -1425,7 +1443,10 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if E.alarm then
 			if not L.busy then NPC.eye_order(ped, n, L)
 			elseif NPC.EYE_GUARD[n.kind] then
-				if shot and not E.quiet then E.last = { x = x, y = y, z = z } end -- loud shots give her away
+				if shot and not E.quiet then -- loud shots give her away
+					E.last = { x = x, y = y, z = z }
+					if Z then Z.seen_at = E.last end
+				end
 				if not L.mode then NPC.eye_order(ped, n, L) else NPC.eye_hunt(ped, n, L, x, y, z, ex, ey, ez, step, free, near) end
 			end
 			continue

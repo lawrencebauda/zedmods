@@ -567,6 +567,14 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 	P.park_x = target_x + inward_x * (CFG.zone_parking_offset or 4.0)
 	P.park_y = target_y + inward_y * (CFG.zone_parking_offset or 4.0)
 	P.park_z, P.park_h = target_z, target_h
+	-- The place is often found only after he was written down (the search goes on over several ticks). Up to build .166 he never heard of it then: he drove
+	-- there, never knew that he had arrived, and stayed in his car for good, with his partner (vise.log 2026-12-31: 27 officers, nobody got out).
+	for _, O in ipairs(Z.officers or {}) do
+		if O.ped == P.driver then
+			O.target_x, O.target_y, O.target_z = target_x, target_y, target_z
+			O.park_x, O.park_y, O.park_z, O.park_h = P.park_x, P.park_y, P.park_z, P.park_h or 0.0
+		end
+	end
 	Z.dispatch_destinations = Z.dispatch_destinations or {}
 	Z.dispatch_destinations[slot] = { x = target_x, y = target_y, z = target_z }
 	local bank_distance = dist(target_x, target_y, target_z, Z.x, Z.y, Z.z)
@@ -977,14 +985,14 @@ end
 
 -- The hand-over of one officer to the game's own police AI: TASK_COMBAT_PED once, then hands off. Issued again and again it restarts the task, and
 -- the officer never gets to his own curious / search / engage states. Works on foot and at the wheel.
-local function officer_pursue(Z: any, O: any, player_ped: any, why: string): boolean
+local function officer_pursue(Z: any, O: any, player_ped: any, why: string, silent: boolean?): boolean
 	pcall(ncall, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
 	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
 	pcall(ncall, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
 	local ok = pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
 	if ok then O.phase, O.patrol_timer, O.clear_t = "combat", 0.0, 0.0 end
-	log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
-		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i))
+	if not silent then log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
+		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i)) end
 	return ok
 end
 -- still sitting in his own cruiser?
@@ -994,6 +1002,27 @@ local function officer_in_cruiser(O: any): boolean
 	return ok and inside == true
 end
 
+-- HE GETS OUT WHERE HIS CAR STANDS when it does not reach its parking place (blocked by other cars). Near the bank: 4 s without moving or 45 s on the way.
+-- Further away he is sent on again.
+local function car_stuck(Z: any, O: any, step: number): boolean
+	local x, y = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
+	local ok, speed = pcall(ncall, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.vehicle)
+	if type(x) ~= "number" or not ok or type(speed) ~= "number" then return false end
+	O.car_still = speed < 1.0 and (O.car_still or 0.0) + step or 0.0
+	local metres = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2)
+	if metres <= (Z.r or 25.0) + 65.0 and (O.car_still >= 4.0 or O.timer >= 45.0) then
+		pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+		O.phase, O.timer, O.car_still = "exiting", 0.0, 0.0
+		log_(string.format("cruiser does not get to its parking place, he gets out here, %.0f m from the bank; bank=%d", metres, Z.i))
+		return true
+	end
+	if O.car_still >= 8.0 and O.phase == "driving" then
+		O.car_still = 0.0
+		pcall(ncall, Squad.N_TASK_VEH_DRIVE[1], Squad.N_TASK_VEH_DRIVE[2], O.ped, O.vehicle, O.target_x, O.target_y, O.target_z, CFG.zone_cruiser_speed or 45.0, 1,
+			O.vehicle_model or 0x4A107770FE63D53A, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
+	end
+	return false
+end
 -- her stars; Z.quiet = the big bank's alarm with its box cut: no stars, but our officers go after her all the same while she is in the red zone
 local function stars_for(Z: any, ped: any): number
 	local w = tonumber(nat(N.GET_WANTED, ped)) or 0
@@ -1041,6 +1070,8 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 						O.timer = 0.0
 					end
 				end
+			elseif (O.phase == "driving" and O.target_x or O.phase == "parking") and car_stuck(Z, O, math.max(0.0, step or 0.0)) then
+				-- he is getting out
 			elseif O.phase == "driving" and O.target_x then
 				local vx, vy, vz = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
 				if type(vx) == "number" and dist(vx, vy, vz, O.target_x, O.target_y, O.target_z) <= math.max(12.0, (CFG.zone_arrival_radius or 10.0) + 3.0) then
@@ -1118,6 +1149,134 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 					local ok_patrol = pcall(ncall, Squad.N_TASK_WANDER_IN_AREA[1], Squad.N_TASK_WANDER_IN_AREA[2], O.ped, Z.x, Z.y, Z.z, radius, 2.0, 10.0, false)
 					if ok_patrol then O.phase, O.patrol_timer = "patrol", 0.0 end
 				end
+			end
+		end
+	end
+end
+
+-- THE PUSH, big bank only (zone_big_push_seconds, as wished by the user 2026-12-31): she stays inside the bank, so the officers go in and get her.
+--   who     everybody on foot and after her, except the ones with the FF-50 and every fourth: they keep the exits. The first three go in together
+--           (or whoever is there after 10 s), the others follow
+--   how     he runs to where she was LAST SEEN, by an officer or a guard (Z.seen_at, they tell each other). Seeing her he fights, with the game's
+--           police AI. Not there: they split up and search room after room, the nearest first. Nobody knows more than what was seen
+--   end     she is out of the bank for 5 s: the game's police AI has them again; her stars are gone: as always
+-- O.push = { mode = "go" / "search" / "fight", ... }. Four times a second from Squad.watch, one officer is looked at twice a second.
+local function push_go(O: any, x: number, y: number, z: number): ()
+	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
+	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", O.ped, x, y, z, 2.0, string.rep("\0", 16), false, 0, -1.0) -- TASK::TASK_GO_TO_COORD_ANY_MEANS
+end
+-- the middle of every room, the nearest to where she was seen first; another floor counts more
+local function push_rooms(at: any): any
+	local list = {}
+	for _, r in SLOW.big_room_list() do
+		if r.kind ~= "outside" and #r.pts >= 3 then
+			local x, y = 0.0, 0.0
+			for _, p in r.pts do x += p.x y += p.y end
+			x, y = x / #r.pts, y / #r.pts
+			list[#list + 1] = { x = x, y = y, z = r.z, d = math.sqrt((x - at.x) ^ 2 + (y - at.y) ^ 2) + 4.0 * math.abs(r.z - at.z) }
+		end
+	end
+	table.sort(list, function(a, b) return a.d < b.d end)
+	return list
+end
+function Squad.push(dt: number): ()
+	local Z, her = SLOW.heist.zones[99], player()
+	local wait = tonumber(CFG.zone_big_push_seconds) or 15.0
+	if not Z or not her or wait <= 0 or not SLOW.big_room_at or SLOW.paused or CFG.zone_player_engage == false then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) ~= "number" then return end
+	local stars = stars_for(Z, her)
+	local room = stars > 0 and SLOW.big_room_at(x, y, z) or nil
+	if room and room.kind ~= "outside" then
+		Z.camp, Z.camp_out = (Z.camp or 0.0) + dt, 0.0
+	else
+		Z.camp_out = (Z.camp_out or 0.0) + dt
+		if Z.camp_out >= 5.0 or stars <= 0 then Z.camp = 0.0 end
+	end
+	if (Z.camp or 0.0) < wait then
+		if Z.push_on then
+			Z.push_on, Z.push_t = nil, nil
+			log_("big bank: the push is over, " .. (stars > 0 and "she is out of the bank" or "her stars are gone"))
+			for _, O in ipairs(Z.officers or {}) do
+				local fights = O.push and O.push.mode == "fight"
+				if O.push and not fights and stars > 0 and not O.down and zone_entity_exists(O.ped) then officer_pursue(Z, O, her, "she is out of the bank", true) end
+				O.push = nil
+			end
+		end
+		return
+	end
+	Z.seen_at = Z.seen_at or { x = x, y = y, z = z } -- the alarm told them where
+	local ready = {}
+	for _, O in ipairs(Z.officers or {}) do
+		if O.phase == "combat" and not O.down and not O.marksman and zone_entity_exists(O.ped) and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
+			if not O.push_n then
+				Z.push_n = (Z.push_n or 0) + 1
+				O.push_n = Z.push_n
+			end
+			if O.push_n % 4 ~= 0 then ready[#ready + 1] = O end
+		end
+	end
+	if not Z.push_on then
+		Z.push_t = #ready > 0 and (Z.push_t or 0.0) + dt or 0.0
+		if #ready < 3 and Z.push_t < 10.0 then return end
+		Z.push_on = true
+		log_(string.format("big bank: she stays inside, %d officer(s) go in after her", #ready))
+	end
+	for _, O in ready do
+		O.push_look = (O.push_look or 0.0) + dt
+		if O.push_look < 0.5 then continue end
+		local step = O.push_look
+		O.push_look = 0.0
+		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(ex) ~= "number" or nat({ "0xA7E3A4AAB81B1688", "h->b" }, O.ped) == true then continue end -- falling
+		local P = O.push
+		if not P then
+			P = { mode = "new", t = 0.0, still = 0.0, turn = O.push_n }
+			O.push = P
+			pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 16, true) -- CanCharge (VISE: ped-flags-anims-tasks-1.0.2.1.md)
+		end
+		P.t += step
+		P.still = P.x and (ex - P.x) ^ 2 + (ey - P.y) ^ 2 + (ez - P.z) ^ 2 < 0.09 and P.still + step or 0.0
+		P.x, P.y, P.z = ex, ey, ez
+		if dist(ex, ey, ez, x, y, z) < 45.0 and cached_los(O, O.ped, her) then
+			Z.seen_at = { x = x, y = y, z = z }
+			P.lost = 0.0
+			if P.mode ~= "fight" then
+				P.mode = "fight"
+				officer_pursue(Z, O, her, "", true)
+				if not P.said then
+					P.said = true
+					log_(string.format("big bank: an officer has found her, %.0f m", dist(ex, ey, ez, x, y, z)))
+				end
+			end
+			continue
+		end
+		if P.mode == "fight" then
+			P.lost = (P.lost or 0.0) + step
+			if P.lost < 3.0 then continue end -- the game's own AI looks for her around the corner first
+		end
+		local at = Z.seen_at
+		if P.at ~= at and (P.at == nil or P.mode ~= "go" or dist(P.at.x, P.at.y, P.at.z, at.x, at.y, at.z) > 4.0) then
+			P.at, P.mode, P.t, P.still, P.tries = at, "go", 0.0, 0.0, 0
+			push_go(O, at.x, at.y, at.z)
+		elseif P.mode == "fight" then
+			P.mode, P.t, P.still, P.tries = "go", 0.0, 0.0, 0
+			push_go(O, P.at.x, P.at.y, P.at.z)
+		elseif P.mode == "go" then
+			if dist(ex, ey, ez, P.at.x, P.at.y, P.at.z) < 3.5 or P.t > 40.0 or P.still >= 4.0 and P.tries >= 1 then
+				P.mode, P.to = "search", nil
+			elseif P.still >= 4.0 then
+				P.tries, P.still = P.tries + 1, 0.0
+				push_go(O, P.at.x, P.at.y, P.at.z)
+			end
+		end
+		if P.mode == "search" and (not P.to or dist(ex, ey, ez, P.to.x, P.to.y, P.to.z) < 3.0 or P.t > 25.0 or P.still >= 4.0) then
+			if Z.rooms_at ~= at then Z.rooms, Z.rooms_at = push_rooms(at), at end
+			if #Z.rooms > 0 then
+				P.to = Z.rooms[(P.turn - 1) % #Z.rooms + 1]
+				P.turn += math.max(1, #ready) -- each has rooms of his own
+				P.t, P.still = 0.0, 0.0
+				push_go(O, P.to.x, P.to.y, P.to.z)
 			end
 		end
 	end
@@ -3041,6 +3200,8 @@ function Squad.watch(dt: number): ()
 		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
 			local ok, err = pcall(Squad.keep_armed, step)
 			if not ok then log_("weapons: " .. tostring(err)) end
+			ok, err = pcall(Squad.push, step)
+			if not ok then log_("push: " .. tostring(err)) end
 		end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end

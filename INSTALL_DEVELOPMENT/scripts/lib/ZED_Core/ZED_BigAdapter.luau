@@ -83,6 +83,7 @@ return function(): any
 		status_badges = false,
 		wanted_on_alarm = 4,
 		big_heist_seconds = 300,
+		guard_accuracy = 65,
 		vault_music = false,
 		vault_music_volume = 0.6,
 		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
@@ -185,6 +186,9 @@ return function(): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	-- for our officers when they go in (Squad.push in ZED_DeathSquad.luau)
+	function ROOT_SLOW.big_room_at(x: number, y: number, z: number): any return BIG_SLOW.room_at(x, y, z) end
+	function ROOT_SLOW.big_room_list(): any return BIG_SLOW.room_load() end
 	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
 	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
 	function BIG_SLOW.big_clock_set(seconds: number?): ()
@@ -909,7 +913,7 @@ end
 		-- the debug labels wait meanwhile: with them the screen is over the game's 400 pictures and parts of the puzzle would be missing (log of build .108)
 		ROOT_SLOW.big_puzzle = BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on
 		pcall(BIG_SLOW.reader_lights, x, y, z)
-		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z)
+		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z, dt)
 		if not run("basement breach", BIG_SLOW.bang_tick, ped, x, y, z, dt) then BIG_SLOW.BANG.busy = nil end
 		pcall(BIG_SLOW.song_tick, x, y, z)
 		run("guards and staff", NPC.eye_tick, ped, x, y, z, dt)

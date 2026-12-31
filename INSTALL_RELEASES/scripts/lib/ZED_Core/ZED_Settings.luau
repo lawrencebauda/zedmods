@@ -395,6 +395,7 @@ return {
 		zone_big_ff50_shot_seconds = 2.0, -- BIG BANK only: officers with the FF-50 have ONE round per reload; at least this many seconds between two shots; 0 = full magazines
 		zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you have stars
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
+		zone_big_push_seconds = 15, -- BIG BANK only: you stay inside this long while they are after you = our officers go in and search it for you; 0 = they never do
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},
 
@@ -432,6 +433,7 @@ return {
 		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		big_heist_seconds = 300, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
+		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
 		-- the next three count for the guards of ALL banks
 		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks within this distance, when he sees you or you are in the bank or the red zone
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)

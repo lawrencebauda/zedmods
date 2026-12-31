@@ -101,9 +101,10 @@ function SLOW.lift_floors(on: boolean): ()
 	end
 	L.set = on
 end
-function SLOW.lift_tick(ped, x: number, y: number, z: number): ()
+function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local L = SLOW.LIFT
-	if (x + 965) ^ 2 + (y + 1240) ^ 2 > 4900 then L.inside, L.cx = false, nil return end
+	if (x + 965) ^ 2 + (y + 1240) ^ 2 > 4900 then L.inside, L.cx, L.nag, L.out = false, nil, nil, 0.0 return end
+	L.look = (L.look or 0.0) + dt
 	if not L.read then
 		L.read = true
 		local ok, d = SLOW.heist_data("heist_lift")
@@ -131,12 +132,17 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number): ()
 			L.known = id
 			if f and z < 2.5 then L.vault = f elseif f and z > 40 then L.roof = f end
 			SLOW.lift_save()
-			L.set, L.nag = nil, nil
+			L.set = nil
 			LOGN.n = 0
 			log_(string.format("elevator: 0x%08X, got in at %.2f, %.2f, %.2f on floor %s, vault is floor %d, roof is floor %d, car at %s", id % 4294967296, x, y, z,
 				tostring(f), L.vault, L.roof, L.cx and string.format("%.2f, %.2f, %.2f", L.cx, L.cy, L.cz) or "?"))
 		end
 		L.inside = inside
+		-- the notice about the card: once per visit. A new visit = she was out on the street for 10 s (as wished by the user)
+		local r = not inside and z < 12.0 and SLOW.room_near(x, y, z) or nil
+		L.out = if inside or z >= 12.0 or r and r.kind ~= "outside" then 0.0 else (L.out or 0.0) + L.look
+		L.look = 0.0
+		if L.out >= 10.0 then L.nag = nil end
 		local card = SLOW.cards.have.card1 == true or SLOW.cards.have.card2 == true
 		if inside then
 			if L.set ~= card then SLOW.lift_floors(card) end
