@@ -17,6 +17,7 @@ local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
+local Animation = require("ZED_Core/ZED_Animation")
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
@@ -74,6 +75,78 @@ local function apply_drill_rot(h, ped_heading: number): ()
 	pcall(vise.native.call, N.SET_ROT[1], N.SET_ROT[2], h, pt, rl, rz, 2, true)
 end
 
+function Drilling.clock(): number return ANIM_STATE.clock or 0 end
+-- THE SCENE (ZED_Animation.luau, asked for by the user for the small banks too): she walks to the door by herself, the weapon goes into its holster, she turns to the
+-- door, then the clips of the drill follow. At the end the weapon comes back. Before, she was put there in one frame with the weapon gone at once.
+-- where she has to stand: in front of the vault's own spot, at the drilling distance from the door's surface
+function Drilling.stand(ped: any, v: any): any
+	local h = v.door.h
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(px) ~= "number" then return nil end
+	local z = v.door.z or pz
+	local side = CFG.stand_side + (CFG.enter_anim and CFG.enter_side or 0)
+	local sx, sy = v.door.x + math.cos(h) * side, v.door.y + math.sin(h) * side
+	Vaults.last_hit = nil
+	Vaults.ray_flags = -1
+	find_door(ped, { x = sx, y = sy, z = z, h = h })
+	Vaults.ray_flags = nil
+	local hp = Vaults.last_hit
+	if hp and (hp[1] ~= 0 or hp[2] ~= 0) then
+		local dx, dy = hp[1] - sx, hp[2] - sy
+		local d = math.sqrt(dx * dx + dy * dy)
+		if d > 0.05 and d < 3.0 then
+			local k = ((CFG.kneel_dist or 0.5) + (CFG.enter_anim and CFG.walk_in or 0)) / d
+			return { x = hp[1] - dx * k, y = hp[2] - dy * k, z = z, h = h, surface = d }
+		end
+	end
+	local back = CFG.drill_anim and tonumber(CFG.anim_back) or 0.0 -- no surface found: the vault's own spot, a little back
+	return { x = sx + math.sin(h) * back, y = sy - math.cos(h) * back, z = z, h = h }
+end
+function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when she stands there; it may wait
+	if Drilling.going then return end
+	local spot = Drilling.stand(ped, v)
+	if not spot then return end
+	Drilling.going = true
+	Drilling.at = Animation.at_place(ped, spot, {
+		clock = Drilling.clock, blend = 0.3, face = { x = spot.x - math.sin(spot.h) * 0.8, y = spot.y + math.cos(spot.h) * 0.8, z = spot.z },
+		done = function(ok: boolean, info: any)
+			if ok then
+				log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found"))
+				Animation.settle(ped, spot, Drilling.clock, 0.3)
+				local fine, err = pcall(start)
+				if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
+			else
+				Drilling.at = nil
+				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+				if not info.cancelled and type(x) == "number" and (x - spot.x) ^ 2 + (y - spot.y) ^ 2 < 2.25 then
+					-- something is in her way (a chair ...), but she is close: eased onto the spot, or she could never drill here
+					log_("drill: she did not get to the spot by herself, eased there")
+					local hands = Animation.hands(ped)
+					hands:holster()
+					Animation.settle(ped, spot, Drilling.clock, 0.7)
+					hands:empty()
+					Drilling.at = { stop = function(_: any): ()
+						nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+						local t0 = Drilling.clock()
+						Animation.job(function()
+							while Drilling.clock() - t0 < 0.5 do vise.wait(0) end
+							hands:draw()
+						end)
+					end }
+					local fine, err = pcall(start)
+					if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
+				end
+			end
+			Drilling.going = false
+		end,
+	})
+end
+function Drilling.scene_end(): () -- the weapon comes back, she can walk
+	local s = Drilling.at
+	Drilling.at = nil
+	if s then s:stop() end
+end
+
 local function spawn_drill_prop(ped): ()
 	if not CFG.drill_prop then return end
 	if not Props.can_make() then
@@ -91,8 +164,7 @@ local function spawn_drill_prop(ped): ()
 			local lat = (ax - v.door.x) * rx + (ay - v.door.y) * ry - CFG.stand_side
 			if math.abs(lat) > 0.05 then
 				Drilling.anchor.x, Drilling.anchor.y, Drilling.anchor.h = ax - lat * rx, ay - lat * ry, v.door.h
-				nat(N.SET_COORDS, ped, Drilling.anchor.x, Drilling.anchor.y, az, false, false, false, 0.0)
-				nat(N.SET_ENTITY_HEADING, ped, v.door.h)
+				Animation.settle(ped, { x = Drilling.anchor.x, y = Drilling.anchor.y, h = v.door.h }, Drilling.clock, 0.25)
 				if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
 					nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1 }))
 				end
@@ -115,8 +187,7 @@ local function spawn_drill_prop(ped): ()
 				px, py = hp[1] - dx / d * CFG.drill_gap, hp[2] - dy / d * CFG.drill_gap
 				if CFG.kneel_dist and math.abs(d - CFG.kneel_dist) > 0.15 then
 					local kx, ky = hp[1] - dx / d * CFG.kneel_dist, hp[2] - dy / d * CFG.kneel_dist
-					nat(N.SET_COORDS, ped, kx, ky, oz, false, false, false, 0.0)
-					nat(N.SET_ENTITY_HEADING, ped, Drilling.anchor.h)
+					Animation.settle(ped, { x = kx, y = ky, h = Drilling.anchor.h }, Drilling.clock, 0.25)
 					Drilling.anchor.x, Drilling.anchor.y = kx, ky
 					if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
 						nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1 }))
@@ -268,9 +339,8 @@ local function stop_drilling(ped, reason: string, graceful: boolean?): ()
 	if exit then
 		nat(N.STOP_ANIM_TASK, ped, j32(DRILL_DICT), j32(DRILL_EXIT), ANIM_BLEND)
 	end
-	if ped then
-		nat(N.CLEAR_TASKS, ped, false, false)
-	end
+	if Drilling.at then Drilling.scene_end()
+	elseif ped then nat(N.CLEAR_TASKS_SOFT, ped, false, false) end
 	S.mode = "idle"
 	S.vault = nil
 	if reason ~= "" then
@@ -286,8 +356,9 @@ local function open_vault(ped, vi: number): ()
 	if CFG.drill_anim then
 		nat(N.STOP_ANIM_TASK, ped, j32(DRILL_DICT), j32(DRILL_EXIT), ANIM_BLEND)
 	else
-		nat(N.CLEAR_TASKS, ped, false, false)
+		nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 	end
+	Drilling.scene_end()
 	SLOW.paid_vaults = SLOW.paid_vaults or {}
 	if CFG.kit_required and not SLOW.paid_vaults[tostring(vi)] then
 		KIT.charges = math.max(0, KIT.charges - 1)

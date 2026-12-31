@@ -201,13 +201,59 @@ function SLOW.bang_spot(ped, m: any): any
 	end
 	return p
 end
+-- WHERE ON THE DOOR. One ray straight ahead met the big wheel in the middle: the charge hung in the air in front of it (picture of the user, build .196; the log
+-- told its face 16 degrees off, a round thing). So the door is felt once with rays, to both sides and a little up and down, and the charge goes on the flat plate behind the
+-- wheel, as near to the middle as there is one. Only the vault door itself counts. May wait; done once, the closed door does not move.
+SLOW.BANG_DOOR = "0x35B017BFD2270403"
+function SLOW.bang_plate(ped, m: any): any
+	local h = m.h or 0.0
+	local fx, fy = -math.sin(h), math.cos(h)
+	local function depth(s: number, up: number): number?
+		local ax, ay, az = m.x + fy * s, m.y - fx * s, m.z + up
+		local e, hp = SLOW.ray(ped, ax, ay, az, ax + fx * 1.8, ay + fy * 1.8, az)
+		if not e or not hp or SLOW.model_of(e) ~= SLOW.BANG_DOOR then return nil end
+		return (hp.x - ax) * fx + (hp.y - ay) * fy
+	end
+	local flats, row, deep = {}, {}, -9.0
+	for _, up in { 0.25, 0.45, 0.05 } do
+		for i = -6, 6 do
+			local s = i * 0.12
+			local d = depth(s, up)
+			if up == 0.25 then row[#row + 1] = d and string.format("%.2f", d) or "-" end
+			if d then
+				local lo, hi, all = d, d, true
+				for _, o in { { -0.08, 0.0 }, { 0.08, 0.0 }, { 0.0, -0.08 }, { 0.0, 0.08 } } do
+					local q = depth(s + o[1], up + o[2])
+					if not q then all = false break end
+					lo, hi = math.min(lo, q), math.max(hi, q)
+				end
+				if all and hi - lo < 0.03 then
+					flats[#flats + 1] = { s = s, up = up, d = d }
+					deep = math.max(deep, d)
+				end
+			end
+			vise.wait(0)
+		end
+	end
+	local best = nil
+	for _, p in flats do
+		p.far = math.abs(p.s) + math.abs(p.up - 0.25) * 0.8
+		if p.d > deep - 0.05 and (not best or p.far < best.far) then best = p end
+	end
+	LOGN.n = 0
+	log_(string.format("breach: the door felt from left to right (metres): %s; %d flat places, %s", table.concat(row, " "), #flats,
+		best and string.format("the charge goes %.2f m to the right, %.2f m up, %.2f m ahead", best.s, best.up, best.d) or "none: the middle is used"))
+	if not best then return nil end
+	return { x = m.x + fy * best.s + fx * best.d, y = m.y - fx * best.s + fy * best.d, z = m.z + best.up, h = h, s = best.s, hit = true }
+end
 function SLOW.bang_alpha(a: number): ()
 	if SLOW.BANG.ent then SLOW.gar_call("0xE2618458F20896D4", "h,i32,b->", SLOW.BANG.ent, a, false) end
 end
 function SLOW.bang_ghost(ped, m: any): ()
 	local V = SLOW.BANG
 	V.tries = (V.tries or 0) + 1
-	local p = SLOW.bang_spot(ped, m)
+	if V.plate == nil then V.plate = SLOW.bang_plate(ped, m) or false end
+	local p = V.plate or SLOW.bang_spot(ped, m)
 	V.at = p
 	SLOW.bang_look()
 	local how = ""
@@ -247,9 +293,14 @@ function SLOW.bang_place(ped, m: any): ()
 	local V, K = SLOW.BANG, KIT :: any
 	V.busy = true
 	wp_drop("card")
-	SLOW.place(ped, m, nil, function()
-		V.at = V.at or SLOW.bang_spot(ped, m)
-		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, true)
+	-- she stands in front of the place where it goes
+	local s = V.at and V.at.s or 0.0
+	local h = m.h or 0.0
+	local stand = { x = m.x + math.cos(h) * s, y = m.y + math.sin(h) * s, z = m.z, h = h }
+	SLOW.place(ped, stand, nil, function()
+		V.at = V.at or V.plate or SLOW.bang_spot(ped, m)
+		-- the whole clip, to its end: the weapon is still holstered, it comes back after the scene
+		pcall(anim_once, ped, "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct", "base", 0.4, function() SLOW.bang_alpha(255) end, false)
 		K.breach = math.max(0, (K.breach or 0) - 1)
 		save_kit()
 		V.t, V.busy, V.safe_t = V.secs, nil, 0.0
@@ -390,7 +441,9 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if math.abs(z - m.z) > 1.5 or math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) > 1.5 then return end
 	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
 	local key = have and "place_charge" or "charge_needed"
-	if world_prompt("bang", 1, { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0, grey = Prompts.faded(key) }, 0.0, 0.25,
+	local at = V.at and V.at.s and { x = V.at.x - fx * 0.08, y = V.at.y - fy * 0.08, z = V.at.z - 0.25, h = 0.0 } or { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0 }
+	at.grey = Prompts.faded(key)
+	if world_prompt("bang", 1, at, 0.0, 0.25,
 		Prompts.get(key), 1 / 60) and have then
 		wp_drop("bang")
 		SLOW.bang_place(ped, m)

@@ -42,6 +42,7 @@
 --   scene:stop()                     ALWAYS at the end: the clip blends out, she can walk, the weapon comes back. Also while she still walks there
 --   Example: the PC, the camera rack and the roof alarm of the big bank (ZED_BigPuzzles.luau, SLOW.place).
 --   Animation.job(f)                 runs f in that tick; f may wait (vise.wait)
+--   Animation.settle(ped, spot, clock, seconds)   the last centimetres onto the exact spot, in a soft curve; before a clip that has to fit (the drill of the small banks)
 --
 -- 4. OTHER PEOPLE (NPCs): from one thing to the next without a jump
 --   Animation.act(npc, o)            comes back at once; all people run side by side, a new call for the same person takes the place of the one before.
@@ -299,7 +300,18 @@ local CARRY = {
 Animation.OVER_CARRY = 16 + 32 -- AF_UPPERBODY + AF_SECONDARY
 function Animation.stop_clip(ped: any, dict: number, clip: number, seconds: number): () nat(CARRY.stop, ped, dict, clip, seconds) end
 
+-- THE WEAPON WAS THROWN ON THE FLOOR when the breaching charge was placed (reported by the user, build .196): it was drawn again while the clip of the hand still
+-- played. So it is drawn only when the clip is out (Scene.stop). And should she lose one all the same, she gets it back and vise.log says at which step.
+local OWNS = { "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b" }
+local HOLSTERS = { "0xA8D6909BDF987ECD", "u32->b" } -- can this weapon be holstered at all? (ViceHook: VI_CAN_WEAPON_BE_HOLSTERED)
 local Hands = {}
+function Hands.check(self: any, step: string): ()
+	if not self.weapon or self.lost then return end
+	if nat(OWNS, self.ped, self.weapon, 0, false) == false then
+		self.lost = true
+		log_(string.format("hands: weapon 0x%08X is no longer hers after: %s", self.weapon, step))
+	end
+end
 local function selected(self: any): number?
 	local w = nat(N.GET_SELECTED_WEAPON, self.ped)
 	return type(w) == "number" and w ~= 0 and w ~= self.none and w or nil
@@ -307,14 +319,18 @@ end
 function Hands.holster(self: any): ()
 	self.weapon = selected(self)
 	-- third value false = not forced: the game plays its own putting away
-	if self.weapon then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, false, 0, false, false, 0) end
+	if self.weapon then
+		self.holsters = nat(HOLSTERS, self.weapon)
+		nat(N.SET_CURRENT_WEAPON, self.ped, self.none, false, 0, false, false, 0)
+	end
 end
 function Hands.empty(self: any): ()
 	local w = selected(self)
 	if not self.weapon and not w then return end
 	self.weapon = self.weapon or w
 	if w then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, true, 0, false, false, 0) end
-	log_(string.format("hands: weapon 0x%08X put away %s", self.weapon, w and "at once, it was still in the hand after the walk" or "by the game"))
+	log_(string.format("hands: weapon 0x%08X put away %s, can be holstered: %s", self.weapon, w and "at once, it was still in the hand after the walk" or "by the game", tostring(self.holsters)))
+	self:check("putting it away")
 end
 function Animation.carried(ped: any): (number, string)
 	local any, n = nat(CARRY.any, ped), nat(CARRY.count, ped)
@@ -328,8 +344,10 @@ function Hands.carrying(self: any): number
 	return n
 end
 function Hands.draw(self: any): ()
+	self:check("the scene")
 	local w = self.weapon
-	self.weapon = nil
+	if self.lost and w then pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", self.ped, w, 1) end
+	self.weapon, self.lost = nil, nil
 	if w and not selected(self) then nat(N.SET_CURRENT_WEAPON, self.ped, w, false, 0, false, false, 0) end
 end
 function Animation.hands(ped: any): any
@@ -517,14 +535,37 @@ function Scene.stop(self: any): ()
 	if was == "there" then
 		if self.dh then nat(CARRY.stop, self.ped, self.dh, self.ch, self.blend) end
 		if not self.carry then nat(N.CLEAR_TASKS_SOFT, self.ped, false, false) end -- never the IMMEDIATE one: it snaps
-		self.hands:draw()
+		-- the weapon comes back when the clip has blended out, not while the hand still belongs to it
+		local hands, clock, t0 = self.hands, self.clock, self.clock()
+		Animation.job(function()
+			while clock() - t0 < self.blend + 0.2 do vise.wait(0) end
+			hands:draw()
+		end)
+	end
+end
+-- The last few centimetres: moved and turned onto the exact spot in a soft curve, never in one frame. For a clip that has to fit (the drill). In a coroutine.
+function Animation.settle(ped: any, spot: any, clock: any, seconds: number): ()
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	local h = nat(N.GET_ENTITY_HEADING, ped)
+	if type(x) ~= "number" or type(h) ~= "number" then return end
+	local d = (spot.h or h) - h
+	d = math.atan2(math.sin(d), math.cos(d))
+	local t0 = clock()
+	for _ = 1, 300 do
+		local k = math.min(1.0, (clock() - t0) / math.max(seconds, 0.05))
+		local s = k * k * (3 - 2 * k)
+		nat(N.SET_COORDS, ped, x + (spot.x - x) * s, y + (spot.y - y) * s, z, false, false, false, 0.0)
+		nat(N.SET_ENTITY_HEADING, ped, h + d * s)
+		if k >= 1.0 then return end
+		vise.wait(0)
 	end
 end
 function Animation.at_place(ped: any, spot: any, o: any): any
-	local self = { ped = ped, state = "walks", blend = o.blend or 0.5 } :: any
+	local self = { ped = ped, state = "walks", blend = o.blend or 0.5, clock = o.clock } :: any
 	for name, f in pairs(Scene) do self[name] = f end
 	local moved = Input.move_watch(o.clock)
-	Animation.job(function()
+	local told = false
+	local function whole(): ()
 		local hands = Animation.hands(ped)
 		self.hands = hands
 		hands:holster()
@@ -574,6 +615,7 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 		end
 		log_(string.format("scene: %s, started %.2f m away, stopped %.2f m and %.0f degrees off, now %.0f degrees; the spot was %.2f m ahead, %.2f m to the right%s",
 			ok and "there" or "NOT there", info.start, info.gap, info.off, info.turn, info.ahead, info.side, info.cancelled and "; the player walked on" or ""))
+		told = true
 		if o.done then o.done(ok, info) end
 		-- as long as the scene goes on: the clip blending in or the player's keys can turn her away from it (seen at the PC of the big bank). Turned back.
 		if ok and dh and o.face then
@@ -591,6 +633,16 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 				end
 			end
 		end
+	end
+	Animation.job(function()
+		local fine, err = pcall(whole)
+		if fine then return end
+		-- an error on the way must not leave the one who asked waiting for ever (Drilling.going, SLOW.PLACE.on ...)
+		log_("scene: " .. tostring(err))
+		self.state = "over"
+		nat(N.CLEAR_TASKS_SOFT, ped, false, false)
+		if self.hands then self.hands:draw() end
+		if o.done and not told then o.done(false, {}) end
 	end)
 	return self
 end

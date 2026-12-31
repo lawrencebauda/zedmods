@@ -664,36 +664,64 @@ function SLOW.door_object(ped, m: any, x: number, y: number): ()
 		ESP.door_bind(rec, e, model)
 	end
 end
--- breach_prompt = true (D22): the game kicks this door open like the others when she presses its key (R), but it shows no words there. So the mod only draws the
--- WORDS (door_breach in ZED_Prompts.luau). Key, kick, animation and the door giving way are the game's; door_forced sees it and rings the alarm.
--- Should nothing have happened 1.6 s after the key, the door is thrown open, without moving her.
+-- breach_prompt = true (D22). The mod writes the words (door_breach in ZED_Prompts.luau), the lock is the real one that gives way (0x1FC1).
+-- The game's own kick is its tasks 290 and 356 (recorded at X26 on 29 December). With the key R alone it did not start here (vise.log, build .196), but a door with this lock can
+-- also be RAMMED, that is how D22 gave way in builds .14 to .180. So R sends her against it at a run with the lock STILL ON: that makes the game play its own ramming.
+-- (Builds .187 to .195 took the lock off first: then she only pushed an open door.) Has it not given way after 1.1 s, it is thrown open as she gets there.
 SLOW.door_barge = {} :: any
-function SLOW.door_barge_start(m: any): ()
+SLOW.KICK_TASKS = { 290, 356 }
+function SLOW.door_barge_start(ped, m: any, x: number, y: number, z: number, dx: number, dy: number): ()
 	local B = SLOW.door_barge
 	if B.on then return end
-	B.on, B.since, B.id, B.m = true, E.clock(), m.door_id, m
+	B.on, B.since, B.id, B.m, B.ped, B.tasks, B.sent = true, E.clock(), m.door_id, m, ped, "", false
+	B.to = { x = x + dx * 1.9, y = y + dy * 1.9, z = z, h = math.atan2(-dx, dy) }
+end
+function SLOW.door_barge_over(why: string): ()
+	local B = SLOW.door_barge
+	B.on = false
+	if B.sent then nat(N.CLEAR_TASKS_SOFT, B.ped, false, false) end
+	LOGN.n = 0
+	log_(string.format("cards: %s %s after %.1f s; tasks of the game's kick seen: %s", SLOW.door_name(B.id), why, E.clock() - B.since, B.tasks == "" and "none" or B.tasks))
 end
 function SLOW.door_barge_tick(ped, x: number, y: number): () -- every frame
 	local B = SLOW.door_barge
 	if not B.on then return end
 	local C, id = SLOW.cards, B.id
 	local t = E.clock() - B.since
-	if C.forced and C.forced[id] or C.open[id] then -- the game did it
-		B.on = false
-		LOGN.n = 0
-		log_(string.format("cards: %s gave way to the game's own kick after %.1f s", SLOW.door_name(id), t))
+	for _, k in SLOW.KICK_TASKS do
+		if not string.find(B.tasks, tostring(k), 1, true) then
+			local ok, on = pcall(vise.native.call, "TASK::GET_IS_TASK_ACTIVE", "h,i32->b", ped, k)
+			if ok and on == true then B.tasks = B.tasks .. (B.tasks == "" and "" or ", ") .. k end
+		end
+	end
+	if B.gave then -- through it, then she is hers again
+		if (x - B.to.x) ^ 2 + (y - B.to.y) ^ 2 < 0.4 or t - B.gave > 0.7 then
+			local why = B.why
+			B.gave, B.why = nil, nil
+			SLOW.door_barge_over(why)
+		end
 		return
 	end
-	if t < 1.6 then return end
-	B.on = false
-	if (x - B.m.x) ^ 2 + (y - B.m.y) ^ 2 > 6.3 then return end -- she walked off
-	LOGN.n = 0
-	log_("cards: " .. SLOW.door_name(id) .. ": no kick of the game after the key, thrown open by the mod")
+	if C.forced and C.forced[id] or C.open[id] then
+		B.gave, B.why = t, B.sent and "was rammed the game's own way," or "gave way to the game's own kick,"
+		return
+	end
+	if B.tasks ~= "" then -- the game kicks by itself: hands off
+		if t > 2.5 then SLOW.door_barge_over("did not give way,") end
+		return
+	end
+	if not B.sent and t > 0.15 then
+		B.sent = true
+		Animation.walk_straight(ped, B.to, 3.0)
+	end
+	if t < 1.1 then return end
+	if (x - B.m.x) ^ 2 + (y - B.m.y) ^ 2 > 6.3 then SLOW.door_barge_over("left alone, she walked off") return end
 	C.forced = C.forced or {}
 	C.forced[id] = true
 	SLOW.door_free(id)
 	C.drive = C.drive or {}
 	C.drive[id] = { t = 0, to = 1.0 }
+	B.gave, B.why = t, "thrown open by the mod, it did not give way by itself,"
 	if SLOW.door_rings(SLOW.door_rule(id)) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
 end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
@@ -959,7 +987,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		0.0, (pad or given or breach) and 0.0 or 0.25, not have and not breach and SLOW.locked_custom(rule) or Prompts.get(key, name), 1 / 60)
 	if pad and have and not hit and not spot.grey and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if breach then
-		if spot.key and (vise.input.just_pressed("R") == true or Input.device() == "pad" and pad_just("B")) then SLOW.door_barge_start(best) end
+		if spot.key and (vise.input.just_pressed("R") == true or Input.device() == "pad" and pad_just("B")) then SLOW.door_barge_start(ped, best, x, y, z, fx * -side, fy * -side) end
 		return
 	end
 	if hit and have then

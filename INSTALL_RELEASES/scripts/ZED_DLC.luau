@@ -95,13 +95,14 @@ local MOD_VERSION = "1.0.26"
 
 -- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
 local Core = require("ZED_Core/ZED_Core")
+local Animation = require("ZED_Core/ZED_Animation")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill", "key_interact" }) do
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.196: ZED_Props.luau holds every object, the game's own kick on D22, shooting on the move indoors") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.197: weapon holstered before the charge, the scenes in the small banks, D22 is rammed, flash grenades again") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -261,6 +262,38 @@ local function quiet_here(x: number, y: number, z: number): boolean
 	if Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= FAR.r then return false end
 	if PICK_SPOT and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= FAR.r then return false end
 	return true
+end
+
+-- THE SECURITY PC OF A SMALL BANK, as at the big bank (ZED_Animation.luau): she walks up to it, the weapon goes into its holster, she stands there typing while it
+-- runs. Walking lets go of the pose; the hack itself still ends only when she is too far away.
+SLOW.PC_POSE = "ambient@scenarios@stand@counter@computer@female_a@average@base"
+function SLOW.pc_going(): boolean return SLOW.pc_scene ~= nil and SLOW.pc_scene.state == "walks" end
+function SLOW.pc_start(ped: any, v: any): ()
+	if SLOW.pc_scene then return end
+	wp_drop("pc")
+	local function hack(): ()
+		HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
+		Sound.hack(v.pc.x, v.pc.y, v.pc.z)
+	end
+	if type(v.pc.h) ~= "number" or v.pc.auto then hack() return end -- no direction known: without the scene
+	SLOW.pc_scene = Animation.at_place(ped, v.pc, {
+		clock = Drilling.clock, dict = SLOW.PC_POSE, clip = "base", back = 0.11, blend = 0.5,
+		face = { x = v.pc.x - math.sin(v.pc.h) * 0.6, y = v.pc.y + math.cos(v.pc.h) * 0.6, z = v.pc.z },
+		done = function(ok: boolean, _info: any)
+			if not ok then SLOW.pc_scene = nil return end
+			SLOW.pc_moved = Input.move_watch(Drilling.clock)
+			hack()
+		end,
+	})
+end
+function SLOW.pc_scene_tick(): ()
+	local s = SLOW.pc_scene
+	if not s or s.state == "walks" then return end
+	if s.state == "over" then SLOW.pc_scene = nil return end
+	if not HACK.on or SLOW.pc_moved and SLOW.pc_moved() then
+		SLOW.pc_scene = nil
+		s:stop()
+	end
 end
 
 if UI then
@@ -536,6 +569,7 @@ vise.on_tick(function(dt: number)
 		and not SLOW.heist.rung[vi]
 		and S.mode == "idle"
 		and SLOW.to(v, "pc", x, y, z) <= (v.pc.r or CFG.pc_radius) + (HACK.on and 0.8 or 0)
+	SLOW.pc_scene_tick()
 	if at_pc and HACK.on then
 		HACK.t = HACK.t + (dt or 0) / CFG.pc_seconds
 		if HACK.t >= 1 then
@@ -551,17 +585,15 @@ vise.on_tick(function(dt: number)
 			save_state()
 			log_("alarm disabled at the security PC, vault " .. vi)
 		end
-	elseif at_pc then
+	elseif at_pc and not SLOW.pc_going() then
 		local key = CFG.pc_wipes_cameras and "pc_all" or "pc_alarm"
 		local off = Prompts.faded(key)
 		local pressed = world_prompt("pc", vi, off and { x = v.pc.x, y = v.pc.y, z = v.pc.z, h = v.pc.h, grey = true } or v.pc, 0, v.pc.auto and 1.0 or 0.3, Prompts.get(key), dt or 0)
 		if pressed then
-			HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
-			Sound.hack(v.pc.x, v.pc.y, v.pc.z)
+			SLOW.pc_start(ped, v)
 		elseif not WP.pc.id and not off then
 			if (Input.key_name(CFG.key_interact) or Input.pad_down(CFG.pad_interact)) then
-				HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
-				Sound.hack(v.pc.x, v.pc.y, v.pc.z)
+				SLOW.pc_start(ped, v)
 			else
 				lines[#lines + 1] = string.format(CFG.pc_wipes_cameras and TEXT.hint_hack_all or TEXT.hint_hack, Input.btn(CFG.key_interact, CFG.pad_interact))
 			end
@@ -572,7 +604,7 @@ vise.on_tick(function(dt: number)
 		Notice.show("hack_stopped")
 	end
 
-	if S.mode == "idle" then
+	if S.mode == "idle" and not Drilling.going then
 		if v and SLOW.to(v, "door", x, y, z) <= (v.auto_door and 2.2 or CFG.door_radius) then
 			if S.robbed[vi] then
 				lines[#lines + 1] = TEXT.vault_is_open
@@ -605,85 +637,38 @@ vise.on_tick(function(dt: number)
 						v.auto_door = nil
 						Vaults.save_vaults()
 					end
-					if v.door.z then
-						nat(N.SET_COORDS, ped, v.door.x, v.door.y, v.door.z, false, false, false, 0.0)
-					end
-					nat(N.SET_ENTITY_HEADING, ped, v.door.h)
-					local placed_start = false
-					do
-						local sx, sy, sz = nat(N.GET_ENTITY_COORDS, ped, true)
-						if type(sx) == "number" then
-							-- ignore where the player stood sideways: line up with the vault's door spot
-							local rx, ry = math.cos(v.door.h), math.sin(v.door.h)
-							local lat = (sx - v.door.x) * rx + (sy - v.door.y) * ry - CFG.stand_side - (CFG.enter_anim and CFG.enter_side or 0)
-							sx, sy = sx - lat * rx, sy - lat * ry
-							log_(string.format("start: sideways correction %.2f m", -lat))
-							Vaults.last_hit = nil
-							Vaults.ray_flags = -1
-							find_door(ped, { x = sx, y = sy, z = sz, h = v.door.h })
-							Vaults.ray_flags = nil
-							local hp = Vaults.last_hit
-							if hp and (hp[1] ~= 0 or hp[2] ~= 0) then
-								local dx, dy = hp[1] - sx, hp[2] - sy
-								local d = math.sqrt(dx * dx + dy * dy)
-								log_(string.format("start: door surface %.2f m ahead", d))
-								if d > 0.05 and d < 3.0 then
-									-- without the kneel-down clip nothing walks her forward, so place her at the drilling distance
-										local want = (CFG.kneel_dist or 0.5) + (CFG.enter_anim and CFG.walk_in or 0)
-									local k = want / d
-									nat(N.SET_COORDS, ped, hp[1] - dx * k, hp[2] - dy * k, sz, false, false, false, 0.0)
-									nat(N.SET_ENTITY_HEADING, ped, v.door.h)
-									placed_start = true
-								end
+					wp_drop("drill")
+					Drilling.scene(ped, v, function()
+						SLOW.paid_vaults = SLOW.paid_vaults or {}
+						if S.progress_vault ~= vi then
+							if S.progress_vault then
+								S.vault_progress[S.progress_vault] = S.progress
 							end
+							S.progress = S.vault_progress[vi] or 0.0
+							S.progress_vault = vi
 						end
-					end
-					do
-						local before = nat(N.GET_SELECTED_WEAPON, ped)
-						local unarmed = nat(N.UNARMED_HASH, ped)
-						if type(unarmed) ~= "number" or unarmed == 0 then unarmed = 0xA2719263 end
-						if type(before) == "number" and before ~= unarmed then
-							nat(N.SET_CURRENT_WEAPON, ped, unarmed, true, 0, false, false, 0)
-							log_(string.format("holster: weapon 0x%08X -> 0x%08X", before,
-								tonumber(nat(N.GET_SELECTED_WEAPON, ped)) or 0))
+						if CFG.kit_required and SLOW.fixed("drill_cost") and not SLOW.paid_vaults[tostring(vi)] then
+							KIT.charges = math.max(0, KIT.charges - 1)
+							SLOW.paid_vaults[tostring(vi)] = true
+							SLOW.paid = vi
+							Shop.save_kit()
 						end
-					end
-					SLOW.paid_vaults = SLOW.paid_vaults or {}
-					if S.progress_vault ~= vi then
-						if S.progress_vault then
-							S.vault_progress[S.progress_vault] = S.progress
+						SLOW.clean_start(vi)
+						S.vault = vi
+						Drilling.use_drill_fit(v)
+						Drilling.mg_reset()
+						do
+							local ax, ay, az = nat(N.GET_ENTITY_COORDS, ped, true)
+							Drilling.anchor = type(ax) == "number" and { x = ax, y = ay, z = az, h = v.door.h } or nil
 						end
-						S.progress = S.vault_progress[vi] or 0.0
-						S.progress_vault = vi
-					end
-					if CFG.kit_required and SLOW.fixed("drill_cost") and not SLOW.paid_vaults[tostring(vi)] then
-						KIT.charges = math.max(0, KIT.charges - 1)
-						SLOW.paid_vaults[tostring(vi)] = true
-						SLOW.paid = vi
-						Shop.save_kit()
-					end
-					S.mode = "drilling"
-					SLOW.clean_start(vi)
-					S.vault = vi
-					Drilling.use_drill_fit(v)
-					Drilling.mg_reset()
-					if CFG.drill_anim and CFG.anim_back ~= 0 and not placed_start then
-						local bx, by, bz = nat(N.OFFSET_IN_WORLD, ped, 0.0, -CFG.anim_back, 0.0)
-						if type(bx) == "number" then
-							nat(N.SET_COORDS, ped, bx, by, bz, false, false, false, 0.0)
-							nat(N.SET_ENTITY_HEADING, ped, v.door.h)
+						if play_drill_anim(ped) then
+							Drilling.spawn_drill_prop(ped)
+						else
+							nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
 						end
-					end
-					do
-						local ax, ay, az = nat(N.GET_ENTITY_COORDS, ped, true)
-						Drilling.anchor = type(ax) == "number" and { x = ax, y = ay, z = az, h = v.door.h } or nil
-					end
-					if play_drill_anim(ped) then
-						Drilling.spawn_drill_prop(ped)
-					else
-						nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
-					end
-					log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing)))
+						S.mode = "drilling" -- the minigame begins now, when she kneels there
+						log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing)))
+					end)
 				end
 			end
 		end
@@ -1217,6 +1202,8 @@ vise.on_unload(function(reason)
 	Sound.hack_stop()
 	pcall(Sound.puzzle, false, 0)
 	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
+	pcall(Drilling.scene_end)
+	if SLOW.pc_scene then pcall(function() SLOW.pc_scene:stop() end) end
 	if vise.native.available() then pcall(SLOW.gait_free) pcall(SLOW.pace_end, SLOW.watch_ped) end
 	SLOW.zone_clear()
 	if GUARD.hold and vise.native.available() then

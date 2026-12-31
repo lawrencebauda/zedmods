@@ -1346,8 +1346,17 @@ function Squad.left_alone(dt: number): ()
 				if O.has_flash then
 					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
 					if okf and has ~= true then
-						O.has_flash = false
+						O.has_flash, O.flash_t, O.flash_n = false, 0.0, (O.flash_n or 0) + 1
 						wlog(Z, O, "flash grenade: he has used it, by himself")
+					end
+				elseif O.flash_n and CFG.zone_flash ~= false then -- used: a new one after a while (reported by the user: each threw one and that was it)
+					O.flash_t = (O.flash_t or 0.0) + step
+					local again = tonumber(CFG.zone_flash_again) or 20.0
+					if again > 0 and O.flash_t >= again and EMPTY[officer_current_weapon(O) or 1] ~= true then
+						O.flash_t = 0.0
+						local okg, got = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, Squad.FLASH, 1)
+						O.has_flash = okg and got ~= 0
+						if O.flash_n <= 3 then wlog(Z, O, string.format("flash grenade: a new one, number %d (%s)", O.flash_n + 1, O.has_flash and "he has it" or "the game did not give it")) end
 					end
 				end
 				local ok, fights = pcall(ncall, "PED::IS_PED_IN_COMBAT", "h,h->b", O.ped, her)
