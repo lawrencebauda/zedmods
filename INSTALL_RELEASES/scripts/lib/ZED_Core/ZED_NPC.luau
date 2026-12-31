@@ -33,10 +33,10 @@ function NPC.go(e: any, x: number, y: number, z: number, pace: number): boolean
 	return (pcall(vise.native.call, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", e, x, y, z, pace, string.rep("\0", 16), false, 0, -1.0))
 end
 
-function NPC.sees(e: any, her: any): boolean
+function NPC.sees(e: any, her: any, up: number?): boolean
 	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, e, true)
 	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
-	if type(ex) ~= "number" or type(x) ~= "number" or math.abs(z - ez) > 3.0 then return false end
+	if type(ex) ~= "number" or type(x) ~= "number" or math.abs(z - ez) > (up or 3.0) then return false end
 	local dx, dy = x - ex, y - ey
 	local d, h = math.sqrt(dx * dx + dy * dy), tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
 	if d > 3.0 and (dx * -math.sin(h) + dy * math.cos(h)) / d < 0.3 then return false end
@@ -1483,6 +1483,13 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if shot or witness or E.case then E.stir = 15.0 elseif E.stir then E.stir = E.stir > step and E.stir - step or nil end
 	local free, kind = NPC.eye_zone(x, y, z)
 	local seen, seen_d = nil :: any, 0.0
+
+	local open = kind == "roof"
+	local reach = open and math.clamp(tonumber(CFG.guard_roof_range) or 30.0, 5.0, 60.0) or 18.0
+	local up = open and math.clamp(tonumber(CFG.guard_roof_height) or 8.0, 3.0, 20.0) or 3.0
+	E.tell_t = (E.tell_t or 0.0) - step
+	local tells = LOGS and open and not E.alarm and E.tell_t <= 0.0
+	if tells then E.tell_t = 10.0 end
 	local hot = stars > 0 or SLOW.BANG.loud ~= nil
 	E.clear = stars > 0 and 0.0 or (E.clear or 0) + step
 	if not SLOW.REST.closed then NPC.eye_sign(free, hot or E.alarm ~= nil, step) end
@@ -1501,7 +1508,8 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			continue
 		end
 		if SLOW.gar_call("0x4BEC7117B045331C", "h,i32->b", L.e, 0) == true or NPC.eye_down(ped, L) then
-			L.out = true
+			if not L.out then if LOGS then log_("eyes: " .. NPC.name(n) .. " is down") end end
+			L.out, L.go, L.off = true, nil, nil
 			continue
 		end
 		L.out = nil
@@ -1539,7 +1547,8 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.scared, L.busy = nil, nil
 			if not (P.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
 		end
-		local eyes = not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped)
+		local eyes = not free and not L.scared and (guard or n.kind == "office") and d < reach and NPC.sees(L.e, ped, up)
+		if tells and guard and ez > 40.0 then if LOGS then log_(string.format("eyes: on the roof, %s is %.0f m away, she is %+.1f m higher, he sees her: %s", NPC.name(n), d, z - ez, tostring(eyes))) end end
 		if eyes then
 			if seen == nil or guard and (NPC.EYE_GUARD[seen.kind] ~= true or d < seen_d) then seen, seen_d = n, d end
 			if guard and L.sit then NPC.rise(n, L, "sees her") end
@@ -1614,7 +1623,7 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	if P.walk then
-		for n, L in P.live do if n.route and #n.route > 0 and not n.chair and not L.busy and NPC.ok(L.e) and NPC.adj == nil then NPC.walk(n, L, dt) end end
+		for n, L in P.live do if n.route and #n.route > 0 and not n.chair and not L.busy and not L.out and NPC.ok(L.e) and NPC.adj == nil then NPC.walk(n, L, dt) end end
 	end
 	P.t -= 1
 	if P.t > 0 or NPC.adj then return end

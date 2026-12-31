@@ -38,7 +38,7 @@ do
 	end
 end
 local SLOW = setmetatable({ REST = { closed = false, rewarded = false } }, { __index = Core.SLOW }) :: any
-local HEIST = { err = {} :: { [string]: string }, calm = 0.0 } :: any
+local HEIST = { err = {} :: { [string]: any }, calm = 0.0 } :: any
 SLOW.HEIST = HEIST
 
 local KIT = setmetatable({}, { __index = function(_, key)
@@ -329,9 +329,11 @@ local function run(label: string, fn: any, ...): boolean
 	local t0, f0 = LOGS and Core.Logs.ms() or nil, Core.frame()
 	local ok, why = pcall(fn, ...)
 	if t0 and f0 == Core.frame() then Core.Logs.part("big bank, " .. label, (Core.Logs.ms() or t0) - t0) end
-	if not ok and HEIST.err[label] ~= tostring(why) then
-		HEIST.err[label] = tostring(why)
-		if LOGS then log_(label .. ": " .. tostring(why)) end
+	if not ok then
+		local E = HEIST.err[label]
+		if type(E) ~= "table" or E.why ~= tostring(why) then E = { why = tostring(why), n = 0 } HEIST.err[label] = E end
+		E.n += 1
+		if E.n == 1 or E.n == 10 or E.n % 100 == 0 then if LOGS then log_(string.format("%s: %s (%d times)", label, E.why, E.n)) end end
 	end
 	return ok
 end

@@ -1257,22 +1257,31 @@ end
 -- NEVER VISE::_POOL_SNAPSHOT with 2 (objects): it has the game make a handle for every object of the map, and the game stopped itself (build .216, a few seconds after the
 -- start, launcher.log: 0x80000003 in the game's function that makes handles, called by VISE). Only the prop in the middle of the screen gets one, for its heading.
 ESP.props = {} :: { any }
-local PROP = { at = 0, wait = 0.0, round = 0, known = {} :: any, names = nil :: any, todo = nil :: any, models = {} :: any } :: any
+-- MEMORY: VISE gives a script 16 MB. A small table for each of the 10,000 objects of the game was 3 MB and more, and together with the door scan the mod ran out of it (vise.log of build
+-- .233, "not enough memory": the puzzle on the roof broke off half open). So they stand in ONE buffer, 32 bytes each: word u32, flags u16 (1 = its place is known), number of its id u16,
+-- x y z f32, address of its kind f64. Only what is near her becomes a table.
+local PROP = { at = 0, wait = 0.0, round = 0, buf = nil :: any, ids = {} :: { string }, heads = {} :: { [number]: any }, todo_list = {} :: { number }, names = nil :: any, models = {} :: any } :: any
+local ROW = 32
 local function prop_id(m: any): string return "0x" .. string.upper(string.sub(tostring(m), 3)) end
-local function prop_names(): () -- the ids of the known names, 40 in a frame
-	if PROP.names == nil then
-		PROP.names = {}
-		local ok, text = true, Debug.PROP_NAMES
-		if ok and type(text) == "string" then PROP.todo = string.gmatch(text, "%S+") end
-	end
-	if not PROP.todo then return end
+local function name_key(id: string): number? return tonumber(string.sub(id, -12), 16) end
+local function prop_names(): () -- the ids of the known names, 40 in a frame. Only where the name stands in the text is kept: place * 256 + length
+	if PROP.names == nil then PROP.names, PROP.name_at = {}, 1 end
+	if not PROP.name_at then return end
 	for _ = 1, 40 do
-		local n = PROP.todo()
-		if not n then PROP.todo = nil return end
-		n = string.gsub(n, "^%*", "prop_am_")
-		local ok, id = pcall(vise.mm3_64, n)
-		if ok and id ~= nil then PROP.names[prop_id(id)] = n end
+		local a, b = string.find(Debug.PROP_NAMES, "%S+", PROP.name_at)
+		if not a or not b then PROP.name_at = nil return end
+		PROP.name_at = b + 1
+		local ok, id = pcall(vise.mm3_64, (string.gsub(string.sub(Debug.PROP_NAMES, a, b), "^%*", "prop_am_")))
+		local key = ok and id ~= nil and name_key(prop_id(id))
+		if key then PROP.names[key] = a * 256 + (b - a) end
 	end
+end
+local function prop_name(id: string?): string?
+	local key = id and name_key(id)
+	local at = key and PROP.names[key]
+	if not at then return nil end
+	local a = math.floor(at / 256)
+	return (string.gsub(string.sub(Debug.PROP_NAMES, a, a + at % 256), "^%*", "prop_am_"))
 end
 local function prop_offset(p: any): (number, number, number)
 	local at = ESP.here
@@ -1289,6 +1298,7 @@ local function prop_table(): boolean -- where the table is; false = not in this 
 	if head then
 		PROP.items, PROP.stride, PROP.cap = ESP.mem_ptr(head, 0), buffer.readu32(head, 8), buffer.readu32(head, 12)
 		PROP.slots, PROP.mask = ESP.mem_ptr(head, 0x28), buffer.readu32(head, 0x30)
+		if PROP.cap >= 1 and PROP.cap <= 65536 and (not PROP.buf or buffer.len(PROP.buf) ~= PROP.cap * ROW) then PROP.buf = buffer.create(PROP.cap * ROW) end
 	end
 	if not head or PROP.stride ~= 0x110 or PROP.cap < 1 or PROP.cap > 65536 or PROP.items < 65536 or PROP.slots < 65536 then
 		PROP.wait = 5.0 -- perhaps the game is not ready yet
@@ -1306,7 +1316,7 @@ local function clock(): number
 	return ok and type(t) == "number" and t or 0.0
 end
 local function prop_round_end(at: any, range: number): ()
-	local M, list, total = ESP.prop_menu, {}, 0
+	local M, list, K = ESP.prop_menu, {}, PROP.buf
 	local ours = {}
 	for e in pairs(SLOW.MINE) do
 		local x, y, z = nil, nil, nil
@@ -1325,24 +1335,23 @@ local function prop_round_end(at: any, range: number): ()
 		end
 		return nil
 	end
-	for slot, o in pairs(PROP.known) do
-		if o.round ~= PROP.round then PROP.known[slot] = nil continue end -- not there any more
-		total += 1
-		if o.x and math.abs(o.x - at.x) <= range and math.abs(o.y - at.y) <= range and math.abs(o.z - at.z) <= range then
-			local d = dist(at.x, at.y, at.z, o.x, o.y, o.z)
+	for _, slot in ipairs(PROP.near) do
+		local q = slot * ROW
+		do
+			local x, y, z = buffer.readf32(K, q + 8), buffer.readf32(K, q + 12), buffer.readf32(K, q + 16)
+			local d = math.abs(x - at.x) <= range and math.abs(y - at.y) <= range and dist(at.x, at.y, at.z, x, y, z) or range + 1.0
 			if d <= range then
-				local p = { id = o.id, name = PROP.names[o.id], x = o.x, y = o.y, z = o.z, d = d, h = o.h, o = o }
-				p.ours = is_ours(p.x, p.y, p.z)
-				list[#list + 1] = p
+				local id = PROP.ids[buffer.readu16(K, q + 6)]
+				list[#list + 1] = { id = id, name = prop_name(id), x = x, y = y, z = z, d = d, h = PROP.heads[slot], slot = slot, ours = is_ours(x, y, z) }
 			end
 		end
 	end
 	table.sort(list, function(a, b) return a.d < b.d end)
 	ESP.props = list
-	M.age, M.total = 0.0, total
+	M.age, M.total = 0.0, PROP.total
 	if not PROP.said then
 		PROP.said = true
-		if LOGS then log_(string.format("prop ESP: %d objects in the game, %d within %.0f m, first look took %.1f s", total, #list, range, PROP.took)) end
+		if LOGS then log_(string.format("prop ESP: %d objects in the game, %d within %.0f m, first look took %.1f s", PROP.total, #list, range, PROP.took)) end
 	end
 end
 function ESP.props_scan(dt: number): ()
@@ -1353,14 +1362,15 @@ function ESP.props_scan(dt: number): ()
 	if m and m.h == nil and m.id and m.id ~= "?" then
 		local e = Props.near(m.x, m.y, m.z, 0.3, m.id)
 		m.h = e and vise.native.handle_valid(e) and tonumber(nat(N.GET_ENTITY_HEADING, e)) or false
-		m.o.h = m.h
+		PROP.heads[m.slot] = m.h
 	end
 	if PROP.phase == nil then -- resting
 		PROP.wait -= dt
 		if not M.now and (not M.auto or PROP.wait > 0.0) then return end
 		if not prop_table() then return end
 		M.now = false
-		PROP.phase, PROP.at, PROP.todo_list, PROP.done, PROP.took = "slots", 0, {}, 0, 0.0
+		PROP.phase, PROP.at, PROP.done, PROP.took, PROP.total = "slots", 0, 0, 0.0, 0
+		table.clear(PROP.todo_list)
 		PROP.round += 1
 	end
 	PROP.took += dt
@@ -1372,20 +1382,26 @@ function ESP.props_scan(dt: number): ()
 			local b = ESP.mem(PROP.slots + PROP.at * 4, n * 4)
 			reads += 1
 			if b then
-				local band, get, mask = bit32.band, buffer.readu32, PROP.mask
+				local band, get, mask, K = bit32.band, buffer.readu32, PROP.mask, PROP.buf
 				for k = 0, n - 1 do
 					local word = get(b, k * 4)
+					local slot = PROP.at + k
+					local q = slot * ROW
 					if word ~= 0 and band(word, mask) == mask then
-						local slot = PROP.at + k
-						local o = PROP.known[slot]
-						if o and o.word == word then
-							o.round = PROP.round
+						PROP.total += 1
+						if get(K, q) == word then
 							-- one that is near her may have moved, the others now and then
-							if o.x and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep or (slot + PROP.round) % 10 == 0 then table.insert(PROP.todo_list, slot) end
+							if band(buffer.readu16(K, q + 4), 1) == 1 and math.abs(buffer.readf32(K, q + 8) - at.x) < keep and math.abs(buffer.readf32(K, q + 12) - at.y) < keep
+								or (slot + PROP.round) % 10 == 0 then table.insert(PROP.todo_list, slot) end
 						else
-							PROP.known[slot] = { word = word, round = PROP.round }
+							buffer.fill(K, q, 0, ROW)
+							buffer.writeu32(K, q, word)
+							PROP.heads[slot] = nil
 							table.insert(PROP.todo_list, slot)
 						end
+					elseif get(K, q) ~= 0 then -- not there any more
+						buffer.fill(K, q, 0, ROW)
+						PROP.heads[slot] = nil
 					end
 				end
 			end
@@ -1403,44 +1419,62 @@ function ESP.props_scan(dt: number): ()
 			reads += 1
 			for k = PROP.done + 1, stop do
 				local slot = PROP.todo_list[k]
-				local o, q = PROP.known[slot], (slot - first) * PROP.stride
-				if o and b and buffer.readu8(b, q + 0x30) == 4 then
+				local K, w, q = PROP.buf, slot * ROW, (slot - first) * PROP.stride
+				if b and buffer.readu8(b, q + 0x30) == 4 then
 					local x = buffer.readf32(b, q + 0x70) + 32.0 * buffer.readi16(b, q + 0x7C)
 					local y = buffer.readf32(b, q + 0x74) + 32.0 * buffer.readi16(b, q + 0x7E)
 					local z = buffer.readf32(b, q + 0x78)
-					if o.x and dist(o.x, o.y, o.z, x, y, z) > 0.05 then o.h = nil end -- it moved
-					o.x, o.y, o.z = x, y, z
+					if PROP.heads[slot] ~= nil and dist(buffer.readf32(K, w + 8), buffer.readf32(K, w + 12), buffer.readf32(K, w + 16), x, y, z) > 0.05 then PROP.heads[slot] = nil end -- it moved
+					buffer.writeu16(K, w + 4, 1)
+					buffer.writef32(K, w + 8, x)
+					buffer.writef32(K, w + 12, y)
+					buffer.writef32(K, w + 16, z)
 					local info = ESP.mem_ptr(b, q + 0x20)
-					if o.info ~= info then o.info, o.id = info, nil end
+					if buffer.readf64(K, w + 20) ~= info then
+						buffer.writef64(K, w + 20, info)
+						buffer.writeu16(K, w + 6, 0)
+					end
 				end
 			end
 			PROP.done = stop
 		else -- the ids: only of those near her, each kind of object once
 			-- The whole list is walked through once a round, in a frame of its own. Up to build .228 that was once for every new kind of object: near 3000 objects over the
 			-- 120000 steps VISE allows, and the ESP stopped (vise.log)
-			if not PROP.no_id then
-				PROP.no_id = {}
-				for _, o in pairs(PROP.known) do
-					if o.x and not o.id and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep then table.insert(PROP.no_id, o) end
+			local K = PROP.buf
+			if not PROP.no_id then PROP.no_id, PROP.near, PROP.look = {}, {}, 0 end
+			if PROP.look < #PROP.todo_list then -- who is near her: 800 in a frame, the first time there are 10,000 (120000 steps are all VISE allows)
+				for i = PROP.look + 1, math.min(PROP.look + 800, #PROP.todo_list) do
+					local slot = PROP.todo_list[i]
+					local q = slot * ROW
+					if buffer.readu16(K, q + 4) == 1 and math.abs(buffer.readf32(K, q + 8) - at.x) < keep and math.abs(buffer.readf32(K, q + 12) - at.y) < keep then
+						table.insert(PROP.near, slot)
+						if buffer.readu16(K, q + 6) == 0 then table.insert(PROP.no_id, slot) end
+					end
 				end
+				PROP.look += 800
 				return
 			end
-			local want = nil
+			local want, info = nil, 0
 			while not want and #PROP.no_id > 0 do
-				local o = table.remove(PROP.no_id)
-				o.id = PROP.models[o.info]
-				if not o.id then want = o end
+				local slot = table.remove(PROP.no_id)
+				info = buffer.readf64(K, slot * ROW + 20)
+				local id = PROP.models[info]
+				if id then buffer.writeu16(K, slot * ROW + 6, id) else want = slot end
 			end
 			if not want then
 				if reads > 0 then return end -- the end of the round, too, in a frame of its own
 				PROP.phase, PROP.wait, PROP.no_id = nil, 1.0, nil
 				prop_round_end(at, M.range)
+				PROP.near = nil
 				return
 			end
-			local v = want.info > 65536 and ESP.mem(want.info + 0x60, 8)
+			local v = info > 65536 and ESP.mem(info + 0x60, 8)
 			reads += 1
-			want.id = v and string.format("0x%08X%08X", buffer.readu32(v, 4), buffer.readu32(v, 0)) or "?"
-			PROP.models[want.info] = want.id
+			if #PROP.ids < 65000 then
+				PROP.ids[#PROP.ids + 1] = v and string.format("0x%08X%08X", buffer.readu32(v, 4), buffer.readu32(v, 0)) or "?"
+				PROP.models[info] = #PROP.ids
+				buffer.writeu16(K, want * ROW + 6, #PROP.ids)
+			end
 		end
 	end
 end
@@ -1921,23 +1955,11 @@ function ESP.scan_start(x: number, y: number, z: number, radius: number, by_key:
 	end
 	R.items, R.stride, R.cap = ESP.mem_ptr(ph, 0), buffer.readu32(ph, 8), buffer.readu32(ph, 12)
 	R.slots, R.mask = ESP.mem_ptr(ph, 0x28), buffer.readu32(ph, 0x30)
-	local list = {}
-	for g = 0, groups - 1, 15 do
-		local n = math.min(15, groups - g)
-		local b = ESP.mem(first + g * 0x110, n * 0x110)
-		if b then
-			for k = 0, n - 1 do
-				for i = 0, 15 do
-					local ctrl, at = buffer.readu8(b, k * 0x110 + i), k * 0x110 + 16 + i * 16
-					local lo = buffer.readu32(b, at)
-					if ctrl < 128 and ctrl == bit32.band(lo, 0x7F) then
-						list[#list + 1] = { lo = lo, hi = buffer.readu32(b, at + 4), rec = ESP.mem_ptr(b, at + 8) }
-					end
-				end
-			end
-		end
-	end
-	R.list, R.at, R.hits, R.key = list, 0, {}, by_key
+	-- every door of the map: lo u32, hi u32, address of its record f64. One buffer, used again and again, and filled over several frames (up to build .233 a table for each of them, all in
+	-- one frame: that jump used up the 16 MB VISE gives a script)
+	if not R.buf or buffer.len(R.buf) < (count + 256) * 16 then R.buf = buffer.create((count + 1024) * 16) end
+	R.first, R.groups, R.g, R.n = first, groups, 0, 0
+	R.list, R.at, R.hits, R.key = true, 0, {}, by_key
 	R.x, R.y, R.z, R.r = x, y, z, radius
 	return true
 end
@@ -1954,12 +1976,36 @@ function ESP.scan_step(ped, x: number, y: number, z: number): ()
 		if CFG.door_scan_auto ~= false and ESP.door_near(x, y) then ESP.scan_start(x, y, z, tonumber(CFG.door_esp_range) or 80.0, false) end
 		return
 	end
+	if R.g < R.groups then
+		local most = buffer.len(R.buf) // 16
+		for _ = 1, 6 do -- 90 groups in a frame
+			local n = math.min(15, R.groups - R.g)
+			if n < 1 then break end
+			local b = ESP.mem(R.first + R.g * 0x110, n * 0x110)
+			if b then
+				for k = 0, n - 1 do
+					for i = 0, 15 do
+						local ctrl, at = buffer.readu8(b, k * 0x110 + i), k * 0x110 + 16 + i * 16
+						local lo = buffer.readu32(b, at)
+						if ctrl < 128 and ctrl == bit32.band(lo, 0x7F) and R.n < most then
+							buffer.writeu32(R.buf, R.n * 16, lo)
+							buffer.writeu32(R.buf, R.n * 16 + 4, buffer.readu32(b, at + 4))
+							buffer.writef64(R.buf, R.n * 16 + 8, ESP.mem_ptr(b, at + 8))
+							R.n += 1
+						end
+					end
+				end
+			end
+			R.g += n
+		end
+		return
+	end
 	for _ = 1, 120 do
-		if R.at >= #R.list then break end
+		if R.at >= R.n then break end
+		local lo, hi, at = buffer.readu32(R.buf, R.at * 16), buffer.readu32(R.buf, R.at * 16 + 4), buffer.readf64(R.buf, R.at * 16 + 8)
 		R.at += 1
-		local d = R.list[R.at]
-		local b = d.rec > 65536 and ESP.mem(d.rec, 0x38)
-		if b and buffer.readu32(b, 0x10) == d.lo and buffer.readu32(b, 0x14) == d.hi then
+		local b = at > 65536 and ESP.mem(at, 0x38)
+		if b and buffer.readu32(b, 0x10) == lo and buffer.readu32(b, 0x14) == hi then
 			local h = buffer.readu32(b, 0x2C)
 			local idx = bit32.band(h, 0x1FFFF)
 			local slot = idx < R.cap and ESP.mem(R.slots + idx * 4, 4)
@@ -1971,15 +2017,15 @@ function ESP.scan_step(ped, x: number, y: number, z: number): ()
 					local oy = buffer.readf32(o, 0x74) + 32.0 * buffer.readi16(o, 0x7E)
 					local oz = buffer.readf32(o, 0x78)
 					if dist(R.x, R.y, R.z, ox, oy, oz) <= R.r then
-						R.hits[#R.hits + 1] = { id = string.format("0x%08X%08X", d.hi, d.lo), x = ox, y = oy, z = oz, flags = buffer.readu32(b, 0x34) }
+						R.hits[#R.hits + 1] = { id = string.format("0x%08X%08X", hi, lo), x = ox, y = oy, z = oz, flags = buffer.readu32(b, 0x34) }
 					end
 				end
 			end
 		end
 	end
-	if R.at < #R.list then return end
+	if R.at < R.n then return end
 	-- pass finished
-	local total, new, known = #R.list, 0, 0
+	local total, new, known = R.n, 0, 0
 	R.list = nil
 	R.queue = R.queue or {}
 	if not R.names then

@@ -143,7 +143,15 @@ function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
 				local fine, err = pcall(start)
 				if fine then return end
 				if LOGS then log_("scene: " .. tostring(err)) end
-				SLOW.place_end()
+				-- it broke off while it opened: nothing of it stays, or the puzzle goes on without her standing at it and her keys stay off (reported by the user, build .233)
+				SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+				local s = P.scene
+				if not pcall(SLOW.place_end) then -- not even that: the clip goes round and round, it must be told to end
+					P.scene, P.on, P.code = nil, false, nil
+					if s then s.state = "over" end
+					if s and s.dh then pcall(Animation.stop_clip, ped, s.dh, s.ch, 0.5) end
+					pcall(nat, N.CLEAR_TASKS_SOFT, ped, false, false)
+				end
 			end
 			if fail then fail() end
 		end,

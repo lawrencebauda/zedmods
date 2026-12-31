@@ -58,19 +58,20 @@ function Logs.missing(...: any): ()
 	log_("native entry is nil (undefined N.* key); caller: " .. where)
 end
 -- EVERY TEN SECONDS while she plays: how much the mod has asked the game, how many questions it saved (performance.share_answers) and the slowest frame. At most 200 lines
-local T = { t = 0.0, frames = 0, calls = 0, saved = 0, worst = 0.0, what = "-", lines = 0 }
+local T = { t = 0.0, frames = 0, calls = 0, saved = 0, worst = 0.0, what = "-", lines = 0, mem = 0 }
 function Logs.saved(): () T.saved += 1 end
 function Logs.part(what: string, ms: number): () if ms > T.worst then T.worst, T.what = ms, what end end
 function Logs.frame(dt: number): ()
 	T.t += dt
 	T.frames += 1
+	if type(gcinfo) == "function" then T.mem = math.max(T.mem, gcinfo()) end
 	if T.t < 10.0 then return end
 	if T.lines < 200 then
 		T.lines += 1
-		log_(string.format("performance %d: %.0f calls to the game a frame, %.0f saved (%.0f %%), slowest part %.1f ms (%s), %.0f frames a second", T.lines, T.calls / T.frames, T.saved / T.frames,
-			100 * T.saved / math.max(1, T.calls + T.saved), T.worst, T.what, T.frames / T.t))
+		log_(string.format("performance %d: %.0f calls to the game a frame, %.0f saved (%.0f %%), slowest part %.1f ms (%s), %.0f frames a second, memory at most %.1f of 16 MB", T.lines, T.calls / T.frames, T.saved / T.frames,
+			100 * T.saved / math.max(1, T.calls + T.saved), T.worst, T.what, T.frames / T.t, T.mem / 1024))
 	end
-	T.t, T.frames, T.calls, T.saved, T.worst, T.what = 0.0, 0, 0, 0, 0.0, "-"
+	T.t, T.frames, T.calls, T.saved, T.worst, T.what, T.mem = 0.0, 0, 0, 0, 0.0, "-", 0
 end
 -- Logs.audit
 local total, elapsed, by_name = 0, 0.0, {} :: { [string]: number }

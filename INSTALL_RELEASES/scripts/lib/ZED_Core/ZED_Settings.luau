@@ -379,6 +379,8 @@ return {
 		vault_money_loose = 15,
 		units_open_doors = true,
 		guard_accuracy = 65,
+		guard_roof_range = 30.0,
+		guard_roof_height = 8.0,
 
 		guard_sight_range = 45.0,
 		guard_lost_seconds = 12.0,

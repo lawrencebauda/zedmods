@@ -519,6 +519,8 @@ return {
 		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
 		units_open_doors = true, -- our officers and the guards of the bank (after the alarm) get through locked doors: the lock is lifted while one of them stands before the door, he opens it himself, then it is locked again; false = locked for them too
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
+		guard_roof_range = 30.0, -- BIG BANK, on the roof: how far its guards see you, 5 to 60 m (in the rooms it is 18). They still have to look your way, with nothing in between
+		guard_roof_height = 8.0, -- the same: how many metres higher or lower than the guard you may be, 3 to 20. The roof has three levels, 3 m apart
 		-- the next three count for the guards of ALL banks
 		guard_sight_range = 45.0, -- metres: beyond this distance a guard is not sent after you, even when he sees you (whether he does is the game's own answer)
 		guard_lost_seconds = 12.0, -- the game has ended his fight this long ago = he goes and looks where he saw you last
