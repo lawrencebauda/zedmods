@@ -3,6 +3,7 @@
 # --- CONFIGURATION ---
 $LogFilePath      = "C:\GAMES\Grand Theft Auto VI\VODKA\vise.log"
 $LauncherLogPath  = "$env:APPDATA\app.skuza.vodka\logs\launcher.log"
+$CrashDir         = "$env:APPDATA\app.skuza.vodka\data\7952987A"
 $RepoDir          = "C:\VodkaLogs"
 # The launcher's log holds every start of the game and grows without end. Only the last start is uploaded, at most this many lines of it.
 $LauncherMaxLines = 6000
@@ -38,13 +39,31 @@ function Copy-LauncherLog([string]$From, [string]$To) {
         $Lines.RemoveRange(300, $Cut)
         $Lines.Insert(300, "... $Cut lines left out by watch_vodka.ps1 ...")
     }
-    $Text = [string]::Join("`n", $Lines) + "`n"
+    Write-Clean $To ([string]::Join("`n", $Lines) + "`n")
+}
+
+# Writes a text file without the Windows user name and the PC's name in it
+function Write-Clean([string]$To, [string]$Text) {
+    $Utf8 = New-Object System.Text.UTF8Encoding($false)
     foreach ($Name in @($env:USERNAME, $env:COMPUTERNAME)) {
         if ($Name -and $Name.Length -ge 3) {
             $Text = [regex]::Replace($Text, '(?<![A-Za-z0-9])' + [regex]::Escape($Name) + '(?![A-Za-z0-9])', 'USER', 'IgnoreCase')
         }
     }
     [System.IO.File]::WriteAllText($To, $Text, $Utf8)
+}
+
+# What the game itself wrote about its last crash: the end of crashes.log and the newest *.crash.log, both text. The big memory dumps (.dmp) are never uploaded.
+function Copy-CrashLogs([string]$From, [string]$ToDir) {
+    if (-not (Test-Path $From)) { return }
+    $All = Join-Path $From "crashes.log"
+    if (Test-Path $All) {
+        Write-Clean (Join-Path $ToDir "crashes.log") ([string]::Join("`n", @(Get-Content -Path $All -Tail 400 -ErrorAction Stop)) + "`n")
+    }
+    $One = Get-ChildItem -Path $From -Filter "*.crash.log" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 2MB } | Sort-Object LastWriteTime | Select-Object -Last 1
+    if ($One) {
+        Write-Clean (Join-Path $ToDir "last_crash.log") ([string]::Join("`n", @(Get-Content -Path $One.FullName -ErrorAction Stop)) + "`n")
+    }
 }
 
 function Send-Logs {
@@ -62,12 +81,16 @@ function Send-Logs {
         if (Test-Path $LauncherLogPath) {
             try { Copy-LauncherLog $LauncherLogPath (Join-Path $RepoDir "launcher.log"); git add launcher.log } catch { Write-Host "launcher.log: $_" }
         }
+        try {
+            Copy-CrashLogs $CrashDir $RepoDir
+            foreach ($File in @("crashes.log", "last_crash.log")) { if (Test-Path (Join-Path $RepoDir $File)) { git add $File } }
+        } catch { Write-Host "crash logs: $_" }
 
         # 3. Commit and push only if something differs from what is on GitHub
         git diff --cached --quiet
         if ($LASTEXITCODE -eq 0) { return }
         $Timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-        git commit -m "Update vise.log and launcher.log ($Timestamp)"
+        git commit -m "Update logs ($Timestamp)"
         git push origin HEAD:main
         if ($LASTEXITCODE -eq 0) { return }
         Start-Sleep -Seconds 5

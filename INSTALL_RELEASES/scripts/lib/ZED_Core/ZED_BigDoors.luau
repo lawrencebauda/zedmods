@@ -663,40 +663,44 @@ function SLOW.door_object(ped, m: any, x: number, y: number): ()
 		ESP.door_bind(rec, e, model)
 	end
 end
--- BREACH on a door whose kick the game does not offer in words (breach_prompt, D22). She turns to it, the lock goes off and she runs through it: the game's own
+-- BREACH on a door whose kick the game does not offer in words (breach_prompt, D22). The lock goes off and she runs through it: the game's own
 -- movement and its own way of pushing a door open. Does it not move in half a second, it is swung open. Alarm and "stays open" as with a kick.
 SLOW.door_barge = {} :: any
-function SLOW.door_barge_start(ped, m: any, spot: any, dx: number, dy: number): ()
+-- AT ONCE, like the game's own BREAK OPEN one floor up (video of the user, build .194: she stood still for up to two seconds, because she was turned to the
+-- handle first and the alarm was set off before the door gave way). Now the same press unlocks it and sends her off; running turns her by itself.
+function SLOW.door_barge_start(ped, m: any, dx: number, dy: number): ()
 	local B, C, id = SLOW.door_barge, SLOW.cards, m.door_id
 	if B.on then return end
-	local fine, faces = pcall(Animation.face, ped, spot, { clock = E.clock, cancel = Input.move_watch(E.clock) })
-	if not fine then log_("doors: turning to the door: " .. tostring(faces)) end
-	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
 	C.forced = C.forced or {}
 	C.forced[id] = true
 	SLOW.door_free(id)
+	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	if type(x) ~= "number" then x, y, z = m.x, m.y, m.z end
+	B.on, B.since, B.rung, B.pushed, B.id, B.x, B.y = true, E.clock(), false, false, id, x + dx * 1.9, y + dy * 1.9
+	B.watch = Input.move_watch(E.clock)
+	NPC.go(ped, B.x, B.y, z, 3.0) -- as fast as she can: that is what makes the game play its barge
 	LOGN.n = 0
 	log_("cards: " .. SLOW.door_name(id) .. " breached with our own prompt, alarm: " .. tostring(SLOW.door_rings(SLOW.door_rule(id))))
-	if type(x) == "number" then
-		B.on, B.t, B.id, B.x, B.y = true, 0, id, x + dx * 2.6, y + dy * 2.6
-		B.watch = Input.move_watch(E.clock)
-		NPC.go(ped, B.x, B.y, z, 2.0) -- she runs
-	end
-	if SLOW.door_rings(SLOW.door_rule(id)) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
 end
 function SLOW.door_barge_tick(ped, x: number, y: number): () -- every frame
 	local B = SLOW.door_barge
 	if not B.on then return end
-	B.t += 1
+	local t = E.clock() - B.since
 	local r = math.abs(tonumber(nat(N.DOOR_GET_RATIO, B.id)) or 0.0)
-	local done = (x - B.x) ^ 2 + (y - B.y) ^ 2 < 0.5 or B.t > 90 or B.t > 10 and B.watch()
-	if (B.t == 30 or done and B.t < 30) and r < 0.1 then
+	local done = (x - B.x) ^ 2 + (y - B.y) ^ 2 < 0.35 or t > 1.6 or t > 0.25 and B.watch()
+	if not B.pushed and r < 0.1 and (t > 0.45 or done) then -- her shoulder did not do it: the door is thrown open
+		B.pushed = true
 		SLOW.cards.drive = SLOW.cards.drive or {}
 		SLOW.cards.drive[B.id] = { t = 0, to = 1.0 }
 	end
 	if done then
 		B.on = false
 		nat(N.CLEAR_TASKS_SOFT, ped, false, false) -- hers again
+	end
+	-- the alarm comes when the door gives way, last of all: it may take a moment to set off
+	if not B.rung and (r >= 0.1 or B.pushed or done) then
+		B.rung = true
+		if SLOW.door_rings(SLOW.door_rule(B.id)) then NPC.eye_alarm(ped, "forced door", "You forced a door", nil) end
 	end
 end
 function SLOW.card_tick(ped, x: number, y: number, z: number): ()
@@ -962,7 +966,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if pad and have and not hit and not spot.grey and vise.input.just_pressed("F") == true then hit = true log_("cards: F taken directly at the keypad") end
 	if hit and breach then
 		wp_drop("card")
-		SLOW.door_barge_start(ped, best, spot, fx * -side, fy * -side)
+		SLOW.door_barge_start(ped, best, fx * -side, fy * -side)
 		return
 	end
 	if hit and have then

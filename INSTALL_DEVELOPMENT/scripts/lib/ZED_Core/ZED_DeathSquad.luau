@@ -732,6 +732,70 @@ function Squad.harder(dt: number): () -- four times a second, from Squad.watch
 		if O.pressed ~= Z.level and O.arm_done and not O.down and zone_entity_exists(O.ped) then Squad.press(Z, O) end
 	end
 end
+-- NOT TOO MUCH OF OURS LYING AROUND. Both crashes of the 31st of December (0x80000003 at +0xCB5A5B) were the game running out of places in one of its small
+-- fixed lists (free place 0x1FFFE = none, VISE, inventory-weapons-combat-1.0.2.1.md), after long robberies with 17 and 35 officers and 12 and 29 cars. The fallen
+-- only went when she was 40 m away, so inside the bank nobody ever did. Now: another floor or 15 m, never where she looks; cars nobody uses go all the time.
+Squad.BODIES, Squad.EMPTY_CARS = 6, 3 -- more than that are not kept
+local function tidy_up(Z: any): () -- every half second, at most one body and one car
+	local down, oldest, oldest_i = 0, nil, nil
+	for i, O in ipairs(Z.officers or {}) do
+		if O.down then
+			down += 1
+			if not oldest or (O.down_t or 0.0) > (oldest.down_t or 0.0) then oldest, oldest_i = O, i end
+		end
+	end
+	if oldest and (oldest.down_t or 0.0) >= (down > Squad.BODIES and 8.0 or 30.0) then
+		local gone = not zone_entity_exists(oldest.ped)
+		if not gone then
+			local px, py, pz = nat(N.GET_ENTITY_COORDS, player(), true)
+			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, oldest.ped, true)
+			local other_floor = type(pz) == "number" and type(ez) == "number" and math.abs(pz - ez) > 2.8
+			gone = unseen(oldest.ped, other_floor and 6.0 or 15.0)
+		end
+		if gone then
+			if oldest.partner_rec then oldest.partner_rec.partner, oldest.partner_rec.leader = false, nil end -- his partner takes the wheel
+			if zone_entity_exists(oldest.ped) then Squad.erase(oldest.ped) end
+			table.remove(Z.officers, oldest_i)
+			Z.tidied = (Z.tidied or 0) + 1
+			return
+		end
+	end
+	local empty = {}
+	for i, car in ipairs(Z.cruisers or {}) do
+		local used = Z.spawn_state ~= nil and i == #Z.cruisers -- the newest one may still get its driver
+		for _, O in ipairs(Z.officers or {}) do used = used or O.vehicle == car and not O.down and zone_entity_exists(O.ped) end
+		if not used then empty[#empty + 1] = i end
+	end
+	if #empty > Squad.EMPTY_CARS then
+		for _, i in ipairs(empty) do
+			local car = Z.cruisers[i]
+			if not zone_entity_exists(car) or unseen(car, 40.0) then
+				if Z.mark_cars then Z.mark_cars[car] = nil end
+				if zone_entity_exists(car) then Squad.erase(car) end
+				table.remove(Z.cruisers, i)
+				Z.tidied_cars = (Z.tidied_cars or 0) + 1
+				return
+			end
+		end
+	end
+end
+-- For the next crash, if there is one: what there is of ours, once every 20 s.
+local function stock(Z: any, step: number): ()
+	Z.stock_t = (Z.stock_t or 0.0) + step
+	if Z.stock_t < 20.0 then return end
+	Z.stock_t = 0.0
+	local up, down, mine = 0, 0, 0
+	for _, O in ipairs(Z.officers or {}) do if O.down then down += 1 else up += 1 end end
+	for _ in pairs(SLOW.MINE or {}) do mine += 1 end
+	local pool = {}
+	for kind = 0, 2 do
+		local ok, n = pcall(ncall, "VISE::_POOL_GET_COUNT", "i32->i32", kind)
+		pool[kind] = ok and type(n) == "number" and n or -1
+	end
+	Z.stock_n = (Z.stock_n or 0) + 1
+	log_(string.format("stock %d: officers %d up, %d down (%d taken away), cars %d (%d taken away), wrecks %d, our objects %d | the game: %d people, %d vehicles, %d objects", Z.stock_n,
+		up, down, Z.tidied or 0, #(Z.cruisers or {}), Z.tidied_cars or 0, #(Z.wrecks or {}), mine, pool[0], pool[1], pool[2]))
+end
 -- who fell, whose time is up; returns the places to fill now
 local function big_units_tick(Z: any, step: number): number
 	if not Z.marks then Z.marks, Z.marks_wait, Z.marks_free = {}, {}, big_extra(Z) end
@@ -742,6 +806,7 @@ local function big_units_tick(Z: any, step: number): number
 			Z.marks_free += 1
 		end
 	end
+	stock(Z, step)
 	Z.marks_look = (Z.marks_look or 0.0) - step
 	if Z.marks_look <= 0.0 then
 		Z.marks_look = 0.5
@@ -753,15 +818,7 @@ local function big_units_tick(Z: any, step: number): number
 				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
 			end
 		end
-		-- the zone can last long now: who has been lying there for half a minute is taken away when she does not look
-		for idx = #(Z.officers or {}), 1, -1 do
-			local O = Z.officers[idx]
-			if O.down and (O.down_t or 0.0) >= 30.0 and (not zone_entity_exists(O.ped) or unseen(O.ped, 40.0)) then
-				if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end -- his partner takes the wheel
-				if zone_entity_exists(O.ped) then Squad.erase(O.ped) end
-				table.remove(Z.officers, idx)
-			end
-		end
+		tidy_up(Z)
 	end
 	return Z.marks_free
 end
@@ -2444,7 +2501,9 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		Z.wrecks = Z.wrecks or {}
 		table.insert(Z.wrecks, H)
 		Z.helicopter = nil
-		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN, true
+		-- each one that is lost makes the next wait longer (nine helicopters in one robbery, vise.log, build .194)
+		Z.helis_lost = (Z.helis_lost or 0) + 1
+		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN * math.min(4, Z.helis_lost), true
 		return true
 	end
 	H.down_t += dt

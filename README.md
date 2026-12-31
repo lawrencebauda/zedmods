@@ -227,7 +227,7 @@ If one of these matters to you, the original is the better choice:
 | `extras/cards/` | Optional key card models for the Big One |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`) |
 | `dev/` | Tools and the source of the two plugins |
-| `EXTRACTOR/` | Uploads `vise.log` and the launcher's log to the repo each time the game closes (Windows) |
+| `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 

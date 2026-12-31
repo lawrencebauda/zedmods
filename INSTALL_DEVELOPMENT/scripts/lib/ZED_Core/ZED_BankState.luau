@@ -791,11 +791,19 @@ function SLOW.gait_tick(ped: any): () -- four times a second
 	local x, y, z = nil, nil, nil
 	if ped and CFG.sprint_in_banks ~= false then x, y, z = nat(N.GET_ENTITY_COORDS, ped, true) end
 	local near = type(x) == "number" and ((x + 960) ^ 2 + (y + 1240) ^ 2 < 3600 or require("ZED_Core/ZED_Vaults").nearest_vault(x, y, z, 40.0) ~= nil)
-	if not near or not SLOW.indoors(ped) then
+	-- the game's own answer, or our map of the big bank: in build .194 nothing was switched on in there, and vise.log did not say why
+	local id_in = near and SLOW.indoors(ped)
+	local mapped = near and SLOW.big_place ~= nil and SLOW.big_place(x, y, z) == "in"
+	if near and (G.said ~= (id_in and 1 or 0) + (mapped and 2 or 0)) and (G.says or 0) < 8 then
+		G.said, G.says = (id_in and 1 or 0) + (mapped and 2 or 0), (G.says or 0) + 1
+		log_(string.format("moving in the bank: the game says indoors: %s, our map: %s, flag on already: %s", tostring(id_in), tostring(mapped), tostring(gait_flag(ped))))
+	end
+	if not near or not (id_in or mapped) then
 		if G.ped then SLOW.gait_free() end
+		G.no = 0 -- outside: the next visit tries again
 		return
 	end
-	if (G.no or 0) >= 6 then return end -- the game does not take it: no more calls
+	if (G.no or 0) >= 6 then return end -- the game does not take it: no more calls on this visit
 	if gait_flag(ped) then return end -- on already: ours, or another mod's, which stays its own
 	pcall(vise.native.call, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, G.flag, true)
 	local took = gait_flag(ped)

@@ -21,6 +21,37 @@ local nat = E.nat
 local player = E.player
 
 SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
+-- FROM THE TOP DOWN (asked for by the user, 2026-12-31). The game's own prompt takes any bundle of a pile, from the middle as well. So a bundle with another one on
+-- top of it is switched off for the prompt, and on again when it has become the top one. A switch on the object itself, set once, no call per frame.
+-- The first call is only named by reverse engineering (VISE, discovered-unnamed-natives.md). So it is checked: if a bundle that is switched off gets
+-- taken all the same, the second one is used from then on. Loose bundles (shots, blasts) can all be taken.
+SLOW.VM_BLOCK = { { "ENTITY::_BLOCK_ENTITY_INTERACTION", "0x6B50ABCAE5A23505" }, { "OBJECT::BLOCK_PICKUP_FROM_PLAYER_COLLECTION", "0x8F449242470AF9DF" } }
+SLOW.vm_way = 1
+function SLOW.vm_block(o: any, on: boolean): ()
+	local way = SLOW.VM_BLOCK[SLOW.vm_way]
+	if not way or (o.off == true) == on then return end
+	if on or o.off then pcall(vise.native.call, way[2], "h,b->", o.e, on) end
+	o.off = on
+end
+function SLOW.vm_tops(g: any, left: any): () -- left = the bundles of this pile that are still there, the lowest first
+	for i, o in ipairs(left) do SLOW.vm_block(o, not g.free and i < #left) end
+end
+function SLOW.vm_taken(g: any, o: any): () -- a bundle is gone from its pile: was it one she could take?
+	if g.free or o.seen_gone or not SLOW.VM_BLOCK[SLOW.vm_way] then return end
+	o.seen_gone = true
+	if not o.off then
+		if not SLOW.vm_way_ok then
+			SLOW.vm_way_ok = true
+			LOGN.n = 0
+			log_("vault money: the top bundle was taken, " .. SLOW.VM_BLOCK[SLOW.vm_way][1])
+		end
+		return
+	end
+	LOGN.n = 0
+	log_(string.format("vault money: bundle %d was taken from under others, %s does not help%s", (o.layer or 0) + 1, SLOW.VM_BLOCK[SLOW.vm_way][1], SLOW.vm_way < #SLOW.VM_BLOCK and ", the other one from now on" or ""))
+	for _, h in SLOW.sg do for _, q in ipairs(h) do if q ~= o then SLOW.vm_block(q, false) end end end
+	SLOW.vm_way, SLOW.vm_way_ok = SLOW.vm_way + 1, nil
+end
 pcall(function() vise.events.on("bhm_heist_stack", function(d: any)
 	if type(d) == "table" and tonumber(d.id) then SLOW.banked[tonumber(d.id)] = tonumber(d.n) or 1 end
 end) end)
@@ -44,8 +75,10 @@ function SLOW.stack_tick(): ()
 				end
 			else
 				lost = lost or o
+				SLOW.vm_taken(g, o)
 			end
 		end
+		SLOW.vm_tops(g, left)
 		if #left == #g then continue end
 		local f, n = g[1], SLOW.sg_no[g] and SLOW.banked[SLOW.sg_no[g]]
 		local function rest(): number
