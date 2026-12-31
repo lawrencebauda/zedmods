@@ -433,10 +433,10 @@ local function cruiser_tune(vehicle: any): (number, number)
 	end
 	-- +pct engine torque and shorter gearing (clamped by the game to [-99, +100]).
 	call("VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", math.clamp(tonumber(CFG.zone_cruiser_power_pct) or 60.0, 0.0, 100.0))
-	if CFG.zone_cruiser_strong_body ~= false then
-		call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", true)            -- armoured body (bullet-resistant)
-		call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true)
-	end
+	-- SET_VEHICLE_STRONG makes a car take nothing at all, crashes as well (reported by the user: "indestructible"). Off = the game's own damage. Bullets are kept off by the rest:
+	call("VEHICLE::SET_VEHICLE_STRONG", "h,b->", CFG.zone_cruiser_strong_body == true)
+	call("VEHICLE::SET_VEHICLE_HAS_STRONG_AXLES", "h,b->", true) -- handling, not strength
+	if CFG.zone_cruiser_bulletproof_body ~= false then call("ENTITY::SET_ENTITY_PROOFS", "h,u32,b->", 1, false) end -- bit 0 = bullets, nothing else (the order of RDR2, UNVERIFIED in this game)
 	if CFG.zone_cruiser_bulletproof_tyres ~= false then
 		call("VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", false)  -- run-flat tyres
 		for tyre = 0, 7 do call("VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", tyre, true) end
@@ -3830,7 +3830,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			local cx, cy, cz = nat(N.GET_ENTITY_COORDS, player_ped, true)
 			if type(cx) == "number" then at = { x = cx, y = cy, z = cz } end
 		end
-		local sx, sy, sz, how = Squad.hidden_spot(at, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
+		local sx, sy, sz, how = Squad.hidden_spot(at, angle, radius, math.max(math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), Z.i == 99 and Squad.heli_altitude(Z) or 0.0), 10.0) -- big bank: above the roofs at once, one was wrecked after 5 s at 33 m
 		if not sx then
 			Z.helicopter_cooldown = 0.5
 			return
@@ -4004,7 +4004,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
 	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
 	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
-	if CFG.zone_helicopter_low_patrol ~= false then -- (the big bank: 75 m, above its roof. With the safe height it was 112 to 188 m up, out of reach of its gunners, vise.log of build .225)
+	if CFG.zone_helicopter_low_patrol ~= false and H.flight_mode ~= "follow" then -- in a chase Squad.heli_follow has it (the big bank: 75 m, above its roof. With the safe height it was 112 to 188 m up, out of reach of its gunners, vise.log of build .225)
 		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 		if type(bx) == "number" then
 			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0

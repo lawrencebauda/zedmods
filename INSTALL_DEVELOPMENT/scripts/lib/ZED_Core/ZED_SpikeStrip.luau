@@ -424,7 +424,7 @@ local function wheels(L: any, car: any, hers: boolean): ()
 	if Spikes.dq[car] then return end -- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP, also the one she has stolen (wished by the user)
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
-	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 1.8 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
+	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 3.0 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
 		L.cars[car] = nil
 		return
 	end
@@ -469,15 +469,25 @@ local function check(L: any, dt: number): ()
 		end
 	end
 end
--- her strip: every car near it, ten times a second the nearest one is asked for; every frame their wheels
+-- her strip: EVERY car near it. The game only tells the nearest car to a point, except one. Up to build .227 that was asked at the strip alone: a parked car or one of our cruisers standing
+-- there hid everybody who really drove over it (reported by the user: the first strip did nothing). So it is asked at a net of points up and down the road, a few in each frame.
+local NET = {} :: { any }
+for _, a in { -2.0, 2.0 } do
+	for _, d in { 3.0, 8.0, 14.0, 21.0 } do
+		NET[#NET + 1] = { d, a } -- from the strip along the road to both sides, across it
+		NET[#NET + 1] = { -d, a }
+	end
+end
 local function others(L: any, her: any, dt: number): ()
-	L.scan = (L.scan or 0.0) - dt
-	if L.scan <= 0.0 then
-		L.scan = 0.1
-		local none = string.rep("\0", 16)
-		local car = nat(NEAREST, 1, L.x, L.y, L.z, 25.0, her or none)
-		if type(car) == "string" and (Spikes.dq[car] or car == her) then car = nat(NEAREST, 1, L.x, L.y, L.z, 25.0, car) end -- one of ours is in front of it: the next one
-		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and not Spikes.dq[car] and not L.cars[car] then L.cars[car] = { was = {}, had = {} } end
+	local none = her or string.rep("\0", 16)
+	for _ = 1, 4 do -- all sixteen within four frames
+		L.net = (L.net or 0) % #NET + 1
+		local P = NET[L.net]
+		local car = nat(NEAREST, 1, L.x + L.fx * P[1] + L.ax * P[2], L.y + L.fy * P[1] + L.ay * P[2], L.z + 0.6, 5.5, none)
+		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and not Spikes.dq[car] and not L.cars[car] then
+			L.cars[car] = { was = {}, had = {} }
+			L.seen = (L.seen or 0) + 1
+		end
 	end
 	for car in pairs(L.cars) do
 		if car ~= her then
@@ -510,8 +520,8 @@ local function player_tick(dt: number): ()
 	end
 	if not P.car then return end
 	local left = Spikes.left(P.car, CFG.spikes_key_ammo)
-	if CFG.spikes_prompt ~= false then -- faded until the next one is ready, and for good when there is none left
-		CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop") .. (left < 99 and " (" .. left .. ")" or ""), P.off > 0.0 or left <= 0 or Prompts.faded("spikes_drop"))
+	if CFG.spikes_prompt ~= false then -- faded until the next one is ready; none left = it fades away (wished by the user)
+		if left > 0 then CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop") .. (left < 99 and " (" .. left .. ")" or ""), P.off > 0.0 or Prompts.faded("spikes_drop")) end
 	end
 	if left <= 0 then return end
 	if CFG.key_spikes ~= "" and Input.key_just(CFG.key_spikes) or CFG.pad_spikes ~= "" and Input.pad_just(CFG.pad_spikes) then P.want = 1.5 end -- the first one may still have to load
@@ -547,8 +557,13 @@ function Spikes.tick(her: any, dt: number): ()
 				table.remove(Spikes.down, i)
 				continue
 			end
-			if not make(L, dt) then continue end
+			L.made_t = (L.made_t or 0.0) + dt
+			if not make(L, dt) then
+				if L.mine then others(L, her or PLAYER.car, dt) end -- the game needs a moment to make it, the first time longer: who drives over it meanwhile is hit as well
+				continue
+			end
 			L.ready = true
+			if L.mine then say(string.format("hers is there after %.2f s, %d cars near it so far", L.made_t, L.seen or 0)) end
 			Spikes.fails = 0
 			put(L, 0.0)
 			for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen, and heard

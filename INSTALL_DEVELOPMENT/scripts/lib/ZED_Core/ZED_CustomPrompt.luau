@@ -5,7 +5,7 @@
 --   local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 --   if CustomPrompt.show("card", 1, { x = x, y = y, z = z }, 0, 0, "USE SECURITY CARD", dt) then ... end   -- call it every tick; true = pressed
 --   CustomPrompt.show("card", 1, { x = x, y = y, z = z, grey = true }, 0, 0, "BANK CARD NEEDED", dt)       -- faded, cannot be used
---   CustomPrompt.screen("spikes", "B", "", "DROP SPIKE STRIP", faded)    the same look, but at a fixed place on the screen, for use in a car: call it every tick
+--   CustomPrompt.screen("spikes", "B", "", "DEPLOY SPIKE STRIP", faded)    the same look, but at a fixed place on the screen, for use in a car: call it every tick
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
 -- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau

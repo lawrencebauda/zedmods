@@ -116,7 +116,7 @@ return {
 		mg_pad_follow = 3.0, -- how fast a needle follows its controller trigger
 		key_spikes = "B", -- drops a spike strip behind you while you drive a DQ cruiser, one of the police cars this mod sends (no other police car); "" = no key
 		pad_spikes = "", -- the same on the controller, for example "DPAD_LEFT"; "" = none, because the game itself uses every button in a car
-		spikes_prompt = true, -- "B DROP SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready; false = no prompt (its words: ZED_Prompts.luau)
+		spikes_prompt = true, -- "B DEPLOY SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready, gone when you have none left; false = no prompt (its words: ZED_Prompts.luau)
 		spikes_key_ammo = 3, -- how many a DQ cruiser holds when you steal it, less what its officers have already dropped; 0 = no limit
 		spikes_key_again = 5.0, -- seconds until you can drop the next one
 		fix_toggle_key = "F11", -- turns all fixes on / off while playing ("" = no key)
@@ -404,6 +404,7 @@ return {
 		strength_cruiser = 1.0, -- how much their cruisers take: 2 = half the damage, 0.5 = double, 1 = as the game has it (0.1 to 20)
 		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
 		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
+		cruiser_crash_damage = 1.0, -- how much of its engine a crash costs a cruiser, by how hard it was: 0 = only what the game takes, 2 = double (0 to 10). At 1: 72 km/h lost = a third
 		cruiser_hit_pause = 1.0, -- seconds after a cruiser has hit something in which it gets no help at all, only the game's physics (0 to 5)
 		zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
 		zone_driver_skill = true, -- ALL BANKS: our officers drive as well as the game lets anybody drive; false = like any driver
@@ -436,7 +437,8 @@ return {
 		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, where you are
 		zone_radio_vehicle = false, -- also what you drive. Off: the radio then spoke of an "unidentified aircraft"
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
-		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
+		zone_cruiser_strong_body = false, -- true = their cruisers take no damage at all, crashes neither; false = crashes damage them as the game has it
+		zone_cruiser_bulletproof_body = true, -- bullets do nothing to the body and the engine of their cruisers, crashes do (glass and tyres: the settings below)
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
 		zone_cruiser_fuel_protection = true, -- fuel tank takes no damage and cannot catch fire
 		zone_cruiser_armour_parts = true, -- try the game's armour mod parts (glass/tyre/body); fitted a few times, the car may still be loading

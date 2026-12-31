@@ -595,7 +595,14 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	SLOW.hold_still()
 	if G.outro then
 		G.outro -= dt
-		if G.outro <= 0 then SLOW.wire_stop(ped) end
+		if G.outro > 0 then return end
+		local won, done = G.state == "win", G.done
+		if G.state ~= "play" then G.w = nil end
+		SLOW.wire_stop(ped)
+		if won then
+			SLOW.try_won(G.at)
+			if done then done() end
+		end
 		return
 	end
 	if G.intro > 0 then -- the glitch: nothing moves, only leaving works
@@ -607,12 +614,8 @@ function SLOW.wire_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if G.state ~= "play" then
 		G.t -= dt
 		if G.t > 0 then return end
-		local win = G.state == "win"
-		local done = G.done
-		SLOW.wire_stop(ped)
-		G.w = nil
-		if win then SLOW.try_won(G.at) end
-		if win and done then done() end
+		G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+		G.outro = G.outro_len -- it goes with the glitch as well when it is solved or lost (wished by the user); what it opens comes after that, above
 		return
 	end
 	local cuts = 0
@@ -646,7 +649,7 @@ function SLOW.wire_draw(Draw: any): ()
 	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
 	local glitch = nil
 	if G.outro or (G.intro or 0) > 0 then -- the same as the code puzzle: it comes with the glitch and goes with it backwards
-		glitch = Hud.glitch(Draw, math.clamp(G.outro and G.outro / G.outro_len or 1 - G.intro / G.intro_len, 0, 1), G.outro and G.outro_len or G.intro_len, x0, y0, W, H)
+		glitch = Hud.glitch(Draw, math.clamp(G.outro and G.outro / math.max(G.outro_len, 0.01) or 1 - G.intro / G.intro_len, 0, 1), G.outro and G.outro_len or G.intro_len, x0, y0, W, H)
 		Draw = glitch
 	end
 	local INK, GREEN, RED, OFF = { 240, 244, 248, 1 }, { 70, 220, 120, 1 }, { 226, 58, 52, 1 }, { 58, 64, 74, 1 }
@@ -661,6 +664,7 @@ function SLOW.wire_draw(Draw: any): ()
 	if G.state ~= "play" then
 		local win = G.state == "win"
 		text(win and "ALARM CUT" or "ALARM TRIGGERED", x0 + W / 2, y0 + 260, 34, win and GREEN or RED, "center")
+		if glitch then glitch.over() end
 		return
 	end
 	local xa, xd = math.floor(x0 + 116), math.floor(x0 + W - 60)
