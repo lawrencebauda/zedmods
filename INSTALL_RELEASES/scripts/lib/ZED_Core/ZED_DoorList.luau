@@ -6,7 +6,9 @@ function DoorList.read(list: any): { string }
 	local wrong = {}
 	if type(list) ~= "table" then return wrong end
 	for _, d in list do
-		if type(d) ~= "table" or type(d.id) ~= "string" or d.keycard ~= nil then continue end
+		if type(d) ~= "table" or type(d.id) ~= "string" then continue end
+		d.bare_side = d.handle2 or d.mod_words ~= nil and d.handle or nil
+		if d.keycard ~= nil then continue end
 		local function word(key: string, known: string?, other: any): boolean
 			local v = d[key]
 			if type(v) ~= "string" then return false end

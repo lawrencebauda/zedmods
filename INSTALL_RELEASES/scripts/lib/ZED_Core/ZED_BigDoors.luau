@@ -883,7 +883,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		end
 		return
 	end
-	local best, bd, bn = nil, 1.8, 0
+	local radius = math.clamp(tonumber(CFG.card_reader_radius) or 1.8, 0.5, 4.0)
+	local best, bd, bn = nil, radius, 0
 	for n, m in C.doors do
 		local q = C.pos[m.door_id]
 		local r = SLOW.door_rule(m.door_id)
@@ -893,7 +894,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
 				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
 			end
-			local h2 = r.handle2
+			local h2 = r.bare_side
 			if type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then d = math.min(d, math.sqrt((x - h2[1]) ^ 2 + (y - h2[2]) ^ 2)) end
 			if r.prompt and m.center then d = d * 0.6 end
 			if d < bd then best, bd, bn = m, d, n end
@@ -957,7 +958,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		local g = rule[pad.slot]
 		if tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then pad = { x = g[1], y = g[2], z = g[3], h = pad.h, slot = pad.slot, door = pad.door } end
 	end
-	local h2, rd = rule.handle2, rule.reader
+	local h2, rd = rule.bare_side, rule.reader
 	if bare and at ~= "door" and type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then
 
 		if type(rd) ~= "table" or not (tonumber(rd[1]) and tonumber(rd[2])) or ((h2[1] - rd[1]) * fx + (h2[2] - rd[2]) * fy >= 0 and 1 or -1) == side then given = h2 end
@@ -969,13 +970,13 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 		or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
 	local breach = own and not have
 	if breach then
-		local g = type(rule.handle) == "table" and rule.handle or nil
+		local g = type(rule.handle) == "table" and rule.mod_words ~= "drawn" and rule.handle or nil
 		spot = g and { x = g[1] + fx * side * 0.08, y = g[2] + fy * side * 0.08, z = g[3], h = 0.0 } or { x = q.x + fx * side * 0.15, y = q.y + fy * side * 0.15, z = best.z, h = 0.0 }
 		if SLOW.door_barge.on then return end
 		if rule.own_prompt ~= true and not Prompts.faded("door_breach") then spot.key = "R" end
 	end
 	local key = breach and "door_breach" or have and (pad and "card_tap" or "card_use") or "card_needed"
-	spot.grey = Prompts.faded(key)
+	spot.grey, spot.reach = Prompts.faded(key), radius - 0.3
 	local hit = world_prompt("card", 1000 + bn * 4 + (side > 0 and 1 or 0) + (pad and 2 or 0) + (given and 5000 or 0) + (breach and 20000 or 0), spot,
 		0.0, (pad or given or breach) and 0.0 or 0.25, not have and not breach and SLOW.locked_custom(rule) or Prompts.get(key, name), 1 / 60)
 	if pad and have and not hit and not spot.grey and vise.input.just_pressed("F") == true then hit = true if LOGS then log_("cards: F taken directly at the keypad") end end

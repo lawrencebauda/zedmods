@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-31.244: the door list has one property for each question, the doors behave as before") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-31.245: handle2 is gone from the door list, D22 has one handle and still asks for the card on both sides; card_reader_radius") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 

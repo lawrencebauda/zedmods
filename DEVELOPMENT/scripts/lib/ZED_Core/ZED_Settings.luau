@@ -536,6 +536,7 @@ return {
 		guard_calm_seconds = 8.0, -- red zone over and stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
 		-- RADIUS of the three minigames, in metres
+		card_reader_radius = 1.8, -- how near a card reader (reader and reader2), or the middle of a card door, you must be for its card prompt, 0.5 to 4; the grey "... REQUIRED" follows, 0.3 less
 		puzzle_pc_radius = 1.3, -- how near the security PC you must be for its prompt (code minigame), 0.5 to 5
 		puzzle_server_radius = 1.4, -- the same at the camera rack in the server room (mirrors)
 		puzzle_roof_radius = 1.4, -- the same at the alarm box on the roof (wires)
@@ -589,8 +590,8 @@ return {
 		--             With kick = true or "relock" the door CAN be opened, so the game's BREAK OPEN stays there whatever is written here.
 		-- ANCHOR POINTS (x, y, z):
 		--   handle    the door handle. The GAME's own prompts (USE SNAP GUN, BREAK OPEN, open) always sit here; moving this does not move them
+		--             On a door with mod_words (D22, D25) it is where the MOD's prompt goes on the side WITHOUT a card reader; on the other side it is on the reader
 		--   reader    the card reader next to the door; reader2 = the one on its other side. A door without these has no reader
-		--   handle2   the place of the MOD's own prompt on the side WITHOUT a card reader (D22): one prompt on the reader, one here on the other side of the wall
 		--   prompt_at where the MOD's own prompt (TAP / USE card, USE SNAP GUN on sealed doors, "... NEEDED") goes:
 		--             "auto" or no such entry = on the reader, else on the door | "reader" = the reader point | "handle" = the handle point | "door" = middle of the door
 		--             Changing the reader / handle numbers moves the mod's prompt. handle was measured for some doors and worked out for the rest;
@@ -622,7 +623,7 @@ return {
 			{ id = "0x9DD21EB3DF735384", name = "D19", modded = true,  locked = false, card = 1,    snap_gun = true,  kick = true,     alarm = true,    x = -943.048, y = -1252.179, z = 4.919,  h = 1.8227, handle = { -943.60, -1252.09, 4.96 } },
 			{ id = "0x78BC048F40BFE264", name = "D20", modded = true,  locked = false, card = 1,    snap_gun = true,  kick = true,     alarm = true,    x = -950.152, y = -1255.865, z = 4.904,  h = 2.7913, handle = { -950.86, -1256.37, 4.96 } },
 			{ id = "0x3795C6E77E92B97F", name = "D21", modded = true,  locked = true,  card = 1,    snap_gun = true,  kick = true,     alarm = true,    x = -967.719, y = -1262.072, z = 5.623,  h = 5.933, handle = { -966.96, -1261.62, 5.68 }, reader = { -968.24, -1261.32, 5.95 }, reader2 = { -968.10, -1261.13, 5.88 } },
-			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  card = 1,    snap_gun = false, kick = false,    alarm = true,    mod_words = "drawn", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, handle = { -983.53, -1238.95, 5.68 }, handle2 = { -982.49, -1239.26, 5.87 }, reader = { -983.01, -1239.18, 5.73 } },
+			{ id = "0xEC5AB3AA45A75C61", name = "D22", modded = true,  locked = true,  card = 1,    snap_gun = false, kick = false,    alarm = true,    mod_words = "drawn", x = -984.383, y = -1239.571, z = 5.623,  h = 5.9328, handle = { -982.49, -1239.26, 5.87 }, reader = { -983.01, -1239.18, 5.73 } },
 			{ id = "0x97D4948F31F54438", name = "D23", modded = true,  locked = false, card = 1,    snap_gun = true,  kick = true,     alarm = true,    x = -956.516, y = -1217.939, z = 4.894,  h = 2.1193, handle = { -957.02, -1218.00, 4.96 } },
 			{ id = "0xFF6A138D1BA5A908", name = "D24", modded = true,  locked = false, card = 1,    snap_gun = true,  kick = true,     alarm = true,    x = -956.879, y = -1217.215, z = 4.89,   h = 2.7925, handle = { -957.22, -1217.94, 4.96 } },
 			{ id = "0xB878EF67EC6782A1", name = "D25", modded = true,  locked = true,  card = 1,    snap_gun = false, kick = false,    alarm = true,    mod_words = "game", x = -978.556, y = -1242.84,  z = 45.538, h = 2.89, handle = { -978.44, -1243.37, 45.59 }, reader = { -979.88, -1242.69, 45.73 } },

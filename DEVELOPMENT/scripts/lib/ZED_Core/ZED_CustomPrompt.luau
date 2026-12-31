@@ -114,6 +114,7 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 		end
 		P.fade = P.fade or {}
 		P.fade.key = spot.grey ~= true and spot.key or nil
+		P.fade.reach = spot.reach -- metres, when it may be seen from farther away than the others (card_reader_radius)
 		-- left: HUD frames it stays without a new call. Loading people pauses the main tick (vise.wait); with 4 it blinked.
 		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90
 		return false
@@ -268,7 +269,7 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			end
 			F.left = math.max(0, F.left - 1)
 			-- her real distance, every frame: F.left alone kept it up for 1.5 s while she ran off
-			local reach = (tonumber(CFG.faded_prompt_range) or L.range) + (F.near and L.range_extra or 0.0)
+			local reach = math.max(tonumber(CFG.faded_prompt_range) or L.range, F.reach or 0.0) + (F.near and L.range_extra or 0.0)
 			F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
 			F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and step / math.max(L.fade_in, 0.01) or -step / math.max(L.fade_out, 0.01)), 0.0, 1.0)
 			F.press = math.clamp((F.press or 0.0) + (held and 0.34 or -0.2), 0.0, 1.0)
