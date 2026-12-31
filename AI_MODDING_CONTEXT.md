@@ -130,6 +130,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - The real times stand in `ZED_Settings.luau`, testing times in `Debug.TIMES`.
 - **Nothing is obfuscated**, in neither folder (rule of the owner, 2027-01-01).
 - **One answer a frame** (`Core.nat`, build .231): her ped, place, stars and "in a vehicle" are asked once a frame, the first answer counts until the next one. Ask them with `nat(N...)`, never with a call of your own; whatever the mod does to her through `nat` forgets them at once. Something new only joins with `Core.share(entry)` if the game cannot change it within a frame.
+- **At most eight `vise.on_tick` in the whole mod**, or VISE refuses it (build .231 did not start). `DEVELOPMENT` has all eight. Something new that runs every frame and never waits: `Core.each_frame(f)`. `dev/load_check.py` counts them.
 - **The big bank is set up in steps** (`SLOW.card_tick`, build .231): two doors a frame. Never put all doors, cards or readers into one frame again, that was the stutter of 15 to 36 ms.
 - `docs/LUAU_FILES.md` lists every file and its calls; after adding, renaming or deleting one run `python3 dev/make_file_table.py`.
 - Every notice stands in `ZED_Notice.luau` (words, fonts, seconds, native or not); show it with `Notice.show("name", ...)`, never write its text into another file. VISE has no verified font styling for the game's own notice.

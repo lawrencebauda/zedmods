@@ -22,5 +22,6 @@ int main(int c,char**v){rootA=v[1];rootB=v[2];if(c>3)limit=atol(v[3]);lua_State*
  std::string mk;rd(v[4],mk);{size_t n;char*b=luau_compile(mk.data(),mk.size(),nullptr,&n);if(luau_load(L,"=mock",b,n,0)||lua_pcall(L,0,0,0)){printf("mock: %s\n",lua_tostring(L,-1));return 1;}}
  lua_callbacks(L)->interrupt=intr;std::string s;rd(rootA+"/ZED_DLC.luau",s);
  int r=lua_cpcall(L,[](lua_State*L)->int{std::string s;rd(rootA+"/ZED_DLC.luau",s);run(L,s,"ZED_DLC.luau",0);return 0;},nullptr);
+ lua_getglobal(L,"_COUNT");lua_getfield(L,-1,"on_tick");printf("HANDLERS %d of 8, modules %d of 64\n",(int)lua_tonumber(L,-1),(int)own.size());
  printf("RESULT %s | steps %ld of 120000 | memory peak %.1f MiB, now %.1f\n",r?lua_tostring(L,-1):"loaded",steps,peak/1048576.0,used/1048576.0);if(!tr.empty())printf("%s\n",tr.c_str());
  std::vector<std::pair<long,std::string>>o;for(auto&k:own)o.push_back({k.second,k.first});std::sort(o.rbegin(),o.rend());for(size_t i=0;i<o.size()&&i<9;i++)printf("  %7ld %s\n",o[i].first,o[i].second.c_str());return r;}

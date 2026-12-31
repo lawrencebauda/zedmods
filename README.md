@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.231**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.232**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -286,7 +286,7 @@ If one of these matters to you, the original is the better choice:
 2. Run `python3 dev/make_release.py`. It makes `INSTALL_RELEASES/` anew:
    - copies everything except `ZED_Debug.luau` and `ZED_Logs.luau`, takes out all comments but the copyright line, and adds the licenses
    - stops if the mod would not be the same without these two files
-   - loads both versions with the real Luau and stops if VISE would refuse one (`dev/load_check.py`: VISE allows 120,000 steps, the release needs about 19,000)
+   - loads both versions with the real Luau and stops if VISE would refuse one (`dev/load_check.py`: VISE allows 120,000 steps, 8 tick handlers and 16 MB of memory; the release needs about 19,000, 7 and 4)
 3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 

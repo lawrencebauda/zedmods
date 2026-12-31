@@ -741,7 +741,7 @@ local eases = {} :: { [any]: any }
 function Animation.ease(ped: any, to: any, clock: any, seconds: number, o: any?): ()
 	eases[ped] = { to = to, clock = clock, len = math.max(0.05, seconds), t0 = clock(), alive = o and o.alive, keep = o and o.keep }
 end
-vise.on_tick(function(_dt: number)
+Core.each_frame(function(_dt: number)
 	if next(eases) == nil then return end
 	for ped, E in pairs(table.clone(eases)) do
 		if E.alive and not E.alive() then eases[ped] = nil continue end

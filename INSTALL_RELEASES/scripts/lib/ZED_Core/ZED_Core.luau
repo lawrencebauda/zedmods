@@ -295,9 +295,16 @@ local frame, HER = 1, nil :: any
 local share = CFG.share_answers ~= false
 SHARED[N.PLAYER_PED_ID], SHARED[N.GET_ENTITY_COORDS], SHARED[N.GET_WANTED] = {}, { yes = {} }, {}
 function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
+
+local each = {} :: { any }
+function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number)
 	frame += 1
 	if LOGS then Logs.frame(dt or 0.0) end
+	for _, f in ipairs(each) do
+		local ok, err = pcall(f, dt or 0.0)
+		if not ok then if LOGS then log_("every frame: " .. tostring(err)) end end
+	end
 end)
 
 local function nat(entry, ...)

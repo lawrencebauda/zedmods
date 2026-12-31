@@ -8,6 +8,7 @@
 --   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
 --   Core.log("text")    writes to vise.log (ZED_Logs.luau), the same line at most three times. Always: if LOGS then log_("text") end   with   local LOGS = Core.LOGS
 --   Core.ESP            the running ZED_Debug.luau, nil without that file
+--   Core.each_frame(f)  f(dt) every frame, for what never waits: VISE allows only eight vise.on_tick
 --   Core.share(entry)   its answer about her is asked once a frame, see SHARED below
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
 --   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
@@ -333,9 +334,17 @@ local frame, HER = 1, nil :: any
 local share = CFG.share_answers ~= false
 SHARED[N.PLAYER_PED_ID], SHARED[N.GET_ENTITY_COORDS], SHARED[N.GET_WANTED] = {}, { yes = {} }, {}
 function Core.share(entry: any): () SHARED[entry] = { yes = {} } end
+-- VISE ALLOWS EIGHT vise.on_tick IN ONE SCRIPT; with a ninth it refuses the whole mod (build .231, vise.log: "Luau tick handler limit exceeded"). So whatever is to run every frame and never
+-- waits (no vise.wait in it!) does not get one of its own but joins this one: Core.each_frame(f).
+local each = {} :: { any }
+function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number) -- the first of all the mod's ticks: a new frame, all questions are new
 	frame += 1
 	if LOGS then Logs.frame(dt or 0.0) end
+	for _, f in ipairs(each) do
+		local ok, err = pcall(f, dt or 0.0)
+		if not ok then if LOGS then log_("every frame: " .. tostring(err)) end end
+	end
 end)
 
 local function nat(entry, ...)

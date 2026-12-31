@@ -33,8 +33,15 @@ def check(folder):
     r = subprocess.run([str(checker()), str(folder), str(fetch(VISE) / "scripts"), "120000", str(HERE / "mock.luau")], capture_output=True, text=True)
     out = "\n".join(l for l in r.stdout.splitlines() if not l.startswith("LOG "))
     m = re.search(r"RESULT loaded \| steps (\d+)", out)
+    # what else VISE refuses: more than eight vise.on_tick (build .231 did not start because of that), a file over 256 KiB, more than 64 modules, 16 MiB of memory
+    h = re.search(r"HANDLERS (\d+) of 8, modules (\d+) of 64", out)
+    mem = re.search(r"memory peak ([0-9.]+) MiB", out)
+    big = [p.name for p in pathlib.Path(folder).rglob("*.luau") if p.stat().st_size > 256 * 1024]
+    if m and (big or not h or int(h[1]) > 8 or int(h[2]) > 64 or float(mem[1]) > 12):
+        sys.exit(f"{folder}: VISE would refuse the mod: files over 256 KiB {big}\n{out}")
     if not m or int(m[1]) > MOST:
         sys.exit(f"{folder}: THE MOD WOULD NOT LOAD, or only just (at most {MOST} steps):\n{out}")
+    print(f"  {pathlib.Path(folder).parent.name}: {h[1]} of 8 tick handlers, {h[2]} of 64 modules, {mem[1]} of 16 MiB while loading")
     return int(m[1])
 
 
