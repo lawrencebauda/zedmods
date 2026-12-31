@@ -76,8 +76,8 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 ## REFERENCE-ONLY WARNING: "reference/BANK HEIST MOD (ORIGINAL)"
 
-`reference/BANK HEIST MOD (ORIGINAL)/` holds an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
-(https://github.com/SIEMIPIER/Bank-Heist-Mod, commit `c650a7b`). It is a **reference only**. This repository builds a
+`reference/BANK HEIST MOD (ORIGINAL)/` holds an untouched copy of the code of **Bank Heist Mod v1.1.5 by SIEMIPIER**
+(https://github.com/SIEMIPIER/Bank-Heist-Mod, commit `71aba44`; our Big One was first adapted from v1.1.0). **Start with its `LOOKUP.md`:** topic by topic, the lines in the original and our file for the same. It is a **reference only**. This repository builds a
 **custom version of one very specific build (ZED_BankHeist for GTA VI on VISE)**; the Big One is adapted from it.
 
 - Never edit, load, require or ship anything from that folder; never "restore" our code to match it. Differences are

@@ -298,7 +298,7 @@ Nothing is obfuscated, in neither folder.
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
-| `reference/` | The original mod v1.1.0, only to compare |
+| `reference/` | The code of the original mod by SIEMIPIER, v1.1.5, only to compare. `LOOKUP.md` in it says where to find what |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?

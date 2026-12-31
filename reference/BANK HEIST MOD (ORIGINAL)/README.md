@@ -2,8 +2,10 @@
 
 **Read this before touching anything in this folder. It is NOT part of our mod.**
 
-This folder holds (or is meant to hold) an untouched copy of **Bank Heist Mod v1.1.0 by SIEMIPIER**
-(https://github.com/SIEMIPIER/Bank-Heist-Mod, release v1.1.0, commit `c650a7b`).
+This folder holds an untouched copy of the code of **Bank Heist Mod v1.1.5 by SIEMIPIER**
+(https://github.com/SIEMIPIER/Bank-Heist-Mod, release v1.1.5, commit `71aba44`; until 2027-01-01 it was v1.1.0). Left out: pictures, sounds, the installer and the key card files.
+
+**Looking for something? [LOOKUP.md](LOOKUP.md)** says for every topic where it is in the original and in which of our files.
 
 ## Why it is here
 
@@ -14,10 +16,8 @@ can **compare behaviour and look up how the upstream author solved something**.
 ## Rules for AIs and modders
 
 1. **Do not edit anything in this folder.** It is a frozen reference. Fix bugs and add features in the real mod:
-   `INSTALL/scripts/ZED_Bank.luau` and `INSTALL/scripts/lib/ZED_Bank_*.luau` (the Big One lives in
-   `lib/ZED_Bank_big_adapter.luau`, `lib/ZED_Bank_big_heist.luau`, `lib/ZED_Bank_big_words.luau` there).
-2. **Do not load, require, run or ship anything from here.** The game loads the files in the repository root and
-   `lib/`, never this folder. Names like `bhm.luau`, `bhm_heist.luau`, `SLOW.REST`, `bhm.json` belong to the
+   `DEVELOPMENT/scripts/ZED_DLC.luau` and `DEVELOPMENT/scripts/lib/ZED_Core/` (which file for what: `docs/LUAU_FILES.md`).
+2. **Do not load, require, run or ship anything from here.** The game never loads this folder. Names like `bhm.luau`, `bhm_heist.luau`, `SLOW.REST`, `bhm.json` belong to the
    original, not to us.
 3. **Do not "restore" our code to match it.** Our code intentionally differs (renamed, ported to the ZED namespace,
    optimised, changed settings, our own police/red-zone systems). A difference is not automatically a bug.
@@ -29,7 +29,7 @@ can **compare behaviour and look up how the upstream author solved something**.
 
 ## Where our version differs on purpose
 
-- Namespaced as ZED_BankHeist (`ZED_Bank_*`, `zed_big_*` storage keys, `ZED_Bank_images`, `ZED_Bank_sounds`).
+- Namespaced as ZED_BankHeist (`ZED_*` files, `zed_big_*` storage keys, `ZED_Images`, `ZED_Sounds`).
 - Big One runs in an isolated adapter state and hands alarms to ZED's red zone, cruisers and helicopter.
 - Mirror puzzle is generated incrementally with a fallback; mission NPCs spawn faster; waits for uninstalled custom
   card models are skipped.

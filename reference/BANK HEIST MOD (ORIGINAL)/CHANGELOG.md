@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.1.5
+
+New: **nine more banks.** Two Fleecas, three Lombanks, two ShoreFronts, Gibson Brothers in Capri and Druthers in Belleville.
+
+- The game has no money in these vaults, so the mod puts it there once the vault is open: $100,000 to $225,000, less than in
+  the big one. After 3 game days it is back (setting `vault_closed_days`).
+- Their cards on the map show the vault, a check mark while it is empty, and the money in the take value.
+
+**Fixed: a crash (#14).** The mod looked for its people, key cards, readers, money and tools by model and place, so it could take one
+that belongs to the game and delete it later. Now it keeps a list of what it made itself and deletes only that. Thanks to
+**sawcko** for the report.
+
+More fixes from player reports:
+
+- **Yasmani's list** buys the row that is highlighted, with every controller and keyboard (#10).
+- **The breaching charge:** without one the vault door says so, with one there is a clear prompt to place it. Only the first
+  charge is picked up from the counter, later ones are yours right away. It sits better in her hand.
+- **Guards calm down** when you died or left and come back (#8), and a message tells you when a second one has noticed you.
+- **The Sinfrontera heist opens after VCIA Takedown.** Before that the bank can be wrecked and pitch-black, and the game crashed
+  there (#8). "Skip the mission check" opens it anyway and shows a warning.
+- **Yasmani's first text** no longer comes too early in chapters 1 to 3 (#5).
+- **A guard who is down but not dead** no longer calls the alarm (#15).
+- **Loading a save** puts the banks back to the start, so the guards don't shoot on sight and staff and cards are there again (#16).
+  With VISE 0.9.10 the game itself crashed on such a load, with 1.2.2 it does not: please update VISE.
+- **White boxes and wrong fonts** after a slow start of the game are gone.
+- **The bigger bag** works only at the Sinfrontera bank, no longer at the small bank next to it (#17).
+  Thanks to **La2yShe3p** for these three reports.
+- **Once the alarm is cut**, police already on their way turn round, unless a witness is calling them right then.
+- **The drill sound** plays with the minigame off too, and stops when you let go (#9).
+- **Your song** starts only inside the open big vault, and the game's robbery music goes quiet for it, from 5 seconds before the
+  blast until the song is over or you leave (#12).
+- The vault money is no longer built during the card minigame (#7).
+
+New options in VISE's menu, all off by default:
+
+- **Easier vault drilling** and **Realistic drill sounds**, by **felipecipher** (#6).
+- **Jason can drill too** works properly now: he kneels in the right place, and you can switch between the two during a robbery.
+  Adapted from **Perfect Heist** by Raptor Legend (MIT).
+
+**Simplified Chinese**, by **weihu2** (#13).
+
 ## 1.1.0
 
 New: **the Sinfrontera National Bank**, a heist of its own.

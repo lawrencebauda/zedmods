@@ -59,7 +59,8 @@ native table (`game/gta6/natives.tsv`). No modsdk code is included.
 ## Perfect Heist (MIT)
 
 Perfect Heist by Raptor Legend is a fork of this mod. The locker loot, the robbery-site closing, the criminal
-profile reward, the card payment, the mission pause and typing at the PC follow its code and findings
+profile reward, the card payment, the mission pause, typing at the PC, Jason's position at
+the drill and switching between the two during a robbery follow its code and findings
 (game model and native hashes). Its licence:
 
     MIT License
@@ -97,9 +98,19 @@ is ours; the files were put together with the prop builder of VISE (MIT).
 bigger bag follows IncreasedStashBagSize (https://github.com/Peron4TheWin/IncreasedStashBagSize) and its VISE port. Both:
 MIT License, Copyright (c) 2026 Peron4TheWin. The license text is the same MIT text as above.
 
+## Easier drilling, realistic drill sounds and Simplified Chinese
+
+Easier vault drilling and the choice of drill sounds: contributed by felipecipher
+(https://github.com/SIEMIPIER/Bank-Heist-Mod/pull/6). The Simplified Chinese texts: contributed by weihu2
+(https://github.com/SIEMIPIER/Bank-Heist-Mod/pull/13), a few of them changed or added later.
+
+`bhm_sounds\real_drill_run.wav`, `real_drill_strain.wav` and `real_drill_start.wav` are cut from a pneumatic drill recording by
+ldezem (https://freesound.org/s/386248/), `real_drill_jam.wav` from a drill machine recording by misjoc
+(https://freesound.org/s/401968/). Both are CC0 1.0 (public domain); the credit is a thank-you.
+
 ## Everything else
 
-The sounds (`bhm_sounds\*.wav`: the drill) were synthesized for this mod. No game files, game audio, models or
+The other sounds (`bhm_sounds\drill_*.wav`) were synthesized for this mod. No game files, game audio, models or
 text are included. The mod uses the game's own animations, props and messages at runtime only.
 
 GTA VI and its content belong to their owners. This is an unofficial fan mod.

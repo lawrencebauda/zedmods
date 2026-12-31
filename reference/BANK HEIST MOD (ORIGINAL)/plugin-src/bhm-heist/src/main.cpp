@@ -4,7 +4,8 @@
 //    (_SET_HIGHLIGHTED_LOCATION) and reads the card from it (_TRY_GET_LOCATION_DISPLAY_INFO). Our bank has no such place, so for
 //    our own marker, and only for it, this answers with a real bank's place, then swaps the two text labels and the place
 //    that is lit up. The "take value" comes from _GET_NAMED_ROBBERY_SITE_LOCATION; right after the map asked for our marker its two
-//    numbers are changed too (a real robbery asks the same function, so never at any other time). The way was found by SideMissionMarkers (Copyright (c) 2026 Peron4TheWin, MIT).
+//    numbers are changed too (a real robbery asks the same function, so never at any other time). Banks of the game that got a
+//    vault from us show it on their own card in the same way: vault row, check mark, take value. The way was found by SideMissionMarkers (Copyright (c) 2026 Peron4TheWin, MIT).
 // 2. Bigger bag. The bag's room comes from the size group of what is in it. While the script says so (inside our heist), marked
 //    loot counts as a smaller group. From IncreasedStashBagSize (Copyright (c) 2026 Peron4TheWin, MIT) and its VISE port;
 //    changed here: the size is the script's choice, and it counts only for a few seconds after the script last asked for it.
@@ -42,8 +43,9 @@
 
 namespace {
 
+bool field(std::string_view json, std::string_view key, uint32_t& out) noexcept;
 constexpr const char* kName = "bhm-heist";
-constexpr const char* kVersion = "0.6.2";
+constexpr const char* kVersion = "0.7.3";
 constexpr uint32_t kGameBuildTimestamp = 1794606036u; // GTA VI 1.0.2.1
 constexpr uint32_t kClosedLabel = 0x5D143BBFu;        // "~1~ is currently closed due to a robbery or nearby disturbance."
 // while she is at the bank the script gives that label these words: not to be seen, but to be known again in any language
@@ -88,8 +90,8 @@ HookSpec g_hook[kHooks] = {
     {"marker to place + index", 0x03CD0510u, nullptr, false}, // MISC::_FIND_BLIP_LOCATION_AND_INDEX
     {"light a place up", 0x03E907E0u, nullptr, false},      // _SET_HIGHLIGHTED_LOCATION
     {"card words", 0x04509C50u, nullptr, false},            // MISC::_TRY_GET_LOCATION_DISPLAY_INFO
-    {"card numbers", 0x03CD18A0u, nullptr, false},          // _GET_DISCOVERABLE_LOCATION_ATTRIBUTE_AS_INT (only watched)
-    {"card names", 0x03CD1900u, nullptr, false},            // _GET_DISCOVERABLE_LOCATION_ATTRIBUTE_HASH (only watched)
+    {"card numbers", 0x03CD18A0u, nullptr, false},          // _GET_DISCOVERABLE_LOCATION_ATTRIBUTE_AS_INT
+    {"card names", 0x03CD1900u, nullptr, false},            // _GET_DISCOVERABLE_LOCATION_ATTRIBUTE_HASH
     {"bag size", 0x03E8CA20u, nullptr, false},              // _ITEMDATABASE_DOES_ITEM_HAVE_ANY_TAG
     {"closed message", 0x044C1970u, nullptr, false},        // HUD::_PLAY_HUD_MESSAGE_04
     {"cooldown", 0x04A96770u, nullptr, false},              // MISC::_TRY_GET_COOLDOWN_EXPIRY_TIME (only watched)
@@ -106,7 +108,7 @@ HookSpec g_hook[kHooks] = {
 Handler* const kDetour[kHooks] = {on_find, on_find_index, on_light, on_info, on_attr_int, on_attr_hash, on_tag, on_tip, on_cool, on_worth, on_state, on_state_bit, on_mod_add, on_mod_drop, on_style_add, on_style_set, on_bank, on_use};
 
 vise::Host g_host{nullptr};
-vise_handle_t g_sub{}, g_sub_stacks{};
+vise_handle_t g_sub{}, g_sub_stacks{}, g_sub_places{};
 
 // from the script
 std::atomic<uint32_t> g_blip{0}, g_place{0}, g_name{0}, g_desc{0}, g_lit{0};
@@ -114,6 +116,7 @@ std::atomic<bool> g_bag{false}, g_here{false};
 std::atomic<uint32_t> g_group{0};
 std::atomic<int64_t> g_bag_until{0};
 // how often the game asked for the room something takes in the bag, what it got, and how often the script's word was too old
+std::atomic<uint32_t> g_tag_notes{0};
 std::atomic<uint32_t> g_looks{0}, g_small{0}, g_stale{0}, g_most{0};
 uint64_t g_base = 0;
 // the take value: which question, where its two numbers are in the answer (cell + 1, 0 = not known), what they become
@@ -125,6 +128,19 @@ constexpr int64_t kCardMs = 1500;
 // the place's state flags on our card: these bits are taken away, those put in (which part of the bank is robbed)
 std::atomic<uint32_t> g_state_off{0}, g_state_on{0};
 constexpr uint32_t kWorthCells = 64;
+
+// Real banks whose vault is ours. The one the map asked for last is kept as numbers, the hooks look only at those
+struct Place {
+    uint32_t place = 0, id = 0, robbed = 0, add = 0;
+};
+constexpr uint32_t kHas = 0xC24C3F65u, kHasVault = 4u; // what the bank has: drawer 1, safe 2, vault 4
+constexpr uint32_t kVaultType = 0xE23067E6u;
+constexpr uint32_t kVaultBit = 1u << 11;
+std::mutex g_places_lock;
+std::vector<Place> g_places;
+std::atomic<uint32_t> g_real{0}, g_real_id{0}, g_real_robbed{0}, g_real_add{0}, g_vault_type{0};
+std::atomic<int64_t> g_real_at{0};
+std::atomic<bool> g_worth_float{false};
 
 int64_t now_ms() noexcept
 {
@@ -142,23 +158,24 @@ Note g_note[kNotes];
 std::atomic<uint32_t> g_notes{0};
 uint32_t g_told = 0;
 
-void note(char kind, uint32_t a, uint32_t b, uint32_t c) noexcept
+bool note(char kind, uint32_t a, uint32_t b, uint32_t c) noexcept
 {
     const uint32_t have = g_notes.load(std::memory_order_acquire);
     for (uint32_t i = 0; i < have && i < kNotes; ++i) { // each thing once
         const Note& n = g_note[i];
-        if (n.ready.load(std::memory_order_acquire) && n.kind == kind && n.a == a && n.b == b) return;
+        if (n.ready.load(std::memory_order_acquire) && n.kind == kind && n.a == a && n.b == b) return false;
     }
     const uint32_t i = g_notes.fetch_add(1, std::memory_order_acq_rel);
     if (i >= kNotes) {
         g_notes.store(kNotes, std::memory_order_release);
-        return;
+        return false;
     }
     g_note[i].kind = kind;
     g_note[i].a = a;
     g_note[i].b = b;
     g_note[i].c = c;
     g_note[i].ready.store(1, std::memory_order_release);
+    return true;
 }
 
 // The same for things whose order counts: every one, not each once
@@ -213,13 +230,36 @@ bool answer_find(Call* call) noexcept
     note('F', ours, place, 0);
     return true;
 }
+void real_find(HookId hook, void* c)
+{
+    const Call* const call = static_cast<const Call*>(c);
+    g_hook[hook].original(c);
+    const uint32_t place = call && call->result ? static_cast<uint32_t>(call->result[0]) : 0;
+    Place hit;
+    if (place != 0) {
+        std::lock_guard<std::mutex> lk(g_places_lock);
+        for (const Place& p : g_places) if (p.place == place) hit = p;
+    }
+    g_real_id.store(hit.id, std::memory_order_relaxed);
+    g_real_robbed.store(hit.robbed, std::memory_order_relaxed);
+    g_real_add.store(hit.add, std::memory_order_relaxed);
+    g_real_at.store(now_ms(), std::memory_order_relaxed);
+    g_real.store(hit.place, std::memory_order_relaxed);
+}
 void on_find(void* c)
 {
-    if (!answer_find(static_cast<Call*>(c))) g_hook[kFind].original(c);
+    if (!answer_find(static_cast<Call*>(c))) real_find(kFind, c);
+    else g_real.store(0, std::memory_order_relaxed);
 }
 void on_find_index(void* c)
 {
-    if (!answer_find(static_cast<Call*>(c))) g_hook[kFindIndex].original(c);
+    if (!answer_find(static_cast<Call*>(c))) real_find(kFindIndex, c);
+    else g_real.store(0, std::memory_order_relaxed);
+}
+bool real_fresh() noexcept { return g_real.load(std::memory_order_relaxed) != 0 && now_ms() - g_real_at.load(std::memory_order_relaxed) < kCardMs; }
+bool real_now(const Call* call) noexcept
+{
+    return real_fresh() && call && call->args && static_cast<uint32_t>(call->args[0]) == g_real.load(std::memory_order_relaxed);
 }
 bool ours_now(const Call* call) noexcept
 {
@@ -263,12 +303,66 @@ void watch(void* c, HookId id, char kind)
     g_hook[id].original(c);
     if (ours && call->result) note(kind, attr, 0, static_cast<uint32_t>(call->result[0]));
 }
-void on_attr_int(void* c) { watch(c, kAttrInt, 'N'); }
-void on_attr_hash(void* c) { watch(c, kAttrHash, 'H'); }
+void on_attr_int(void* c)
+{
+    Call* const call = static_cast<Call*>(c);
+    const uint32_t place = call && call->args && static_cast<uint32_t>(call->args[1]) == kHas ? static_cast<uint32_t>(call->args[0]) : 0;
+    const bool real = place != 0 && real_now(call);
+    watch(c, kAttrInt, 'N');
+    if (place == 0 || !call->result) return;
+    const uint32_t was = static_cast<uint32_t>(call->result[0]);
+    if (real) call->result[0] = (call->result[0] & ~0xFFFFFFFFull) | (was | kHasVault);
+    note('P', place, was | (real ? 0x100u : 0u), 0);
+}
+void on_attr_hash(void* c)
+{
+    Call* const call = static_cast<Call*>(c);
+    const bool real = real_now(call) && static_cast<uint32_t>(call->args[1]) == kVaultType;
+    watch(c, kAttrHash, 'H');
+    const uint32_t type = g_vault_type.load(std::memory_order_relaxed);
+    if (real && type != 0 && call->result && static_cast<uint32_t>(call->result[0]) == 0) call->result[0] = type;
+}
+
+// one number of the take value, more by what lies in our vault
+void add_worth(uint8_t* cell, uint32_t add) noexcept
+{
+    if (g_worth_float.load(std::memory_order_relaxed)) {
+        float f;
+        std::memcpy(&f, cell, 4);
+        f += static_cast<float>(add);
+        std::memcpy(cell, &f, 4);
+    } else {
+        uint32_t v;
+        std::memcpy(&v, cell, 4);
+        v += add;
+        std::memcpy(cell, &v, 4);
+    }
+}
+bool real_worth(Call* call)
+{
+    const uint32_t lo_at = g_lo_at.load(std::memory_order_relaxed), hi_at = g_hi_at.load(std::memory_order_relaxed);
+    const uint32_t id = g_real_id.load(std::memory_order_relaxed), add = g_real_add.load(std::memory_order_relaxed);
+    if (!real_fresh() || !call || !call->args || id == 0 || static_cast<uint32_t>(call->args[0]) != id) return false;
+    const uint64_t vault = call->args[2], out = call->args[4];
+    if (static_cast<uint32_t>(vault) == g_vault_type.load(std::memory_order_relaxed)) call->args[2] = 0; // the game knows no vault here
+    g_hook[kWorth].original(call);
+    call->args[2] = vault;
+    if (lo_at == 0 || hi_at == 0 || lo_at > kWorthCells || hi_at > kWorthCells || !call->result || (call->result[0] & 0xFFu) == 0 || !is_pointer(out)) return true;
+    auto* const cell = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(out));
+    uint32_t was[2];
+    std::memcpy(&was[0], cell + (lo_at - 1) * 4, 4);
+    std::memcpy(&was[1], cell + (hi_at - 1) * 4, 4);
+    note('w', was[0], was[1], static_cast<uint32_t>(vault));
+    add_worth(cell + (lo_at - 1) * 4, add);
+    add_worth(cell + (hi_at - 1) * 4, add);
+    note('W', g_real.load(std::memory_order_relaxed), add, 0);
+    return true;
+}
 
 void on_worth(void* c)
 {
     Call* const call = static_cast<Call*>(c);
+    if (real_worth(call)) return;
     const uint32_t id = g_worth_id.load(std::memory_order_relaxed);
     const uint32_t lo_at = g_lo_at.load(std::memory_order_relaxed), hi_at = g_hi_at.load(std::memory_order_relaxed);
     const bool ours = id != 0 && lo_at != 0 && hi_at != 0 && lo_at <= kWorthCells && hi_at <= kWorthCells && call && call->args &&
@@ -295,8 +389,12 @@ bool ours_fresh(const Call* call) noexcept
 void on_state(void* c)
 {
     Call* const call = static_cast<Call*>(c);
-    const bool ours = ours_fresh(call);
+    const bool ours = ours_fresh(call), real = real_now(call);
     g_hook[kState].original(c);
+    if (real && call->result) {
+        if (g_real_robbed.load(std::memory_order_relaxed)) call->result[0] |= kVaultBit;
+        else call->result[0] &= ~static_cast<uint64_t>(kVaultBit);
+    }
     if (!ours || !call->result) return;
     const uint32_t was = static_cast<uint32_t>(call->result[0]);
     const uint32_t now = (was & ~g_state_off.load(std::memory_order_relaxed)) | g_state_on.load(std::memory_order_relaxed);
@@ -306,9 +404,10 @@ void on_state(void* c)
 void on_state_bit(void* c)
 {
     Call* const call = static_cast<Call*>(c);
-    const bool ours = ours_fresh(call);
-    const uint32_t bit = ours ? static_cast<uint32_t>(call->args[1]) : 0;
+    const bool ours = ours_fresh(call), real = real_now(call);
+    const uint32_t bit = ours || real ? static_cast<uint32_t>(call->args[1]) : 0;
     g_hook[kStateBit].original(c);
+    if (real && call->result && bit < 32 && (1u << bit) == kVaultBit) call->result[0] = g_real_robbed.load(std::memory_order_relaxed) ? 1 : 0;
     if (!ours || !call->result) return;
     const uint32_t was = static_cast<uint32_t>(call->result[0] & 1u);
     if (bit < 32) {
@@ -336,7 +435,16 @@ void on_tag(void* c)
                 g_stale.fetch_add(1, std::memory_order_relaxed);
         }
     }
+    const bool here = g_here.load(std::memory_order_relaxed) && call && call->args && call->result;
+    const uint32_t asked = here ? static_cast<uint32_t>(call->args[0]) : 0, count = here ? static_cast<uint32_t>(call->args[2]) : 0;
+    const uint64_t answer = here ? call->args[3] : 0;
     g_hook[kTag].original(c);
+    if (here) {
+        uint32_t v = 0;
+        const bool yes = (call->result[0] & 0xFFu) != 0;
+        if (yes) peek(answer, &v, sizeof v);
+        if (g_tag_notes.load(std::memory_order_relaxed) < 120 && note('G', asked, count * 2u + (yes ? 1u : 0u), v)) g_tag_notes.fetch_add(1, std::memory_order_relaxed);
+    }
     if (!out || !call->result || (call->result[0] & 0xFFu) == 0) return;
     const int32_t was = *out, want = static_cast<int32_t>(g_group.load(std::memory_order_relaxed));
     if (was > want) *out = want; // never bigger than in the plain game
@@ -395,17 +503,23 @@ void on_bank(void* c)
     std::memcpy(&reason, head + 0x08, 4);
     std::memcpy(&loot, head + 0x10, 4);
     std::memcpy(&item, head + 0x14, 4);
-    if (reason != kReason || loot != kLoot) return;
+    const bool here = g_here.load(std::memory_order_relaxed);
+    uint32_t why = reason != kReason || loot != kLoot ? 1u : 0u, known = 0;
+    if (why && here) step('Q', reason, loot, item);
+    if (why) return;
     Stack hit;
     {
         std::lock_guard<std::mutex> lk(g_stack_lock);
         for (const Stack& s : g_stack)
             for (int i = 0; i < s.n; ++i)
                 if (std::memcmp(s.piece[i].id, head + 0x18, 16) == 0) hit = s;
-        if (hit.n == 0) return; // the game's own money
-        for (const uint32_t u : g_stack_used) if (u == hit.id) return;
-        g_stack_used.push_back(hit.id);
+        known = static_cast<uint32_t>(g_stack.size());
+        if (hit.n == 0) why = 2; // the game's own money
+        for (const uint32_t u : g_stack_used) if (hit.n != 0 && u == hit.id) why = 3;
+        if (!why) g_stack_used.push_back(hit.id);
     }
+    if (why && here) step('q', why, known, item);
+    if (why) return;
     uint8_t* const block = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(call->args[1]));
     uint32_t added = 0;
     for (int i = 0; i < hit.n; ++i) {
@@ -472,6 +586,39 @@ void VISE_CALL on_stacks(void*, vise_str_view_t, vise_str_view_t payload)
         g_stack.swap(g_stack_new);
         g_stack_new.clear();
     }
+}
+
+// {"vt":"57FF90E7","fl":"1","p":"07B6E194:E2607C48:1:1D4C0;.."}: a vault's kind, are the take numbers floats, then place : its
+// question for the take value : robbed : dollars in the vault
+void VISE_CALL on_places(void*, vise_str_view_t, vise_str_view_t payload)
+{
+    const std::string_view j = payload.data ? std::string_view(payload.data, payload.len) : std::string_view();
+    uint32_t v = 0;
+    if (field(j, "vt", v)) g_vault_type.store(v, std::memory_order_relaxed);
+    if (field(j, "fl", v)) g_worth_float.store(v != 0, std::memory_order_relaxed);
+    size_t at = j.find("\"p\"");
+    if (at == std::string_view::npos || (at = j.find('"', at + 3)) == std::string_view::npos) return;
+    std::vector<Place> now;
+    uint32_t cell[4] = {};
+    int n = 0;
+    for (++at; at < j.size() && now.size() < 64; ++at) {
+        const char ch = j[at];
+        const int d = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : -1;
+        if (d >= 0) {
+            cell[n] = cell[n] * 16u + static_cast<uint32_t>(d);
+            continue;
+        }
+        if (ch == ':' && n < 3) {
+            ++n;
+            continue;
+        }
+        if (n == 3 && cell[0] != 0) now.push_back({cell[0], cell[1], cell[2], cell[3]});
+        std::memset(cell, 0, sizeof cell);
+        n = 0;
+        if (ch != ';') break;
+    }
+    std::lock_guard<std::mutex> lk(g_places_lock);
+    g_places.swap(now);
 }
 
 // ---------------------------------------------------------------- the closed message
@@ -572,6 +719,10 @@ void tell() // the notes, on the script tick
         case 'I': logf(VISE_LOG_INFO, "card words %u: name 0x%08X text 0x%08X, changed to ours", n.c, n.a, n.b); break;
         case 'N': logf(VISE_LOG_INFO, "card number 0x%08X = %d", n.a, static_cast<int32_t>(n.c)); break;
         case 'H': logf(VISE_LOG_INFO, "card name 0x%08X = 0x%08X", n.a, n.c); break;
+        case 'G': logf(VISE_LOG_INFO, "bag question: item 0x%08X, %u tags, %s, answer %u", n.a, n.b / 2u, n.b & 1u ? "yes" : "no", n.c); break;
+        case 'P': logf(VISE_LOG_INFO, "card of place 0x%08X: has %u%s", n.a, n.b & 0xFFu, n.b & 0x100u ? ", our vault added" : ""); break;
+        case 'w': logf(VISE_LOG_INFO, "the game's own take value there: %08X - %08X (vault 0x%08X)", n.a, n.b, n.c); break;
+        case 'W': logf(VISE_LOG_INFO, "take value of place 0x%08X: %u more", n.a, n.b); break;
         case 'B': logf(VISE_LOG_INFO, "bag: item 0x%08X, size group %u, now %u", n.a, n.b, n.c); break;
         case 'M': {
             static const char* const how[] = {"extra on", "extra off", "style on", "style"};
@@ -608,6 +759,8 @@ void tell_steps()
             g_host.emit_event("bhm_heist_stack", out, VISE_EVENT_EMIT_DEFERRED);
             break;
         }
+        case 'q': logf(VISE_LOG_INFO, "bag step: one piece alone, %s, %u stacks known, item 0x%08X", s.a == 2 ? "in no stack" : "its stack was taken before", s.b, s.c); break;
+        case 'Q': logf(VISE_LOG_INFO, "bag step: something else, reason 0x%08X, kind 0x%08X, item 0x%08X", s.a, s.b, s.c); break;
         case 'U':
             logf(VISE_LOG_INFO, "bag step: a new bag");
             g_host.emit_event("bhm_heist_bag", "{\"new\":true}", VISE_EVENT_EMIT_DEFERRED);
@@ -720,6 +873,8 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         logf(VISE_LOG_WARN, "cannot hear the script: %s", vise_status_name(status));
     if (const auto status = api.subscribe_event("bhm_heist_stacks", &on_stacks, nullptr, &g_sub_stacks); status != VISE_OK)
         logf(VISE_LOG_WARN, "cannot hear about the stacks: %s", vise_status_name(status));
+    if (const auto status = api.subscribe_event("bhm_heist_places", &on_places, nullptr, &g_sub_places); status != VISE_OK)
+        logf(VISE_LOG_WARN, "cannot hear about the places: %s", vise_status_name(status));
     return VISE_OK;
 }
 
@@ -729,6 +884,7 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
     g_blip.store(0);
     g_bag.store(false);
     g_here.store(false);
+    g_real.store(0);
     // the hooks are already gone; "original" stays, a call may still be finishing
     g_host = vise::Host(nullptr);
 }
