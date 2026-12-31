@@ -255,18 +255,18 @@ Set `zone_cruisers_max` to 2 and `zone_helicopter_enabled` to false in the setti
 <summary><b>I found a bug</b></summary>
 
 1. Close the game, so that VISE finishes its file `vise.log`.
-2. Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) here. Say what you did and what went wrong, and add the file `vise.log` from your VISE folder.
+2. Open an [issue](https://github.com/lawrencebauda/zedmods/issues) here. Say what you did and what went wrong, and add the file `vise.log` from your VISE folder.
    Look through the log first: it can contain folder names from your PC.
 </details>
 
 ## Want to contribute?
-Let me know, we can work together on future versions. Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) and tell me what you have in mind.
+Let me know, we can work together on future versions. Open an [issue](https://github.com/lawrencebauda/zedmods/issues) and tell me what you have in mind.
 
 The scripts are readable, but they are still my work: please don't copy or re-upload them. See the [license](#license).
 
 ## License
 Free to use in your own single-player game. You may **not** upload it again, sell it, copy the scripts or parts of them, or publish a changed version.
-The settings, texts and sounds named above are yours to change. The full text is in the [End User License Agreement](LICENSE). All rights reserved.
+The settings, texts and sounds named above are yours to change. The full text is in the [End User License Agreement](../LICENSE). All rights reserved.
 
 **Want to share it?** Please share the link to this page, not the files.
 
@@ -280,7 +280,7 @@ small banks come from it. It is a great mod and worth playing on its own.
 - **[Kerosene](https://github.com/ACDevkit/Kerosene)**: reference lists, and sprinting indoors, found by [Daniel210191](https://github.com/Daniel210191)
 - **[Inter](https://github.com/rsms/inter)**: the letters in Yasmani's speech bubble
 
-Their licenses are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Their licenses are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 **Made with love** ❤️
 

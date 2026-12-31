@@ -27,7 +27,7 @@ You need Grand Theft Auto VI **1.0.2.1** and VISE **1.2.0 or newer**. Unlock Yas
 ### Start over from zero
 Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
 
-How to play, controls and settings: [README](https://github.com/lawrencebauda/ZED_BankHeist#readme)
+How to play, controls and settings: [README](https://github.com/lawrencebauda/zedmods#readme)
 
 ## Fixed in build 229
 - **The mod starts again.** Build 228 did not load at all. If you have it, please install this one over it.
@@ -43,13 +43,13 @@ How to play, controls and settings: [README](https://github.com/lawrencebauda/ZE
 There's also an Easter egg. I won't tell you what, though. 🥚
 
 ## Found a bug?
-Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) and tell me what happened.
+Open an [issue](https://github.com/lawrencebauda/zedmods/issues) and tell me what happened.
 
 ## Credits
 Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and changed. **[sanjooo-wav](https://github.com/sanjooo-wav)**: the hand-coded animation for picking up the drill.
-**@l…**: the idea for the TRU's snipers. All credits: [README](https://github.com/lawrencebauda/ZED_BankHeist#credits)
+**@l…**: the idea for the TRU's snipers. All credits: [README](https://github.com/lawrencebauda/zedmods#credit)
 
-© 2026 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; **no re-uploads, no selling, no copying of the code** ([license](https://github.com/lawrencebauda/ZED_BankHeist/blob/main/LICENSE)). Please share the link to this page, not the files.
+© 2026 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; **no re-uploads, no selling, no copying of the code** ([license](https://github.com/lawrencebauda/zedmods/blob/main/LICENSE)). Please share the link to this page, not the files.
 
 *An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
 

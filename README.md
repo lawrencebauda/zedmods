@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. This repo is the workshop of the mod: the testing version, the tools and the notes. How to play in detail: [ZED_BankHeist](https://github.com/lawrencebauda/ZED_BankHeist).
+Build **.229**, the only file you need for playing. All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -26,6 +26,15 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
    Choose **Replace** if Windows asks.
 4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
+
+<details>
+<summary><b>Check that your download is the real one</b> (build 229)</summary>
+
+Open PowerShell in the folder with the ZIP and run `Get-FileHash INSTALL_RELEASES.zip -Algorithm SHA256`. It has to say this (capital letters are fine):
+```
+668ac26a9ccfc82eee2c9c010bc92a16ce96731caa01372846739e61df1d741e
+```
+</details>
 
 **Two versions of the mod** are in this repo, install only one:
 
@@ -102,7 +111,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - Afterwards the bank stays closed for 3 game days.
 
 ## Police
-Our own units are called the **Tactical Response Unit** (TRU) in the public README; the code calls them DQ or death squad.
+Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ or death squad.
 
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast cruisers with tactical officers, and a black helicopter.
@@ -258,8 +267,8 @@ If one of these matters to you, the original is the better choice:
    - puts in the times for players
    - takes out the ESP, the log lines, the debug menu, the debug settings and our notes (`dev/strip_debug.py`)
    - loads the result with the real Luau and stops if VISE would refuse it (`dev/load_check.py`: VISE allows 120,000 steps, build .229 needs 18,851)
-3. Copy `INSTALL_RELEASES/`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `docs/README_RELEASE.md` (as `README.md`) to the public repo.
-4. On its releases page, attach `INSTALL_RELEASES.zip` and paste `docs/RELEASE_NOTES.md`. The SHA-256 in both texts must be the one of that ZIP.
+3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
+4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 
 The release has been readable since build .229. `OBFUSCATE = True` in `dev/make_release.py` hides the code again.
 **The public builds .221 and .228 never started:** unscrambling their texts took more steps than VISE allows.
@@ -270,7 +279,7 @@ The release has been readable since build .229. `OBFUSCATE = True` in `dev/make_
 | `INSTALL_RELEASES/` | The mod for playing. Made by `dev/make_release.py`, never edited by hand |
 | `INSTALL_DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `extras/cards/` | Optional key card models for the Big One |
-| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the public README (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
+| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `dev/` | Tools and the source of the two plugins |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
