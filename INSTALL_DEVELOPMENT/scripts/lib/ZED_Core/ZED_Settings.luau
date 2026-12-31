@@ -388,6 +388,8 @@ return {
 		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
+		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
+		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
 		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, what you drive, where you are
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
