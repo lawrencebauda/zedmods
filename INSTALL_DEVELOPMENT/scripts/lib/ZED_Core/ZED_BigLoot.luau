@@ -32,9 +32,17 @@ function SLOW.stack_tick(): ()
 	local changed, waits = false, false
 	for i = #SLOW.sg, 1, -1 do
 		local g = SLOW.sg[i]
-		local left = {}
-		for _, o in g do
-			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then left[#left + 1] = o end
+		local left, lost = {}, nil :: any
+		for _, o in ipairs(g) do
+			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
+				left[#left + 1] = o
+				if g.free then -- it may lie somewhere else by now
+					local ox, oy, oz = nat(N.GET_ENTITY_COORDS, o.e, true)
+					if type(ox) == "number" then o.x, o.y, o.z = ox, oy, oz end
+				end
+			else
+				lost = lost or o
+			end
 		end
 		if #left == #g then continue end
 		local f, n = g[1], SLOW.sg_no[g] and SLOW.banked[SLOW.sg_no[g]]
@@ -55,7 +63,7 @@ function SLOW.stack_tick(): ()
 			took()
 			SLOW.nat_got(n * 4000)
 			log_(string.format("whole stacks: %d pieces banked, %d removed here; %d stacks left", n, d, #SLOW.sg))
-		elseif f.x and dist(px, py, pz, f.x, f.y, f.z) > 3.5 then
+		elseif lost and lost.x and dist(px, py, pz, lost.x, lost.y, lost.z) > 3.5 then
 			local d = rest()
 			if f.spot then SLOW.vm_lost[f.spot] = true end
 			LOGN.n = 0
@@ -69,7 +77,9 @@ function SLOW.stack_tick(): ()
 				log_(string.format("whole stacks: %d piece(s) gone, nothing banked for this stack: %d stay", #g - #left, #left))
 				if #left == 0 then rest() took()
 				else
+					local free = g.free
 					table.clear(g :: any)
+					g.free = free
 					SLOW.sg_no[g] = nil
 					for k, o in left do g[k] = o end
 					changed = true
@@ -84,6 +94,69 @@ function SLOW.vm_need(s: any): number
 	local n = (s.n or 10) * 5
 	for _ in SLOW.vm_took[s.id] or {} do n -= 5 end
 	return n
+end
+-- THE GAME'S OWN PHYSICS (asked for by the user, 2026-12-31). The piles stand still, attached to an invisible holder: 300 loose bundles would cost too much. A bundle
+-- like that cannot fall over, and after a bullet it could not be taken any more (reported by the user). So: bullets do not damage them, and the pile she aims a
+-- weapon at, or that stands in a blast, is let go BEFORE it is hit. From then on its bundles are ordinary objects of the game, the same as the cash in the
+-- lockers: they fall, fly and lie around by the game's physics and are taken with the game's own prompt.
+function SLOW.vm_solid(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+function SLOW.vm_release(g: any, why: string): ()
+	if g.free then return end
+	g.free = true
+	local n = 0
+	for _, o in g do
+		if type(o) == "table" and o.e and vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
+			nat(N.DETACH, o.e, true, true)
+			nat(N.SET_COLLISION, o.e, true, true, false)
+			nat(N.FREEZE, o.e, false)
+			pcall(vise.native.call, "0x09931CBB0403BB8C", "h,b->", o.e, true) -- ENTITY::SET_ENTITY_DYNAMIC
+			pcall(vise.native.call, "0x0F1DF8CF8EFCEE52", "h->", o.e) -- PHYSICS::ACTIVATE_PHYSICS
+			n += 1
+		end
+	end
+	SLOW.vm_freed = (SLOW.vm_freed or 0) + 1
+	if SLOW.vm_freed <= 12 then
+		LOGN.n = 0
+		log_(string.format("vault money: pile %d of table %s belongs to the game's physics now, %d bundles (%s)", (g[1] and g[1].pile or 0) + 1, tostring(g[1] and g[1].spot), n, why))
+	end
+end
+function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
+	SLOW.vm_look = (SLOW.vm_look or 0.0) - dt
+	if SLOW.vm_look > 0 or SLOW.vm_busy or not SLOW.sg or #SLOW.sg == 0 then return end
+	SLOW.vm_look = 0.15
+	local near, piles = {}, {}
+	for _, g in SLOW.sg do
+		local o = g[1]
+		if o and not g.free and dist(x, y, z, o.x, o.y, o.z) < 12.0 then
+			near[o.spot] = o
+			piles[#piles + 1] = g
+		end
+	end
+	if #piles == 0 then return end
+	for spot, o in near do -- a blast at this table (FIRE::IS_EXPLOSION_IN_SPHERE, -1 = of any kind)
+		local ok, boom = pcall(vise.native.call, "0x27D3446F29D227B9", "i32,v3,f32->b", -1, o.x, o.y, o.z, 4.0)
+		if ok and boom == true then
+			for _, g in piles do if g[1].spot == spot then SLOW.vm_release(g, "a blast") end end
+			return
+		end
+	end
+	local gun = tonumber(nat(N.GET_SELECTED_WEAPON, ped)) or 0
+	if gun == 0 or gun == 0xA2719263 then return end
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local rx, _, rz = nat(N.CAM_ROT, 2)
+	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end
+	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
+	local c = math.cos(rx) * 14.0
+	local e = SLOW.ray(ped, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 14.0)
+	if not e then return end
+	for _, g in piles do
+		for _, o in g do
+			if type(o) == "table" and o.e == e then
+				SLOW.vm_release(g, "she aims at it")
+				return
+			end
+		end
+	end
 end
 SLOW.vm_base, SLOW.hid_e, SLOW.hid_n, SLOW.vm_chk = {} :: any, {} :: any, {} :: any, {} :: any
 function SLOW.vm_dims(): (number, number, number, number)
@@ -136,7 +209,14 @@ function SLOW.vm_wipe(ped, s: any): number
 	for i = #(SLOW.sg or {}), 1, -1 do
 		if SLOW.sg[i][1].spot == s.id then mine[#mine + 1] = table.remove(SLOW.sg, i) end
 	end
-	for _, g in mine do for _, o in g do del(o.e) end end
+	for _, g in mine do for _, o in ipairs(g) do del(o.e) end end
+	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z, 3.0) do -- loose ones of ours from before a reload
+		if "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and SLOW.MINE[o.e] and nat(N.IS_ATTACHED, o.e) ~= true then
+			local known = false
+			for _, g in SLOW.sg or {} do for _, p in ipairs(g) do known = known or p.e == o.e end end
+			if not known then del(o.e) end
+		end
+	end
 	local bases = {}
 	if SLOW.vm_base[s.id] then bases[1] = SLOW.vm_base[s.id] end
 	for _, o in SLOW.scan_near(ped, s.x, s.y, s.z - 1.0, 0.4) do
@@ -175,8 +255,8 @@ function SLOW.vm_reseat(s: any): ()
 	nat(N.SET_COORDS, base, s.x, s.y, s.z - 1.0, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, base, s.h)
 	for _, g in SLOW.sg or {} do
-		if g[1].spot == s.id then
-			for _, o in g do
+		if g[1].spot == s.id and not g.free then
+			for _, o in ipairs(g) do
 				if vise.native.handle_valid(o.e) and nat(N.IS_ATTACHED, o.e) == true then
 					local ox, oy, oz, rz = SLOW.vm_seat(s, o.pile, o.layer)
 					nat(N.ATTACH, o.e, base, 0, ox, oy, oz, 0.0, 0.0, rz, false, false, false, false, 2)
@@ -285,6 +365,7 @@ function SLOW.vm_put(ped, s: any): number
 					if #g < 5 and "0x" .. string.upper(string.sub(o.m, 3)) == SLOW.VM_KEY and not old[o.e]
 						and nat(N.IS_MISSION_ENT, o.e) == true and nat(N.IS_ATTACHED, o.e) ~= true then
 						SLOW.MINE[o.e] = true
+						SLOW.vm_solid(o.e)
 						local px, py, pz, rz = SLOW.vm_seat(s, pile, #g)
 						nat(N.ATTACH, o.e, base, 0, px, py, pz, 0.0, 0.0, rz, false, false, false, false, 2)
 						local t = {}
@@ -322,9 +403,10 @@ function SLOW.vm_check(ped, s: any): ()
 	local ch, sh = math.cos(s.h), math.sin(s.h)
 	for _, g in SLOW.sg or {} do
 		if g[1].spot == s.id then
-			for _, o in g do
+			for _, o in ipairs(g) do
 				all += 1
 				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
+				elseif g.free then -- she touched it already: it lies where the game lets it lie
 				elseif nat(N.IS_ATTACHED, o.e) ~= true then loose += 1
 				else
 					local ox, oy, oz = SLOW.vm_seat(s, o.pile, o.layer)

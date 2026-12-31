@@ -188,6 +188,12 @@ return function(): any
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
 	function ROOT_SLOW.big_room_at(x: number, y: number, z: number): any return BIG_SLOW.room_at(x, y, z) end
+	-- "in" = in the building (roof and lift included), "out" = a mapped place outside, "none" = no mapped place here
+	function ROOT_SLOW.big_place(x: number, y: number, z: number): string
+		if (x + 960) ^ 2 + (y + 1240) ^ 2 > 6400 then return "out" end
+		local r = BIG_SLOW.room_near(x, y, z)
+		return r == nil and "none" or r.kind == "outside" and "out" or "in"
+	end
 	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
 	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
 	function BIG_SLOW.big_clock_set(seconds: number?): ()
@@ -315,7 +321,7 @@ return function(): any
 		local groups = {}
 		for _, group in BIG_SLOW.sg or {} do
 			local pieces = {}
-			for _, object in group do pieces[#pieces + 1] = object.hex end
+			for _, object in ipairs(group) do pieces[#pieces + 1] = object.hex end
 			if group[1] then groups[#groups + 1] = { item = group[1].item, pieces = pieces } end
 		end
 		pcall(vise.storage.set, "zed_big_stacks", groups)
@@ -501,6 +507,7 @@ function SLOW.fill_tick(ped, x: number, y: number, z: number, dt: number): ()
 					log_("locker: object taken")
 				elseif not o.told then
 					o.told = true
+					SLOW.vm_solid(o.ent)
 					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, o.ent, true)
 					if type(ex) == "number" then log_(string.format("locker: object asked (%.2f, %.2f, %.2f), rests at (%.2f, %.2f, %.2f)", o.x, o.y, o.z, ex, ey, ez)) end
 				end
@@ -918,6 +925,7 @@ end
 		run("guards and staff", NPC.eye_tick, ped, x, y, z, dt)
 		pcall(BIG_SLOW.closed_tip, x, y)
 		if BIG_SLOW.sg and #BIG_SLOW.sg > 0 then run("loot stacks", BIG_SLOW.stack_tick) end
+		if BIG_SLOW.sg and #BIG_SLOW.sg > 0 then run("vault money, physics", BIG_SLOW.vm_physics, ped, x, y, z, dt) end
 		run("mission NPCs", NPC.tick, ped, x, y, z, dt)
 		run("locker loot", BIG_SLOW.fill_scan, ped, x, y, z, dt)
 		BIG_SLOW.door_t = (BIG_SLOW.door_t or 0) + dt

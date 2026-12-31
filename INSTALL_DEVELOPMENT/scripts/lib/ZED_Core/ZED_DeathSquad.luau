@@ -3009,10 +3009,23 @@ end
 function Squad.icons(): ()
 	if not SLOW.paused then recognize() end
 	local inside, seen = SLOW.killed.inside, Squad.seen
-	-- the big bank: only officers with the FF-50 have an icon there (zone_big_ff50_chance)
+	-- the big bank: officers with the FF-50 always have an icon (zone_big_ff50_chance)
 	local marked = {}
 	for ped in pairs(Squad.ff50) do -- as long as he is there and not down, also long after the red zone (as wished by the user)
 		if nat(N.ENTITY_EXISTS, ped) == true then marked[ped] = true else Squad.ff50[ped] = nil end
+	end
+	-- and every officer who is IN the building right now, whatever he carries (as wished by the user, 2026-12-31). Out on the street his icon goes at once;
+	-- between two mapped rooms the answer is "no room" for a moment, so that has to be said twice (one second)
+	for _, k in { 99, 1099 } do
+		local Z = SLOW.heist.zones[k]
+		for _, O in ipairs(Z and SLOW.big_place and Z.officers or {}) do
+			if not O.ped or O.down or marked[O.ped] or not zone_entity_exists(O.ped) then continue end
+			local ox, oy, oz = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			local place = type(ox) == "number" and SLOW.big_place(ox, oy, oz) or "none"
+			O.unsure = if place == "none" then (O.unsure or 1) + 1 else 0
+			O.indoors = place == "in" or place == "none" and O.indoors == true and O.unsure < 2
+			if O.indoors then marked[O.ped] = true end
+		end
 	end
 	if next(inside) == nil and next(seen) == nil and next(marked) == nil or SLOW.paused then
 		if next(Squad.assigned) ~= nil then Squad.icons_clear() end

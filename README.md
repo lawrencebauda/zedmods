@@ -92,7 +92,8 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 **At the Big One it gets harder:**
 - After its alarm, our officers **stay after you until all your stars are gone**, wherever you go, together with the game's own police.
 - Every officer who falls is replaced after 60 seconds. If you outrun them, others join in near you.
-- Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They show on your minimap, and you can take their rifle.
+- Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
+- The other officers show on your minimap only while they are **inside the bank**.
 
 ## Controls
 | Action | Keyboard | Controller |
