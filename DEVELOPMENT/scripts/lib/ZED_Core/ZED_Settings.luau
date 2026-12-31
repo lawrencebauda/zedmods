@@ -465,9 +465,11 @@ return {
 		zone_big_elevator_officers = 3, -- BIG BANK only: how many ride up together (1 to 4)
 		zone_big_elevator_again = 20.0, -- BIG BANK only: seconds until the next ones
 		zone_big_basement = true, -- BIG BANK only: when you camp underground (basement, vault, garage) after its alarm, officers push down to you and come closer than usual; false = only the vault patrol below
-		zone_big_basement_seconds = 20.0, -- BIG BANK only: how long you have to be down there before they push
+		zone_big_basement_seconds = 10.0, -- BIG BANK only: how long you have to be down there before they push, all visits since the alarm added up: going up in between does not reset it
 		zone_big_basement_officers = 3, -- BIG BANK only: how many are on their way or down there with you at the same time (1 to 8), besides the vault patrol. Those with the FF-50 never push
 		zone_big_basement_again = 15.0, -- BIG BANK only: seconds until the next ones join
+		zone_big_basement_faster = 120.0, -- BIG BANK only: the longer you stay down there, the faster the wait for the next ones falls; after this many seconds in all it is at its lowest. 0 = it stays as it is
+		zone_big_basement_least = 3.0, -- BIG BANK only: the lowest that wait gets, in seconds (at least 3)
 		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others

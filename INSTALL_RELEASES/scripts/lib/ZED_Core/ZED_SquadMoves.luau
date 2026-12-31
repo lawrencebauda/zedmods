@@ -271,7 +271,7 @@ function Squad.lift_after(step: number): ()
 	end
 end
 
-Squad.DEEP = { camp = 0.0, off = 0.0, t = 0.0, said = 0, list = {} :: { any },
+Squad.DEEP = { all = 0.0, zone = nil :: any, off = 0.0, t = 0.0, said = 0, list = {} :: { any },
 	doors = { { -938.0, -1249.0, 4.9 }, { -957.0, -1219.0, 5.0 } },
 	hall = { { -964.8, -1251.4, 5.62 }, { -973.0, -1249.4, 5.62 }, { -966.0, -1247.0, 5.62 } } }
 local function deep_say(text: string): ()
@@ -336,6 +336,13 @@ local function zone_seen(Z: any, her: any, inside: boolean, z: number?): ()
 		if LOGS then deep_say(string.format("stars: she is in the red zone at height %.0f m, they stay lit (accepted=%s)", z or 0.0, ok and "true" or tostring(why))) end
 	end
 end
+
+local function deep_wait(full: number): number
+	local over = tonumber(CFG.zone_big_basement_faster) or 120.0
+	if over <= 0.0 then return full end
+	local least = math.min(full, math.max(3.0, tonumber(CFG.zone_big_basement_least) or 3.0))
+	return full - (full - least) * math.min(1.0, Squad.DEEP.all / over) ^ 2
+end
 function Squad.deep_tick(dt: number): ()
 	local D = Squad.DEEP
 	D.t += dt
@@ -351,7 +358,8 @@ function Squad.deep_tick(dt: number): ()
 	local under = inside and hz < 2.0 and SLOW.big_place(hx, hy, hz) ~= "out"
 	D.away = under and 0.0 or (D.away or 99.0) + step
 	local on = Z and type(hx) == "number" and CFG.zone_big_basement ~= false and not Z.retreating and not Z.far and X.stars(Z, her) > 0 and D.away < 4.0
-	D.camp = on and D.camp + step or 0.0
+	if D.zone ~= Z or not Z or Z.retreating then D.zone, D.all, D.off = Z, 0.0, 0.0 end
+	if on and D.away <= 0.0 then D.all += step end
 	D.off = math.max(0.0, D.off - step)
 	for i = #D.list, 1, -1 do
 		local P = D.list[i]
@@ -405,7 +413,7 @@ function Squad.deep_tick(dt: number): ()
 	end
 	if Z then for _, O in ipairs(Z.officers or {}) do if O.push_off then O.push_off = O.push_off > step and O.push_off - step or nil end end end
 	local most = math.clamp(math.floor(tonumber(CFG.zone_big_basement_officers) or 3), 1, 8)
-	if not on or D.off > 0.0 or #D.list >= most or D.camp < math.max(0.0, tonumber(CFG.zone_big_basement_seconds) or 20.0) then return end
+	if not on or D.off > 0.0 or #D.list >= most or D.all < math.max(0.0, tonumber(CFG.zone_big_basement_seconds) or 10.0) then return end
 	local free, here = {}, 0
 	for _, O in ipairs(Z.officers or {}) do
 		if O.down or O.lift or O.vault or not X.exists(O.ped) then continue end
@@ -433,8 +441,8 @@ function Squad.deep_tick(dt: number): ()
 		deep_stage(P, F.x, F.y, F.z, hx, hy, hz)
 		sent += 1
 	end
-	D.off = math.max(3.0, tonumber(CFG.zone_big_basement_again) or 15.0)
-	if LOGS then deep_say(string.format("she has been down there for %.0f s: %d officer(s) push, the nearest %.0f m away, %d on the way", D.camp, sent, free[1].d, #D.list)) end
+	D.off = deep_wait(math.max(3.0, tonumber(CFG.zone_big_basement_again) or 15.0))
+	if LOGS then deep_say(string.format("she has been down there for %.0f s in all: %d officer(s) push, the nearest %.0f m away, %d on the way, the next in %.0f s", D.all, sent, free[1].d, #D.list, D.off)) end
 end
 
 local lift_tick = Squad.lift_tick

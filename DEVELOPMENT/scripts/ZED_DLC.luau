@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-31.238: one plugin, ZED_DLC.asi 1.0.0, instead of two, the script tells it by a message, no longer through the save file") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-31.239: camping under the big bank: they push after 10 s, and the longer she stays the faster the next ones come; going up does not reset it") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
