@@ -604,7 +604,19 @@ local function prop_round_end(at: any, range: number): ()
 	for e in pairs(SLOW.MINE) do
 		local x, y, z = nil, nil, nil
 		if exists(e) then x, y, z = nat(N.GET_ENTITY_COORDS, e, true) end
-		if type(x) == "number" then ours[#ours + 1] = { x, y, z } end
+		if type(x) == "number" then -- by its place in squares of 0.2 m: the vault has 300 of them, comparing every prop with each was too much for one frame
+			local k = math.floor(x * 5) * 100000 + math.floor(y * 5)
+			ours[k] = ours[k] or {}
+			table.insert(ours[k], { x, y, z })
+		end
+	end
+	local function is_ours(px: number, py: number, pz: number): boolean?
+		for _, dx in { -0.05, 0.05 } do
+			for _, dy in { -0.05, 0.05 } do
+				for _, q in ours[math.floor((px + dx) * 5) * 100000 + math.floor((py + dy) * 5)] or {} do if dist(px, py, pz, q[1], q[2], q[3]) < 0.05 then return true end end
+			end
+		end
+		return nil
 	end
 	for slot, o in pairs(PROP.known) do
 		if o.round ~= PROP.round then PROP.known[slot] = nil continue end -- not there any more
@@ -613,7 +625,7 @@ local function prop_round_end(at: any, range: number): ()
 			local d = dist(at.x, at.y, at.z, o.x, o.y, o.z)
 			if d <= range then
 				local p = { id = o.id, name = PROP.names[o.id], x = o.x, y = o.y, z = o.z, d = d, h = o.h, o = o }
-				for _, q in ours do if dist(p.x, p.y, p.z, q[1], q[2], q[3]) < 0.05 then p.ours = true end end
+				p.ours = is_ours(p.x, p.y, p.z)
 				list[#list + 1] = p
 			end
 		end
@@ -697,15 +709,24 @@ function ESP.props_scan(dt: number): ()
 			end
 			PROP.done = stop
 		else -- the ids: only of those near her, each kind of object once
-			local want = nil
-			for _, o in pairs(PROP.known) do
-				if o.x and not o.id and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep then
-					o.id = PROP.models[o.info]
-					if not o.id then want = o break end
+			-- The whole list is walked through once a round, in a frame of its own. Up to build .228 that was once for every new kind of object: near 3000 objects over the
+			-- 120000 steps VISE allows, and the ESP stopped (vise.log)
+			if not PROP.no_id then
+				PROP.no_id = {}
+				for _, o in pairs(PROP.known) do
+					if o.x and not o.id and math.abs(o.x - at.x) < keep and math.abs(o.y - at.y) < keep then table.insert(PROP.no_id, o) end
 				end
+				return
+			end
+			local want = nil
+			while not want and #PROP.no_id > 0 do
+				local o = table.remove(PROP.no_id)
+				o.id = PROP.models[o.info]
+				if not o.id then want = o end
 			end
 			if not want then
-				PROP.phase, PROP.wait = nil, 1.0
+				if reads > 0 then return end -- the end of the round, too, in a frame of its own
+				PROP.phase, PROP.wait, PROP.no_id = nil, 1.0, nil
 				prop_round_end(at, M.range)
 				return
 			end
