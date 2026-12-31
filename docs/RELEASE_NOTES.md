@@ -1,0 +1,38 @@
+# 🎆 Official release: my New Year's welcome gift to you!
+
+Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you.
+
+## Install
+You need Grand Theft Auto VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**. Unlock Yasmani in the story first, or you can't enter his shop.
+
+1. Download **ZED_BankHeist_v1.0.26_build228.zip** below (not "Source code").
+2. Drag the folders `scripts` and `plugins` from it into your VISE folder, the one with `vise.ini` in it. Choose **Replace** if Windows asks.
+3. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
+
+Updating? Close the game and do the same. Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first.
+How to play, controls and settings: [README](https://github.com/lawrencebauda/ZED_BankHeist#readme)
+
+## What's new since the last build
+- **The Big One is tougher:** the Tactical Response Unit's helicopter carries two snipers, follows your car and comes back. Hide on the roof and officers take the elevator.
+- **Steal a TRU cruiser** and deploy its spike strips yourself.
+- **Fairer chases:** you can escape them, and your car is no longer thrown around when they hit it.
+- **Crashes damage their cruisers.** Bullets still don't stop them.
+- Smoother animations for the bank cards, the security reader and the roof alarm.
+- Yasmani waits with his first message until you are really playing.
+
+There's also an Easter egg. I won't tell you what, though. 🥚
+
+## Found a bug?
+Open an [issue](https://github.com/lawrencebauda/ZED_BankHeist/issues) and tell me what happened.
+
+## Credits
+Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and changed. **[sanjooo-wav](https://github.com/sanjooo-wav)**: the hand-coded animation for picking up the drill.
+**@l…**: the idea for the TRU's snipers. All credits: [README](https://github.com/lawrencebauda/ZED_BankHeist#credits)
+
+© 2026 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; **no re-uploads, no selling, no copying of the code** ([license](https://github.com/lawrencebauda/ZED_BankHeist/blob/main/LICENSE)). Please share the link to this page, not the files.
+
+*An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
+
+`SHA-256 of the ZIP: f8344761c72f09f3884b7e4a1bc0d621a120b283fedf296b6ab63b4586a897a5`
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
