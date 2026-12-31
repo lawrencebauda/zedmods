@@ -488,8 +488,12 @@ return {
 		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
 		zone_helicopter_relief_range = 400.0, -- ... as soon as the game's one is this near to you, in metres
 		zone_big_helicopter_stays = true, -- BIG BANK only: ours stays when the game's own police helicopter comes; false = it leaves, as at the small banks
-		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim, range and time between shots: zone_big_ff50_*
-		zone_big_helicopter_damage = 45, -- BIG BANK only: damage of their shots, only used when the game does not let them shoot by themselves and the mod does it for them
+		zone_big_helicopter_again = 120.0, -- BIG BANK only: seconds until the next one after it was destroyed, as often as it takes, as long as you are wanted
+		zone_big_helicopter_follow_height = 45.0, -- BIG BANK only: how high above you it flies while it is after you (25 to 150)
+		zone_big_helicopter_icon_size = 1.5, -- BIG BANK only: size of its icon on the minimap, 1 = like the officers. It only shows while it is after you
+		zone_big_helicopter_range_feet = 600.0, -- BIG BANK only: from how far its two gunners shoot
+		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim and time between shots: zone_big_ff50_*
+		zone_big_helicopter_damage = 45, -- BIG BANK only: damage of their shots (the game does not let passengers shoot this rifle, the mod does it for them)
 		zone_big_helicopter_altitude = 75.0, -- BIG BANK only: how high above the street it patrols (55 to 200). The roof is about 50 m high; lower than that it flew into the building
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
 		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears

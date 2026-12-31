@@ -55,7 +55,6 @@ Notice.LIST = {
 	card_taken = { text = "%s acquired", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
 	door_unlocked = { text = "Door unlocked", seconds = 8, native = true },
-	alarm_cut = { text = "The alarm is cut. The vaults are silent now", seconds = 8, native = true },
 	big_recordings_gone = { text = "Recordings destroyed", seconds = 8, native = true },
 
 	-- Big bank: vault door and getaway

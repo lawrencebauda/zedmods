@@ -2,6 +2,7 @@
 -- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
 --   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
 --   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
+--   Squad.big_chase, heli_follow, heli_again   the helicopter of the big bank: joins a chase, stays on her, comes back
 --   Squad.gunners       two officers with an FF-50 in the helicopter of the big bank
 --   Squad.car_state     the condition of their cars: strength, damaged engine, hits, on its roof
 --
@@ -386,13 +387,15 @@ end
 local NOBODY = string.rep("\0", 16)
 local SEATED = { "PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b" }
 local gun_lines = 0
-local gun_way = 1 -- which of the three worked last, or was left over: the next one starts with it
+-- 1 and 2 did nothing in the game for either of the two (vise.log, build .225), the shots of the mod did: they start with those, and go back to 1 should one ever shoot by himself
+local gun_way = 3 -- which of the three worked last, or was left over: the next one starts with it
 local function gun_say(text: string): ()
 	if gun_lines < 40 then
 		gun_lines += 1
 		log_("gunners: " .. text)
 	end
 end
+function Squad.gun_reach(): number return math.clamp(tonumber(CFG.zone_big_helicopter_range_feet) or 600.0, 50.0, 3000.0) * 0.3048 end -- metres
 function Squad.gunners_gone(H: any): ()
 	if H.gun_req then Squad.unit_adopt(H.gun_req) end
 	H.gun_req = nil
@@ -447,8 +450,7 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 	local hx, hy, hz = nil :: any, nil :: any, nil :: any
 	if her and X.exists(her) then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
 	local wanted = type(hx) == "number" and X.stars(Z, her) > 0
-	local reach = tonumber(CFG.zone_big_ff50_range_feet) or 350.0
-	reach = reach > 0 and reach * 0.3048 or 150.0
+	local reach = Squad.gun_reach()
 	local gap = math.max(1.0, tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0)
 	for i = #H.gunners, 1, -1 do
 		local O = H.gunners[i]
@@ -491,6 +493,10 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		local d = math.max(1.0, dist(x, y, z, hx, hy, hz))
 		local sees = d <= reach and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true
 		O.order -= step
+		if O.way == 3 and not O.on then -- his rifle up and his eyes on her: the shots come from the mod
+			O.on = true
+			pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, her, 0, 0, 0, 0)
+		end
 		if O.way < 3 and (O.order <= 0.0 or not O.on) then
 			local fights = O.on and O.way == 1 and nat({ "PED::IS_PED_IN_COMBAT", "h,h->b" }, O.ped, her) == true -- at it: the order again would only make him start over
 			O.order, O.on = 6.0, true
@@ -505,7 +511,7 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			O.shots = shots
 			if not O.works then
 				O.works = true
-				gun_way = O.way < 3 and O.way or 1
+				gun_way = O.way
 				gun_say(O.way == 1 and "he shoots by himself, the game's fighting order works" or O.way == 2 and "he shoots with the order for vehicles" or "he shoots by himself after all")
 			end
 			O.t = 0.0
@@ -524,6 +530,40 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			gunner_shoots(H, O, her, d, x, y, z, hx, hy, hz)
 		end
 	end
+end
+
+function Squad.heli_again(): number return math.clamp(tonumber(CFG.zone_big_helicopter_again) or 120.0, 5.0, 3600.0) end
+-- THE BIG BANK: IS THERE A CHASE its helicopter has to join? She drives and somebody has her in sight (Z.road_car), or she is far from the bank and still wanted (Z.far).
+function Squad.big_chase(Z: any, her: any): boolean
+	if Z.i ~= 99 or not her or Z.no_more or (tonumber(nat(N.GET_WANTED, her)) or 0) <= 0 then return false end
+	return Z.road_car ~= nil or Z.far ~= nil
+end
+-- THE HELICOPTER OF THE BIG BANK STAYS ON HER (reported by the user: it fled when she shot at it). Handed to the game's police AI the pilot climbed to 150 to 217 m and hung 200 m away,
+-- out of reach of its own gunners (vise.log, build .225). So he keeps the kind of order that has always worked on patrol, round HER instead of the bank, and nothing that happens to
+-- him breaks it: shots do not make him leave. Said again when she has moved on, once a second at most.
+function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
+	H.follow_t = (H.follow_t or 99.0) + dt
+	if H.follow_t < 1.0 then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) ~= "number" then return end
+	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, her, false)
+	if type(vx) ~= "number" then vx, vy = 0.0, 0.0 end
+	local tx, ty = x + vx * 2.0, y + vy * 2.0 -- where she is going to be
+	if H.follow_x and (tx - H.follow_x) ^ 2 + (ty - H.follow_y) ^ 2 < 20.0 * 20.0 and H.follow_t < 8.0 then return end
+	local first = H.follow_x == nil or H.follow_t >= 99.0
+	H.follow_t, H.follow_x, H.follow_y = 0.0, tx, ty
+	if first then
+		pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, true)
+		pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
+		for _, a in { 7, 43 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", H.pilot, a, true) end -- AlwaysFight, DisableFleeFromCombat
+	end
+	local up = math.clamp(tonumber(CFG.zone_big_helicopter_follow_height) or 45.0, 25.0, 150.0)
+	local tz = z + up
+	if (tx - Z.x) ^ 2 + (ty - Z.y) ^ 2 < 90.0 * 90.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end -- over the tower
+	local speed = math.clamp(math.sqrt(vx * vx + vy * vy) * 1.3 + 15.0, 25.0, 80.0)
+	local none = string.rep(string.char(0), 16)
+	pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, tx, ty, tz, 4, speed, 30.0, -1.0, math.floor(up + 10.0), -1.0, 16,
+		0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 end
 
 end

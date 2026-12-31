@@ -901,6 +901,7 @@ local function marksman_range(Z: any, step: number): ()
 	local want = math.clamp(tonumber(CFG.zone_big_ff50_range_feet) or 350.0, 0.0, 3000.0) * 0.3048 -- the game counts in metres
 	if want <= 0 then return end -- 0 = the game decides
 	for _, O in ipairs(Squad.rifles(Z)) do
+		local want = O.gunner and Squad.gun_reach() or want -- up there it is further
 		if O.marksman and not O.down and zone_entity_exists(O.ped) then
 			local function read(): number?
 				local ok, m = pcall(ncall, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, Squad.MAX_SHOOTING_DISTANCE)
@@ -2065,13 +2066,14 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	if Squad.heli_wrecks(Z, math.max(0.0, tonumber(step) or 0.0)) then pending = true end
 	-- Shot down and she still has stars: ONE more comes after the red zone too, as long as she is near the bank.
 	local again = CFG.zone_helicopter_enabled and CFG.zone_player_engage and px ~= nil and (tonumber(nat(N.GET_WANTED, player_ped)) or 0) > 0
-		and (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0
-	if not H and again and Z.wreck_seen and not Z.heli_again then
+		and (Z.i == 99 and Z.hunt == true and not Z.no_more or (px - Z.x) ^ 2 + (py - Z.y) ^ 2 <= 300.0 * 300.0)
+	local always = Z.i == 99 and Z.hunt == true -- the big bank: a new one every time, wherever she is, as long as the hunt is on
+	if not H and again and (always or Z.wreck_seen and not Z.heli_again) then
 		pending = true
 		Squad.heli_tick(Z, player_ped, step) -- counts the seconds down, then asks for it
 		if Z.helicopter then Z.heli_again = true end
 		H = nil
-	elseif H and again and Z.heli_again and (not H.vehicle or not H.pilot) then
+	elseif H and again and (always or Z.heli_again) and (not H.vehicle or not H.pilot) then
 		pending = true
 		Squad.heli_tick(Z, player_ped, step) -- on its way in
 		H = nil
@@ -2090,6 +2092,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			delete_entity(H.vehicle)
 			if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end
 			Z.helicopter = nil
+			if Z.i == 99 then Z.helicopter_cooldown = Squad.heli_again() end
 			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
 		else
 			pending = true
@@ -3329,6 +3332,10 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		-- each one that is lost makes the next wait longer (nine helicopters in one robbery, vise.log, build .194)
 		Z.helis_lost = (Z.helis_lost or 0) + 1
 		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN * math.min(4, Z.helis_lost), true
+		if Z.i == 99 then -- the big bank: always the same time, as often as it takes (wished by the user)
+			Z.helicopter_cooldown = Squad.heli_again()
+			log_(string.format("helicopter: the next one comes in %.0f s; bank=99", Z.helicopter_cooldown))
+		end
 		return true
 	end
 	H.down_t += dt
@@ -3375,6 +3382,11 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	local player_valid = player_ped ~= nil and zone_entity_exists(player_ped)
 	local pursuing = H.spotted == true and player_valid
 		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
+	if pursuing and Z.i == 99 then
+		H.flight_mode, H.target_ped, H.patrol_timer, H.follow_t = "follow", player_ped, 0.0, 99.0
+		log_("helicopter: he is after her, our own flight order; bank=99")
+		return true
+	end
 	if pursuing then
 		if H.flight_mode == "police_ai" and H.target_ped == player_ped then return true end
 		pcall(ncall, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", H.pilot, false)
@@ -3526,7 +3538,9 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 		end
 		-- Up to build .145 both stayed for the whole chase once he had identified her, also deep under the bank.
 		local blip_los = H.blip_los_stable == true
-		if not blip_los then
+		if Z.i == 99 then
+			Squad.heli_icon(H, player_ped, hx, hy, hz, los_step)
+		elseif not blip_los then
 			if H.map_blip then zone_helicopter_blip_remove(H) end
 			H.blip_watch = 0.0
 		elseif not H.map_blip then
@@ -3617,6 +3631,7 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 		H.watch_log += 1.0
 		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
 	end
+	if H.flight_mode == "follow" then return end
 	if H.flight_mode ~= "orbit" then
 		-- the game flies him now; the backup when he hangs still far away
 		H.still = v < 2.0 and away > 80.0 and (H.still or 0.0) + dt or 0.0
@@ -3804,7 +3819,12 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local range_multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
 		local radius = (Z.r or 25.0) + ((CFG.zone_helicopter_spawn_radius or 90.0) * range_multiplier)
 			+ (Z.i == 99 and math.clamp(tonumber(CFG.zone_big_helicopter_farther) or 80.0, 0.0, 300.0) or 0.0)
-		local sx, sy, sz, how = Squad.hidden_spot(Z, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
+		local at = Z -- where it appears: near the bank, or near her when the chase is on
+		if Squad.big_chase(Z, player_ped) then
+			local cx, cy, cz = nat(N.GET_ENTITY_COORDS, player_ped, true)
+			if type(cx) == "number" then at = { x = cx, y = cy, z = cz } end
+		end
+		local sx, sy, sz, how = Squad.hidden_spot(at, angle, radius, math.clamp(CFG.zone_helicopter_spawn_altitude or 30.0, 15.0, 80.0), 10.0)
 		if not sx then
 			Z.helicopter_cooldown = 0.5
 			return
@@ -3813,7 +3833,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			Z.helicopter_cooldown = Z.spawn_state and 1.0 or 10.0
 			return
 		end
-		local toward = math.atan2(Z.y - (sy :: number), Z.x - (sx :: number))
+		local toward = math.atan2(at.y - (sy :: number), at.x - (sx :: number))
 		local req_ok, req = pcall(ncall, Squad.N_CREATE_VEHICLE_TRACKED[1], Squad.N_CREATE_VEHICLE_TRACKED[2],
 			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, toward)
 		if not req_ok or type(req) ~= "number" or req == 0 then
@@ -3956,24 +3976,29 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			end
 		end
 	end
+	if not H.spotted and Squad.big_chase(Z, player_ped) then -- the others are after her: it joins them, no circles over the bank first (wished by the user)
+		H.spotted, H.suspicion, H.wanted_lost_timer = true, 0.0, 0.0
+		log_("helicopter: a chase is on, it goes straight there; bank=99")
+	end
 	-- Return to bank orbit only after the wanted state has genuinely cleared
 	-- for the existing 8-second grace period.
 	local chase_active = H.spotted and player_valid
 		and (wanted > 0 or H.wanted_lost_timer < 8.0)
-	local desired_mode = chase_active and "police_ai" or "orbit"
+	local desired_mode = chase_active and (Z.i == 99 and "follow" or "police_ai") or "orbit"
 	-- The hand-over happens once; again only for another character.
-	if H.flight_mode ~= desired_mode or (desired_mode == "police_ai" and H.target_ped ~= player_ped) then
+	if H.flight_mode ~= desired_mode or (desired_mode ~= "orbit" and H.target_ped ~= player_ped) then
 		if not zone_helicopter_task(Z, H, player_ped, wanted) then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 			return
 		end
 	end
+	if H.flight_mode == "follow" then Squad.heli_follow(Z, H, player_ped, dt) end
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
 	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
 	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
 	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
-	if CFG.zone_helicopter_low_patrol ~= false and Z.i ~= 99 then -- the big bank is a tower: low between the houses it was wrecked (vise.log, build .224)
+	if CFG.zone_helicopter_low_patrol ~= false then -- (the big bank: 75 m, above its roof. With the safe height it was 112 to 188 m up, out of reach of its gunners, vise.log of build .225)
 		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 		if type(bx) == "number" then
 			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0
@@ -4068,9 +4093,59 @@ local function picture_style(): number?
 		log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")")
 		return nil
 	end
-	A.style = style
+	A.style, A.sprite = style, sprite
 	log_("assigned officers: " .. Hud.LOOK.officer_image .. " is their map icon")
 	return style
+end
+-- THE HELICOPTER OF THE BIG BANK: the same picture, a little bigger, on the helicopter itself and not on the people in it. Only while it is after her (wished by the user):
+-- she has stars and it has recognized her or has joined the chase. On patrol it has none. Without the picture: the game's own helicopter icon.
+function Squad.heli_icon(H: any, her: any, x: number, y: number, z: number, dt: number): ()
+	-- the pilot dead or knocked out, or the helicopter wrecked: gone at once (wished by the user), looked at ten times a second
+	H.icon_look = (H.icon_look or 1.0) + dt
+	if H.icon_look >= 0.1 then
+		H.icon_look = 0.0
+		local okd, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", H.pilot)
+		-- (Squad.down waits until the car of a stunned man stands; up here that is too late)
+		H.lost = wrecked(H.vehicle) or not zone_entity_exists(H.pilot) or okd and dead == true or nat(N.INCAPACITATED, H.pilot) == true or Squad.down(H.pilot)
+		if H.lost and H.map_blip then log_("helicopter: down, its map icon is taken away; bank=99") end
+	end
+	local on = not H.lost and not H.down and not H.leaving and H.spotted == true and (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
+	if not on then
+		if H.map_blip then
+			Squad.blip_away(H.map_blip)
+			H.map_blip, H.icon_own = nil, nil
+		end
+		return
+	end
+	H.icon_t = (H.icon_t or 1.0) + dt
+	if H.map_blip then
+		if H.icon_own then pcall(ncall, Squad.N_SET_BLIP_COORDS[1], Squad.N_SET_BLIP_COORDS[2], H.map_blip, x, y, z) end
+		if H.icon_t < 1.0 then return end
+		H.icon_t = 0.0
+		if Squad.blip_there(H.map_blip) or (H.icon_n or 0) >= 20 then return end
+		H.map_blip = nil -- the game has taken it: a new one
+	end
+	if H.icon_t < 1.0 and (H.icon_n or 0) > 0 then return end
+	H.icon_t, H.icon_n = 0.0, (H.icon_n or 0) + 1
+	local style = picture_style() and Squad.assigned_look.heli
+	if style == nil and picture_style() then
+		local ok, made, why = pcall(function() return (vise :: any).gameui.map.style_add("zed_helicopter", { parent = Hud.LOOK.officer_parent, sprite = Squad.assigned_look.sprite, sprite_color = 0xFFFFFF,
+			size = Hud.LOOK.officer_size * math.clamp(tonumber(CFG.zone_big_helicopter_icon_size) or 1.5, 0.5, 4.0) }) end)
+		style = ok and type(made) == "number" and made > 0 and made or false
+		Squad.assigned_look.heli = style
+		if not style then log_("helicopter: no map style with the picture (" .. tostring(if ok then why else made) .. "), the game's own icon") end
+	end
+	if style then
+		local ok, id = pcall(ncall, Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2], style, x, y, z)
+		if ok and type(id) == "number" and id > 0 then
+			H.map_blip, H.icon_own = id, true
+			Squad.going_blips[id] = nil
+			if H.icon_n == 1 then log_("helicopter: it is after her, its map icon " .. id .. " is on; bank=99") end
+			return
+		end
+	end
+	H.icon_own = nil
+	zone_helicopter_blip_create({ i = 99 }, H)
 end
 -- the name on the pause map
 local function blip_name(id: number): ()

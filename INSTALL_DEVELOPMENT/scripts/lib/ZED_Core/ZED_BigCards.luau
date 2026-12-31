@@ -141,7 +141,6 @@ function SLOW.roof_cut(ped, b: any): ()
 			SLOW.roof_alarm(true)
 			LOGN.n = 0
 			log_("cards: the alarm is cut on the roof")
-			Notice.show("alarm_cut")
 		end)
 	end)
 end
