@@ -92,11 +92,12 @@ refused by the plain VISE add call); never copy Kerosene C++ natives or ViceHook
 
 All our Luau files except the main script are in our own folder `DEVELOPMENT/scripts/lib/ZED_Core/` and are named `ZED_<Name>.luau` in PascalCase
 (`ZED_Core.luau`, `ZED_BigDoors.luau`); load them with the folder: `require("ZED_Core/ZED_Hud")`. VISE allows only letters, digits, `_`, `-`
-and `.` in these names, no brackets. The main script stays `ZED_DLC.luau`: VISE names its save file after it (`.data/ZED_DLC.json`) and
-`ZED_Bank.asi` reads that file. Renaming it means: rebuild `ZED_Bank.asi`, and take the old save file along (see its `main.cpp`). Menu ids and storage keys keep the `ZED_Bank` prefix; everything else is `ZED_*` (
-`DEVELOPMENT/scripts/ZED_Images/`, `DEVELOPMENT/scripts/ZED_Sounds/`, `DEVELOPMENT/plugins/ZED_Bank.asi`, `ZED_BigBank.asi`, events `ZED_Bank_big*`). Names starting `bhm` belong to
-the upstream reference mod: never ship them, never wire our scripts to them. Companion plugin sources live in
-`plugin-src/` (see its README); built `DEVELOPMENT/plugins/*.asi` come from `plugin-src/build.sh` (MinGW-w64).
+and `.` in these names, no brackets. The main script stays `ZED_DLC.luau`: VISE names its save file after it (`.data/ZED_DLC.json`).
+Renaming it means: take the old save file along (see `main.cpp` of `ZED_DLC.asi`). Menu ids and storage keys keep the `ZED_Bank` prefix; everything else is `ZED_*` (
+`DEVELOPMENT/scripts/ZED_Images/`, `DEVELOPMENT/scripts/ZED_Sounds/`, `DEVELOPMENT/plugins/ZED_DLC.asi`, events `ZED_DLC_*`). Names starting `bhm` belong to
+the upstream reference mod: never ship them, never wire our scripts to them. **One plugin, one hook** (build .238):
+the script tells `ZED_DLC.asi` with the event `ZED_DLC_guard`, never through a file. A detour runs on the game's thread: no log, no file, no lock in it.
+The former `ZED_BigBank.asi` (18 hooks) was taken out: no script of ours ever spoke to it. Sources: `dev/plugin-src/` (local only).
 A new file/plugin/event/storage key without the prefix is a bug.
 
 ## Shared files: require them, do not copy

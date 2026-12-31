@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.237**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.238**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -64,7 +64,7 @@ Open PowerShell in the folder with the ZIP and run `Get-FileHash INSTALL_RELEASE
 Delete these first, or the mod runs twice:
 
 - `scripts/ZED_Bank.luau`
-- `plugins/ZED_Bank_alarm_guard.asi` and `plugins/ZED_Bank_big_heist.asi`
+- `plugins/ZED_DLC.asi`
 - `scripts/ZED_Bank_images/` and `scripts/ZED_Bank_sounds/` (move your own `vault_song*.wav` to `scripts/ZED_Sounds/`)
 - `scripts/lib/ZED_Core/` and `scripts/lib/ZED_Bank_*.luau`
 

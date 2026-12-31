@@ -11,7 +11,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.237: her spike strip flattens all tyres of every vehicle that drives over it, except our own cruisers; camping under the big bank: they push, in its red zone her stars stay lit at any height; every minigame ends with the glitch")
+vise.log("[ZED_BankHeist] BUILD 2026-12-31.238: one plugin, ZED_DLC.asi 1.0.0, instead of two, the script tells it by a message, no longer through the save file")
 
 local VAULTS = Core.VAULTS
 
@@ -247,7 +247,7 @@ vise.on_tick(function(dt: number)
 		SLOW.getaway_end("new player ped")
 		NPC.witness = nil
 		GUARD.on, GUARD.hold = false, false
-		pcall(vise.storage.set, "alarm_guard", 0)
+		GUARD.tell(0)
 		SLOW.absolve_wait, SLOW.clean_left = false, 0
 		S.calm = 0.0
 		S.job = nil
@@ -652,11 +652,11 @@ vise.on_tick(function(dt: number)
 		GUARD.t = GUARD.t + (dt or 0)
 		if want and (not GUARD.on or GUARD.t >= 2.0) then
 			if not GUARD.on then if LOGS then log_("bank alarm: the game's own alarm is held back (alarm cut, countdown running)") end end
-			GUARD.on, GUARD.t, GUARD.n = true, 0.0, GUARD.n + 1
-			pcall(vise.storage.set, "alarm_guard", GUARD.n)
+			GUARD.on, GUARD.t = true, 0.0
+			GUARD.tell(1)
 		elseif not want and GUARD.on then
 			GUARD.on = false
-			pcall(vise.storage.set, "alarm_guard", 0)
+			GUARD.tell(0)
 			if LOGS then log_("bank alarm: the game's own alarm can ring again") end
 		end
 	end
@@ -1045,13 +1045,13 @@ BIG.start()
 Vaults.load_vaults()
 if ESP then SLOW.xyz_load() end
 State.load_state()
-pcall(vise.storage.set, "alarm_guard", 0)
+if vise.storage.get("alarm_guard") ~= nil then pcall(vise.storage.set, "alarm_guard", nil) end
 Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
 	if BIG.ready then pcall(BIG.unload) end
-	pcall(vise.storage.set, "alarm_guard", 0)
+	GUARD.tell(0)
 	pcall(Sound.stop)
 	pcall(Sound.timer_stop)
 	Sound.alarm_stop()

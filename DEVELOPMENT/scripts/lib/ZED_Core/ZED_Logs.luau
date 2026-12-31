@@ -73,6 +73,10 @@ function Logs.frame(dt: number): ()
 	end
 	T.t, T.frames, T.calls, T.saved, T.worst, T.what, T.mem = 0.0, 0, 0, 0, 0.0, "-", 0
 end
+-- plugins/ZED_DLC.asi, when it lets the game's own bank alarm ring again: how often it kept it silent
+pcall(function() vise.events.on("ZED_DLC_guard_said", function(d: any)
+	log_(string.format("bank alarm: the plugin kept the game's own alarm silent %s time(s)", tostring(type(d) == "table" and d.kept or "?")))
+end) end)
 -- Logs.audit
 local total, elapsed, by_name = 0, 0.0, {} :: { [string]: number }
 function Logs.count(name: any): ()

@@ -76,7 +76,7 @@ It has to say this (capital letters are fine). If it doesn't, delete the file an
 | I want to… | Do this |
 | :--- | :--- |
 | **Update** | Close the game and do the same steps again. Your progress is kept. If you changed `ZED_Settings.luau`, write down your numbers first, the file is replaced |
-| **Remove the mod** | Close the game. Delete `scripts/ZED_DLC.luau`, `scripts/lib/ZED_Core/`, the folders `ZED_Images`, `ZED_Sounds` and `ZED_Licenses` in `scripts/`, and `ZED_Bank.asi` and `ZED_BigBank.asi` in `plugins/` |
+| **Remove the mod** | Close the game. Delete `scripts/ZED_DLC.luau`, `scripts/lib/ZED_Core/`, the folders `ZED_Images`, `ZED_Sounds` and `ZED_Licenses` in `scripts/`, and `ZED_DLC.asi` in `plugins/` (older versions: `ZED_Bank.asi` and `ZED_BigBank.asi`) |
 | **Start over from zero** | Close the game and delete `scripts/.data/ZED_DLC.json`. That deletes your whole inventory of this mod (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. There is no way back. Your GTA VI save is not touched |
 
 ⚠️ Don't use it together with another mod that changes the same banks, such as the original Bank Heist Mod.

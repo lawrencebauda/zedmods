@@ -13,9 +13,7 @@ VODKA\                                   (VISE root)
 ├── plugins\                              ASI plugins
 │   ├── vise-luau.asi                     [VISE]  REQUIRED: runs every .luau script
 │   ├── vise-menu.asi, vise-textures.asi, vise-vfs.asi, vise-mnk.asi   [VISE]
-│   ├── ZED_Bank.asi                     [repo] [opt] keeps a cut vault alarm silent (built from plugin-src/ZED_Bank)
-│   └── ZED_BigBank.asi                  [repo] [opt] map card, bigger bag, closed message, whole stacks
-│                                                 (idle until the Luau event bridge is ported)
+│   └── ZED_DLC.asi                       [repo] [opt] keeps a cut vault alarm silent (delete old ZED_Bank.asi, ZED_BigBank.asi)
 └── scripts\
     ├── ZED_DLC.luau                      [repo]  REQUIRED main script (loads everything below)
     ├── lib\

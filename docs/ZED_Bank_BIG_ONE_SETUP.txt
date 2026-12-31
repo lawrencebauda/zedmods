@@ -50,15 +50,10 @@ Music:
   You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
   lib/ZED_Core/ZED_BigBank.luau.
 
-Optional companion plugins (DEVELOPMENT/plugins/ZED_Bank_*.asi; copy them into the VISE plugins folder):
-  plugins/ZED_BigBank.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
-                               bhm_heist / bhm_heist_here / bhm_heist_bag / bhm_heist_stacks. The upstream script
-                               sends those once a second; this mod's Luau does not send them yet, so the plugin
-                               stays idle here (it does nothing without the script).
-  plugins/ZED_Bank.asi  drops the game's robbery-site alarm call while a cut alarm is guarded. It reads the
-                               key "alarm_guard" from scripts\.data\bhm.json; this mod stores it in
-                               scripts\.data\ZED_DLC.json, so the guard never turns on for this mod.
-The core Luau mission works without any of them.
+Optional companion plugin (copy it into the VISE plugins folder, delete ZED_Bank.asi and ZED_BigBank.asi of older versions):
+  plugins/ZED_DLC.asi  drops the game's own bank alarm call while the alarm is cut. The script tells it with the VISE
+                               event ZED_DLC_guard. One hook, no thread, no file.
+The core Luau mission works without it.
 
 Credit: The Big One is adapted from Bank Heist Mod by SIEMIPIER,
 https://github.com/SIEMIPIER/Bank-Heist-Mod (v1.1.0). It has been changed (ported to ZED_BankHeist, optimised).

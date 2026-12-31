@@ -36,7 +36,12 @@ local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
 local KIT, yas_shop_close, yas_tick = Shop.KIT, Shop.yas_shop_close, Shop.yas_tick
 local State = {} :: any
 
-local GUARD = { on = false, t = 0.0, n = 0, hold = false, max = 5 }
+local GUARD = { on = false, t = 0.0, hold = false, max = 5 } :: any
+-- To plugins/ZED_DLC.asi: hold the game's own bank alarm back (1, counts for 6 seconds) or let it ring (0). A message, no file: up to build .237 it
+-- went through the save file, which was written anew every 2 seconds for it.
+function GUARD.tell(hold: number): ()
+	pcall(vise.events.emit, "ZED_DLC_guard", { hold = hold })
+end
 N.SET_MAX_WANTED = { "0x11DC91E6D75B42D3", "i32->" }
 N.GET_MAX_WANTED = { "0x1D4867B52FB3052E", "->i32" }
 
@@ -198,7 +203,7 @@ function SLOW.mission_pause(dt: number): boolean
 	end
 	if GUARD.on then
 		GUARD.on = false
-		pcall(vise.storage.set, "alarm_guard", 0)
+		GUARD.tell(0)
 	end
 	CustomPrompt.drop_all()
 	pcall(yas_shop_close)
