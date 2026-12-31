@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the scripts of INSTALL_RELEASES/ unreadable; dev/make_release.py runs it, never by hand.
-1. darklua takes out comments and types and renames every local variable and function. Lines keep their numbers: an error in a player's vise.log
-   stands on the same line in INSTALL_DEVELOPMENT/.
+1. darklua takes out comments and types, renames every local variable and function, and writes the whole file dense (no spacing or line breaks
+   kept). A player who hits a bug uses INSTALL_DEVELOPMENT/ (the README says so), whose log is readable, so the release needs no line numbers.
 2. Texts and native hashes go into one scrambled block per file, unscrambled once when the file loads (costs nothing while playing).
 3. The Luau compiler checks every file: one that it refuses stops the release.
 Files a player is meant to edit stay readable (KEEP). This hides the code from a quick look; nothing that runs on somebody's PC can be hidden for good."""
@@ -56,6 +56,14 @@ def value(lit):
     return bytes(out)
 
 
+def long_value(lit):
+    m = re.match(r"\[(=*)\[", lit)
+    lvl = len(m.group(1)); body = lit[2 + lvl:-(2 + lvl)]
+    if body[:1] == "\n": body = body[1:]
+    elif body[:2] == "\r\n": body = body[2:]
+    return body.encode("utf-8")
+
+
 def hide(text, name):
     seed = hashlib.sha256(name.encode()).digest()
     a, b = seed[0] | 1, seed[1]  # odd: every byte has its own partner
@@ -64,13 +72,17 @@ def hide(text, name):
         t = m[0]
         if t.isspace() or t.startswith("--"):
             out.append(t); continue
-        if t[0] in "\"'":
-            v = value(t)
-            call = prev in (")", "]") or re.match(r"[A-Za-z_]\w*$", prev) and prev not in WORDS  # f"text": has to stay as it is
+        longstr = t[:2] == "[[" or bool(re.match(r"\[=+\[", t))
+        if t[0] in "\"'" or longstr:
+            v = long_value(t) if longstr else value(t)
+            call = prev in (")", "]") or re.match(r"[A-Za-z_]\w*$", prev) and prev not in WORDS  # f"text" / f[[text]]: a call, must stay
             if v is not None and len(v) >= 6 and b"\0" not in v and not call and not (prev == "(" and before == "require"):
                 if v not in index:
                     list_.append(v); index[v] = len(list_)
                 t = f"_ZS[{index[v]}]"
+                # dense output drops the space after a keyword/name; _ZS starts with a word char, so keep a separator or e.g. return"x" becomes return_ZS[..]
+                if out and out[-1] and out[-1][-1].isalnum() or (out and out[-1].endswith("_")):
+                    t = " " + t
         before, prev = prev, t
         out.append(t)
     if not list_:
@@ -83,7 +95,7 @@ def hide(text, name):
 
 def run(folder):
     folder = pathlib.Path(folder)
-    rules = {"generator": "retain_lines", "rules": ["remove_comments", "remove_types", {"rule": "rename_variables", "include_functions": True}]}
+    rules = {"generator": "dense", "rules": ["remove_comments", "remove_types", {"rule": "rename_variables", "include_functions": True}]}
     done = 0
     with tempfile.TemporaryDirectory() as tmp:
         conf = pathlib.Path(tmp) / "c.json"
@@ -95,13 +107,10 @@ def run(folder):
             r = subprocess.run([tool("darklua"), "process", "-c", str(conf), str(path), str(made)], capture_output=True, text=True)
             if r.returncode or not made.exists():
                 sys.exit(f"{path.name}: darklua: {r.stdout}{r.stderr}")
-            lines = path.read_text(encoding="utf-8").count("\n")
-            text = re.sub(r"[ \t]+(?=\n)", "", hide(made.read_text(encoding="utf-8"), path.name))
+            text = hide(made.read_text(encoding="utf-8"), path.name)
             path.write_text(HEAD + text, encoding="utf-8", newline="\n")
             if path.stat().st_size > 256 * 1024:
                 sys.exit(f"{path.name}: over 256 KiB, VISE would not load it")
-            if abs(text.count("\n") - lines) > 1:
-                sys.exit(f"{path.name}: {text.count(chr(10))} lines, not {lines}: the numbers of errors would not fit")
             done += 1
     r = subprocess.run([tool("luau-compile"), "--null", *map(str, sorted(folder.rglob("*.luau")))], capture_output=True, text=True)
     if r.returncode or "Error" in r.stdout + r.stderr:
