@@ -4,7 +4,7 @@
 --
 --   local NPC = require("ZED_Core/ZED_NPC")
 -- 1. FOR EVERYBODY
---   NPC.ok(npc) / alive(npc)         there / there and not dead          NPC.down(npc)      dead or shot down      NPC.falls(npc)   falling or on the floor
+--   NPC.ok(npc) / alive(npc)         there / there and not dead          NPC.down(npc)      dead, down, knocked out  NPC.falls(npc)   falling or on the floor
 --   NPC.in_scenario(npc)             sits or stands in a pose of the game      NPC.fleeing(npc)       NPC.let_go(npc)   ends it softly
 --   NPC.go(npc, x, y, z, pace)       walks there, around the furniture        NPC.guard_hunt(...)   a guard after the alarm: fights, searches, goes back
 --   From one thing to the next without a jump: Animation.act in ZED_Animation.luau
@@ -42,7 +42,12 @@ local function dead(e: any): any -- nil = the game did not answer
 	return if ok then yes == true else nil
 end
 function NPC.alive(e: any): boolean return type(e) == "string" and NPC.ok(e) and dead(e) == false end
-function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true) end
+-- knocked out: the game leaves him at health 10 and calls him neither dead nor incapacitated. An order would make him stand up again.
+function NPC.knocked(e: any): boolean
+	local ok, health = pcall(vise.native.call, "ENTITY::GET_ENTITY_HEALTH", "h->i32", e)
+	return ok and type(health) == "number" and health > 0 and health <= 10
+end
+function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true or NPC.knocked(e)) end
 function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end -- PED::IS_PED_RAGDOLL
 function NPC.in_scenario(e: any): boolean return nat({ "0x7F07AEBCA854B5CF", "h,b->b" }, e, false) == true end -- PED::IS_PED_USING_ANY_SCENARIO
 function NPC.fleeing(e: any): boolean return nat({ "PED::IS_PED_FLEEING", "h->b" }, e) == true end
@@ -834,13 +839,26 @@ local dist = E.dist
 local log_ = E.log_
 local nat = E.nat
 NPC.GUARD = CFG
+-- the person of the bank who stands nearest to a place: name, metres (for vise.log)
+function NPC.nearest(x: number, y: number, z: number): (string, number)
+	local best, bd = "nobody", 99.0
+	for n, L in NPC.CROWD.live do
+		if not NPC.ok(L.e) then continue end
+		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, L.e, true)
+		if type(ex) == "number" and math.abs(ez - z) < 2.0 then
+			local d = math.sqrt((x - ex) ^ 2 + (y - ey) ^ 2)
+			if d < bd then best, bd = NPC.name(n), d end
+		end
+	end
+	return best, bd
+end
 
 NPC.CROWD = { live = {}, t = 0, show = true } :: any
 NPC.TYPES = {
 	guard = { "Guard", { "s_m_x_aa_securityguardbank_00", "s_f_x_aa_securityguardbank_00", "s_m_x_aa_securityguard_00", "s_f_x_aa_securityguard_00",
-		"s_m_x_aa_privatesecurityhighend_00", "g_m_m_penthouse_security_00" }, "stand_guard_unarmed" },
+		"s_m_x_aa_privatesecurityhighend_00" }, "stand_guard_unarmed" },
 	patrol = { "Walking guard", { "s_m_x_aa_securityguardbank_00", "s_f_x_aa_securityguardbank_00", "s_m_x_aa_securityguard_00", "s_f_x_aa_securityguard_00",
-		"s_m_x_aa_privatesecurityhighend_00", "g_m_m_penthouse_security_00" }, "stand_guard_unarmed" },
+		"s_m_x_aa_privatesecurityhighend_00" }, "stand_guard_unarmed" },
 	teller = { "Bank teller", { "s_f_x_aa_banktellerhigh_00", "s_m_x_aa_banktellerhigh_00", "s_f_x_aa_banktellermid_00", "s_m_x_aa_banktellermid_00",
 		"s_f_x_aa_banktellerlow_00", "s_m_x_aa_banktellerlow_00" }, "stand_wait" },
 	office = { "Office worker", { "s_f_x_aa_officeworkermid_00", "s_m_x_aa_officeworkermid_00", "a_f_m_aa_corporate_formal_mixed_high_00",
@@ -1259,7 +1277,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 	local guard = NPC.EYE_GUARD[n.kind] == true
 	-- A guard still falling or on the floor after a punch is not ordered yet (the alarm loop asks again every 0.15 s):
 	-- clearing his tasks mid-fall made him snap upright. Once he is up, the combat task replaces his old one smoothly.
-	if guard and NPC.falls(L.e) then return end
+	if guard and (NPC.falls(L.e) or NPC.down(L.e)) then return end
 	local sat = L.sit
 	if L.rise or NPC.rise(n, L, "alarm") then -- ordered as soon as he stands
 		L.calm = L.calm or sat
@@ -1293,7 +1311,7 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 	L.look = (L.look or 0) - step
 	if L.look > 0 then return end
 	L.look = 0.3
-	if NPC.falls(L.e) then return end -- falling or on the floor
+	if NPC.falls(L.e) or NPC.down(L.e) then return end -- falling, on the floor, knocked out: no orders
 	-- as at the small banks: the red zone is over AND the stars are gone for guard_calm_seconds
 	local Z = SLOW.heist.zones[99]
 	local calm = not (Z and not Z.retreating) and (E.clear or 0) >= (tonumber(CFG.guard_calm_seconds) or 8.0)
@@ -1387,7 +1405,7 @@ function NPC.eye_down(ped, L: any): boolean
 		L.hit = SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true or nil
 		if not L.hit then return false end
 	end
-	return nat(N.INCAPACITATED, L.e) == true or NPC.falls(L.e)
+	return nat(N.INCAPACITATED, L.e) == true or NPC.falls(L.e) or NPC.knocked(L.e)
 end
 function NPC.eye_dirty(): boolean
 	local E = NPC.EYE
@@ -1439,7 +1457,7 @@ end
 -- until she has been out of their sight, or in an allowed room, for WATCH seconds, then they go back. The alarm takes over as before when she does not leave.
 NPC.WATCH = 3.0
 function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number): ()
-	if L.rise or L.sit or NPC.falls(L.e) then return end
+	if L.rise or L.sit or NPC.falls(L.e) or NPC.down(L.e) then return end
 	local G = L.guards
 	if not G then
 		if not sees then return end

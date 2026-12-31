@@ -768,7 +768,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if C.at_door ~= best.door_id then -- what is offered here, once per visit, for vise.log
 		C.at_door = best.door_id
 		LOGN.n = 0
-		log_(string.format("doors: at %s, side %d: card %s, snap gun %s (allowed: %s), the game offers something: %s, reader on this side: %s", SLOW.door_name(best.door_id), side,
+		local who, far = NPC.nearest(q.x, q.y, best.z) -- somebody right at the door may take the place of the game's own prompt (D22, build .181)
+		log_(string.format("doors: at %s, side %d, nearest person %s %.1f m: card %s, snap gun %s (allowed: %s), the game offers something: %s, reader on this side: %s", SLOW.door_name(best.door_id), side, who, far,
 			tostring(card), tostring(gun), tostring(rule.snap_gun ~= false), tostring(native), tostring(pad ~= nil)))
 	end
 	if native and not (card and (pad or not picks)) then return end

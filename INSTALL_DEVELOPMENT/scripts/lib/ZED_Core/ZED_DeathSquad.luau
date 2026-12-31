@@ -12,7 +12,7 @@
 --   DeathSquad.big_alarm("why")             the big bank's alarm: our units report to the scene
 --   DeathSquad.frame(dt)                    every frame of the main tick: half spawned units      DeathSquad.watch(dt)  every frame: icons, FF-50
 --   DeathSquad.icons() / icons_clear()      the map icons of the officers, twice a second / none
---   DeathSquad.down(ped)                    dead or shot down        DeathSquad.is_ours(model) / is_pilot(ped)   one of our models        DeathSquad.waiting()  spawns to clean up
+--   DeathSquad.down(ped)                    dead, down, knocked out  DeathSquad.is_ours(model) / is_pilot(ped)   one of our models        DeathSquad.waiting()  spawns to clean up
 --
 -- What a zone holds (Core.SLOW.heist.zones[bank], 99 = the big bank): .officers .cruisers .cops .helicopter .spawn_state .marks
 -- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_DLC.luau.
@@ -340,11 +340,14 @@ function Squad.unit_orphans_tick(dt: number): ()
 end
 Squad.N_ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
 Squad.N_ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
--- dead, or shot down and not dead yet: GTA VI lets a shot officer lie "incapacitated" first
+-- dead, shot down and not dead yet (GTA VI lets a shot officer lie "incapacitated" first), or knocked out: then the game leaves him at health 10 and calls him
+-- neither dead nor incapacitated, so he kept his map icon (reported by the user, build .181)
 function Squad.down(ped: any): boolean
 	if ped == nil then return false end
 	local ok, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
-	return (ok and dead == true) or nat(N.INCAPACITATED, ped) == true
+	if (ok and dead == true) or nat(N.INCAPACITATED, ped) == true then return true end
+	local okh, health = pcall(ncall, "ENTITY::GET_ENTITY_HEALTH", "h->i32", ped)
+	return okh and type(health) == "number" and health > 0 and health <= 10
 end
 local function wrecked(vehicle: any): boolean
 	local ok, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", vehicle)
