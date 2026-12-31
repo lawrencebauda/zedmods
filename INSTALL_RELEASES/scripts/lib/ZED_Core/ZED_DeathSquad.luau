@@ -884,7 +884,7 @@ function Squad.marksman_fire(dt: number): ()
 			local guid = holds and clip_guid(O.ped) or nil
 			local loaded = guid and clip_read(O.ped, guid) or nil
 
-			if A.look >= 0.5 then
+			if A.look >= 0.5 and not Squad.lies(O) then
 				A.look = 0.0
 				local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, ff50, 0, false)
 				A.gone = ok and has ~= true and (A.gone or 0) + 1 or 0
@@ -1068,7 +1068,7 @@ function Squad.keep_armed(dt: number): ()
 			for _, O in ipairs(Z.officers or {}) do
 
 				if not O.arm_done or O.down or O.phase ~= "combat" and not O.marksman or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
-					or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or nat(IS_RAGDOLL, O.ped) == true or Squad.down(O.ped) then
+					or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or Squad.lies(O) or nat(IS_RAGDOLL, O.ped) == true or Squad.down(O.ped) then
 					O.bare_t = 0.0
 					continue
 				end
@@ -1091,6 +1091,10 @@ function Squad.keep_armed(dt: number): ()
 end
 
 local function officer_pursue(Z: any, O: any, player_ped: any, why: string, silent: boolean?): boolean
+	if Squad.lies(O) then
+		O.phase, O.patrol_timer, O.clear_t, O.owed = "combat", 0.0, 0.0, true
+		return true
+	end
 	pcall(ncall, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
 	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
 	pcall(ncall, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
@@ -1242,7 +1246,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 							if LOGS then log_("pursuit over: cruiser drives back to the bank; bank=" .. tostring(Z.i)) end
 						end
 					end
-				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
+				elseif not Squad.lies(O) and (O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0)) then
 					local radius = math.max(20.0, (Z.r or 25.0) + 8.0)
 
 					pcall(ncall, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, CFG.zone_foot_patrol_move_rate or 1.15)
@@ -1264,7 +1268,7 @@ function Squad.left_alone(dt: number): ()
 		for _, Z in pairs(list) do
 			local stars = nil
 			for _, O in ipairs(Z.officers or {}) do
-				if O.phase ~= "combat" or O.down or O.vault or O.lift or not zone_entity_exists(O.ped) then continue end
+				if O.phase ~= "combat" or O.down or O.vault or O.lift or Squad.lies(O) or not zone_entity_exists(O.ped) then continue end
 				stars = stars or stars_for(Z, her)
 				if O.has_flash then
 					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
@@ -1332,7 +1336,7 @@ function Squad.vault_patrol(dt: number): ()
 	local places = #Squad.VAULT + (ok and type(r) == "number" and math.abs(r) > 0.5 and 1 or 0)
 	local n, best, best_d = 0, nil, 90.0
 	for _, O in ipairs(Z.officers or {}) do
-		if O.down or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.vault = nil continue end
+		if O.down or Squad.lies(O) or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.vault = nil continue end
 		O.vault_off = math.max(0.0, (O.vault_off or 0.0) - step)
 		if not O.vault and (n >= want or not on or O.marksman or O.lift or O.phase ~= "combat" or O.vault_off > 0.0 or not O.arm_done) then continue end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
@@ -1554,6 +1558,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			if LOGS then log_(string.format("clean-up: officer did not get away in %.0f s, taken away out of her sight; bank=%s", Z.home_t, tostring(Z.i))) end
 			continue
 		end
+		if Squad.lies(O) then pending = true continue end
 		local officer_exists = zone_entity_exists(O.ped)
 		local vehicle_exists = zone_entity_exists(O.vehicle)
 		local officer_distance = officer_exists and distance_from_player(O.ped) or math.huge
@@ -2070,7 +2075,7 @@ function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz:
 		end
 		return
 	end
-	if O.board_off > 0.0 or CFG.zone_back_to_car == false or O.vault or O.lift or (O.phase ~= "combat" and O.pursuing ~= true) or fast < 8.0 then return end
+	if O.board_off > 0.0 or CFG.zone_back_to_car == false or O.vault or O.lift or Squad.lies(O) or (O.phase ~= "combat" and O.pursuing ~= true) or fast < 8.0 then return end
 	if nat(SLOW.N_IN_VEHICLE, her, false) ~= true or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or not zone_entity_exists(O.vehicle) or wrecked(O.vehicle) then return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 	local cx, cy = nat(N.GET_ENTITY_COORDS, O.vehicle, true)
@@ -4132,7 +4137,9 @@ function Squad.watch(dt: number): ()
 		local step = Squad.bare_look
 		Squad.bare_look = 0.0
 		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
-			local ok, err = pcall(Squad.keep_armed, step)
+			local ok, err = pcall(Squad.floor_look, step)
+			if not ok then if LOGS then log_("wounded officers: " .. tostring(err)) end end
+			ok, err = pcall(Squad.keep_armed, step)
 			if not ok then if LOGS then log_("weapons: " .. tostring(err)) end end
 			ok, err = pcall(Squad.harder, step)
 			if not ok then if LOGS then log_("harder: " .. tostring(err)) end end

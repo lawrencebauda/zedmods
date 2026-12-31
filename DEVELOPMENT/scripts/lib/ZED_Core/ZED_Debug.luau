@@ -942,6 +942,71 @@ function ESP.frame(dt: number?): ()
 	ESP.path = heli_path_items
 end
 
+-- THE PEN OF ALL ESP (build .240). The game shows 400 pieces a frame for all scripts together and every LETTER is one: with labels, menu and props on, the mod was at the limit all the time
+-- (vise.log of build .238: 12,242 warnings "script sprites 360/400"), so labels, and whatever was drawn after them, were missing or came and went. The ESP now draws with VISE's own overlay,
+-- which has no such limit, and leaves the 400 to the prompts, signs and puzzles. Without the overlay (enable_overlay = false in vise.ini) it draws as before.
+-- pen() = the pen for this frame: Draw.width / height / cap_size / count / rect / shape / text, as with UI.draw. Its pieces are collected in the tick and drawn by the overlay.
+local Over = { list = {} :: { any }, n = 0, frame = -1, seen = 0, beat = 0, idle = 0, scale = 0.7 / 0.526 } :: any -- scale: ui_kit counts the em, the overlay the line height
+function Over.width(): number return UI.draw.width() end
+function Over.height(): number return 1080 end
+function Over.cap_size(cap: number, _face: any): number return cap / 0.7 end
+function Over.count(): number return 0 end
+local function add_piece(kind: number, x: number, y: number, w: any, h: any, c: any, align: any): ()
+	local now = Core.frame()
+	if Over.frame ~= now then Over.frame, Over.n = now, 0 end
+	if Over.n >= 1500 or x ~= x or y ~= y or math.abs(x) > 1e5 or math.abs(y) > 1e5 then return end
+	Over.n += 1
+	local p = Over.list[Over.n]
+	if not p then
+		p = {}
+		Over.list[Over.n] = p
+	end
+	p[1], p[2], p[3], p[4], p[5], p[10] = kind, x, y, w, h, align
+	if c then p[6], p[7], p[8], p[9] = c[1] / 255, c[2] / 255, c[3] / 255, c[4] or 1 else p[6], p[7], p[8], p[9] = 1, 1, 1, 1 end
+end
+function Over.rect(x: number, y: number, w: number, h: number, c: any): () add_piece(1, x, y, w, h, c, 0) end
+function Over.shape(_name: string, x: number, y: number, w: number, h: number, c: any): () add_piece(1, x, y, w, h, c, 1) end
+function Over.text(s: string, x: number, y: number, o: any): () add_piece(2, x, y, tostring(s), (o.size or 14) * Over.scale, o.color, o.align == "center" and 1 or o.align == "right" and 2 or 0) end
+local function over_draw(): () -- in the overlay's callback: no question to the game in here
+	Over.beat = Core.frame()
+	-- the game rests (pause menu, loading): what was drawn last goes away
+	if Over.seen ~= Over.frame then Over.seen, Over.idle = Over.frame, 0 else Over.idle += 1 end
+	if Over.n == 0 or Over.idle > 12 or Core.frame() - Over.frame > 2 then return end
+	local ui = (vise :: any).ui
+	local W, H = ui.viewport_size()
+	if type(W) ~= "number" or W < 1 or H < 1 then return end
+	local kx, ky = W / UI.draw.width(), H / 1080
+	for i = 1, Over.n do
+		local p = Over.list[i]
+		local x, y, a = p[2] * kx, p[3] * ky, p[9]
+		if p[1] == 1 then ui.draw_rect(x, y, p[4] * kx, p[5] * ky, p[6], p[7], p[8], a, p[10] == 1 and p[4] * kx / 2 or 0)
+		else
+			local size = p[5] * ky
+			y -= size * 0.285 -- the kit counts from the top of the capitals
+			ui.draw_text_px(x + 1, y + 1, p[4], size, 0, 0, 0, a * 0.85, 1, p[10])
+			ui.draw_text_px(x, y, p[4], size, p[6], p[7], p[8], a, 1, p[10])
+		end
+	end
+end
+if UI and type((vise :: any).ui) == "table" and type((vise :: any).ui.on_hud) == "function" and type((vise :: any).ui.draw_text_px) == "function" and type((vise :: any).ui.viewport_size) == "function" then
+	Over.ready = pcall((vise :: any).ui.on_hud, function()
+		if Over.broken then return end
+		local ok, err = pcall(over_draw)
+		if not ok then
+			Over.broken = true
+			if LOGS then log_("ESP: the overlay does not work, back to the game's own pieces: " .. tostring(err)) end
+		end
+	end)
+end
+local function pen(): any
+	local over = Over.ready == true and not Over.broken and Over.beat > 0 and Core.frame() - Over.beat < 60
+	if over ~= Over.on and Core.frame() > 120 then
+		Over.on = over
+		if LOGS then log_(over and "ESP: drawn with VISE's overlay, no limit of 400 pieces" or "ESP: VISE's overlay is off, drawn with the game's pieces (400 a frame)") end
+	end
+	return over and Over or UI.draw
+end
+
 -- ALL OF IT off, again: on ("ALL ESP" in the menu, esp_key, Numpad +), without touching the settings. Only where debug_esp = true, so only in
 -- DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
 -- What comes back is what was on before. After a restart everything is as the settings say.
@@ -978,8 +1043,11 @@ function ESP.start(): ()
 	if UI then
 		pcall(function()
 			local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- its faded prompts are drawn first, so they always get their sprites
-			CustomPrompt.after(function(Draw: any, _dt: number, okf: boolean, spent: any)
+			CustomPrompt.after(function(_kit: any, _dt: number, okf: boolean, spent: any)
 				if ESP.hidden then return end -- switched off with the key; the prompts above are part of the game
+				local Draw = pen()
+				local free = Draw == Over -- no limit
+				local words = free and Over.text or UI.text
 				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
 				-- switches live in settings big_one (door_esp, ...).
 				local DD = ESP.DOORS
@@ -990,11 +1058,12 @@ function ESP.start(): ()
 					if ESP.ROOMS and ESP.ROOMS.on then left = #ESP.items > 0 and 60 or 90 end -- leaves room for the boundary dots
 					if CFG.xyz_esp == true then left = math.min(left, 60) end -- the xyz numbers need room as well
 					if okf then left = math.max(30, left - spent) end
+					if free then left = 1e9 end
 					local function put(text: string, sx: number, sy: number, colour: any): boolean
 						local cost = #string.gsub(text, " ", "")
 						if cost > left then return false end
 						left -= cost
-						UI.text(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
+						words(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
 						return true
 					end
 					local shown, full = 0, 0
@@ -1053,6 +1122,7 @@ function ESP.start(): ()
 						local okd, drawn = pcall(function() return (Draw :: any).count() end)
 						if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
 						if CFG.xyz_esp == true then budget = math.min(budget, 45) end
+						if free then budget = 400 end
 						for _, d in RE.list do -- nearest first
 							if budget <= 0 then break end
 							local u, v = spot(d.x, d.y, d.z)
@@ -1069,7 +1139,7 @@ function ESP.start(): ()
 								local u, v = spot(l.x, l.y, l.z)
 								if u and v and not used[l.kind] then
 									used[l.kind] = true
-									UI.text(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
+									words(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
 									shown += 1
 								end
 							end
@@ -1081,11 +1151,11 @@ function ESP.start(): ()
 							local u, v = spot(it.x, it.y, it.z)
 							if u and v then
 								Draw.shape("circle", u - 5, v - 5, 10, 10, gold)
-								UI.text(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
+								words(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
 							end
-							UI.text(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
+							words(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
 						end
-						if RE.on then UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
+						if RE.on then words(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
 							{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
 					end
 				end
@@ -1095,7 +1165,7 @@ function ESP.start(): ()
 					local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
 					local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
 					-- No shadow copy: ui_kit draws one sprite per glyph, so it doubled the HUD cost per label.
-					UI.text(item.text, x, y, opts)
+					words(item.text, x, y, opts)
 				end
 				for _, dot in ipairs(ESP.path) do
 					local x, y = dot.x * Draw.width(), dot.y * Draw.height()
@@ -1103,7 +1173,7 @@ function ESP.start(): ()
 					Draw.rect(x - 2.0, y - 2.0, 4.0, 4.0, colour)
 				end
 				for n, line in ipairs(ESP.status) do
-					UI.text(line, 26, 132 + (n - 1) * 23,
+					words(line, ESP.prop_menu and ESP.prop_menu.open and 296 or 26, 132 + (n - 1) * 23, -- beside the menu
 						{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
 				end
 			end)
@@ -1221,9 +1291,9 @@ local function xyz_start(near: any): ()
 	UI.hud(function(_dt: number)
 		local at = ESP.here
 		if not at or not xyz_on() or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
-		local Draw = UI.draw
+		local Draw = pen()
 		local okc, used = pcall(function() return (Draw :: any).count() end)
-		local left = math.clamp(345 - (okc and type(used) == "number" and used or 150), 60, CFG.prop_esp == true and 110 or 170) -- letters
+		local left = Draw == Over and 1e9 or math.clamp(345 - (okc and type(used) == "number" and used or 150), 60, CFG.prop_esp == true and 110 or 170) -- letters
 		local size = Draw.cap_size and Draw.cap_size(13, "condensed") or 19
 		local function text(s: string, x: number, y: number, c: any, align: string): () left -= #string.gsub(s, " ", "") Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
 		local WHITE, GOLD, CYAN = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
@@ -1617,21 +1687,21 @@ local function menu_draw(Draw: any): ()
 	text("NUM 8 2 / 4 6 / 5", x + 13, y + 32 + #ROWS * row + 6, GREY, "left")
 	if not M.drawn then
 		M.drawn = true
-		local okc, used = pcall(function() return (Draw :: any).count() end)
-		if LOGS then log_("ESP menu: on the screen, pieces in this frame " .. tostring(okc and used)) end
+		local okc, used = pcall(function() return (UI.draw :: any).count() end)
+		if LOGS then log_("ESP menu: on the screen, the game's pieces in this frame " .. tostring(okc and used)) end
 	end
 end
 local function props_start(): ()
 	menu_load()
 	if not UI then return end
 	UI.hud(function(_dt: number)
-		if ESP.prop_menu.open and CFG.debug_esp == true and not SLOW.big_puzzle and not (UI.busy and UI.busy()) then menu_draw(UI.draw) end
+		if ESP.prop_menu.open and CFG.debug_esp == true and not SLOW.big_puzzle and not (UI.busy and UI.busy()) then menu_draw(pen()) end
 	end)
 	UI.hud(function(_dt: number)
 		if #ESP.props == 0 or not ESP.here or CFG.prop_esp ~= true or CFG.debug_esp ~= true or ESP.hidden or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
-		local Draw = UI.draw
+		local Draw = pen()
 		local okc, used = pcall(function() return (Draw :: any).count() end)
-		local left = math.clamp(350 - (okc and type(used) == "number" and used or 250), 0, 200) -- what the others have left
+		local left = Draw == Over and 1e9 or math.clamp(350 - (okc and type(used) == "number" and used or 250), 0, 200) -- what the others have left
 		if left < 20 then ESP.prop_mid = nil return end
 		local W, size = Draw.width(), Draw.cap_size and Draw.cap_size(11, "condensed") or 16
 		local bx, by, seen, mid, best = buffer.create(4), buffer.create(4), {}, nil, 1e9
@@ -1702,7 +1772,7 @@ function ESP.overlay(nearest_vault: any): ()
 		UI.hud(function(dt: number)
 			local f = SLOW.ease("overlay", ESP.borders == true and CFG.debug_esp == true and not ESP.hidden, dt)
 			if f <= 0 then return end
-			local Draw = UI.draw
+			local Draw = pen()
 			local cx, cy, cz = nat(N.CAM_COORD)
 			local rx, _, rz = nat(N.CAM_ROT, 2)
 			local at = SLOW.at
@@ -1714,7 +1784,7 @@ function ESP.overlay(nearest_vault: any): ()
 			local focal = 540 / math.tan(math.rad(fov) / 2)
 			local W = Draw.width()
 			local sx, cxr, sr, cr = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
-			local budget = 180
+			local budget = Draw == Over and 900 or 180
 			local function dot(x: number, y: number, z: number, c: any, s: number?)
 				local dx, dy, dz = x - cx, y - cy, z - cz
 				local depth = -dx * sr * cxr + dy * cr * cxr + dz * sx

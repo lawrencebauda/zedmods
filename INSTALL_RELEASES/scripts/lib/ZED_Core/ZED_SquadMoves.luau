@@ -7,6 +7,64 @@ local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log,
 
 return function(Squad: any, X: any): ()
 
+local RAGDOLL, FLEES = { "0xA7E3A4AAB81B1688", "h->b" }, { "PED::IS_PED_FLEEING", "h->b" }
+local lie_said = 0
+local function lie_say(text: string): ()
+	if lie_said < 40 then
+		lie_said += 1
+		if LOGS then log_("wounded officers: " .. text) end
+	end
+end
+function Squad.lies(O: any): boolean
+	local F = O.floor
+	return F ~= nil and F.free <= 0.0
+end
+function Squad.floor_look(step: number): ()
+	local her = player()
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			for _, O in ipairs(Z.officers or {}) do
+				local F = O.floor
+				if not O.ped or not X.exists(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+					O.floor = nil
+					continue
+				end
+				if O.down or nat(RAGDOLL, O.ped) == true or nat(N.INCAPACITATED, O.ped) == true then
+					if not F then
+						F = { t = 0.0, runs = 0, free = 0.0 }
+						O.floor = F
+					end
+					F.t, F.runs, F.free = 0.0, 0, 0.0
+					continue
+				end
+				if not F then continue end
+				F.t += step
+				F.free = math.max(0.0, F.free - step)
+				local speed = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, O.ped)) or 0.0
+				F.runs = speed > 0.9 and F.runs + 1 or 0
+				if F.runs >= 3 then
+					O.floor = nil
+					if F.told then lie_say("one is on the move again, he goes on") end
+					if O.owed then
+						O.owed = nil
+						if her and O.phase == "combat" and not O.lift and not O.vault then X.pursue(Z, O, her, "he is up again", true) end
+					end
+				elseif F.t >= 2.0 and not F.told then
+					F.told = true
+					F.flees = nat(FLEES, O.ped) == true
+					if LOGS then lie_say(string.format("one lies there, no orders for him (fleeing=%s, %.1f m/s)", tostring(F.flees), speed)) end
+				elseif F.t >= 12.0 and not F.tried then
+					F.tried = true
+					if nat(FLEES, O.ped) ~= true then
+						F.free = 1.5
+						if LOGS then lie_say("one has not moved for 12 s but does not flee: one order, then he is left alone") end
+					end
+				end
+			end
+		end
+	end
+end
+
 local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
 local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" }
 local SET_ENGINE = "0x74B9AB107423A466"
@@ -149,7 +207,7 @@ function Squad.lift_tick(step: number): ()
 		L.off = 3.0
 		local near = {}
 		for _, O in ipairs(Z.officers or {}) do
-			if O.down or O.marksman or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+			if O.down or O.marksman or O.phase ~= "combat" or not O.arm_done or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
 			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 			if type(x) == "number" and z < 40.0 then near[#near + 1] = { O = O, d = dist(x, y, z, L.x, L.y, L.z) } end
 		end
@@ -171,7 +229,7 @@ function Squad.lift_tick(step: number): ()
 
 	for i = #R.list, 1, -1 do
 		local O = R.list[i].O
-		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then
+		if O.down or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) then
 			O.lift = nil
 			table.remove(R.list, i)
 		end
@@ -369,7 +427,7 @@ function Squad.deep_tick(dt: number): ()
 			table.remove(D.list, i)
 			if why and Z and her then X.pursue(Z, O, her, why, true) end
 		end
-		if O.down or not X.exists(O.ped) or Squad.down(O.ped) then out() continue end
+		if O.down or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) then out() continue end
 		if not on then out("she is not down there any more") continue end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 		if type(x) ~= "number" then continue end
@@ -423,7 +481,7 @@ function Squad.deep_tick(dt: number): ()
 	most -= here
 	if #D.list >= most then return end
 	for _, O in ipairs(Z.officers or {}) do
-		if O.down or O.marksman or O.lift or O.push_off or O.phase ~= "combat" or not O.arm_done or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+		if O.down or O.marksman or O.lift or O.push_off or O.phase ~= "combat" or not O.arm_done or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 		if type(x) ~= "number" then continue end
 		local d = dist(x, y, z, hx, hy, hz)
@@ -483,7 +541,7 @@ function Squad.flash_look(step: number): ()
 				if O.saw.t > math.max(0.0, tonumber(CFG.zone_flash_memory) or 8.0) then O.saw = nil end
 			end
 			local W = O.saw
-			if not W or FL.off > 0.0 or O.marksman or O.flash_wait > 0.0 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or Squad.down(O.ped) then continue end
+			if not W or FL.off > 0.0 or O.marksman or O.flash_wait > 0.0 or Squad.lies(O) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or Squad.down(O.ped) then continue end
 			local far = dist(x, y, z, W.x, W.y, W.z)
 			if far > FL.near and far < best_d and math.abs(W.z - z) < 5.0 then best, best_d, best_Z = O, far, Z end
 		end
