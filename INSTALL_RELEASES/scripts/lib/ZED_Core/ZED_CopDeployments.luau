@@ -76,6 +76,8 @@ return {
 	zone_big_ff50_shot_seconds = 2.0, -- BIG BANK only: officers with the FF-50 have ONE round per reload; at least this many seconds between two shots; 0 = full magazines
 	zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you have stars
 	zone_flash = true, -- ALL BANKS: every officer of ours has one flash grenade in his pocket; using it is up to the game's own AI; false = none
+	zone_big_harder = true, -- BIG BANK only: after its alarm, the longer you stay inside the harder it gets: better aim, faster replacements, more officers who push harder; false = always the same
+	zone_big_harder_seconds = 45, -- BIG BANK only: seconds inside for one level, there are 4
 	zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 	zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	zone_cruiser_upgrade = true,   -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power

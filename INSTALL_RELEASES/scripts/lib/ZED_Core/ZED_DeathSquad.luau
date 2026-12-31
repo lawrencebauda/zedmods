@@ -118,7 +118,7 @@ local function big_extra(Z: any): number
 	return Z.i == 99 and math.clamp(math.floor(tonumber(CFG.zone_big_extra) or 4), 0, 12) or 0
 end
 local function cruisers_max(Z: any): number
-	return (CFG.zone_cruisers_max or 3) + math.ceil(big_extra(Z) / 2)
+	return (CFG.zone_cruisers_max or 3) + math.ceil((big_extra(Z) + (Z.level or 0)) / 2)
 end
 -- At most zone_big_ff50_max of them at the same time: when one is down, one who comes later can carry the rifle again. (Build .149 counted all of a scene
 -- together: three came in the first two cars, fell, and nobody had one after that; vise.log, 2026-12-30.) Those of the alarm before count as well.
@@ -643,6 +643,63 @@ local function big_unit_new(Z: any, ped: any, marksman: any, extra: any): ()
 	if extra then Z.marks_free -= 1 end
 	log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or ""))
 end
+-- THE LONGER SHE STAYS INSIDE, THE HARDER IT GETS (zone_big_harder, as wished by the user, 2026-12-31). After the big bank's alarm, every zone_big_harder_seconds
+-- that she spends IN the building is one level, four at most. Outside the time stands still, the level stays; a new alarm starts at 0 again.
+--   aim       officers with the usual weapon, and those with the FF-50 on top of zone_big_ff50_accuracy
+--   again     part of zone_big_again after which a fallen one is replaced, never less than 12 s; every level also sends one officer more
+--   push      how hard they come: only the game's own combat settings (Squad.press), where they go and what they do stays the game's business
+Squad.HARD = {
+	[0] = { aim = 0, ff50 = 0, again = 1.0, charge = 1.0 }, -- aim 0 = the game's own (45)
+	{ aim = 55, ff50 = 4, again = 0.75, charge = 0.75 },
+	{ aim = 65, ff50 = 8, again = 0.5, charge = 0.5 },
+	{ aim = 75, ff50 = 12, again = 0.35, charge = 0.3 },
+	{ aim = 85, ff50 = 15, again = 0.2, charge = 0.15 },
+} :: any
+local function hard(Z: any): any return Squad.HARD[Z.i == 99 and CFG.zone_big_harder ~= false and Z.level or 0] end
+local function big_again(Z: any): number
+	return math.max(math.min(12.0, tonumber(CFG.zone_big_again) or 60.0), (tonumber(CFG.zone_big_again) or 60.0) * hard(Z).again)
+end
+-- eCombatAttributes and eCombatFloats: VISE, ped-flags-anims-tasks-1.0.2.1.md; Kerosene, src/builds/b1794606036.h
+function Squad.press(Z: any, O: any): ()
+	local first = not O.pressed
+	O.pressed = Z.level
+	if O.marksman then return end -- they shoot from where they are
+	if first then
+		for _, a in { 7, 17, 43, 48 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, a, true) end -- AlwaysFight, CanChaseTargetOnFoot, DisableFleeFromCombat, DisablePinnedDown
+		pcall(ncall, "PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", O.ped, 2) -- WillAdvance
+		pcall(ncall, "PED::SET_PED_COMBAT_ABILITY", "h,i32->", O.ped, 2) -- Professional
+	end
+	if Z.level >= 2 then pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 80, true) end -- PermitChargeBeyondDefensiveArea
+	for _, id in { 61, 62, 44 } do -- TriggerChargeTimeFar, TriggerChargeTimeNear, MinimumDistanceToTarget: a part of what the game gave him
+		O.press_was = O.press_was or {}
+		if O.press_was[id] == nil then
+			local ok, v = pcall(ncall, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, id)
+			O.press_was[id] = ok and type(v) == "number" and v == v and v > 0 and v or false
+		end
+		if O.press_was[id] then pcall(ncall, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, id, O.press_was[id] * hard(Z).charge) end
+	end
+end
+function Squad.harder(dt: number): () -- four times a second, from Squad.watch
+	local Z, her = SLOW.heist.zones[99], player()
+	if CFG.zone_big_harder == false or SLOW.paused or not Z or not her or not SLOW.big_place then return end
+	Z.level = Z.level or 0
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) == "number" and Z.marks and (Z.quiet or (tonumber(nat(N.GET_WANTED, her)) or 0) > 0) and SLOW.big_place(x, y, z) == "in" then
+		Z.heat = (Z.heat or 0.0) + dt
+		local level = math.min(#Squad.HARD, math.floor(Z.heat / math.max(5.0, tonumber(CFG.zone_big_harder_seconds) or 45.0)))
+		if level > Z.level then
+			Z.level = level
+			Z.marks_free += 1
+			local again = big_again(Z)
+			for i, t in Z.marks_wait do Z.marks_wait[i] = math.min(t, again) end
+			log_(string.format("big bank: harder, level %d of %d after %.0f s inside: aim %d, the fallen are replaced after %.0f s, one officer more", level, #Squad.HARD, Z.heat, hard(Z).aim, again))
+		end
+	end
+	if Z.level == 0 then return end
+	for _, O in ipairs(Z.officers or {}) do
+		if O.pressed ~= Z.level and O.arm_done and not O.down and zone_entity_exists(O.ped) then Squad.press(Z, O) end
+	end
+end
 -- who fell, whose time is up; returns the places to fill now
 local function big_units_tick(Z: any, step: number): number
 	if not Z.marks then Z.marks, Z.marks_wait, Z.marks_free = {}, {}, big_extra(Z) end
@@ -659,7 +716,7 @@ local function big_units_tick(Z: any, step: number): number
 		for ped in pairs(Z.marks) do
 			if not zone_entity_exists(ped) or Squad.down(ped) then
 				Z.marks[ped] = nil
-				local again = math.max(1.0, tonumber(CFG.zone_big_again) or 60.0)
+				local again = big_again(Z)
 				table.insert(Z.marks_wait, again)
 				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
 			end
@@ -681,15 +738,17 @@ local function marksman_aim(Z: any, step: number): ()
 	Z.aim_t = (Z.aim_t or 0.0) + step
 	if Z.aim_t < 1.0 then return end
 	Z.aim_t = 0.0
-	local want = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100))
-	if want <= 0 then return end -- 0 = the game's own aim
+	local rifle, H = math.floor(math.clamp(tonumber(CFG.zone_big_ff50_accuracy) or 80, 0, 100)), hard(Z)
+	if rifle > 0 then rifle = math.max(rifle, math.min(95, rifle + H.ff50)) end
 	for _, O in ipairs(Z.officers or {}) do
-		if O.marksman and not O.down and zone_entity_exists(O.ped) then
+		local want = O.marksman and rifle or H.aim -- 0 = the game's own aim
+		if want > 0 and not O.down and zone_entity_exists(O.ped) then
 			local ok, has = pcall(ncall, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
 			if not ok or type(has) ~= "number" or math.abs(has - want) > 1 then
 				local set = pcall(ncall, "PED::SET_PED_ACCURACY", "h,i32->", O.ped, want)
 				O.aim_n = (O.aim_n or 0) + 1
-				if O.aim_n <= 2 then
+				if O.aim_n <= 2 or O.aim_was ~= want then
+					O.aim_was = want
 					local ok2, now = pcall(ncall, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
 					wlog(Z, O, string.format("aim: was %s, set to %d (accepted=%s), reads %s", tostring(has), want, tostring(set), ok2 and tostring(now) or "nothing"))
 				end
@@ -2013,7 +2072,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending"))
 				if P.route_started and not P.partner_roll then
 					Z.spawn_state = nil
-					Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
+					Z.spawn_cooldown = (CFG.zone_patrol_refresh or 6.0) * (Z.level and Z.level >= 2 and 0.5 or 1.0)
 				end
 			end
 			return
@@ -2057,7 +2116,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		-- after the other was sent)
 		if P.driver and P.route_started and (not P.partner_roll or P.partner_done) then
 			Z.spawn_state = nil
-			Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
+			Z.spawn_cooldown = (CFG.zone_patrol_refresh or 6.0) * (Z.level and Z.level >= 2 and 0.5 or 1.0)
 			return
 		end
 		if P.driver and not P.route_started then
@@ -3158,6 +3217,8 @@ function Squad.watch(dt: number): ()
 		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
 			local ok, err = pcall(Squad.keep_armed, step)
 			if not ok then log_("weapons: " .. tostring(err)) end
+			ok, err = pcall(Squad.harder, step)
+			if not ok then log_("harder: " .. tostring(err)) end
 			ok, err = pcall(Squad.left_alone, step)
 			if not ok then log_("officers: " .. tostring(err)) end
 		end

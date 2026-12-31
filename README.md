@@ -91,6 +91,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 
 **At the Big One it gets harder:**
 - After its alarm, our officers **stay after you until all your stars are gone**, wherever you go, together with the game's own police.
+- **The longer you stay inside, the harder it gets.** Every 45 seconds our officers aim better, push harder and are replaced faster, and one more joins them. There are 4 levels.
 - Every officer who falls is replaced after 60 seconds. If you outrun them, others join in near you.
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
 - The other officers show on your minimap only while they are **inside the bank**.
@@ -126,6 +127,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_big_hunt` | true | Big One: officers stay after you until your stars are gone |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_big_extra` | 4 | Big One: extra officers |
+| `zone_big_harder_seconds` | 45 | Big One: seconds inside until the next, harder level |
 | `zone_big_ff50_chance` / `_max` | 0.45 / 3 | Big One: chance of an FF-50, and how many at once |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 
