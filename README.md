@@ -77,22 +77,26 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 4. **Wipe the recordings** in the server room.
 5. Place the charge on the vault door, run, take the money and get away.
 
-- Each of the three puzzles gives you 3 tries. Taking damage closes the card puzzle.
+- Each of the three puzzles gives you 3 tries. Taking damage closes the card puzzle, and so does walking away from the PC.
 - In restricted rooms every guard who sees you turns to you. One walks up and warns you before he calls it in, with less time at every warning.
 - For everything else only a real witness of the game counts, as at the small banks. Stop them and the alarm stays silent.
-- You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm.
+- You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm. One door has its own **BREACH** prompt.
+- With any bank card the garage door is unlocked. It stays shut until you use its switch.
 - Afterwards the bank stays closed for 3 game days.
 
 ## Police
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast, bulletproof cruisers with tactical officers, and a black helicopter.
 - **They never appear in front of you,** only where your camera isn't looking.
+- **They keep coming:** knocked out counts as down too, that officer loses his map icon and is replaced.
 - **When your stars are gone,** they walk back to their cars and drive away.
 
 **At the Big One it gets harder:**
 - After its alarm, our officers **stay after you until all your stars are gone**, wherever you go, together with the game's own police.
 - **The longer you stay inside, the harder it gets.** Every 45 seconds our officers aim better, push harder and are replaced faster, and one more joins them. There are 4 levels.
-- Every officer who falls is replaced after 60 seconds. If you outrun them, others join in near you.
+- Every officer who falls is replaced after 60 seconds, later after 12. If you outrun them, others join in near you.
+- **Locked doors don't stop them.** Officers, and the bank's guards after the alarm, open them and walk through. You can slip in behind them.
+- **Two officers patrol the basement** around the vault as long as they don't see you.
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
 - The other officers show on your minimap only while they are **inside the bank**.
 
@@ -112,9 +116,10 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 Vault music is off and no song is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 
 ## Settings
-- **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**.
+- **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**. The volume of the drill, the PC and the code puzzle is there too.
 - **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. Every setting is explained there and works as soon as you save.
-- **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder.
+- **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder. `faded = true` makes a prompt grey, pressing it does nothing.
+- **Sounds:** in `scripts/ZED_Sounds/`. Put another file there under the same name to change one.
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
@@ -129,8 +134,11 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_big_hunt` | true | Big One: officers stay after you until your stars are gone |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_big_extra` | 4 | Big One: extra officers |
+| `zone_big_vault_patrol` | 2 | Big One: officers who patrol the basement, 0 = none |
+| `units_open_doors` | true | Big One: officers and guards open locked doors |
 | `zone_big_harder_seconds` | 45 | Big One: seconds inside until the next, harder level |
 | `zone_big_ff50_chance` / `_max` | 0.45 / 3 | Big One: chance of an FF-50, and how many at once |
+| `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 
 ## Compared with the Bank Heist Mod by SIEMIPIER
@@ -189,7 +197,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | **Guards** | Warn you, then attack | Warn you, attack when they see you, look where they lost you, and go back to their posts |
 | **What people say** | Written lines as subtitles | The game's own voices, and the game's own notices |
 | **Moving to a PC or door** | She is put on the spot | She walks there, turns, puts her weapon away and draws it again |
-| **Code puzzle** | Only ends when you win, lose or leave | Any damage closes it and gives you control back. It opens with a glitch |
+| **Code puzzle** | Only ends when you win, lose or leave | Five lanes, arrow keys, music and sounds. Any damage closes it and gives you control back. A glitch when it opens and when you leave |
 | **Key cards** | Built from your game files by the installer | Models that are in the game already, nothing to build |
 
 ### Screen, sound and settings
