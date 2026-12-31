@@ -3,6 +3,7 @@
 [INFO] loaded native map build='1.0.2.1' entries=6829 from 'natives.1.0.2.1.json'
 [INFO] loaded profile build='1.0.2.1' executable='game_scarlett_master.exe' image_size=184995840 coff_timestamp=0x6AF783D4 from '1.0.2.1.json'
 [INFO] native map catalog load complete: files=1, entries=6829
+[INFO] update reminder: newer release 1.2.5
 [INFO] matched target image: build='1.0.2.1' executable='game_scarlett_master.exe' base=0x00007FF8C0A30000 image_size=184995840 coff_timestamp=0x6AF783D4
 [INFO] game ui: archive factory hooks installed
 [INFO] modshop: startup PSO hooks idle (status=idle, no declarative mods queued)
@@ -13,8 +14,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] update reminder: newer release 1.2.5
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 592 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 581 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -108,7 +108,8 @@
 [INFO] ZED_BigBank: marker to place + index: ready (+0x3CD0510)
 [INFO] ZED_BigBank: light a place up: ready (+0x3E907E0)
 [INFO] ZED_BigBank: card words: ready (+0x4509C50)
-[INFO] ZED_BigBank: card numbers: ready (+0x3CD18A0)
+[WARN] hook at image+0x3cd18a0 refused: the process's threads could not be suspended for the patch
+[WARN] ZED_BigBank: card numbers: unavailable (+0x3CD18A0)
 [INFO] ZED_BigBank: card names: ready (+0x3CD1900)
 [INFO] ZED_BigBank: bag size: ready (+0x3E8CA20)
 [INFO] ZED_BigBank: closed message: ready (+0x44C1970)
@@ -150,7 +151,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=18 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=19 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -178,10 +179,10 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=131 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=54 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 111 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 0000000000AA0F7A
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 34 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 0000000000450E12
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
@@ -189,7 +190,7 @@
 [INFO] controller: no PlayStation controller found yet (keeps looking)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0x43B14B526468229,0x200016B36465F) pos=(250.6,356.4,5.5) clock=14:00 base=0x7FF8C0A30000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x21282C2688F21307,0x200016B36485A) pos=(250.6,356.4,5.5) clock=14:00 base=0x7FF8C0A30000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -213,7 +214,7 @@
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8C0A30000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
 [INFO] overlay: game picture 3840x2160, game window 1533x847
@@ -222,53 +223,53 @@
 [INFO] song: hooked the radio song / artist text natives at game+4C0BBD0 / game+4C0BD00 (answer only for Custom)
 [INFO] meta: hooked audio metadata lookup at game+4E7E0F0 (answers only for Custom)
 [INFO] world mix: the game's station list picker answers the mod's own station lists (tuning by name)
-[INFO] text: template +00: 00007ff8c6f31a20 0000000ec3562c72
-[INFO] text: template +10: 00007ff8c6f31a20 0000000ec3562c8d
-[INFO] text: template +20: 00007ff8c6f31a20 0000000ec3562c97
-[INFO] text: template +30: 00007ff8c6f31a20 0000000ec3562dac
+[INFO] text: template +00: 00007ff8c6f31a20 0000001030962c72
+[INFO] text: template +10: 00007ff8c6f31a20 0000001030962c8d
+[INFO] text: template +20: 00007ff8c6f31a20 0000001030962c97
+[INFO] text: template +30: 00007ff8c6f31a20 0000001030962dac
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0c8f5b20 count 141 wheel 22
-[INFO] wheel: tpl +000: b08d95300d000000 0e00000000000000 2000000003000000 d08d95300d000000
-[INFO] wheel: tpl +020: 706e807f0e000000 3055827f0e000000 c031867f0e000000 0000000000000000
-[INFO] wheel: tpl +040: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +060: 0000000000000000 0000000000000000 c00d0000f87f0000 0000000000000000
-[INFO] wheel: tpl +080: 0100000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: obj 70c176520 count 141 wheel 22
+[INFO] wheel: tpl +000: d03f753007000000 0e00713007000000 2000000004000000 f03f753007000000
+[INFO] wheel: tpl +020: b06d807f08000000 7054827f08000000 1009867f08000000 0031867f08000000
+[INFO] wheel: tpl +040: 00c0753007000000 902a000007000000 7000000000000000 0000000000000000
+[INFO] wheel: tpl +060: 0000000007000000 0000000000000000 0000000000000000 0100000000000000
+[INFO] wheel: tpl +080: 9c04a17300000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +0A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 200e0000f87f0000 0000000000000000
-[INFO] wheel: tpl +0E0: 0100000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 3000000007000000 0000000000000000
+[INFO] wheel: tpl +0E0: 0000000000000000 0100000000000000 dc1a5abc00000000 0000000000000000
 [INFO] wheel: tpl +100: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 028d3cf708caee3d 64e5bf957aadb47c
 [INFO] wheel: tpl +140: a22c9c1d7badb47c bc2c9c1d69adb47c a52c9c1d2faeb08d 00000000ffffffff
 [INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 00000000e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 488f95300d000000 0000000000000000
-[INFO] wheel: tpl +1A0: 0100000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1E0: 0000000000000000 0000000000000000 400f0000f87f0000 0000000000000000
-[INFO] wheel: tpl +200: 0100000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +220: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 a00f0000f87f0000 ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 209095300d000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 6841753007000000 0000000000000000
+[INFO] wheel: tpl +1A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 0100000000000000 f2a33f0600000000 0000000000000000
+[INFO] wheel: tpl +1E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +200: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +220: 1001000007000000 0000000000000000 0000000000000000 0100000000000000
+[INFO] wheel: tpl +240: 49fd90ed00000000 0000000000000000 0000000000000000 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 4042753007000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: 0000000000000000 0000000000000000 00100000f87f0000 0000000000000000
-[INFO] wheel: tpl +2C0: 0100000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +2A0: 0000000000000000 0100000000000000 9c04a17300000000 0000000000000000
+[INFO] wheel: tpl +2C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +2E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +300: 0000000000000000 0000000000000000 60100000f87f0000 0000000000000000
-[INFO] wheel: tpl +320: 0100000000000000 0000000000000000 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +300: 6002000007000000 0000000000000000 0000000000000000 0100000000000000
+[INFO] wheel: tpl +320: dc1a5abc00000000 0000000000000000 ffffffff00000000 0000000000000000
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: 8013cd0d0d000000 0000000000000000 0000000000000000 f44ccd0d0d000000
-[INFO] wheel: tpl +380: 78c4cb0d0d000000 0000000000000000 0000000000000000 027f6abc7493d83f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 40b34d300d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 d00976300d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 1300000000000001 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +360: c01ac80d07000000 0000000000000000 0000000000000000 3454c80d07000000
+[INFO] wheel: tpl +380: b8cbc60d07000000 0000000000000000 0000000000000000 8d327a5bd6ead83f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 c04ae43007000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 00ffbb3007000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 1300000007000001 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +400: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 00000000f87f0000 0000000000000000
-[INFO] wheel: tpl +440: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +440: 0000000000000000 0000000000000000 0000000007000000 0000000000000000
 [INFO] wheel: tpl +460: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 00000000f87f0000 0000000000000000
+[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +4A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4C0: 0000000007000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -278,22 +279,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 a65350a4ffffffff
+[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 77ced171ffffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000000000000
-[INFO] wheel: tpl +660: 1094953060060000 7006000000000104 209495300d000000 1100000000000000
+[INFO] wheel: tpl +660: 3046753060060000 7006000000000104 4046753007000000 1100463007000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 000001B9D3B30000 (F60CF1EA) from template d30958db0 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 000001D928100000 (F60CF1EA) from template 730753fd0 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010104000000
-[INFO] wheel: obj +020: 601395300d000000 0000000004000000 b02695300d000000 0100000004000000
-[INFO] wheel: ui table d30a2fd40 count 24 capacity 24
-[INFO] wheel: ui table moved to 000001B9D3B40000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010100000000
+[INFO] wheel: obj +020: c000983007000000 00000000235d3c3c 1014983007000000 0100000000000000
+[INFO] wheel: ui table 7303ef810 count 24 capacity 24
+[INFO] wheel: ui table moved to 000001D928110000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -305,7 +306,7 @@
 [INFO] native radio: Custom gets its own track table
 [INFO] [ZED_BankHeist] settings file ZED_Settings.luau loaded
 [INFO] [ZED_BankHeist] debug ESP (debug_esp): ON, log (logging): ON
-[INFO] [ZED_BankHeist] BUILD 2026-12-30.217: crash at the start repaired; ESP menu with a switch for each (Numpad +)
+[INFO] [ZED_BankHeist] BUILD 2026-12-30.218: frame drops of the prop ESP repaired, ESP menu (Numpad +)
 [INFO] [ZED_BankHeist] death squad: ready
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
 [INFO] [ZED_BankHeist] [Big One] Sinfrontera mission module initialized in isolated state
@@ -319,19 +320,23 @@
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
 [INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 144641, box 3
-[WARN] perf hitch: severe 125389us top vise-luau 125167us, gta6-custom-radio 115us, vise-compat-vicehook 76us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EA4C00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] perf hitch: severe 97104us top vise-luau 96867us, gta6-custom-radio 186us, vise-menu 29us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000001014800000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
-[INFO] radios: radio object 000200296B364664: off (station 00000000)
+[INFO] radios: radio object 000200266B36485F: off (station 00000000)
+[INFO] [ZED_BankHeist] prop ESP: 44 objects in the game, 1 within 15 m, first look took 1.1 s
+[INFO] radios: radio object 000200756B36485F: off (station 00000000)
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
+[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
 [INFO] radio HUD: renderer=VISE
-[INFO] [ZED_BankHeist] prop ESP: 155 objects in the game, 2 within 15 m
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
-[INFO] radios: radio object 000200746B364665: off (station 00000000)
+[INFO] [ViceHook] [Kerosene] input: key messages of window 0000000000450E12 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] vise-menu: using a native DirectComposition surface for the D3D11 overlay
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 0000000000450E12 (no separate ViceHookOverlay window)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
 [INFO] [ViceHook] [Kerosene] remember: wardrobe.Keep Changes in Save = 0
 [INFO] [ViceHook] [Kerosene] remember: player.God Mode = 1
@@ -342,21 +347,40 @@
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.Scan Radius = 5
 [INFO] [ViceHook] [Kerosene] remember: 7 option(s) restored
 [INFO] [ViceHook] [Kerosene] Restored 7 options from last time (Settings > Remember Options)
-[INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
-[INFO] script ticks: 250 in the last 10 s (25.0 Hz, every game frame); 7293 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] world list: 386 vehicles, read in 1.4 ms (again after 0.25 s)
-[WARN] perf hitch: severe 61934us top vise-luau 61671us, gta6-custom-radio 207us, vise-menu 27us
+[INFO] script ticks: 409 in the last 10 s (40.9 Hz, every game frame); 1791 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] world list: 384 vehicles, read in 1.4 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
+[WARN] game ui phone: home registered home=00000008839556F8
 [INFO] radios: a radio object is gone
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 0000000000AA0F7A (no separate ViceHookOverlay window)
-[INFO] [ViceHook] [Kerosene] input: key messages of window 0000000000AA0F7A seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[WARN] game ui phone: grid clear field=0000000883955720 home=00000008839556F8
+[WARN] game ui phone: grid clear field=0000000883955728 home=00000008839556F8 (not home+0x28)
 [INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] script ticks: 277 in the last 10 s (27.7 Hz, every game frame); 23068 game script contexts passed over (no resource container)
-[WARN] perf hitch: severe 37708us top vise-luau 37343us, gta6-custom-radio 183us, vise-compat-vicehook 151us
-[INFO] script ticks: 263 in the last 10 s (26.3 Hz, every game frame); 17326 game script contexts passed over (no resource container)
-[WARN] perf hitch: severe 36744us top vise-luau 36274us, gta6-custom-radio 294us, vise-compat-vicehook 142us
-[INFO] script ticks: 275 in the last 10 s (27.5 Hz, every game frame); 12280 game script contexts passed over (no resource container)
-[WARN] perf hitch: severe 35866us top vise-luau 35580us, gta6-custom-radio 220us, vise-compat-vicehook 34us
+[INFO] [ZED_BankHeist] ESP menu: opened
+[INFO] script ticks: 526 in the last 10 s (52.6 Hz, every game frame); 226 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] ESP menu: closed
+[INFO] [ZED_BankHeist] ESP menu: opened
+[INFO] [ZED_BankHeist] ESP menu: closed
+[INFO] [ZED_BankHeist] ESP menu: opened
+[INFO] [ZED_BankHeist] ESP menu: closed
+[INFO] script ticks: 459 in the last 10 s (45.9 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] xyz: she stands at { x = 364.647, y = 344.235, z = 8.695, h = 1.8581 }
+[INFO] [ZED_BankHeist] xyz: she points at { x = 359.433, y = 334.708, z = 7.753 }, part of the building
+[INFO] [ZED_BankHeist] props: 50 within 15 m of her at 364.647, 344.235, 8.695, heading 1.8581
+[INFO] [ZED_BankHeist] props: 1 (name not known) id 0x5F30E9013E4F3A27 { x = 366.751, y = 345.800, z = 8.750 } 0.09 m, offset right +0.905 forward -2.461 up +0.055
+[INFO] [ZED_BankHeist] props: 2 (name not known) id 0x394F215F3A4A7652 { x = 366.945, y = 345.921, z = 8.749 } 0.17 m, offset right +0.966 forward -2.681 up +0.054
+[INFO] [ZED_BankHeist] props: 3 prop_am_light_highbay_02a id 0xC60432507CBF0128 { x = 363.307, y = 346.126, z = 7.434 } 3.75 m, offset right +2.193 forward +0.749 up -1.261
+[INFO] [ZED_BankHeist] props: 4 prop_am_light_highbay_02a id 0xC60432507CBF0128 { x = 371.944, y = 350.568, z = 7.431 } 7.10 m, offset right +4.006 forward -8.793 up -1.264
+[INFO] [ZED_BankHeist] props: 5 prop_am_bin_08a id 0xDF3CEECD39ABF372 { x = 359.244, y = 347.333, z = 7.768 } 7.79 m, offset right +4.502 forward +4.304 up -0.927
+[INFO] [ZED_BankHeist] props: 6 prop_am_rub_litter_17a id 0xB4B42909A23F7FB0 { x = 359.065, y = 346.969, z = 7.753 } 7.91 m, offset right +4.204 forward +4.579 up -0.942
+[INFO] [ZED_BankHeist] props: 7 prop_am_rub_litter_09b id 0x5A3EE15460983EE1 { x = 359.382, y = 348.313, z = 7.753 } 7.91 m, offset right +5.402 forward +3.894 up -0.942
+[INFO] [ZED_BankHeist] props: 8 (name not known) id 0x89EE3C31AE502819 { x = 359.368, y = 342.614, z = 7.456 } 8.21 m, offset right -0.059 forward +5.522 up -1.239
+[INFO] [ZED_BankHeist] props: 9 (name not known) id 0x0C686280B006F6B0 { x = 359.999, y = 341.408, z = 7.306 } 8.24 m, offset right -1.394 forward +5.259 up -1.390
+[INFO] [ZED_BankHeist] props: 10 prop_am_cctv_camera_07c id 0x0851F3CE07336BD8 { x = 359.109, y = 348.232, z = 10.738 } 8.35 m, offset right +5.403 forward +4.179 up +2.043
+[INFO] [ZED_BankHeist] props: 11 (name not known) id 0x0C686280B006F6B0 { x = 358.739, y = 343.820, z = 7.310 } 8.44 m, offset right +1.276 forward +5.783 up -1.385
+[INFO] [ZED_BankHeist] props: 12 prop_am_light_highbay_02a id 0xC60432507CBF0128 { x = 368.019, y = 337.354, z = 7.436 } 8.63 m, offset right -7.554 forward -1.284 up -1.259
+[INFO] [ZED_BankHeist] props: 13 (name not known) id 0x2259382ECDDB66ED { x = 362.496, y = 338.095, z = 7.752 } 8.89 m, offset right -5.279 forward +3.803 up -0.943
+[WARN] ZED_DLC.luau: vise.log dropped 38 lines: a script may log 16 lines per tick (and 16 while loading, 16 per UI frame)
+[INFO] script ticks: 457 in the last 10 s (45.7 Hz, every game frame); 0 game script contexts passed over (no resource container)
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
