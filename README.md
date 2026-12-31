@@ -56,6 +56,7 @@ Only **Lucia** can drill.
 1. **Security PC (optional):** 4 seconds there switch off the cameras and give you 80 seconds until the alarm.
 2. **Vault:** hold the drill key for about 15 seconds. Let go to pause, move to stop. Your progress stays.
 3. **Take the money and leave.** You can rob the same vault again after 5 minutes.
+4. **Clean getaway:** get away without any wanted level and the game's criminal profile gives you 3 points toward "Professional".
 
 | What happens | Result |
 | :--- | :--- |
@@ -198,7 +199,6 @@ If one of these matters to you, the original is the better choice:
 
 - Two extra minigames for the small banks (a code at the PC, mirrors at the server rack), off by default
 - Loot in the small lockers of the eight banks. Ours has it only in the vault of the Big One
-- Points toward "Professional" for a clean getaway at a small bank. Ours gives them only at the Big One
 - Every text in English, German, French and Spanish. Ours translates mostly the Big One
 - An installer, a short guide in the game, and a menu entry to let Jason drill
 

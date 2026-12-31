@@ -60,7 +60,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
+| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop | BankState, BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
 | `ZED_BigHeist` | Loads the parts below; lift and vault music | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms, ESP, NPC, Notice | - | BigAdapter |
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | - | - | BigHeist |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, ESP, Input, NPC, Notice | BigAdapter, BigCards, BigLoot, BigPuzzles, BigRooms, Own | BigHeist |

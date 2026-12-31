@@ -168,10 +168,6 @@ return function(): any
 	BIG_N.NEAR_POINT = { "0xF9ACE1E1A64A83B4", "v3,f32,u64,i32->i32" }
 	BIG_N.IS_ATTACHED = { "0x40A63F48119529C5", "h->b" }
 	BIG_N.IS_MISSION_ENT = { "0xB24B442EEC7E6F09", "h->b" }
-	BIG_N.PRO_WHO = { "0x726FFB7950D1EB82", "->u32" }
-	BIG_N.PRO_GET = { "0xDBC5FD94E329B1B7", "u32->f32" }
-	BIG_N.PRO_SET = { "0x4FA3A918D3A62600", "u32,f32->" }
-	BIG_N.PRO_BROKEN = { "0x8E7E5529D775CC9F", "u32->i32" }
 
 	local last_x, last_y, last_z = nil, nil, nil
 	local function big_nat(entry: any, ...): (any, any, any)
@@ -629,23 +625,6 @@ end
 			rewarded = BIG_SLOW.REST.rewarded == true,
 		})
 	end
-	function BIG_SLOW.reward(points: number, title: string): boolean
-		if points <= 0 then return false end
-		local who = Core.nat(BIG_N.PRO_WHO)
-		if who ~= vise.joaat("jason") and who ~= vise.joaat("lucia") then return false end
-		local old = Core.nat(BIG_N.PRO_GET, who)
-		if type(old) ~= "number" or old ~= old or old >= 10 then return false end
-		if (tonumber(Core.nat(BIG_N.PRO_BROKEN, who)) or 0) >= 3 then return false end
-		Core.nat(BIG_N.PRO_SET, who, math.min(10, old + points))
-		local new = Core.nat(BIG_N.PRO_GET, who)
-		big_log(string.format("criminal profile (%s): %.1f -> %s", title, old, tostring(new)))
-		if type(new) == "number" and new > old then
-			local gained = math.max(1, math.floor(new - old + 0.5))
-			Notice.show("profile", gained)
-			return true
-		end
-		return false
-	end
 	function BIG_SLOW.big_away(): ()
 		local V, ped = BIG_SLOW.REST, Core.player()
 		if not ped then return end
@@ -666,7 +645,7 @@ end
 		end
 		if type(ROOT_SLOW.clean_crimes) == "function" then pcall(ROOT_SLOW.clean_crimes, ped, "Big One clean getaway") end
 		ROOT_SLOW.clean_left = 15
-		if not BIG_SLOW.reward(BIG_CFG.pro_points_big, "Big One clean getaway") then
+		if not ROOT_SLOW.reward(BIG_CFG.pro_points_big, "Big One clean getaway") then
 			Notice.show("clean_getaway")
 		end
 		V.rewarded = true

@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.164: a gun in her hand only sets off the big bank when the game has a witness") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.165: a clean getaway from a small bank gives points in the criminal profile") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -656,6 +656,7 @@ vise.on_tick(function(dt: number)
 						Shop.save_kit()
 					end
 					S.mode = "drilling"
+					SLOW.clean_start(vi)
 					S.vault = vi
 					Drilling.use_drill_fit(v)
 					Drilling.mg_reset()
@@ -914,6 +915,7 @@ vise.on_tick(function(dt: number)
 		local rv = VAULTS[i]
 		if done and rv and SLOW.to(rv, "leave", x, y, z) > CFG.leave_radius then
 			S.robbed[i] = nil
+			SLOW.clean_out(i)
 			if not S.reported and not S.job_wanted then
 				SLOW.absolve_wait = true
 				if S.footage_off[i] then SLOW.close_bank(i) end
@@ -922,6 +924,7 @@ vise.on_tick(function(dt: number)
 	end
 
 	if next(SLOW.close) then SLOW.close_tick(dt or 0) end
+	SLOW.clean_tick(ped, dt or 0)
 	if SLOW.absolve_wait and slow then SLOW.absolve_tick(ped) end
 	if (SLOW.clean_left or 0) > 0 then SLOW.clean_again(ped, dt or 0) end
 
