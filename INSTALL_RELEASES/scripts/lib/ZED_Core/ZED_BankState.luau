@@ -675,6 +675,10 @@ vise.on_tick(function(dt: number)
 	Notice.tick(dt)
 	DeathSquad.watch(dt)
 	Animation.people(dt)
+	if SLOW.card_focus and vise.native.available() then
+		local fine, err = pcall(SLOW.card_focus, player())
+		if not fine then log_("cards in slow motion: " .. tostring(err)) end
+	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end
 	local step = SLOW.watch_t

@@ -8,6 +8,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 return function(E: any): ()
+local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 local ACQ = E.ACQ
@@ -50,9 +51,60 @@ function SLOW.card_look(m: any): number
 	return m.kind == "s1_card" and 1 or 2
 end
 SLOW.cards = { all = {}, pick = {}, swept = {}, t = 0, have = {}, open = {}, shut = {}, pos = {}, ent = {}, try = {}, list = {}, doors = {}, fall = {}, pad = {}, pad_n = {} } :: any
+-- THE CARDS IN SLOW MOTION (the game's Focus, as wished by the user 2026-12-31): while it is on, the cards join the game's own "entity masks", the looks
+-- it gives people and things then, also through walls. Natives (VISE docs, re-shards/hud-ui-camera and combat-weapons-law): the ability is slot 0
+-- (Kerosene). card_focus_look = number of the look in the game's list (CPlayerFocusSpecialAbility, EntityMaskProfiles): 1 default, 2 interactable,
+-- 3 discoverable, 4 studied, 5 enemy ... 35; 0 = off. That the number is the place in this list is READ from the files, not proven in game: the testing
+-- version has a menu entry that goes through all of them.
+local FOCUS_ON = { "PLAYER::IS_SPECIAL_ABILITY_ACTIVE", "h,i32->b" }
+local MASK_ADD, MASK_OFF = { "GRAPHICS::_ADD_ENTITY_TO_ENTITY_MASK", "h,i32->" }, { "GRAPHICS::_REMOVE_ENTITY_FROM_ENTITY_MASK", "h->" }
+local FOCUS_TARGET = { "ENTITY::_SET_ENTITY_IS_FOCUS_TARGET", "h,b->" }
+SLOW.CARD_FOCUS = { on = {}, active = false, said = 0 } :: any -- on[card] = the look it has now
+local function focus_off(e: any): ()
+	local F = SLOW.CARD_FOCUS
+	if e == nil or not F.on[e] then return end
+	F.on[e] = nil
+	if not (vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then return end
+	nat(MASK_OFF, e)
+	nat(FOCUS_TARGET, e, false)
+end
+Core.SLOW.card_focus = function(ped: any): () -- every frame, from ZED_BankState.luau: a tick that never waits
+	local F, C = SLOW.CARD_FOCUS, SLOW.cards
+	if next(C.ent) == nil and next(F.on) == nil then return end
+	local look = math.clamp(math.floor(tonumber(F.look or CFG.card_focus_look) or 2), 0, 35)
+	local active = look > 0 and ped ~= nil and next(C.ent) ~= nil and nat(FOCUS_ON, ped, 0) == true
+	if active ~= F.active then
+		F.active = active
+		F.said += 1
+		if F.said <= 6 then
+			LOGN.n = 0
+			log_("cards: slow motion " .. (active and "on, the cards get look " .. look or "off"))
+		end
+	end
+	if not active then
+		if next(F.on) ~= nil then for e in pairs(table.clone(F.on)) do focus_off(e) end end
+		return
+	end
+	for _, e in pairs(C.ent) do
+		if F.on[e] ~= look and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
+			if F.on[e] then nat(MASK_OFF, e) end
+			F.on[e] = look
+			nat(MASK_ADD, e, look)
+			nat(FOCUS_TARGET, e, true)
+		end
+	end
+end
+Core.SLOW.card_focus_next = function(): number -- the testing version's menu: the next look
+	local F = SLOW.CARD_FOCUS
+	F.look = math.floor(tonumber(F.look or CFG.card_focus_look) or 2) % 35 + 1
+	LOGN.n = 0
+	log_("cards: look in slow motion is now " .. F.look)
+	return F.look
+end
 function SLOW.card_drop(kind: string): ()
 	local C = SLOW.cards
 	local e = C.ent[kind]
+	focus_off(e)
 	C.ent[kind], C.try[kind] = nil, nil
 	if C.old then C.old[kind] = nil end
 	SLOW.kill(e)

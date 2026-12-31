@@ -42,22 +42,22 @@ Notice.LIST = {
 	bank_first_2 = { text = "Some may try to catch you, some may even help you.", seconds = 6, native = true },
 
 	-- Big bank: where she may not be
-	restricted = { text = "You are now in a restricted area.", seconds = 5, native = true },
-	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm.", seconds = 7, native = true },
+	restricted = { text = "You are now in a restricted area", seconds = 5, native = true },
+	restricted_witness = { text = "Anyone who sees you in here can report you and set off the alarm", seconds = 7, native = true },
 	seen = { text = "You were seen. Leave before they call it in.", seconds = 8, native = true },
 
 	-- Big bank: cards, doors, puzzles
-	blank_needed = { text = "You need a blank keycard for this computer. It is %s.", seconds = 8, native = true },
+	blank_needed = { text = "You need a blank keycard for this computer", seconds = 8, native = true },
 	security_needed = { text = "You need the security card for the roof and the vault.", seconds = 8, native = true }, -- in the lift
 	card_taken = { text = "%s acquired.", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
 	door_unlocked = { text = "Door unlocked.", seconds = 8, native = true },
-	alarm_cut = { text = "The alarm is cut. The vaults are silent now.", seconds = 8, native = true },
-	big_recordings_gone = { text = "Recordings destroyed.", seconds = 8, native = true },
+	alarm_cut = { text = "The alarm is cut. The vaults are silent now", seconds = 8, native = true },
+	big_recordings_gone = { text = "Recordings destroyed", seconds = 8, native = true },
 
 	-- Big bank: vault door and getaway
-	charge_armed = { text = "Charge armed. Get away from the door!", seconds = 8, native = true },
-	big_vault_silent = { text = "The vault is open. The alarm stayed silent.", seconds = 8, native = true },
+	charge_armed = { text = "Charge armed", seconds = 8, native = true },
+	big_vault_silent = { text = "The vault is open", seconds = 8, native = true },
 	getaway = { text = "The cameras recorded the robbery", seconds = 8, native = true },
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },

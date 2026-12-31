@@ -81,5 +81,11 @@ return function(page: any): ()
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_loud) end)
 		page:add_action("yasmani_banks", "Show Yasmani's message (three banks)",
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_banks) end)
+		page:add_action("card_focus", "Bank cards in slow motion: next look",
+			"Goes through the 35 looks the game has for slow motion. Tell which number fits, or set card_focus_look.", function()
+				if not Core.SLOW.card_focus_next then return end
+				local n = Core.SLOW.card_focus_next()
+				pcall(function() page:set_label("card_focus", "Bank cards in slow motion: look " .. n) end)
+			end)
 	end
 end

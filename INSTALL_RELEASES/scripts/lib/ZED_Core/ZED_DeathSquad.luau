@@ -722,13 +722,13 @@ local function marksman_range(Z: any, step: number): ()
 		end
 	end
 end
--- ONE ROUND AT A TIME for the officers with the FF-50. They own TWO rounds, no endless ammo: one for the magazine and one in the pocket, so they never own
--- none. (Builds .146 to .148 gave exactly one: after each shot they owned 0 for a moment, and some threw the empty rifle away, reported by the user.)
+-- ONE ROUND AT A TIME for the officers with the FF-50. They own TEN rounds, no endless ammo: a reserve in the pocket, so the game never thinks the rifle is
+-- empty. (Builds .146 to .148 gave exactly one: after each shot they owned 0 for a moment, and some threw the empty rifle away, reported by the user.)
 -- Whatever a reload puts into the magazine is cut to ONE at the next look; the one that was fired is given back.
 -- zone_big_ff50_shot_seconds: at least that long between two shots; who reloads faster gets his round when the time is up. 0 = full magazines, endless ammo.
 -- The magazine never holds more than he owns (vise.log, build .145), and the game books ammunition a few frames later: ask once, then wait
 -- (VISE, scripts/examples/test_custom_weapon_mod.luau).
--- Dropping, holstering and picking up are the game's business, nothing here touches them. Lost the rifle while he still stands: he goes on with his secondary weapon, the Kalinga .50 all the others carry (as wished by the user), and loses his map icon.
+-- Dropping, holstering and picking up are the game's business, nothing here touches them. Lost the rifle while he still stands: he goes on with his secondary weapon, the Kalinga .50 all the others carry (as wished by the user). He keeps his map icon until he is down.
 local function clip_guid(ped: any): any
 	local guid = buffer.create(16) -- SET_AMMO_IN_CLIP takes the weapon's inventory id, NEVER the weapon hash: that crashes (VISE, luau-cookbook.md)
 	local ok, got = pcall(ncall, "WEAPON::_GET_CURRENT_PED_WEAPON_GUID", "h,buf->b", ped, guid)
@@ -754,7 +754,7 @@ local function ammo_count(ped: any, kind: number): number?
 	local ok, n = pcall(ncall, "0xAA86B93EC62DDFCE", "h,u32->i32", ped, kind) -- WEAPON::GET_PED_AMMO_BY_TYPE
 	return ok and type(n) == "number" and n or nil
 end
-Squad.FF50_OWNS = 2
+Squad.FF50_OWNS = 10 -- (2 up to build .159: some put the empty rifle away and went for her with their fists)
 Squad.ff50 = {} :: { [any]: boolean } -- everybody who carries one: his map icon hangs on this, not on the red zone
 function Squad.marksman_fire(dt: number): ()
 	local gap = math.clamp(tonumber(CFG.zone_big_ff50_shot_seconds) or 2.0, 0.0, 30.0)
@@ -791,7 +791,7 @@ function Squad.marksman_fire(dt: number): ()
 				A.gone = ok and has ~= true and (A.gone or 0) + 1 or 0
 				if A.gone >= 2 then
 					local second = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
-					O.marksman, O.ammo, Squad.ff50[O.ped] = nil, nil, nil
+					O.marksman, O.ammo = nil, nil -- Squad.ff50 stays: his icon is there until he is down
 					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) -- no rifle any more: the pistol must not be empty
 					local ok2, took = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, second, 1)
 					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, second, true, 0, false, false, 0)
@@ -928,6 +928,7 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if okh and has == true then
 		local oke = pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
+		if not O.marksman then pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) end -- given without spare rounds: with an empty pistol they fought with their fists
 		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), O.marksman and marksman_ammo(O, weapon) or ""))
 	elseif O.marksman and (O.arm_tries or 0) >= 3 then
 		O.marksman, O.arm_given, O.arm_tries = nil, false, 0 -- never without a weapon: then the one all the others carry
@@ -937,6 +938,39 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 		wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them")
 	else
 		O.arm_given = false
+	end
+end
+
+-- NOBODY FIGHTS WITH HIS FISTS (reported by the user): an officer on foot who is after her and has had nothing in his hands for a moment is told to
+-- draw the weapon he owns, or gets the usual one when he owns none. Everything else (dropping, holstering, cover, aiming) stays the game's business.
+local EMPTY = { [0] = true, [0xA2719263] = true, [0x5595784F] = true } -- unarmed; the last one is what the game reads for our officers without a weapon
+local IS_RAGDOLL = { "0xA7E3A4AAB81B1688", "h->b" }
+function Squad.keep_armed(dt: number): ()
+	if CFG.zone_cop_weapon == false or SLOW.paused or (tonumber(nat(N.GET_WANTED, player())) or 0) < 2 then return end
+	local rifle, usual = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9, tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			for _, O in ipairs(Z.officers or {}) do
+				if not O.arm_done or O.down or O.phase ~= "combat" or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
+					or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or nat(IS_RAGDOLL, O.ped) == true or Squad.down(O.ped) then
+					O.bare_t = 0.0
+					continue
+				end
+				O.bare_t = (O.bare_t or 0.0) + dt
+				if O.bare_t < 0.75 then continue end
+				O.bare_t = -1.5 -- time to draw before the next look
+				local weapon = O.marksman and rifle or usual
+				local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
+				if ok and has == true then
+					if not O.marksman then pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) end
+					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
+				elseif not O.marksman then -- (a lost FF-50: Squad.marksman_fire sees it and gives him the usual one)
+					pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
+				end
+				O.bare_n = (O.bare_n or 0) + 1
+				if O.bare_n <= 3 then wlog(Z, O, string.format("bare hands in a fight: %s", ok and has == true and "he draws his " .. weapon_name(weapon) or O.marksman and "his FF-50 is gone" or "he gets a " .. weapon_name(weapon))) end
+			end
+		end
 	end
 end
 
@@ -2698,6 +2732,8 @@ function Squad.blips_leave(): () -- every frame, from Squad.watch
 		elseif n >= 1800 then
 			Squad.going_blips[id] = nil
 			log_(string.format("map icon %d: the game does not take it away", id))
+		elseif n >= 2 and not Squad.blip_there(id) then
+			Squad.going_blips[id] = nil -- it is not on the map any more. Not asked again: the game may give its number to another icon, which would vanish
 		else
 			Squad.going_blips[id] = n + 1
 		end
@@ -2708,6 +2744,7 @@ local function blip_there(id: number): boolean
 	local ok, x, y = pcall(ncall, "MAP::GET_BLIP_COORDS", "i32->v3", id)
 	return ok and type(x) == "number" and (x ~= 0 or y ~= 0)
 end
+Squad.blip_there = blip_there
 function Squad.icons_clear(): ()
 	for _, B in pairs(Squad.assigned) do if B.id then blip_away(B.id) end end
 	table.clear(Squad.assigned)
@@ -2988,6 +3025,15 @@ function Squad.watch(dt: number): ()
 		Squad.ff50_t = 0.0
 		local ok, err = pcall(Squad.marksman_fire, step)
 		if not ok then log_("FF-50: " .. tostring(err)) end
+	end
+	Squad.bare_look = (Squad.bare_look or 0.0) + dt
+	if Squad.bare_look >= 0.25 then
+		local step = Squad.bare_look
+		Squad.bare_look = 0.0
+		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
+			local ok, err = pcall(Squad.keep_armed, step)
+			if not ok then log_("weapons: " .. tostring(err)) end
+		end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
 	if next(Squad.assigned) ~= nil then Squad.icons_follow(dt) end
