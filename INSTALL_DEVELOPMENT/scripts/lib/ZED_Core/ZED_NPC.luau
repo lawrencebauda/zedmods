@@ -118,6 +118,10 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		if G.mode ~= "post" then
 			if G.mode then log_("guards: " .. K.name .. ": it is over, back to his post") end
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, false)
+			if G.firm then -- he may be startled again
+				G.firm = nil
+				pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", G.e, false)
+			end
 			G.mode, G.way = "post", 0.0
 			if dist(ex, ey, ez, K.home.x, K.home.y, K.home.z) > 2.0 then NPC.go(G.e, K.home.x, K.home.y, K.home.z, 1.0) end
 		end
@@ -147,10 +151,19 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		G.wait_t = (G.told_n or 0) < 3 and 6.0 or 12.0 -- the order needs a moment; and never again and again, that would restart it
 		pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", G.e, 3)
 		pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, true)
+		-- He runs away although he has his order (vise.log of .177 and .180: guards 5, 10, 18, walking guard 2): the shots startle him again and again and the game puts
+		-- that before the order. He lets go of it, and from then on nothing startles him out of his fight. Only guards who really ran; ends with the alarm.
+		local fled = NPC.fleeing(G.e)
+		if fled then
+			G.firm = true
+			NPC.let_go(G.e)
+			NPC.brave(G.e)
+			pcall(vise.native.call, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", G.e, true)
+		end
 		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0) -- 16: how VISE itself does it (npc_director.luau). With 0 the order was taken and he stood 2 m in front of her, 16 times
 		G.told_n = (G.told_n or 0) + 1
 		if G.told_n <= 5 then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
-			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(NPC.fleeing(G.e)), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end
+			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(fled), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end

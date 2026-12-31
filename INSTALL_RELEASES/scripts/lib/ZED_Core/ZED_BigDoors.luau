@@ -149,7 +149,8 @@ end
 -- not give way. ALL these bits are named every time: the game keeps bits that a new request does not mention, so D9 / D10 stayed breakable
 -- after snap_gun was switched off (log 2026-12-30).
 --   snap_gun = true                                  0x1FC3 (the game offers both; it cannot offer its snap gun without BREAK OPEN)
---   snap_gun = false, kick or rammable = true        0x1FC1 (only broken open)
+--   snap_gun = false, kick or rammable = true        0x1FC1 (only broken open). On D22, a door the game ships sealed, that shows only the dot and no words
+--                                                    (seen by the user, build .180); D3, sealed as well, shows its prompts with 0x1FC3. So D22 has snap_gun = true
 --   snap_gun = false, kick = false, rammable = false 0x0001 sealed: does not give way
 -- What happens once it gave way is decided in door_forced: rammable = true -> closes and is locked again as soon as it is shut;
 -- kick = true -> without rammable it stays open. alarm = true -> the bank's alarm.
@@ -447,9 +448,10 @@ function SLOW.door_offered(m: any): boolean
 		O.told = true
 		local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", id)
 		LOGN.n = 0
-		log_(string.format("doors: snap gun: %s flags %s, snap_gun = %s, she has one: %s, breachable: %s, prompt of the game: %s", SLOW.door_name(id),
+		local okt, words = pcall(vise.native.call, "HUD::_UI_PROMPT_GET_ACTIVE_PROMPT_TEXT", "->u64") -- which words the game shows right now; only to compare the doors
+		log_(string.format("doors: snap gun: %s flags %s, snap_gun = %s, she has one: %s, breachable: %s, prompt of the game: %s, words: %s", SLOW.door_name(id),
 			ok and found == true and string.format("0x%08X", flags) or "?", tostring(SLOW.door_rule(id).snap_gun), tostring(SLOW.SNAP and SLOW.SNAP.have), tostring(SLOW.door_native(id)),
-			O.how or "not seen in 1.5 s"))
+			O.how or "not seen in 1.5 s", tostring(okt and words)))
 	end
 	return O.yes
 end
