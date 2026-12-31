@@ -88,13 +88,12 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast, bulletproof cruisers with tactical officers, and a black helicopter.
 - **They never appear in front of you,** only where your camera isn't looking.
-- **They keep coming:** knocked out counts as down too, that officer loses his map icon and is replaced.
 - **When your stars are gone,** they walk back to their cars and drive away.
 
 **At the Big One it gets harder:**
 - After its alarm, our officers **stay after you until all your stars are gone**, wherever you go, together with the game's own police.
 - **The longer you stay inside, the harder it gets.** Every 45 seconds our officers aim better, push harder and are replaced faster, and one more joins them. There are 4 levels.
-- Every officer who falls is replaced after 60 seconds, later after 12. If you outrun them, others join in near you.
+- Every officer who falls or is knocked out is replaced after 60 seconds, later after 12. If you outrun them, others join in near you.
 - **Locked doors don't stop them.** Officers, and the bank's guards after the alarm, open them and walk through. You can slip in behind them.
 - **Two officers patrol the basement** around the vault as long as they don't see you.
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
