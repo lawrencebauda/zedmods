@@ -86,6 +86,7 @@ function SLOW.big_fresh(why: string): ()
 	if NPC.CROWD.react then NPC.eye_reset(why) end
 	SLOW.WIRE.hits, SLOW.WIRE.w = 0, nil
 	C.alarm_cut, C.wiped = nil, nil
+	SLOW.big_clock_set(nil)
 	SLOW.song_stop()
 	SLOW.roof_alarm(false)
 	SLOW.big_wiped(false)
@@ -133,6 +134,8 @@ function SLOW.roof_cut(ped, b: any): ()
 	SLOW.place(ped, b, SLOW.WIRE_CLIP, function()
 		SLOW.wire_start(ped, { x = b.x, y = b.y, z = b.z, key = "big_wire" }, function()
 			C.alarm_cut = true
+			local secs = tonumber(CFG.big_heist_seconds) or 300
+			if secs > 0 and not NPC.EYE.alarm then SLOW.big_clock_set(secs) end
 			SLOW.roof_alarm(true)
 			LOGN.n = 0
 			log_("cards: the alarm is cut on the roof")

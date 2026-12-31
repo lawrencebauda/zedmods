@@ -26,7 +26,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Focus` | Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards) | - | - | BankState, BigAdapter, BigCards, MenuDebug |
 | `ZED_CustomPrompt` | Every prompt of the mod, also the greyed ones | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BigAdapter, BigDoors, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
-| `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, DLC, Drilling, Hud, RuntimeAlarms |
+| `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, DLC, Drilling, Hud, RuntimeAlarms |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Own` | The list of what the mod made itself; only that is ever deleted | - | - | Animation, BigAdapter, Drilling, Shop |
@@ -60,7 +60,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop | BankState, BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
+| `ZED_BigAdapter` | Connects the big bank with the rest: its settings, language, music keys, its tick | BigHeist, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Own, RuntimeDrills, Settings, Shop, Sound | BankState, BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
 | `ZED_BigHeist` | Loads the parts below; lift and vault music | BigBreach, BigCards, BigData, BigDoors, BigLoot, BigPuzzles, BigRooms, ESP, NPC, Notice | - | BigAdapter |
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | - | - | BigHeist |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, ESP, Input, NPC, Notice | BigAdapter, BigCards, BigLoot, BigPuzzles, BigRooms, Own | BigHeist |

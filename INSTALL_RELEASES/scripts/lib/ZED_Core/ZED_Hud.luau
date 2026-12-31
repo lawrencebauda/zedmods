@@ -1108,19 +1108,19 @@ if UI then
 	UI.hud(function(dt: number)
 		local T = SLOW.heist
 		if UI.busy and UI.busy() then clock_away, SLOW.fades.timer = {}, 0 return end
-		local shown = SLOW.ease("timer", T.vi ~= nil and (SLOW.timer_near == true or not SLOW.fixed("timer_distance")), dt)
+		local shown = SLOW.ease("timer", SLOW.big_clock ~= nil or T.vi ~= nil and (SLOW.timer_near == true or not SLOW.fixed("timer_distance")), dt)
 		if shown <= 0 then clock_away = {} return end
 		local Draw = UI.draw
 		-- fade out while right mouse (or LT) is held, clear of the game's prompts
 		local shade = look_away(clock_away, LOOK.timer_fade_speed, dt or 0)
 		if shade <= 0 then return end
-		local ms = math.floor(math.max(0, T.left) * 1000)
+		local rem = math.max(0, SLOW.big_clock or T.left or 0)
+		local ms = math.floor(rem * 1000)
 		local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
 		-- every character has a fixed cell, so nothing shifts as the digits change
 		local size, digit, mark = LOOK.timer_size, LOOK.timer_digit_width, LOOK.timer_dot_width
 		local x = Draw.width() - LOOK.timer_from_right - (7 * digit + 2 * mark)
 		local y = LOOK.timer_y
-		local rem = math.max(0, T.left)
 		local col = (LOOK.timer_color_at and rem <= LOOK.timer_color_at) and LOOK.timer_warn_color or LOOK.timer_color
 		local blink_a = 1.0
 		if LOOK.timer_blink_at and rem <= LOOK.timer_blink_at then

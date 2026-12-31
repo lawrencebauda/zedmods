@@ -12,7 +12,7 @@ OFF = {key: "false" for key in ("debug_esp", "logging", "dev_keys", "mapping_men
                                 "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "door_esp", "card_esp", "room_esp")}
 
 # the times of the release, as the user wants them in every release (2026-12-30)
-TIMES = {"heist_seconds": "80", "red_zone_seconds": "300"}
+TIMES = {"heist_seconds": "80", "red_zone_seconds": "300", "big_heist_seconds": "300"}
 
 if out.exists():
     shutil.rmtree(out)

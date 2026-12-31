@@ -946,7 +946,8 @@ end
 local EMPTY = { [0] = true, [0xA2719263] = true, [0x5595784F] = true } -- unarmed; the last one is what the game reads for our officers without a weapon
 local IS_RAGDOLL = { "0xA7E3A4AAB81B1688", "h->b" }
 function Squad.keep_armed(dt: number): ()
-	if CFG.zone_cop_weapon == false or SLOW.paused or (tonumber(nat(N.GET_WANTED, player())) or 0) < 2 then return end
+	local big = SLOW.heist.zones[99]
+	if CFG.zone_cop_weapon == false or SLOW.paused or not (big and big.quiet) and (tonumber(nat(N.GET_WANTED, player())) or 0) < 2 then return end
 	local rifle, usual = tonumber(CFG.zone_big_ff50_weapon) or 0xF6F083A9, tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
@@ -993,6 +994,13 @@ local function officer_in_cruiser(O: any): boolean
 	return ok and inside == true
 end
 
+-- her stars; Z.quiet = the big bank's alarm with its box cut: no stars, but our officers go after her all the same while she is in the red zone
+local function stars_for(Z: any, ped: any): number
+	local w = tonumber(nat(N.GET_WANTED, ped)) or 0
+	if w > 0 or not Z.quiet or Z.retreating then return w end
+	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
+	return type(x) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r and 1 or 0
+end
 local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	Z.officers = Z.officers or {}
 	armor_checks_tick(math.max(0.0, step or 0.0))
@@ -1000,7 +1008,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	local wanted = 0
 	if player_ped and zone_entity_exists(player_ped) then
 		px, py, pz = nat(N.GET_ENTITY_COORDS, player_ped, true)
-		wanted = tonumber(nat(N.GET_WANTED, player_ped)) or 0
+		wanted = stars_for(Z, player_ped)
 	end
 	local player_in_zone = px ~= nil and math.sqrt((px - Z.x) ^ 2 + (py - Z.y) ^ 2) <= (Z.r or 0)
 	-- She is wanted and getting away (out of the zone, or in a vehicle): officers still on the way do not drive on to the bank, they go after her.
@@ -3047,10 +3055,11 @@ function Squad.to_big_bank(): (boolean, any, boolean)
 	local ok, zone = pcall(SLOW.zone_make_at, 99, -960.6, -1241.0, -0.2, type(CFG.bank_radius) == "number" and CFG.bank_radius or 75.0, x, y)
 	return ok, zone, ok and before ~= nil and zone == before
 end
-function Squad.big_alarm(why: string): ()
+function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm box is cut: no stars
 	local Z = SLOW.heist.zones[99]
 	if Z and not Z.retreating then return end
 	local ok, zone, there = Squad.to_big_bank()
+	if ok and type(zone) == "table" then zone.quiet = quiet == true end
 	log_("[Big One] alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or there and "the units are still after her" or "our units are sent"))
 end
 

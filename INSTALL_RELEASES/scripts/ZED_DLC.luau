@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.165: a clean getaway from a small bank gives points in the criminal profile") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.166: guards and witnesses work the same in all banks") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -200,7 +200,7 @@ function SLOW.native_audit_tick(dt: number): ()
 end
 
 -- countdown, bottom right. seen: countdown started. rung: the alarm has gone off (cannot be cut again)
-SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, guard_bank = nil :: number?, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
+SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
 SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
 SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
@@ -1036,7 +1036,6 @@ vise.on_tick(function(dt: number)
 						i, tostring(CFG.red_zone_seconds)))
 				end
 				ring(i)
-				if not outside then T.guard_bank = i end
 				log_(string.format("[ZED_BankHeist] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
 					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil)))
 				if w == 0 and outside and nat(SLOW.N_IN_VEHICLE, ped, false) == true then
@@ -1058,18 +1057,15 @@ vise.on_tick(function(dt: number)
 		local timer_inside = near ~= nil and VAULTS[near] ~= nil and SLOW.in_bank(VAULTS[near], x, y, z)
 		if near and SLOW.timer_near and timer_inside and T.left <= (CFG.timer_sound_at or 10.0) then
 			Sound.timer(near, x, y, z)
-		elseif (not near or not SLOW.timer_near or not timer_inside) and Sound.TIMER.played and SLOW.fixed("timer_sound") then
+		elseif Sound.TIMER.vi ~= 99 and (not near or not SLOW.timer_near or not timer_inside) and Sound.TIMER.played and SLOW.fixed("timer_sound") then
 			Sound.timer_stop()
 		end
 		-- Evacuation is independent of red-zone creation and player distance.
 		local perf_phase = ZED_Bank_perf_clock()
 		NPC.evac_tick(step)
 		ZED_Bank_perf_report("civilian evacuation", perf_phase)
-		-- Guards turn hostile only if the countdown hit zero with the player inside.
-		local gb = T.guard_bank
-		if gb and not T.rung[gb] then gb, T.guard_bank = nil, nil end
 		perf_phase = ZED_Bank_perf_clock()
-		NPC.guards_tick(ped, x, y, z, gb ~= nil, step)
+		NPC.guards_tick(ped, x, y, z, w, step)
 		ZED_Bank_perf_report("hostile bank guards", perf_phase)
 		-- police sent to a bank whose timer ran out with the player inside (no red zone)
 		perf_phase = ZED_Bank_perf_clock()
@@ -1131,7 +1127,7 @@ vise.on_tick(function(dt: number)
 				elseif Z.armed then
 					Z.armed = false
 					-- every time she walks in while the zone is active: the stars of a bank alarm, and the alarm again. Not while she still has them.
-					if not Z.triggered or w < CFG.wanted_on_alarm then
+					if not Z.quiet and (not Z.triggered or w < CFG.wanted_on_alarm) then -- quiet = the big bank with its alarm box cut: no stars
 						Z.triggered = true
 						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
 						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))

@@ -71,6 +71,7 @@ local Focus = require("ZED_Core/ZED_Focus")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
+local Sound = require("ZED_Core/ZED_Sound")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 return function(): any
@@ -81,6 +82,7 @@ return function(): any
 		leave_radius = 120.0,
 		status_badges = false,
 		wanted_on_alarm = 4,
+		big_heist_seconds = 300,
 		vault_music = false,
 		vault_music_volume = 0.6,
 		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
@@ -183,11 +185,39 @@ return function(): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
+	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
+	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
+	function BIG_SLOW.big_clock_set(seconds: number?): ()
+		ROOT_SLOW.big_clock = seconds
+	end
+	-- every frame, from ZED_BankState.luau: the Big One's own tick stands still while models load
+	function ROOT_SLOW.big_clock_tick(ped: any, dt: number): ()
+		local left = ROOT_SLOW.big_clock
+		if not left then
+			if Sound.TIMER.vi == 99 then Sound.timer_stop() end
+			return
+		end
+		if ROOT_SLOW.paused or not ped then return end
+		left -= dt
+		ROOT_SLOW.big_clock = left
+		if left <= 0 then
+			big_log("the countdown is over, the alarm rings")
+			ROOT_SLOW.big_clock = nil
+			NPC.eye_alarm(ped, "the time is up", "", nil)
+		elseif left <= (Core.CFG.timer_sound_at or 10.0) then
+			local x, y, z = Core.nat(ROOT_N.GET_ENTITY_COORDS, ped, true)
+			if type(x) == "number" and BIG_SLOW.room_at(x, y, z) ~= nil then Sound.timer(99, x, y, z)
+			elseif Sound.TIMER.vi == 99 then Sound.timer_stop() end
+		end
+	end
 	-- the game's own alarm, without ours: her first stars while she is inside
 	function BIG_SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 		local H = BIG_SLOW.HEIST
 		local w = tonumber(Core.nat(ROOT_N.GET_WANTED, ped)) or 0
-		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then DeathSquad.big_alarm("the game gave her stars in the bank") end
+		if w > 0 and H.stars == 0 and BIG_SLOW.room_at(x, y, z) ~= nil then
+			if NPC.CROWD.react and not BIG_SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
+			else DeathSquad.big_alarm("the game gave her stars in the bank") end
+		end
 		H.stars = w
 	end
 	-- Startup audit: every N.* key the Big One code uses must resolve (BIG_N falls back to the main script's N).

@@ -185,6 +185,7 @@ function SLOW.mission_pause(dt: number): boolean
 	SLOW.getaway_end("a story mission starts")
 	NPC.witness = nil
 	table.clear(NPC.evac)
+	table.clear(NPC.guards)
 	pcall(Sound.timer_stop)
 	pcall(Sound.alarm_stop)
 	if out > 0 then log_("clean-up: a story mission starts, the police units of " .. out .. " bank(s) are taken away") end
@@ -680,10 +681,11 @@ function SLOW.clear_heat()
 	pcall(Sound.stop)
 	local T = SLOW.heist
 	for _, t in { T.timers, T.fires, T.seen, T.rung, S.robbed, S.alarm_off, S.footage_off, S.vault_progress } do table.clear(t) end
-	T.vi, T.focus, T.guard_bank = nil, nil, nil
+	T.vi, T.focus = nil, nil
 	SLOW.first_fail("an older save was loaded")
 	table.clear(SLOW.clean)
 	table.clear(NPC.evac)
+	table.clear(NPC.guards)
 	table.clear(SLOW.cooldown)
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
 	SLOW.zone_clear()
@@ -744,6 +746,10 @@ vise.on_tick(function(dt: number)
 	if vise.native.available() then
 		local fine, err = pcall(Focus.tick, player())
 		if not fine then log_("focus: " .. tostring(err)) end
+		if SLOW.big_clock_tick then
+			fine, err = pcall(SLOW.big_clock_tick, player(), dt)
+			if not fine then log_("big bank countdown: " .. tostring(err)) end
+		end
 	end
 	SLOW.watch_t += dt
 	if SLOW.watch_t < 0.25 then return end

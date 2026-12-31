@@ -66,19 +66,20 @@ Only **Lucia** can drill.
 | You walk into the red zone | 4 stars |
 | Somebody is about to report you | Stop them, or the alarm rings early |
 
-When the alarm rings, customers run, tellers come to look, and guards fight you.
+When the alarm rings, customers run and tellers run or duck. Guards fight you while they see you, or while you are in the bank or the red zone.
 
 ### 3. Rob the Big One
 The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge from Yasmani.
 
 1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
-2. **Cut the alarm** on the roof.
+2. **Cut the alarm** on the roof. That gives you 5 minutes. Then the alarm rings anyway, without siren and stars, but guards and our officers come after you.
 3. Find the **blank card** and turn it into a **server card** at the PC.
 4. **Wipe the recordings** in the server room.
 5. Place the charge on the vault door, run, take the money and get away.
 
 - Each of the three puzzles gives you 3 tries. Taking damage closes the card puzzle.
-- Guards warn you before they call it in, with less time at every warning.
+- In restricted rooms guards warn you before they call it in, with less time at every warning.
+- For everything else only a real witness of the game counts, as at the small banks. Stop them and the alarm stays silent.
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm.
 - Afterwards the bank stays closed for 3 game days.
 
@@ -113,6 +114,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
 | `heist_seconds` | 80 | Seconds until the alarm after you used the PC |
+| `big_heist_seconds` | 300 | The same at the Big One, after you cut the alarm on the roof |
 | `red_zone_seconds` | 300 | How long the red zone stays |
 | `drill_seconds` | 15 | How long a vault takes |
 | `drill_minigame` | false | true = drill with a minigame |
@@ -154,7 +156,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | **Cameras** | Shoot the server rack | Wiped at the PC together with the alarm |
 | **Stars with the alarm cut** | None while you are in the bank, unless a witness calls | The same rules as anywhere: only the game decides, and no stars if you are out in time |
 | **Red zone** | None | 25 metres around the bank for 5 minutes. Going back in means 4 stars |
-| **Staff and customers** | Left to the game | Customers flee, tellers come and look, guards fight |
+| **Staff and customers** | Left to the game | Customers flee, tellers flee or duck, guards fight, search and go back to their posts |
 | **Robbing it again** | No waiting time of its own | After 5 minutes |
 | **Several banks at once** | No countdowns or red zones to keep track of | Every bank has its own countdown and red zone |
 
@@ -178,7 +180,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | :--- | :--- | :--- |
 | **After the alarm** | 3 stars and the guards | 4 stars, the guards, a red zone, our cruisers, officers and helicopter |
 | **Doors** | Locked doors open with the cards. No settings for single doors | 102 doors you can set one by one: card, Snap Gun, kick, ram, alarm |
-| **Guards** | Warn you, then attack | Warn you, attack only while they see you, look where they lost you, and go back to their posts |
+| **Guards** | Warn you, then attack | Warn you, attack while they see you or you are in the bank or red zone, look where they lost you, and go back to their posts |
 | **What people say** | Written lines as subtitles | The game's own voices, and the game's own notices |
 | **Moving to a PC or door** | She is put on the spot | She walks there, turns, puts her weapon away and draws it again |
 | **Code puzzle** | Only ends when you win, lose or leave | Any damage closes it and gives you control back. It opens with a glitch |

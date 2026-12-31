@@ -225,7 +225,7 @@ end
 function SLOW.hot_keep(): any
 	local C, E = SLOW.cards, NPC.EYE
 	return { v = 1, mine = SLOW.mine_pack and SLOW.mine_pack() or {}, sigs = SLOW.door_sigs(), nat = SLOW.HOT.nat, have = C.have, open = C.open, forced = C.forced or {}, pick = C.pick, alarm_cut = C.alarm_cut,
-		wiped = C.wiped, native_alarm = C.native_alarm, blown = SLOW.BANG.blown == true, alarm = E.alarm, count = E.count, bank_closed = SLOW.REST.closed == true }
+		wiped = C.wiped, native_alarm = C.native_alarm, blown = SLOW.BANG.blown == true, clock = SLOW.big_clock, alarm = E.alarm, count = E.count, bank_closed = SLOW.REST.closed == true }
 end
 function SLOW.hot_take(old: any): ()
 	if type(old) ~= "table" or old.v ~= 1 then return end
@@ -233,6 +233,7 @@ function SLOW.hot_take(old: any): ()
 	H.fresh, H.nat = true, old.nat or {}
 	C.have, C.pick = old.have or {}, old.pick or {}
 	C.alarm_cut, C.wiped, C.native_alarm = old.alarm_cut, old.wiped, old.native_alarm
+	if type(old.clock) == "number" then SLOW.big_clock_set(old.clock) end
 	if old.blown then SLOW.BANG.blown = true end
 	E.alarm, E.count = old.alarm, tonumber(old.count) or 0
 	SLOW.REST.closed = old.bank_closed == true

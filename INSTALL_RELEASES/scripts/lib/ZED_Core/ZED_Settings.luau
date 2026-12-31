@@ -431,9 +431,11 @@ return {
 		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
 		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
-		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks when he sees you within this distance
+		big_heist_seconds = 300, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
+		-- the next three count for the guards of ALL banks
+		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks within this distance, when he sees you or you are in the bank or the red zone
 		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
-		guard_calm_seconds = 8.0, -- stars gone this long = guards walk back to their posts (same as the police elsewhere)
+		guard_calm_seconds = 8.0, -- red zone over and stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
 		card_esp = false, -- gold marker, distance and floor of the cards you still need (security card, blank card) and of the computer that writes the blank one
 		-- BOUNDARY ESP: dotted outline of every zone of the bank on your floor, one colour per kind:
