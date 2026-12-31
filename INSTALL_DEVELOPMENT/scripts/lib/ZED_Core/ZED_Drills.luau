@@ -56,7 +56,7 @@ return {
 	stand_side = 0.0,              -- shift Lucia and the drill sideways at the door, metres (+ = her right)
 	enter_anim = false,             -- true = first the clip that walks her up to the door and down on her knees; false = she kneels down right at the door
 	kneel_seconds = 1.6,           -- how long kneeling down takes
-	kneel_from = 0.9,              -- where in the standing-up clip it begins, shown backwards
+	kneel_from = 0.3, -- where in the kneel-down clip to begin (skips the step up to the vault); 0 = the whole clip with its step, higher = less of it
 	enter_side = -0.55,            -- where the kneel-down starts, metres from the drill spot (- = her left); cancels its drift
 	enter_cut = 0.35,              -- how much of the kneel-down clip plays before drilling (0-1)
 	enter_max_seconds = 3.0,       -- never wait longer than this for the kneel-down
