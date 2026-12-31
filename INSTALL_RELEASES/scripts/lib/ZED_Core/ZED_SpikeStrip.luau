@@ -24,6 +24,7 @@ local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
 local CAN_BURST = { "0x04A118052839F2CC", "h->b" }
 local IS_BURST = { "0x0522993D57192214", "h,i32,b->b" }
 local BURST = { "0x7EBEF0D1E7E88C8D", "h,i32,b,f32->" }
+local SET_CAN_BURST = { "VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->" }
 local ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" }
 local GROUND = { "0x9CE61954D5D63565", "v3,buf,buf->b" }
 local ON_GROUND = { "0x11DF055CA757AF15", "h,b,b->b" }
@@ -386,7 +387,10 @@ local function dq_look(): ()
 end
 
 local function wheels(L: any, car: any, hers: boolean): ()
-	if Spikes.dq[car] then return end
+	local ours = Spikes.dq[car] == true
+
+	local hurts = not ours or L.mine and not hers and CFG.spikes_hit_dq == true
+
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 3.0 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
@@ -403,10 +407,18 @@ local function wheels(L: any, car: any, hers: boolean): ()
 		if was and (was < 0) == (d < 0) and math.abs(d) > 0.2 or not was and math.abs(d) > 0.2 or math.abs(a) > L.half + 0.1 then continue end
 		if C.had[w[3]] then continue end
 		C.had[w[3]] = true
+		if not hurts then
+			if not hers and not C.told then
+				C.told = true
+				L.immune = (L.immune or 0) + 1
+			end
+			continue
+		end
 		if L.hit == 0 then L.t = math.max(L.t, 0.5) end
 		L.hit += 1
 		L.hit_t = 0.0
 		local whose = hers and "her" or "a car's"
+		if ours then pcall(vise.native.call, SET_CAN_BURST[1], SET_CAN_BURST[2], car, true) end
 		if nat(CAN_BURST, car) == false then
 			if not C.proof then if LOGS then say(whose .. " tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
 			C.proof = true
@@ -448,7 +460,7 @@ local function others(L: any, her: any, dt: number): ()
 		L.net = (L.net or 0) % #NET + 1
 		local P = NET[L.net]
 		local car = nat(NEAREST, 1, L.x + L.fx * P[1] + L.ax * P[2], L.y + L.fy * P[1] + L.ay * P[2], L.z + 0.6, 5.5, none)
-		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and not Spikes.dq[car] and not L.cars[car] then
+		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and car ~= L.own and not L.cars[car] then
 			L.cars[car] = { was = {}, had = {} }
 			L.seen = (L.seen or 0) + 1
 		end
@@ -484,7 +496,7 @@ local function player_tick(dt: number): ()
 	if not P.car then return end
 	local left = Spikes.left(P.car, CFG.spikes_key_ammo)
 	if CFG.spikes_prompt ~= false then
-		if left > 0 then CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop") .. (left < 99 and " (" .. left .. ")" or ""), P.off > 0.0 or Prompts.faded("spikes_drop")) end
+		if left > 0 then CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop"), P.off > 0.0 or Prompts.faded("spikes_drop")) end
 	end
 	if left <= 0 then return end
 	if CFG.key_spikes ~= "" and Input.key_just(CFG.key_spikes) or CFG.pad_spikes ~= "" and Input.pad_just(CFG.pad_spikes) then P.want = 1.5 end
@@ -494,7 +506,7 @@ local function player_tick(dt: number): ()
 	P.want = 0.0
 	local L = drop(P.car, m)
 	if L then
-		L.mine = true
+		L.mine, L.own = true, P.car
 		spent(P.car)
 		P.off = math.max(1.0, tonumber(CFG.spikes_key_again) or 5.0)
 		if LOGS then say(string.format("she drops them behind her cruiser, %.1f m of road", L.half * 2)) end
@@ -545,6 +557,12 @@ function Spikes.tick(her: any, dt: number): ()
 				local x, y = nat(N.GET_ENTITY_COORDS, Core.player(), true)
 				local near = type(x) == "number" and (x - L.x) ^ 2 + (y - L.y) ^ 2 < 60.0 ^ 2
 				if not there(L.parts[1]) or not (near and nat(ON_SCREEN, L.parts[1]) == true) then
+					if L.mine then
+						local n, flat = 0, 0
+						for _, C in pairs(L.cars) do n += 1 end
+						if LOGS then say(string.format("hers is gone: %d tyres were hit, %d of our own cruisers drove over it%s, %d cars were near it at the end", L.hit, L.immune or 0,
+							CFG.spikes_hit_dq == true and "" or " (they take no damage: spikes_hit_dq = false)", n)) end
+					end
 					kill(L.parts)
 					table.remove(Spikes.down, i)
 				end

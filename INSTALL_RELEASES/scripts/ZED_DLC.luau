@@ -11,7 +11,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.235: memory no longer fills up while you play (since .231), guards on the roof see her")
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.236: a wounded guard is left alone, the log says who drove over her spike strip (new switch spikes_hit_dq), no number on its prompt")
 
 local VAULTS = Core.VAULTS
 

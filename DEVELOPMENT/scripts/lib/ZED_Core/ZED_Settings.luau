@@ -109,6 +109,7 @@ return {
 		pad_spikes = "", -- the same on the controller, for example "DPAD_LEFT"; "" = none, because the game itself uses every button in a car
 		spikes_prompt = true, -- "B DEPLOY SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready, gone when you have none left; false = no prompt (its words: ZED_Prompts.luau)
 		spikes_key_ammo = 3, -- how many a DQ cruiser holds when you steal it, less what its officers have already dropped; 0 = no limit
+		spikes_hit_dq = false, -- true = YOUR spike strips also flatten the tyres of the DQ cruisers that chase you; false = those cruisers never take damage from a strip. The one you drive never does
 		spikes_key_again = 5.0, -- seconds until you can drop the next one
 		fix_toggle_key = "F11", -- turns all fixes on / off while playing ("" = no key)
 	},

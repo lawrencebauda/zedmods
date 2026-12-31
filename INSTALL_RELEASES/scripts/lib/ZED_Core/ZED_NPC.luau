@@ -25,6 +25,26 @@ function NPC.knocked(e: any): boolean
 end
 function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true or NPC.knocked(e)) end
 function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end
+
+function NPC.fell(G: any): () G.fell, G.fell_told, G.lies, G.runs = true, nil, nil, 0 end
+function NPC.wounded(e: any, G: any, her: any): boolean
+	if NPC.falls(e) or nat(N.INCAPACITATED, e) == true then
+		NPC.fell(G)
+		return true
+	end
+	if not G.fell then return false end
+	local ok, on = pcall(vise.native.call, "PED::IS_PED_IN_COMBAT", "h,h->b", e, her)
+	local speed = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, e)) or 0.0
+	G.runs = speed > 0.9 and (G.runs or 0) + 1 or 0
+	if ok and on == true and speed > 0.9 or G.runs >= 3 then
+		G.fell, G.lies = nil, nil
+		return false
+	end
+
+	if NPC.fleeing(e) or G.lies then G.lies = true return true end
+	if G.fell_told and (G.wait_t or 0.0) <= 0.5 and not (ok and on == true) then G.lies = true return true end
+	return false
+end
 function NPC.in_scenario(e: any): boolean return nat({ "0x7F07AEBCA854B5CF", "h,b->b" }, e, false) == true end
 function NPC.fleeing(e: any): boolean return nat({ "PED::IS_PED_FLEEING", "h->b" }, e) == true end
 
@@ -84,6 +104,14 @@ end
 NPC.GUARD = {} :: any
 function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: number, ex: number, ey: number, ez: number): ()
 	local R = NPC.GUARD
+	if NPC.wounded(G.e, G, ped) then
+		if G.lies and not G.lies_said then
+			G.lies_said = true
+			if LOGS then log_("guards: " .. K.name .. " lies wounded, no more orders for him") end
+		end
+		G.wait_t = math.max(0.0, (G.wait_t or 0.0) - 0.3)
+		return
+	end
 	if K.calm and K.blind then
 		if G.mode ~= "post" then
 			if G.mode then if LOGS then log_("guards: " .. K.name .. ": it is over, back to his post") end end
@@ -131,6 +159,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		end
 		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0)
 		G.told_n = (G.told_n or 0) + 1
+		if G.fell then G.fell_told = true end
 		if G.told_n <= 5 then if LOGS then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
 			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(fled), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end end
 		G.mode, G.lost = "engaged", 0.0
@@ -313,7 +342,7 @@ function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: numbe
 			NPC.guards[guard] = nil
 			continue
 		end
-		if NPC.falls(guard) or NPC.down(guard) then continue end
+		if NPC.falls(guard) or NPC.down(guard) then NPC.fell(G) continue end
 		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, guard, true)
 		if type(ex) ~= "number" then continue end
 		local Z = SLOW.heist.zones[G.bank]
@@ -1184,7 +1213,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 	if not NPC.ok(L.e) then return end
 	local guard = NPC.EYE_GUARD[n.kind] == true
 
-	if guard and (NPC.falls(L.e) or NPC.down(L.e)) then return end
+	if guard and (NPC.falls(L.e) or NPC.down(L.e) or L.lies) then return end
 	local sat = L.sit
 	if L.rise or NPC.rise(n, L, "alarm") then
 		L.calm = L.calm or sat
@@ -1264,7 +1293,7 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 	L.look = (L.look or 0) - step
 	if L.look > 0 then return end
 	L.look = 0.3
-	if NPC.falls(L.e) or NPC.down(L.e) then return end
+	if NPC.falls(L.e) or NPC.down(L.e) then NPC.fell(L) return end
 
 	local Z = SLOW.heist.zones[99]
 	local calm = not (Z and not Z.retreating) and (E.clear or 0) >= (tonumber(CFG.guard_calm_seconds) or 8.0)
@@ -1356,7 +1385,8 @@ function NPC.eye_down(ped, L: any): boolean
 		L.hit = SLOW.gar_call("0xEEBC537984918413", "h,h,b,b->b", L.e, ped, true, true) == true or nil
 		if not L.hit then return false end
 	end
-	return nat(N.INCAPACITATED, L.e) == true or NPC.falls(L.e) or NPC.knocked(L.e)
+	if nat(N.INCAPACITATED, L.e) == true or NPC.falls(L.e) then NPC.fell(L) return true end
+	return NPC.knocked(L.e) or L.fell == true and NPC.wounded(L.e, L, ped)
 end
 function NPC.eye_dirty(): boolean
 	local E = NPC.EYE
