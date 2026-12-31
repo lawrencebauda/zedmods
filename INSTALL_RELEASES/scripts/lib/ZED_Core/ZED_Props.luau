@@ -1,172 +1,172 @@
--- ============================================================================
--- ZED_Bank PROPS - the ONE place for every object of the mod: the drill, the breaching charge, the vault money, cards, card readers, their holders.
--- No other file calls the game about objects. They only ask here, so a change in one of them cannot break the objects of another; dev/make_release.py
--- refuses a release in which another file goes around this one. (Asked for by the user, 2026-12-31.)
---
---   local Props = require("ZED_Core/ZED_Props")
---
---   Props.KEY.drill                        which model: every model key of ours stands in the list below
---   Props.want(key)                        ask the game to load a model            Props.loaded(key)      is it there?
---   Props.load(key, frames)                ask and wait for it (only where waiting is allowed); true = there
---   Props.can_make()                       does this VISE know how?
---   Props.make(key, x, y, z)               make one; true = the game took the order. The object itself is there some frames later:
---   Props.new(x, y, z, r, key, old)        the new one, ours from now on; nil = not there yet     old = Props.before(x, y, z, r, key), asked for BEFORE make
---   Props.made(e)                          was it made by a script (not one of the game's own)?
---   Props.near(x, y, z, r, key, script)    the nearest one of this model
---   Props.is(model, key)                   is this model (as the game writes it) the one with this key?
---   Props.hold(e, true / false)            stays where it is / moves again        Props.show(e, true / false)   visible or not
---   Props.solid(e, true / false, keep)     can be bumped into or not; keep = its physics stay as well
---   Props.still(e)                         a thing to look at: does not move, nobody bumps into it
---   Props.ghost(e)                         the same and not to be seen (holders, copies)
---   Props.attach(e, to, bone, x, y, z, rx, ry, rz, carried)   angles in radians    Props.detach(e, a, b)    Props.attached(e)    Props.holder(e)
---   Props.tough(e)                         bullets do not damage it
---   Props.loose(e)                         belongs to the game's physics from now on
---   Props.takeable(e, on, way)             may the game's own prompt take it? way = 1 or 2, see Props.TAKE
---   Props.kill(e, person)                  deletes it if it is ours, else does nothing; true = deleted. Nothing else ever deletes an object.
---   Props.kill_all()                       everything of ours that is left, when the script stops
--- In the shared table Core.SLOW, for the older code: SLOW.MINE, SLOW.HID, SLOW.kill, SLOW.kill_all, SLOW.closest_old, SLOW.fresh_closest, SLOW.mine_pack
---   SLOW.MINE[entity] = true               it is ours (set the moment it is found after its creation)
---   SLOW.HID[entity] = true                the game's own, only made invisible by us; shown again when the script stops
---   SLOW.mine_pack()                       for the hot reload: the next version knows them again (Core.CFG.hot_state.mine)
--- Why a list of what is ours: things were looked for by model and place, so one of the game's could be taken for ours and deleted, and the game crashed later
--- (issue 14 of Bank Heist Mod). Adapted (changed) from Bank Heist Mod v1.1.5 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod).
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. People and cars are not here: ZED_NPC.luau, ZED_DeathSquad.luau.
--- ============================================================================
-local Core = require("ZED_Core/ZED_Core")
-local N, nat, SLOW = Core.N, Core.nat, Core.SLOW
-local Props = {}
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*53+201)%256) end for s in string.gmatch((string.gsub("\171\211\181\229\181Y\229\152\200\200\239\210\239\041\060\176\210\002\059\171\211\181\200\171\031\171\060Y\210\210\181\181\041\060\060\060\041\059\171\211\181\239\210\176Y\200\171\210\152\176Yv\181\229\181\181\059\171\211\171\147\031Y\002\147\041\181\012\181\210\060\181\171\181\171\059\171\211\171\171\171\171\171\171\171\171\171\171\171\171\171\171\171\171\059\171\211\060\031\041\147Y\176\229\171\176\031Y\031\031\229\210v\059\0037\0037\032\002\2297\153\0027\153\0027U7U7U7U7\032\002\229TA\059\171\211\031\171v\200\002\060\229\210\176\181\002\229\200Y\229\176\059\0037U7UTA\059\171\211\031\171\152Y\002\041\031\147\200\200\176\060\229\176\210\060\059\171\211v\060\152\176\176\181v\012\152\176\229\147\012\210vv\059\171\211\181\229\031\181\031\031\229\012\012\210v\012Y\041\171\176\059\249\128\162\012\205\205\254\210\133\012\152\191\012\254\046\181\157\012\210\191\059\171\211\031Y\041\200v\176\012\171\041\229\041\176\229\152\239\239\059\171\211\171\176\176\002\200\210\181\181\171\031\171\002\181\181\147\210\059\171\211\171\041\200\239\041\147\210\041\147\012\041\210\012\012\060\229\059\046\181\157\012\210\191\205\205\181\215\046\210\186\254K\128\210\186\220K\254\041\133\046\244\254K\215\152P\012\133\254\210\046\215\215\012\210\191\128\046\017\059\171\211\147\041\031\031\176\229\031\229\031v\171\152\041\176\239\041\059\012\017\191\128\191P\205\205\254\181\215\046\210\186\254\012\017\191\128\191P\254\128\017\191\012\133\152\210\191\128\046\017\059\171\211Y\181\060\171\152\181\210\152\012\060\152\229\002\060\171\060\059B\095\037\032\177\230\059K\012\239\205\205\239\012\215\012\191\012\254K\012\239\059rw\1728\177T\124\235\205\219\059\219\206U\061\172r\095\195B\224\219\206\201\219\206\124\037B\219\0958Z\172\177\2198\1828\240\2198\095\219\095\003\172\219\172\177\143\059",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
 
--- WHICH MODELS
-Props.KEY = {
-	drill = Core.DRILL_PROP_KEY, -- the bank drill
-	charge = "0xB2B62A11DCDF59C3", -- the breaching charge, the game's own
-	charge_own = "0xB104056CCBBF555F", -- the breaching charge, our own model
-	cash = "0xBDC9610CA967B2BB", -- one bundle of the vault money
-	holder = "0x084638FBEBC5B0B0", -- what a pile of vault money hangs on, never seen
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local a = require("ZED_Core/ZED_Core")
+local b, c, d = a.N, a.nat, a.SLOW
+local e = {}
+
+
+e.KEY = {
+	drill = a.DRILL_PROP_KEY,
+	charge = _ZS[1],
+	charge_own = _ZS[2],
+	cash = _ZS[3],
+	holder = _ZS[4],
 }
-local NO_HANDLE = "0x0000000000000000"
-N.ATTACH = { "0x54F86920946442C7", "h,h,i32,v3,v3,b,b,b,b,i32->" }
-N.DETACH = { "0x4071352C9B321629", "h,b,b->" }
-N.IS_ATTACHED = { "0x40A63F48119529C5", "h->b" }
-N.ATTACHED_TO = { "0x75A99B7EA928EC77", "h->h" }
-N.IS_MISSION_ENT = { "0xB24B442EEC7E6F09", "h->b" }
+local f = _ZS[5]
+b.ATTACH = { _ZS[6], _ZS[7] }
+b.DETACH = { _ZS[8], _ZS[9] }
+b.IS_ATTACHED = { _ZS[10], "h->b" }
+b.ATTACHED_TO = { _ZS[11], "h->h" }
+b.IS_MISSION_ENT = { _ZS[12], "h->b" }
 
-function Props.is(model: any, key: string): boolean return "0x" .. string.upper(string.sub(tostring(model), 3)) == key end
-function Props.want(key: string): () nat(N.REQ_MODEL, key, false) end
-function Props.loaded(key: string): boolean return nat(N.MODEL_LOADED, key) == true end
-function Props.load(key: string, frames: number?): boolean
-	Props.want(key)
-	for _ = 1, frames or 90 do
-		if Props.loaded(key) then return true end
+function e.is(g, h)return "0x" .. string.upper(string.sub(tostring(g), 3)) == h end
+function e.want(g)c(b.REQ_MODEL, g, false) end
+function e.loaded(g)return c(b.MODEL_LOADED, g) == true end
+function e.load(g, h)
+e.want(g)
+	for i = 1, h or 90 do
+		if e.loaded(g) then return true end
 		vise.wait(0)
 	end
-	return Props.loaded(key)
+	return e.loaded(g)
 end
-function Props.can_make(): boolean -- false = VISE is older than 0.5.2
-	-- asked by its NAME: N.CREATE_OBJECT[1] is a hash after the start (ZED_Core.luau looks all names up once), and a hash cannot be looked up again. Asked with it,
-	-- the answer was always "no" and the small banks had no drill to see (builds .196 and .197, "not available" in vise.log).
-	local ok, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
-	return ok and res ~= nil and res ~= false
+function e.can_make()
+
+
+local g, h = pcall(vise.native.resolve, _ZS[13])
+	return g and h ~= nil and h ~= false
 end
-function Props.make(key: string, x: number, y: number, z: number): boolean return nat(N.CREATE_OBJECT, key, x, y, z, false) == 1 end
-function Props.made(e: any): boolean return nat(N.IS_MISSION_ENT, e) == true end
-function Props.near(x: number, y: number, z: number, r: number, key: string, script: boolean?): any return nat(N.CLOSEST_OBJ, x, y, z, r, key, NO_HANDLE, script == true) end
-function Props.hold(e: any, on: boolean): () nat(N.FREEZE, e, on) end
-function Props.show(e: any, on: boolean): () nat(N.SET_VISIBLE, e, on) end
-function Props.solid(e: any, on: boolean, keep: boolean?): () nat(N.SET_COLLISION, e, on, on, keep == true) end
-function Props.still(e: any): ()
-	Props.hold(e, true)
-	Props.solid(e, false)
+function e.make(g, h, i, j)return c(b.CREATE_OBJECT, g, h, i, j, false) == 1 end
+function e.made(g)return c(b.IS_MISSION_ENT, g) == true end
+function e.near(g, h, i, j, k, l)return c(b.CLOSEST_OBJ, g, h, i, j, k, f, l == true) end
+function e.hold(g, h)c(b.FREEZE, g, h) end
+function e.show(g, h)c(b.SET_VISIBLE, g, h) end
+function e.solid(g, h, i)c(b.SET_COLLISION, g, h, h, i == true) end
+function e.still(g)
+e.hold(g, true)
+	e.solid(g, false)
 end
-function Props.ghost(e: any): ()
-	Props.still(e)
-	Props.show(e, false)
+function e.ghost(g)
+e.still(g)
+	e.show(g, false)
 end
-function Props.attach(e: any, to: any, bone: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, carried: boolean?): ()
-	nat(N.ATTACH, e, to, bone, x, y, z, rx, ry, rz, false, false, false, carried == true, 2)
+function e.attach(g, h, i, j, k, l, m, n, o, p)
+c(b.ATTACH, g, h, i, j, k, l, m, n, o, false, false, false, p == true, 2)
 end
-function Props.detach(e: any, a: boolean, b: boolean): () nat(N.DETACH, e, a, b) end
-function Props.attached(e: any): boolean return nat(N.IS_ATTACHED, e) == true end
-function Props.holder(e: any): any return nat(N.ATTACHED_TO, e) end
-function Props.tough(e: any): () pcall(vise.native.call, "0x46F179E0F2F92ADD", "h,b->", e, false) end -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
-function Props.loose(e: any): ()
-	Props.detach(e, true, true)
-	Props.solid(e, true)
-	Props.hold(e, false)
-	pcall(vise.native.call, "0x09931CBB0403BB8C", "h,b->", e, true) -- ENTITY::SET_ENTITY_DYNAMIC
-	pcall(vise.native.call, "0x0F1DF8CF8EFCEE52", "h->", e) -- PHYSICS::ACTIVATE_PHYSICS
-end
--- The first one worked in the game with the vault money (the user, build .195). With the second a bundle under others was taken (vise.log, build .195).
-Props.TAKE = { { "OBJECT::BLOCK_PICKUP_FROM_PLAYER_COLLECTION", "0x8F449242470AF9DF" }, { "ENTITY::_BLOCK_ENTITY_INTERACTION", "0x6B50ABCAE5A23505" } }
-function Props.takeable(e: any, on: boolean, way: number): ()
-	local T = Props.TAKE[way]
-	if T then pcall(vise.native.call, T[2], "h,b->", e, not on) end
+function e.detach(g, h, i)c(b.DETACH, g, h, i) end
+function e.attached(g)return c(b.IS_ATTACHED, g) == true end
+function e.holder(g)return c(b.ATTACHED_TO, g) end
+function e.tough(g)pcall(vise.native.call, _ZS[14], "h,b->", g, false) end
+function e.loose(g)
+e.detach(g, true, true)
+	e.solid(g, true)
+	e.hold(g, false)
+	pcall(vise.native.call, _ZS[15], "h,b->", g, true)
+	pcall(vise.native.call, _ZS[16], "h->", g)
 end
 
--- WHAT IS OURS. Only what stands on this list is ever deleted.
-SLOW.MINE = {} :: { [any]: boolean }
-SLOW.HID = {} :: { [any]: boolean }
+e.TAKE = { { _ZS[17], _ZS[18] }, { _ZS[19], _ZS[20] } }
+function e.takeable(g, h, i)
+local j = e.TAKE[i]
+	if j then pcall(vise.native.call, j[2], "h,b->", g, not h) end
+end
 
--- an entity handle is 16 raw bytes; for the hand-over it is written as text
-function SLOW.mine_pack(): { string }
-	local list = {}
-	for e in pairs(SLOW.MINE) do
-		if type(e) == "string" and vise.native.handle_valid(e) then
-			local t = {}
-			for i = 1, #e do t[i] = string.format("%02X", string.byte(e, i)) end
-			list[#list + 1] = table.concat(t)
+
+d.MINE = {}
+d.HID = {}
+
+
+function d.mine_pack()
+local g = {}
+	for h in pairs(d.MINE) do
+		if type(h) == _ZS[21] and vise.native.handle_valid(h) then
+			local i = {}
+			for j = 1, #h do i[j] = string.format("%02X", string.byte(h, j)) end
+			g[#g + 1] = table.concat(i)
 		end
 	end
-	return list
+	return g
 end
 pcall(function()
-	local old = Core.CFG.hot_state
-	for _, h in ipairs(type(old) == "table" and type(old.mine) == "table" and old.mine or {}) do
-		local e = string.gsub(h, "%x%x", function(b) return string.char(tonumber(b, 16) :: number) end)
-		SLOW.MINE[e] = true
+	local g = a.CFG.hot_state
+	for h, i in ipairs(type(g) == "table" and type(g.mine) == "table" and g.mine or {}) do
+		local j = string.gsub(i, "%x%x", function(j) return string.char((tonumber(j, 16) )) end)
+		d.MINE[j] = true
 	end
 end)
 
-function SLOW.kill(e: any, person: boolean?): boolean
-	if e == nil or not SLOW.MINE[e] then return false end
-	SLOW.MINE[e] = nil
-	if not (vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then return false end
-	if Props.attached(e) then Props.detach(e, false, false) end
-	if person then
-		pcall(vise.native.call, "PED::DELETE_PED", "buf->", buffer.fromstring(e))
+function d.kill(g, h)
+if g == nil or not d.MINE[g] then return false end
+	d.MINE[g] = nil
+	if not (vise.native.handle_valid(g) and c(b.ENTITY_EXISTS, g) == true) then return false end
+	if e.attached(g) then e.detach(g, false, false) end
+	if h then
+		pcall(vise.native.call, _ZS[22], "buf->", buffer.fromstring(g))
 	else
-		nat(N.DELETE_OBJECT, buffer.fromstring(e))
+		c(b.DELETE_OBJECT, buffer.fromstring(g))
 	end
 	return true
 end
 
--- every object of ours that is left (the people are gone by then), without a pause
-function SLOW.kill_all(): number
-	local list, n = {}, 0
-	for e in pairs(SLOW.MINE) do list[#list + 1] = e end
-	for _, e in ipairs(list) do if SLOW.kill(e) then n += 1 end end
-	if n > 0 then Core.log("clean-up: " .. n .. " object(s) of ours taken away at the end") end
-	return n
+
+function d.kill_all()
+local g, h = {}, 0
+	for i in pairs(d.MINE) do g[#g + 1] = i end
+	for i, j in ipairs(g) do if d.kill(j) then h += 1 end end
+	if h > 0 then a.log(_ZS[23] .. h .. _ZS[24]) end
+	return h
 end
 
-function SLOW.closest_old(x: number, y: number, z: number, r: number, key: string): any
-	local t = {}
-	for _, script in ipairs({ true, false }) do
-		local h = Props.near(x, y, z, r, key, script)
-		if h then t[h] = true end
+function d.closest_old(g, h, i, j, k)
+local l = {}
+	for m, n in ipairs({ true, false }) do
+		local o = e.near(g, h, i, j, k, n)
+		if o then l[o] = true end
 	end
-	return t
+	return l
 end
-function SLOW.fresh_closest(x: number, y: number, z: number, r: number, key: string, old: any): any
-	for _, script in ipairs({ true, false }) do
-		local h = Props.near(x, y, z, r, key, script)
-		if h and vise.native.handle_valid(h) and not old[h] then
-			SLOW.MINE[h] = true
-			return h
+function d.fresh_closest(g, h, i, j, k, l)
+for m, n in ipairs({ true, false }) do
+		local o = e.near(g, h, i, j, k, n)
+		if o and vise.native.handle_valid(o) and not l[o] then
+			d.MINE[o] = true
+			return o
 		end
 	end
 	return nil
 end
 
-Props.kill, Props.kill_all, Props.before, Props.new = SLOW.kill, SLOW.kill_all, SLOW.closest_old, SLOW.fresh_closest
-return Props
+e.kill, e.kill_all, e.before, e.new = d.kill, d.kill_all, d.closest_old, d.fresh_closest
+return e

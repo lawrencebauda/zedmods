@@ -1,1246 +1,1246 @@
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: main script: ped/vehicle/weapon model keys, locations.txt for bank coordinates, locales/en-US.ini for display names.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
- 
--- ============================================================================
--- AI / MAINTAINER REFERENCE — THIS MOD RUNS ON VISE (VI SCRIPT EXTENDER).
--- Framework: https://github.com/letilav0/VISE
--- Current API/types: https://github.com/letilav0/VISE/blob/main/sdk/luau/vise.d.luau
--- Modding guide: https://github.com/letilav0/VISE/blob/main/docs/modding-guide.md
--- Luau cookbook: https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md
--- Gameplay libraries: https://github.com/letilav0/VISE/blob/main/docs/gameplay-libs.md
--- GTA VI vehicle paints: https://github.com/letilav0/VISE/blob/main/docs/re-deep/vehicle-paints-cosmetics-1.0.2.1.md
--- Changelog/releases: https://github.com/letilav0/VISE/blob/main/CHANGELOG.md
---
--- MANDATORY FOR EVERY FUTURE AI INQUIRY OR CODE CHANGE:
--- 1) Treat VISE as the actual host/runtime, not generic Lua, ScriptHook-V,
---    FiveM, or GTA V. Before changing any VISE API, native wrapper, signature,
---    lifecycle, module, or behavior, inspect CURRENT VISE main and latest
---    stable release/docs above. Never rely only on old memory or assumptions.
--- 2) Verify exact API names, argument counts, return types, native names and
---    signature slots against the current VISE Luau SDK/types and source.
---    Native calls belong inside vise.on_tick and must use VISE's marshaler.
---    Entity handles are raw 16-byte strings and use the "h" signature slot;
---    do not treat them as ordinary i32 values. Use "buf" only for documented
---    buffer-pointer arguments and preserve the native's exact buffer layout.
--- 3) VISE v1.2.1 reference: vise.audio.play(path) takes ONE argument and
---    returns boolean. vise.audio.play_at(path,x,y,z,opts?) is spatial 3D audio
---    and returns a numeric playback id. 2D play() has no volume parameter;
---    use play_at() when per-sound volume or spatial positioning is required.
---    Re-check the latest SDK because APIs may evolve.
--- 4) Use VISE's built-in Luau hot-reload watcher. Do not invent or call
---    undocumented APIs such as vise.fs, vise.scripts.reload, or vise.on.
---    Add an API only after confirming it exists in current SDK/source.
--- 5) Verify gameplay natives against VISE's current GTA VI build/profile and
---    documented ABI. Preserve pcall/error handling, tick-thread restrictions,
---    cleanup, and native ownership/lifecycle rules. GTA VI 1.0.2.1 removed
---    classic GTA V vehicle colour/mod setters; use catalog-backed mod items
---    only with a verified item hash. Never guess a paint hash.
--- 6) Preserve the protected native helicopter map-blip and red-zone blink
---    implementations unless explicitly asked to change them. Red-zone blinking
---    must retain one BLIP_ADD_FOR_RADIUS handle and toggle GTA VI's verified
---    blip_modifier_hidden (0xB946AEF0) with MAP::BLIP_ADD_MODIFIER /
---    MAP::BLIP_REMOVE_MODIFIER; never remove/recreate the circle per blink.
---    Never replace working native behavior with guessed substitutes.
--- 7) Report implemented, statically/runtime verified, and in-game-unverified
---    work separately. Never claim an untested feature works.
---
--- Latest compatibility audit recorded: VISE v1.2.1 (2026-12-29),
--- upstream main commit add83ec4e47a6b3587b64420a4822de003b539fc.
--- This is an audit marker, NOT a permanent version pin; always re-check VISE.
--- ============================================================================
--- ZED_BankHeist source credit: https://github.com/SIEMIPIER/Bank-Heist-Mod
--- Original Bank Heist Mod source provided by SIEMIPIER; credit retained here.
--- THANKS to sanjooo-wav (https://github.com/sanjooo-wav) for contributing commits to this mod (https://github.com/sanjooo-wav/zedmods):
--- the scene of taking the vault drill from Yasmani's counter (lib/ZED_Core/ZED_Pickup.luau).
-local RELEASE = true
-local MOD_VERSION = "1.0.26"
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*123+115)%256) end for s in string.gmatch((string.gsub("\218\193\039\193\141Y\151h62\004M\002\129\156\004\0276\233\179\151h62\004M\002\129\156\004M\002\156O\179\151h62\004\000\1794\231\151h62\004\131M\002\027\027\151h62\004\002\129\1796Mj\208\179\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\189\006\162\187\035\247\141\039\141Y\014\218\141\014\064\039\193\218rr\037\247\000O6\247M6j\027\0272\247h\12966\027\000\247\1314\204\129\247j\179\247\179O6\247\025jf\027\179\247\13144M\091\247\000f\208\2086\000\000\247\0004f\129\131\247j\179\247\218\039\039\247\2316M\2086\129\179\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\133\214\035\004\189j\129h\2396\002\000\179\247\12966\131\000\247\185\162\160\214\247\039\193r\2474M\247\1296\2046M\247\143\002\179\000\247f\002\004h\002\179\247t\247\231M4\206\231\179\004O6\027\2316M\000\247\000\208M\002\231\179\000\247jM6\247\206\002\000\000\002\129\156B\247\014\247\1294\179\247\000\179jM\1796\131\193\151\000\179M\002\129\156\151\039\127\218\035\012Yp\064\010\039rr\243\166\137\064\010\012\151\129j\179\002\0256\247jf\131\002\179\037\247v\193\218\233\000\247\1794\179j\027\062v\131\247\1794\231\0628v\000\158\247\143\129j\179\247\204Mj\231\2316M\2474\129\0272B\151\039\127\243\166\191\214\189\214\189rY\218\064\191\141\214\039\010\151\135\214\035\037\037\162\160\004\135\214\035\004\162\033\004\010\033\210\004\185\214\239\162p\187\214\151O\091\029\014\241\029\151\214\033S\162S\210\037\037\060\214S\004\214\033S\162S\210\004\160\135\214\214\035\151O\014\241\233\064\141\151\039\127\012Y\166\214\214\010ppYp\189p\035\035\166\039\151O\091f\064\141\091O\014\241\151\2314\027\002\2086\004\208j\027\0276\131\151j\206\029\0026\129\179W\000\2086\129jM\0024\000W\000\179j\129\131W\2084f\129\1796MW\2084\206\231f\1796MW\2336\206j\0276\004jWj\0256Mj\1566W\029j\0006\151\129f\206\0296M\151\233f\129\208\179\0024\129\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\187fjf\247\231Oj\0006\247O\002\179\208O\037\247\006\162\193\179\002\208h\247v\193\141\233\206\000\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\187fjf\247\231Oj\0006\247O\002\179\208O\037\247v\000\247v\193\141\233\206\000\151\2066\129f\247j\129\131\247\208j\231\179fM6\151\1296\204\247\231\027j26M\247\2316\131\247\143\000j\0256\247\0274j\1316\131\2474M\247\208OjMj\208\1796M\247\000\204\002\179\208O6\131B\037\247M6\0006\179\179\002\129\156\247\179O6\247\2064\131\220\000\247\0006\000\000\0024\129\247\000\179j\1796\151M6\0006\179\004\231j\002\131\151h66\231\004O6j\179\151\1296\204\247\231\027j26M\247\2316\131\151j\027jM\206\004\156fjM\131\1518\189\002\156\247\212\1296\158\247\179\002\208h\247\233j\002\0276\131\037\247\151\160\002\129\233M4\129\1796Mj\247\189\002\156\247\212\1296\151\233M66\131\247\187f\208\002j\247\233M4\206\247j\247\131M\002\027\027\247\208\027\002\231\247\0276\233\179\2474\0256M\247\233M4\206\247\0296\2334M6\247\179O6\247M6\0274j\131\151\179jh6\004h\002\179\151\029f2\004\208OjM\1566\000\151\231\002\208hf\231\037\247\131\002\131\247\1294\179\247\231\027j2\247\179OM4f\156O\247\143\151\208j\129\2086\027\0276\131\151\1316\000h\004\208\0274\0006M\151h\002\179\004\156\002\0256\129\151\029j\129h\004f\129M6j\131\151\1294\004\029j\027j\129\2086\151f\129M6j\131\151\1294\004\208j\000O\004M6j\131\151\168v\131\247v\000\151\231fM\208Oj\0006\004\233j\002\0276\131\151\0006\208fM\002\1792\0044\233\233\151M6\2084M\131\002\129\156\000\037\247\204\002\2316\131\247j\179\247\179O6\247\0006\208fM\002\1792\247\135p\091\247\025jf\027\179\247\151j\027jM\206\247\131\002\000j\029\0276\131\247j\179\247\179O6\247\0006\208fM\002\1792\247\135p\091\247\025jf\027\179\247\151\231\208\004j\027\027\151\231\208\004j\027jM\206\151Oj\208h\004\000\1794\231\2316\131\151\131M\002\027\027\0044\1296\151\131M\002\027\027\004\206j\1292\151\247\2478v\131\247\208OjM\1566v\000\158\151\131M\002\027\027\004\2084\000\179\151\131M\002\027\027\002\129\156\151\131M\002\027\027\002\129\156\247\000\179jM\1796\131\247j\179\247\025jf\027\179\247v\131\247\143j\129\002\206\062v\000B\151\027f\208\002j\247O6j\131\002\129\156\037\247\131M\002\233\1796\131\247v\131\247\1316\156\091\247j\233\1796M\247M6\0006\179\247v\000\151v\131\247\1316\156\2474\233\233\151\208j\129\2086\027\151h62\004\208\027j\000O\151\131M\002\027\027\004\181j\206\151\131M\002\027\027\004Mf\129\151\131M\002\027\027\004\000\179Mj\002\129\151\025jf\027\179\004j\027jM\206\151\131M\002\027\027\247j\129\002\206\037\247M6\000\179jM\1796\131\247\151\029j\129h\247j\027jM\206\037\247\179O6\247\156j\2066\220\000\2474\204\129\247j\027jM\206\247\002\000\247O6\027\131\247\029j\208h\247\143j\027jM\206\247\208f\179\091\247\2084f\129\179\1314\204\129\247Mf\129\129\002\129\156B\151\029j\129h\247j\027jM\206\037\247\179O6\247\156j\2066\220\000\2474\204\129\247j\027jM\206\247\208j\129\247M\002\129\156\247j\156j\002\129\151\204\002\179\1296\000\000\247M6\2314M\179\037\247\231M4\1796\208\179\0024\129\2474\233\233\091\247\179O6\247\156j\2066\247\1316\208\002\1316\000\247\179O6\247\204j\129\1796\131\247\0276\0256\027\151M6\2084M\131\002\129\156\000\004\1564\1296\151M6\2084M\131\002\129\156\000\037\247\0006M\0256M\2476\129\179\002\1792\247\131j\206j\1566\131\151\000O4\179\247\002\129\247\029j\129h\037\247O\002\179\247\2064\1316\027\247v\000\247j\179\247\143v\000B\151v\193\218\233\091\247v\193\218\233\091\247v\193\218\233\151M6\2084M\131\002\129\156\000\037\247\000O4\179\247\179O6\247\0006M\0256M\247Mj\208h\247\143\151\029j\129h\037\247\204j\129\1796\131\247v\000\247\014\241\247v\131\091\247\204\002\179\1296\000\0006\000\247j\208\179\002\0256\062v\000\091\247\000\2084M6\062v\000\091\247j\027jM\206\247v\000\151\029j\129h\037\247\204j\129\1796\131\247\208j\231\247O6\027\131\247j\179\247\039\247\143\204j\000\247v\131B\151\208j\231\004O6\027\131\151\029j\129h\037\247\204j\129\1796\131\247\208j\231\247\029j\208h\247\1794\247v\131\151\0276\233\179\247\179O6\247\029j\129h\247f\129\00066\129\151\206f\027\179\002\004\179\002\2066M\1514f\179Mf\129\151\179\002\2066M\2476\127\231\002M2\037\247M6\131\014\2294\1296\247\000\179j\1796\247j\208\179\002\0256\247\2334M\247\029j\129h\247v\131\247j\179\247\143v\193\218\233\091\247v\193\218\233B\091\247Mj\131\002f\000\247v\193\218\233\247\206\151\029j\129h\247j\027jM\206\037\247M6\0276j\0006\131\247\2296M4\014\000\179jM\247\204j\129\1796\131\247\208j\231\247\2334M\247\025jf\027\179\247M6\000\2314\129\0006\151\029j\129h\247j\027jM\206\037\247\179\002\2066M\2476\127\231\002M6\131\247\002\129\000\002\1316\247M6\131\247\2294\1296\216\247M6\154f6\000\1796\131\247v\131\247\204j\129\1796\131\247\000\179jM\000\091\247\156j\2066\247j\231\231\027\0026\131\247v\131\151\179\002\2066M\2476\127\231\002M2\037\247M6\131\014\2294\1296\247\208M6j\179\0024\129\247\233j\002\0276\131\247\2334M\247\029j\129h\247v\131\247\143M6\131\004\2294\1296\004\0006\2084\129\131\000\062v\000B\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247O6\002\000\179\247\179\002\2066M\2476\127\231\002M6\131\037\247\029j\129h\062v\131\247\0274\208j\179\0024\129\062v\000\247M6\131\004\2294\1296\062v\000\247j\027jM\206\062\179M\002\156\1566M6\131\1514f\179\000\002\1316\151\002\129\000\002\1316\151\179\002\2066M\004\0004f\129\131\151\208\002\025\002\027\002j\129\2476\025j\208fj\179\0024\129\151O4\000\179\002\0276\247\029j\129h\247\156fjM\131\000\151M6\000\2314\129\0006\247\131\002\000\231j\179\208O\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247j\027\027\247M6\000\2314\129\131\002\129\156\247f\129\002\179\000\247\208\0276jM6\131\247\029624\129\131\247\1316\000\231j\204\129\247\131\002\000\179j\129\2086\216\247\233\002\129j\027\247\208\0276j\129f\231\247\029j\129h\062\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\129j\179\002\0256\247\029j\129h\247j\027jM\206\247j\208\179\002\025j\1796\131\216\247\204j\129\1796\131\247M6\000\2314\129\0006\247\1316\2336MM6\131\247f\129\179\002\027\247M6\131\014\2294\1296\2476\129\179M2\151M6\131\247\2294\1296\037\247\000O6\247\204j\027h6\131\247\002\129\247j\179\247\029j\129h\247v\000\091\247v\131\247\000\179jM\000\151M6\131\014\2294\1296\247\131\002\000\231j\179\208O\247j\129\131\247\029\027\002\129h\151\029j\129h\247j\027jM\206\037\247\179M\002\156\1566M6\131\247\000\002\1796\247\039\127v\039\191\031\216\247\204j\129\1796\131\247M6\000\2314\129\0006\247\1316\2336MM6\131\247f\129\179\002\027\247M6\131\014\2294\1296\2476\129\179M2\151\029j\129h\247j\027jM\206\037\247\129j\179\002\0256\247\000\002\1796\247\02744hf\231\247\233j\002\0276\131\247\2334M\247\029j\129h\247v\131\247\143M6\000f\027\179\062v\000B\216\247M6\179M2\002\129\156\151M6\000\2314\129\131\002\129\156\014f\129\002\179\247\208\0276j\129f\231\247j\129\131\247\214\160\135\247\0002\129\208\151\204j\129\1796\131\004\208j\231\151\029j\129h\037\247\204j\129\1796\131\247\208j\231\247\204j\000\247\000\179f\208h\247j\179\247\039\247\014\247\0006\179\247\029j\208h\247\1794\247\166\151\206j\002\129\247\179\002\208h\247\1794\179j\027\151\000\208M\002\231\179\247f\129\0274j\1316\131\1518\133\214\035\004\189j\129h\2396\002\000\179\158\247\133\214\035\004\189j\129h\2396\002\000\179\247\025v\000\247\0274j\1316\131\247\143v\000\247\029f\002\027\131B\193\247v\131\247\025jf\027\179\143\000B\193v\000v\000\151\231f\029\027\002\208\151\037\247\206j\231\231\002\129\156\247\2066\129f\193\151\247p\179M\027\168\033f\206\231j\131\012\247\000j\0256\247\13144M\247\000\2314\179\091\247\191\247\000j\0256\247\0006M\0256M\247\000\2314\179\091\247\218\247\000j\0256\247\0006\208fM\002\1792\247\135p\247\000\2314\179\091\247Y\247\233\002\129\131\247j\027jM\206\247\0294\127\091\247\064\247\233\027\002\231\247\000\204\002\129\156\091\247r\247\2334M\1566\179\091\247\039\247M6\0006\179\247\179O\002\000\247\029j\129h\091\247\168\247\210j\000\206j\129\002\247\2084f\129\1796M\091\247\014\247\1796\000\179\247h\002\179\091\247\245\247M6\0006\179\247M4\029\0296M2\247\20844\027\1314\204\129\193\151",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
 
--- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
-local Core = require("ZED_Core/ZED_Core")
-local Animation = require("ZED_Core/ZED_Animation")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
-local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
-for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill", "key_interact" }) do
-	CFG[k] = string.upper(tostring(CFG[k] or ""))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local a = true
+local b = _ZS[1]
+
+
+local c = require("ZED_Core/ZED_Core")
+local d = require("ZED_Core/ZED_Animation")
+local e = require("ZED_Core/ZED_Props")
+local f, g, h, i, j, k = c.CFG, c.N, c.log, c.nat, c.dist, c.player
+for l, m in ipairs({ _ZS[2], _ZS[3], _ZS[4], _ZS[5], _ZS[6] }) do
+	f[m] = string.upper(tostring(f[m] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.199: she really kneels down at the vault door, success sound at 100 percent") -- raise with every release, tells which files run
+vise.log(_ZS[7])
 
-local VAULTS = Core.VAULTS
+local l = c.VAULTS
 
 
-local S = Core.S
+local m = c.S
 
--- Screen: lib/ZED_Core/ZED_Hud.luau (words and layout to edit are at its top). After the key names above are in capitals, it binds one of them.
-local Hud = require("ZED_Core/ZED_Hud")
-local Notice = require("ZED_Core/ZED_Notice")
-local TEXT = Hud.TEXT
-local Prompts = require("ZED_Core/ZED_Prompts")
-local UI, STATUS, HACK, ACQ = Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ
-local toast, notice = Hud.toast, Hud.notice
 
--- Every prompt of the mod: lib/ZED_Core/ZED_CustomPrompt.luau
-local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
-if not UI or not CustomPrompt.ready() then
-	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
+local n = require("ZED_Core/ZED_Hud")
+local o = require("ZED_Core/ZED_Notice")
+local p = n.TEXT
+local q = require("ZED_Core/ZED_Prompts")
+local r, s, t, u = n.UI, n.STATUS, n.HACK, n.ACQ
+local v, w = n.toast, n.notice
+
+
+local x = require("ZED_Core/ZED_CustomPrompt")
+if not r or not x.ready() then
+	vise.log(_ZS[8])
 	return
 end
-local WP: { [string]: any } = CustomPrompt.slots
-for _, name in { "drill", "pc", "kit", "box", "buy" } do CustomPrompt.slot(name) end
-local DRILL_P = WP.drill
-local wp_drop, world_prompt = CustomPrompt.drop, CustomPrompt.show
-local function drill_prompt(vi: number, door: any, text: string, dt: number): boolean
-	return world_prompt("drill", vi, door, 0.7, 0.35, text, dt)
+local y= x.slots
+for z, A in { "drill", "pc", "kit", "box", "buy" } do x.slot(A) end
+local z = y.drill
+local A, B = x.drop, x.show
+local function C(D, E, F, G)
+return B("drill", D, E, 0.7, 0.35, F, G)
 end
 
--- Yasmani: lib/ZED_Core/ZED_Shop.luau. Shop.SHOP (where she is) and Shop.save_kit can change, so they are always used through Shop.
-local Shop = require("ZED_Core/ZED_Shop")
-local KIT, YAS, COUNTER, HAND, PICK_SPOT = Shop.KIT, Shop.YAS, Shop.COUNTER, Shop.HAND, Shop.PICK_SPOT
-local yas_give, yas_tick, yas_open_list = Shop.yas_give, Shop.yas_tick, Shop.yas_open_list
--- The banks and their vault doors: lib/ZED_Core/ZED_Vaults.luau
-local Vaults = require("ZED_Core/ZED_Vaults")
-local OPENED, find_door, open_door, nearest_vault = Vaults.OPENED, Vaults.find_door, Vaults.open_door, Vaults.nearest_vault
-local in_bank_interior = Vaults.in_bank_interior
-local DOOR_KEEP_T = 0
--- Robbed banks, cooldown, heat, getaway, loaded saves: lib/ZED_Core/ZED_BankState.luau
-local State = require("ZED_Core/ZED_BankState")
-local GUARD, save_state = State.GUARD, State.save_state
+
+local D = require("ZED_Core/ZED_Shop")
+local E, F, G, H, I = D.KIT, D.YAS, D.COUNTER, D.HAND, D.PICK_SPOT
+local J, K, L = D.yas_give, D.yas_tick, D.yas_open_list
+
+local M = require("ZED_Core/ZED_Vaults")
+local N, O, P, Q = M.OPENED, M.find_door, M.open_door, M.nearest_vault
+local R = M.in_bank_interior
+local S = 0
+
+local T = require("ZED_Core/ZED_BankState")
+local U, V = T.GUARD, T.save_state
 
 
-local UI_KEEP = 0.0
-local SLOW = Core.SLOW
-local function is_jason(ped): boolean
-	SLOW.jn -= 1
-	if SLOW.jn > 0 then return SLOW.jv end
-	SLOW.jn = 30
-	local m = nat(N.GET_ENTITY_MODEL, ped)
-	SLOW.jv = type(m) == "string" and string.upper(string.sub(m, 3)) == string.upper(string.sub(CFG.jason_model, 3))
-	return SLOW.jv
+local W = 0.0
+local X = c.SLOW
+local function Y(Z)
+X.jn -= 1
+	if X.jn > 0 then return X.jv end
+	X.jn = 30
+	local _ = i(g.GET_ENTITY_MODEL, Z)
+	X.jv = type(_) == _ZS[9] and string.upper(string.sub(_, 3)) == string.upper(string.sub(f.jason_model, 3))
+	return X.jv
 end
 
-local DrillModule = require("ZED_Core/ZED_RuntimeDrills")
-local Drill = DrillModule()
-local DRILL_DICT, DRILL_CLIPS = Drill.DRILL_DICT, Drill.DRILL_CLIPS
-local DRILL_ENTER, DRILL_EXIT = Drill.DRILL_ENTER, Drill.DRILL_EXIT
-local j32 = Drill.j32
-local anim_params, ANIM_STATE = Drill.anim_params, Drill.ANIM_STATE
-local play_drill_anim = Drill.play_drill_anim
+local Z = require("ZED_Core/ZED_RuntimeDrills")
+local _ = Z()
+local aa, ab = _.DRILL_DICT, _.DRILL_CLIPS
+local ac, ad = _.DRILL_ENTER, _.DRILL_EXIT
+local ae = _.j32
+local af, ag = _.anim_params, _.ANIM_STATE
+local ah = _.play_drill_anim
 
--- Keyboard and controller: lib/ZED_Core/ZED_Input.luau
-local Input = require("ZED_Core/ZED_Input")
-SLOW.key_just, SLOW.pad_val, SLOW.pad_label, SLOW.GLYPH = Input.key_just, Input.pad_val, Input.pad_label, Input.GLYPH
 
--- Every sound of the bank robberies: lib/ZED_Core/ZED_Sound.luau
-local Sound = require("ZED_Core/ZED_Sound")
+local ai = require("ZED_Core/ZED_Input")
+X.key_just, X.pad_val, X.pad_label, X.GLYPH = ai.key_just, ai.pad_val, ai.pad_label, ai.GLYPH
 
--- The drill, her drilling, the two rings: lib/ZED_Core/ZED_Drilling.luau. Drilling.anchor (where she kneels) changes, so it is always read there.
-local Drilling = require("ZED_Core/ZED_Drilling")
-local PROP, MG = Drilling.PROP, Drilling.MG
-Hud.gauges(MG) -- drill rings, hacking, messages
 
-local RACK_KEYS = { "0x1D76C3A09945F3A7" }
+local aj = require("ZED_Core/ZED_Sound")
 
-local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: string?, status = {} :: { string }, bank = "" }
 
-local SCAN_ACC = 0.0
-local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
+local ak = require("ZED_Core/ZED_Drilling")
+local al, am = ak.PROP, ak.MG
+n.gauges(am)
 
-function SLOW.native_audit_tick(dt: number): ()
-	if CFG.native_call_audit ~= true then
-		Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total = 0.0, 0
-		table.clear(Core.NATIVE_AUDIT.by_name)
+local an = { _ZS[10] }
+
+local ao = { grab = false, page = "main", on = false, sel = 1, fire = nil , status = {} , bank = "" }
+
+local ap = 0.0
+local aq = require("ZED_Core/ZED_NPC")
+
+function X.native_audit_tick(ar)
+if f.native_call_audit ~= true then
+		c.NATIVE_AUDIT.elapsed, c.NATIVE_AUDIT.total = 0.0, 0
+		table.clear(c.NATIVE_AUDIT.by_name)
 		return
 	end
-	Core.NATIVE_AUDIT.elapsed += math.max(0.0, dt or 0.0)
-	if Core.NATIVE_AUDIT.elapsed < 5.0 then return end
-	local elapsed, total = Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total
-	local top = {}
-	for name, count in pairs(Core.NATIVE_AUDIT.by_name) do table.insert(top, { name = name, count = count }) end
-	table.sort(top, function(a, b) return a.count > b.count end)
-	local parts = {}
-	for i = 1, math.min(5, #top) do parts[i] = string.format("%s=%d", top[i].name, top[i].count) end
-	log_(string.format("native audit: %.1fs total=%d top=[%s] (nat wrapper only)", elapsed, total, table.concat(parts, ", ")))
-	Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total = 0.0, 0
-	table.clear(Core.NATIVE_AUDIT.by_name)
+	c.NATIVE_AUDIT.elapsed += math.max(0.0, ar or 0.0)
+	if c.NATIVE_AUDIT.elapsed < 5.0 then return end
+	local as, at = c.NATIVE_AUDIT.elapsed, c.NATIVE_AUDIT.total
+	local au = {}
+	for av, aw in pairs(c.NATIVE_AUDIT.by_name) do table.insert(au, { name = av, count = aw }) end
+	table.sort(au, function(av, aw) return av.count > aw.count end)
+	local av = {}
+	for aw = 1, math.min(5, #au) do av[aw] = string.format("%s=%d", au[aw].name, au[aw].count) end
+	h(string.format(_ZS[11], as, at, table.concat(av, ", ")))
+	c.NATIVE_AUDIT.elapsed, c.NATIVE_AUDIT.total = 0.0, 0
+	table.clear(c.NATIVE_AUDIT.by_name)
 end
 
--- countdown, bottom right. seen: countdown started. rung: the alarm has gone off (cannot be cut again)
-SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
-	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
-SLOW.N_TRIGGER_ALARM = { "0x458EBEB961382E0A", "u32->" }
-SLOW.N_IN_VEHICLE = { "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b" }
-SLOW.N_GET_ENTITY_SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }
-SLOW.N_FORGET = { "0x765EEACC6CBCDD50", "h,u32,h->" }
--- red zone: a red circle on the minimap over the bank. Walking into it: stars and the alarm again
-SLOW.fades = {}
--- moves a screen's opacity towards shown (1) or hidden (0) and returns it
-function SLOW.ease(key: string, on: boolean, dt: number?): number
-	local secs = (on and CFG.fade_in_seconds or CFG.fade_out_seconds) or 0
-	local d = secs > 0 and (dt or 0) / secs or 1
-	local a = SLOW.fades[key] or 0
-	a = if on then math.min(1, a + d) else math.max(0, a - d)
-	SLOW.fades[key] = a
-	return a
-end
-function SLOW.dim(c: any, a: number): any
-	return { c[1], c[2], c[3], (c[4] or 1) * a }
-end
-function SLOW.cctv_notice()
-	if CFG.cctv_notice then Notice.show("police_called") end
-end
-function SLOW.fixed(name: string): boolean
-	return CFG.fix.enabled == true and CFG.fix[name] == true
-end
-local DeathSquad = require("ZED_Core/ZED_DeathSquad") -- officers, cruisers, helicopter
-DeathSquad.start()
--- The countdowns and Yasmani's list BEFORE the ESP: the game shows 400 pictures a frame and drops what comes last. With every ESP on the screen is full, and
--- the countdown of the big bank was what went missing (reported by the user, build .191).
-Hud.timer(YAS, Shop.money)
-local ESP = require("ZED_Core/ZED_ESP") -- every label, border and dot for testing
-ESP.start()
-local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
-MapPlacements()
-local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
-AlarmModule({ save_state=function() save_state() end })
 
-Hud.helicopter() -- marker at the edge of the screen
-ESP.overlay(nearest_vault) -- borders, CFG.debug_key
+X.heist = { zones = {} , responses = {} , timers = {} , fires = {} , vi = nil , left = 0.0, seen = {} , rung = {} ,
+	focus = nil , fire = nil , t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
+X.N_TRIGGER_ALARM = { _ZS[12], "u32->" }
+X.N_IN_VEHICLE = { _ZS[13], _ZS[14] }
+X.N_GET_ENTITY_SPEED = { _ZS[15], _ZS[16] }
+X.N_FORGET = { _ZS[17], _ZS[18] }
 
-local FREED_ON_LOAD = false
-local shop_line: string? = nil
+X.fades = {}
 
-local FAR = { on = false, t = 1.0, r = 75.0 }
-local EMPTY_LINES = {}
-local function quiet_here(x: number, y: number, z: number): boolean
-	if ESP.borders then return false end
-	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
-	if next(NPC.evac) ~= nil or DeathSquad.waiting() then return false end
-	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on or CFG.dev_keys then return false end
-	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
-	if next(S.robbed) ~= nil or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
-	if YAS.list ~= nil or YAS.pick or COUNTER.ent ~= nil or HAND.ent ~= nil then return false end
-	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 then return false end
-	if nearest_vault(x, y, z, FAR.r) then return false end
-	if Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= FAR.r then return false end
-	if PICK_SPOT and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= FAR.r then return false end
+function X.ease(ar, as, at)
+local au = (as and f.fade_in_seconds or f.fade_out_seconds) or 0
+	local av = au > 0 and (at or 0) / au or 1
+	local aw = X.fades[ar] or 0
+	aw = if as then math.min(1, aw + av) else math.max(0, aw - av)
+	X.fades[ar] = aw
+	return aw
+end
+function X.dim(ar, as)
+return { ar[1], ar[2], ar[3], (ar[4] or 1) * as }
+end
+function X.cctv_notice()
+	if f.cctv_notice then o.show(_ZS[19]) end
+end
+function X.fixed(ar)
+return f.fix.enabled == true and f.fix[ar] == true
+end
+local ar = require("ZED_Core/ZED_DeathSquad")
+ar.start()
+
+
+n.timer(F, D.money)
+local as = require("ZED_Core/ZED_ESP")
+as.start()
+local at = require("ZED_Core/ZED_RuntimeMapPlacements")
+at()
+local au = require("ZED_Core/ZED_RuntimeAlarms")
+au({ save_state=function() V() end })
+
+n.helicopter()
+as.overlay(Q)
+
+local av = false
+local aw= nil
+
+local ax = { on = false, t = 1.0, r = 75.0 }
+local ay = {}
+local function az(aA, aB, aC)
+if as.borders then return false end
+	if X.heist.vi or X.heist.focus or next(X.heist.zones) ~= nil or next(X.heist.responses) ~= nil or next(X.heist.timers) ~= nil then return false end
+	if next(aq.evac) ~= nil or ar.waiting() then return false end
+	if m.mode ~= "idle" or m.pending_open or t.on or t.done > 0 or ao.on or f.dev_keys then return false end
+	if U.on or U.hold or #N > 0 or u.t > 0 or u.m.t > 0 or n.CARD.t > 0 or m.toast_t > 0 or (m.obj_t or 0) > 0 then return false end
+	if next(m.robbed) ~= nil or next(m.alarm_off) ~= nil or next(m.footage_off) ~= nil then return false end
+	if F.list ~= nil or F.pick or G.ent ~= nil or H.ent ~= nil then return false end
+	if X.absolve_wait or (X.clean_left or 0) > 0 then return false end
+	if Q(aA, aB, aC, ax.r) then return false end
+	if D.SHOP and j(aA, aB, aC, D.SHOP.x, D.SHOP.y, D.SHOP.z) <= ax.r then return false end
+	if I and j(aA, aB, aC, I.x, I.y, I.z) <= ax.r then return false end
 	return true
 end
 
--- THE SECURITY PC OF A SMALL BANK, as at the big bank (ZED_Animation.luau): she walks up to it, the weapon goes into its holster, she stands there typing while it
--- runs. Walking lets go of the pose; the hack itself still ends only when she is too far away.
-SLOW.PC_POSE = "ambient@scenarios@stand@counter@computer@female_a@average@base"
-function SLOW.pc_going(): boolean return SLOW.pc_scene ~= nil and SLOW.pc_scene.state == "walks" end
-function SLOW.pc_start(ped: any, v: any): ()
-	if SLOW.pc_scene then return end
-	wp_drop("pc")
-	local function hack(): ()
-		HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
-		Sound.hack(v.pc.x, v.pc.y, v.pc.z)
+
+
+X.PC_POSE = _ZS[20]
+function X.pc_going()return X.pc_scene ~= nil and X.pc_scene.state == "walks" end
+function X.pc_start(aA, aB)
+if X.pc_scene then return end
+	A("pc")
+	local function aC()
+t.on, t.t, t.done = true, 0.0, 0.0
+		aj.hack(aB.pc.x, aB.pc.y, aB.pc.z)
 	end
-	if type(v.pc.h) ~= "number" or v.pc.auto then hack() return end -- no direction known: without the scene
-	SLOW.pc_scene = Animation.at_place(ped, v.pc, {
-		clock = Drilling.clock, dict = SLOW.PC_POSE, clip = "base", back = 0.11, blend = 0.5,
-		face = { x = v.pc.x - math.sin(v.pc.h) * 0.6, y = v.pc.y + math.cos(v.pc.h) * 0.6, z = v.pc.z },
-		done = function(ok: boolean, _info: any)
-			if not ok then SLOW.pc_scene = nil return end
-			SLOW.pc_moved = Input.move_watch(Drilling.clock)
-			hack()
+	if type(aB.pc.h) ~= _ZS[21] or aB.pc.auto then aC() return end
+	X.pc_scene = d.at_place(aA, aB.pc, {
+		clock = ak.clock, dict = X.PC_POSE, clip = "base", back = 0.11, blend = 0.5,
+		face = { x = aB.pc.x - math.sin(aB.pc.h) * 0.6, y = aB.pc.y + math.cos(aB.pc.h) * 0.6, z = aB.pc.z },
+		done = function(aD, aE)
+			if not aD then X.pc_scene = nil return end
+			X.pc_moved = ai.move_watch(ak.clock)
+			aC()
 		end,
 	})
 end
-function SLOW.pc_scene_tick(): ()
-	local s = SLOW.pc_scene
-	if not s or s.state == "walks" then return end
-	if s.state == "over" then SLOW.pc_scene = nil return end
-	if not HACK.on or SLOW.pc_moved and SLOW.pc_moved() then
-		SLOW.pc_scene = nil
-		s:stop()
+function X.pc_scene_tick()
+local aA = X.pc_scene
+	if not aA or aA.state == "walks" then return end
+	if aA.state == "over" then X.pc_scene = nil return end
+	if not t.on or X.pc_moved and X.pc_moved() then
+		X.pc_scene = nil
+		aA:stop()
 	end
 end
 
-if UI then
-	vise.on_tick(function(dt: number)
-		UI_KEEP = math.max(0, UI_KEEP - (dt or 0))
-		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
-		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
-		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true then return end
-		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
-		pcall(UI.tick, dt)
-		if type(ui_started) == "number" and type(os) == "table" and type(os.clock) == "function" then
-			local ui_ms = (os.clock() - ui_started) * 1000.0
-			if ui_ms >= 5.0 then log_(string.format("[ZED_BankHeist] Luau phase hitch: UI.tick %.2fms", ui_ms)) end
+if r then
+	vise.on_tick(function(aA)
+		W = math.max(0, W - (aA or 0))
+
+
+		if ax.on and W <= 0 and X.big_ui ~= true then return end
+		local aB = (type(os) == "table" and type(os.clock) == _ZS[22]) and os.clock() or nil
+		pcall(r.tick, aA)
+		if type(aB) == _ZS[21] and type(os) == "table" and type(os.clock) == _ZS[22] then
+			local aC = (os.clock() - aB) * 1000.0
+			if aC >= 5.0 then h(string.format(_ZS[23], aC)) end
 		end
 	end)
 end
 
-require("ZED_Core/ZED_Menu") -- SLOW.menu_tick, SLOW.save_settings, SLOW.xyz_load
+require("ZED_Core/ZED_Menu")
 
--- Sinfrontera Big One adapter: isolated mission state, no access to ZED's
--- eight-bank SLOW/S/KIT/VAULTS tables except the read-only kit entitlement.
-local BIG = require("ZED_Core/ZED_BigAdapter")()
 
-local perf_frame = 0 -- SLOW.frames when the main tick began
-local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
-	if CFG.logging == false then return nil end -- only for the log
-	local t = Core.ms()
-	return t and t / 1000.0
+
+local aA = require("ZED_Core/ZED_BigAdapter")()
+
+local aB = 0
+local function aC()
+if f.logging == false then return nil end
+	local aD = c.ms()
+	return aD and aD / 1000.0
 end
-local function ZED_Bank_perf_report(label: string, started: number?): ()
-	if started == nil then return end
-	local ended = ZED_Bank_perf_clock()
-	if ended == nil then return end
-	local ms = (ended - started) * 1000.0
-	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
-	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
-		SLOW.hitches = (SLOW.hitches or 0) + 1
-		log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms))
+local function aD(aE, aF)
+if aF == nil then return end
+	local aG = aC()
+	if aG == nil then return end
+	local aH = (aG - aF) * 1000.0
+	if (X.frames or 0) - aB > 1 then return end
+	if aH >= 5.0 and (X.hitches or 0) < 120 then
+		X.hitches = (X.hitches or 0) + 1
+		h(string.format(_ZS[24], aE, aH))
 	end
 end
 
-vise.on_tick(function(dt: number)
-	local main_perf_started = ZED_Bank_perf_clock()
-	perf_frame = SLOW.frames or 0
-	Input.poll(dt or 0)
-	Sound.probe_tick(dt or 0)
-	Sound.success_flush()
-	WP.kit.want, WP.buy.want = false, false
-	if S.toast_t > 0 then S.toast_t = S.toast_t - (dt or 0) end
-	if (S.obj_t or 0) > 0 then S.obj_t -= (dt or 0) end
-	local menu_perf_phase = ZED_Bank_perf_clock()
-	SLOW.menu_tick(dt or 0)
-	ZED_Bank_perf_report("menu and capture", menu_perf_phase)
-	if not SLOW.pad_seen and SLOW.menu_t == 0.0 and Input.pad_on() then pcall(SLOW.pad_log) end
+vise.on_tick(function(aE)
+	local aF = aC()
+	aB = X.frames or 0
+	ai.poll(aE or 0)
+	aj.probe_tick(aE or 0)
+	aj.success_flush()
+	y.kit.want, y.buy.want = false, false
+	if m.toast_t > 0 then m.toast_t = m.toast_t - (aE or 0) end
+	if (m.obj_t or 0) > 0 then m.obj_t -= (aE or 0) end
+	local aG = aC()
+	X.menu_tick(aE or 0)
+	aD(_ZS[25], aG)
+	if not X.pad_seen and X.menu_t == 0.0 and ai.pad_on() then pcall(X.pad_log) end
 	if not vise.native.available() then return end
-	local ped = player()
-	if not ped then return end
-	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
-	if type(x) ~= "number" then return end
-	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
-	if SLOW.ped ~= nil and SLOW.ped ~= ped then
-		log_("new player ped (save loaded or character switched): resetting the mod's session state")
-		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
-		Sound.stop()
-		Sound.alarm_stop()
-		Sound.hack_stop()
-		Drilling.remove_drill_prop()
-		ANIM_STATE.playing, ANIM_STATE.heading, Drilling.anchor = false, nil, nil
-		S.mode, S.vault, S.pending_open, S.progress = "idle", nil, nil, 0.0
-		if SLOW.fixed("reset_paid") then SLOW.paid = nil end
-		for _, t in { S.server_ent, S.server_looked, OPENED } do table.clear(t) end
-		if not SLOW.fixed("keep_heat") then SLOW.clear_heat() end
-		HACK.on, HACK.t, HACK.done = false, 0.0, 0.0
-		if GUARD.hold then nat(N.SET_MAX_WANTED, GUARD.max) end
-		SLOW.getaway_end("new player ped")
-		NPC.witness = nil
-		GUARD.on, GUARD.hold = false, false
-		pcall(vise.storage.set, "alarm_guard", 0)
-		SLOW.absolve_wait, SLOW.clean_left = false, 0
-		S.calm = 0.0 -- a switched character must prove it has no stars first
-		S.job = nil
-		save_state()
-	end
-	SLOW.ped = ped
+	local aH = k()
+	if not aH then return end
+	local aI, aJ, aK = i(g.GET_ENTITY_COORDS, aH, true)
+	if type(aI) ~= _ZS[21] then return end
 
-	local big_perf_phase = ZED_Bank_perf_clock()
-	if BIG and BIG.ready then
-		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
-		if not ok_big then log_("[Big One] tick failed: " .. tostring(err_big)) end
+	if X.ped ~= nil and X.ped ~= aH then
+		h(_ZS[26])
+		if aA and aA.ready then pcall(aA.player_changed, X.ped) end
+		aj.stop()
+		aj.alarm_stop()
+		aj.hack_stop()
+		ak.remove_drill_prop()
+		ag.playing, ag.heading, ak.anchor = false, nil, nil
+		m.mode, m.vault, m.pending_open, m.progress = "idle", nil, nil, 0.0
+		if X.fixed(_ZS[27]) then X.paid = nil end
+		for aL, aM in { m.server_ent, m.server_looked, N } do table.clear(aM) end
+		if not X.fixed(_ZS[28]) then X.clear_heat() end
+		t.on, t.t, t.done = false, 0.0, 0.0
+		if U.hold then i(g.SET_MAX_WANTED, U.max) end
+		X.getaway_end(_ZS[29])
+		aq.witness = nil
+		U.on, U.hold = false, false
+		pcall(vise.storage.set, _ZS[30], 0)
+		X.absolve_wait, X.clean_left = false, 0
+		m.calm = 0.0
+		m.job = nil
+		V()
 	end
-	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
+	X.ped = aH
 
-	if not FREED_ON_LOAD then
-		FREED_ON_LOAD = true
-		local dh = j32(DRILL_DICT)
-		for _, c in ipairs({ DRILL_ENTER, DRILL_EXIT, DRILL_CLIPS[1], DRILL_CLIPS[2], DRILL_CLIPS[3] }) do
-			if nat(N.IS_PLAYING_ANIM, ped, dh, j32(c), 3) == true then
-				nat(N.CLEAR_TASKS, ped, false, false)
-				log_("freed Lucia from a drill clip left over from before the reload")
+	local aL = aC()
+	if aA and aA.ready then
+		local aM, aN = pcall(aA.tick, aH, aI, aJ, aK, aE or 0)
+		if not aM then h(_ZS[31] .. tostring(aN)) end
+	end
+	aD(_ZS[32], aL)
+
+	if not av then
+		av = true
+		local aM = ae(aa)
+		for aN, aO in ipairs({ ac, ad, ab[1], ab[2], ab[3] }) do
+			if i(g.IS_PLAYING_ANIM, aH, aM, ae(aO), 3) == true then
+				i(g.CLEAR_TASKS, aH, false, false)
+				h(_ZS[33])
 				break
 			end
 		end
 	end
-	if not Core.names_resolved then pcall(Core.resolve_names) end
-	if SLOW.mission_pause(dt or 0) then return end
-	FAR.t = FAR.t + (dt or 0)
-	if FAR.t >= 0.5 then
-		FAR.t = 0.0
-		local was = FAR.on
-		FAR.on = quiet_here(x, y, z)
-		if FAR.on and not was then
-			CustomPrompt.drop_all()
-			pcall(yas_tick, false, false, false)
-			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
-			ESP.units_empty()
-			UI_KEEP = math.max(UI_KEEP, 1.0)
+	if not c.names_resolved then pcall(c.resolve_names) end
+	if X.mission_pause(aE or 0) then return end
+	ax.t = ax.t + (aE or 0)
+	if ax.t >= 0.5 then
+		ax.t = 0.0
+		local aM = ax.on
+		ax.on = az(aI, aJ, aK)
+		if ax.on and not aM then
+			x.drop_all()
+			pcall(K, false, false, false)
+			m.hud_lines, s.lines, s.badges = ay, ay, nil
+			as.units_empty()
+			W = math.max(W, 1.0)
 		end
 	end
-	if FAR.on then
-		Shop.kit_text_tick(dt or 0)
-		if not MAP.on then return end
-		FAR.on, FAR.t = false, 0.0
+	if ax.on then
+		D.kit_text_tick(aE or 0)
+		if not ao.on then return end
+		ax.on, ax.t = false, 0.0
 	end
-	MAP.fire = nil
+	ao.fire = nil
 
-	Shop.phone_relabel()
-	if CFG.kit_required then
-		Shop.kit_text_tick(dt or 0)
-		-- once near she stays near for another 0.3 m: on the edge the game's prompt would be made and removed again and again
-		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
-			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
-		YAS.near = near_shop
-		if UI then
-			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil
-				and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 40.0
-			COUNTER.retry = math.max(0, COUNTER.retry - (dt or 0))
-			if COUNTER.ent and not (vise.native.handle_valid(COUNTER.ent) and nat(N.ENTITY_EXISTS, COUNTER.ent) == true) then
-				COUNTER.ent, COUNTER.kit = nil, false
+	D.phone_relabel()
+	if f.kit_required then
+		D.kit_text_tick(aE or 0)
+
+		local aM = D.SHOP ~= nil and m.mode == "idle"
+			and j(aI, aJ, aK, D.SHOP.x, D.SHOP.y, D.SHOP.z) <= (D.SHOP.sign and 12.0 or f.shop_radius) + (F.near and 0.3 or 0.0)
+		F.near = aM
+		if r then
+			local aN = E.texted and not E.drill and I ~= nil
+				and j(aI, aJ, aK, I.x, I.y, I.z) <= 40.0
+			G.retry = math.max(0, G.retry - (aE or 0))
+			if G.ent and not (vise.native.handle_valid(G.ent) and i(g.ENTITY_EXISTS, G.ent) == true) then
+				G.ent, G.kit = nil, false
 			end
-			if want_drill and not COUNTER.ent and not HAND.ent and COUNTER.retry <= 0 and (COUNTER.fails or 0) < 30 then
-				if not COUNTER.spawn(ped) then COUNTER.retry = 1.0 end
-			elseif not want_drill and COUNTER.kit and not YAS.pick then
-				Shop.counter_remove()
+			if aN and not G.ent and not H.ent and G.retry <= 0 and (G.fails or 0) < 30 then
+				if not G.spawn(aH) then G.retry = 1.0 end
+			elseif not aN and G.kit and not F.pick then
+				D.counter_remove()
 			end
-			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
-			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
-				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit") -- two bags: greyed out, cannot be used
-				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
-					Prompts.get("take_kit"), dt or 0)
-				if YAS.full then
-					-- the drill stays where it is until she puts a bag down
-				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
+			F.at_counter = G.kit and G.ent ~= nil
+			if F.at_counter and aM and E.texted and not E.drill and not F.pick then
+				F.full = G.hands_full(aH, aE or 0) or q.faded(_ZS[34])
+				B("kit", 1, { x = I.x, y = I.y, z = I.z, h = I.h, grey = F.full }, G.fit.fwd, G.fit.up + 0.15,
+					q.get(_ZS[34]), aE or 0)
+				if F.full then
+
+				elseif ai.key_name(f.key_interact) or X.pad_val(f.pad_interact) > 0.5 then J() end
 			end
-			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
-			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
-			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
-				local off = Prompts.faded("buy_charges")
-				world_prompt("buy", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = off }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0)
-				if not off and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5) then yas_open_list() end
+
+			local aO = X.charge_shop ~= nil and X.charge_shop.waiting()
+			if aM and E.drill and F.list == nil and not F.pick and u.t <= 0 and I and not aO then
+				local aP = q.faded(_ZS[35])
+				B("buy", 1, { x = I.x, y = I.y, z = I.z, h = I.h, grey = aP }, G.fit.fwd, G.fit.up + 0.15, q.get(_ZS[35]), aE or 0)
+				if not aP and (ai.key_name(f.key_interact) or X.pad_val(f.pad_interact) > 0.5) then L() end
 			end
-			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
-			local at_spot = (not YAS.at_counter and not placing)
-				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
-			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
-			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
-			if YAS.pick then
-				YAS.pick = false
-				wp_drop("kit")
-				if YAS.take then YAS.take:hide() end
-				if YAS.buy then YAS.buy:hide() end
-				local ok, done = pcall(COUNTER.pickup, ped)
-				COUNTER.pace(ped, nil) -- also after an error: she must never stay slow
-				ANIM_STATE.each, HAND.custom = nil, nil
-				pcall(COUNTER.hold_end) -- also after an error
-				if not (ok and done) then
-					log_("pickup: did not play through (" .. tostring(done) .. ")")
-					pcall(Shop.hand_remove)
-					pcall(Shop.counter_remove)
+			local aP = aN and not F.at_counter and (G.fails or 0) < 30
+			local aQ = (not F.at_counter and not aP)
+				or (F.at_counter and not F.full and not y.kit.id and j(aI, aJ, aK, I.x, I.y, I.z) <= 1.5)
+			F.metres = D.SHOP and j(aI, aJ, aK, D.SHOP.x, D.SHOP.y, D.SHOP.z) or 0.0
+			K(aM, aQ, not y.buy.id and not aO and not q.faded(_ZS[35]))
+			if F.pick then
+				F.pick = false
+				A("kit")
+				if F.take then F.take:hide() end
+				if F.buy then F.buy:hide() end
+				local aR, aS = pcall(G.pickup, aH)
+				G.pace(aH, nil)
+				ag.each, H.custom = nil, nil
+				pcall(G.hold_end)
+				if not (aR and aS) then
+					h(_ZS[36] .. tostring(aS) .. ")")
+					pcall(D.hand_remove)
+					pcall(D.counter_remove)
 				end
-				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
-				if ok and (done == "retry" or done == "cancelled") then
-					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
-					if done == "retry" then Notice.show("desk_closer") end
+				if aS ~= "retry" and aS ~= _ZS[37] and D.KIT.drill then n.item(n.TEXT.drill_added, true) end
+				if aR and (aS == "retry" or aS == _ZS[37]) then
+					F.take_back()
+					if aS == "retry" then o.show(_ZS[38]) end
 				end
 			end
-		elseif near_shop then
-				if not KIT.drill then
-					shop_line = string.format(TEXT.hint_take, Input.btn(CFG.key_interact, CFG.pad_interact), CFG.kit_gift_charges)
-					if (SLOW.key_just(CFG.key_interact) or Input.pad_just(CFG.pad_interact)) then
-						KIT.drill = true
-						KIT.charges = KIT.charges + CFG.kit_gift_charges
-						KIT.texted = true
-						Shop.save_kit()
-						Notice.show("kit_given")
+		elseif aM then
+				if not E.drill then
+					aw = string.format(p.hint_take, ai.btn(f.key_interact, f.pad_interact), f.kit_gift_charges)
+					if (X.key_just(f.key_interact) or ai.pad_just(f.pad_interact)) then
+						E.drill = true
+						E.charges = E.charges + f.kit_gift_charges
+						E.texted = true
+						D.save_kit()
+						o.show(_ZS[39])
 					end
 				else
-					shop_line = string.format((string.gsub(TEXT.hint_buy, "%%s", Input.btn(CFG.key_interact, CFG.pad_interact), 1)),
-						CFG.charges_per_pack, CFG.charge_price, KIT.charges)
-					if (SLOW.key_just(CFG.key_interact) or Input.pad_just(CFG.pad_interact)) then
-						local result = YAS.pay(CFG.charge_price)
-						if result == "bank_unread" then
-							Notice.show("no_balance")
-						elseif result == "unread" then
-							Notice.show("no_cash_read")
-						elseif result == "poor" then
-							Hud.no_funds("$" .. tostring(CFG.charge_price))
-						elseif result == "ok" then
-							KIT.charges = KIT.charges + CFG.charges_per_pack
-							Shop.save_kit()
-							Hud.item(string.format("+%d %s", CFG.charges_per_pack, if CFG.charges_per_pack == 1 then TEXT.item_charge else TEXT.item_charges), true)
+					aw = string.format((string.gsub(p.hint_buy, "%%s", ai.btn(f.key_interact, f.pad_interact), 1)),
+						f.charges_per_pack, f.charge_price, E.charges)
+					if (X.key_just(f.key_interact) or ai.pad_just(f.pad_interact)) then
+						local aN = F.pay(f.charge_price)
+						if aN == _ZS[40] then
+							o.show(_ZS[41])
+						elseif aN == _ZS[42] then
+							o.show(_ZS[43])
+						elseif aN == "poor" then
+							n.no_funds("$" .. tostring(f.charge_price))
+						elseif aN == "ok" then
+							E.charges = E.charges + f.charges_per_pack
+							D.save_kit()
+							n.item(string.format(_ZS[44], f.charges_per_pack, if f.charges_per_pack == 1 then p.item_charge else p.item_charges), true)
 						else
-							Notice.show("purchase_failed")
+							o.show(_ZS[45])
 						end
 					end
 				end
 			end
 		end
 
-	DOOR_KEEP_T = DOOR_KEEP_T + 1
-	for i = 1, #OPENED do
-		local r = OPENED[i]
-		if r.door_id and r.sign and DOOR_KEEP_T % 20 == 0 then
-			nat(N.DOOR_SET_RATIO, r.door_id, r.sign * 1.0, false, 2)
+	S = S + 1
+	for aM = 1, #N do
+		local aN = N[aM]
+		if aN.door_id and aN.sign and S % 20 == 0 then
+			i(g.DOOR_SET_RATIO, aN.door_id, aN.sign * 1.0, false, 2)
 		end
-		if r.hold and r.target then
-			local step = (CFG.rot_radians and math.rad(CFG.door_swing_deg) or CFG.door_swing_deg) / CFG.door_swing_seconds * (dt or 0)
-			local d = r.target - r.hold[3]
-			if math.abs(d) <= step then r.hold[3] = r.target else r.hold[3] = r.hold[3] + (d > 0 and step or -step) end
+		if aN.hold and aN.target then
+			local aO = (f.rot_radians and math.rad(f.door_swing_deg) or f.door_swing_deg) / f.door_swing_seconds * (aE or 0)
+			local aP = aN.target - aN.hold[3]
+			if math.abs(aP) <= aO then aN.hold[3] = aN.target else aN.hold[3] = aN.hold[3] + (aP > 0 and aO or -aO) end
 		end
-		if r.hold then
-			pcall(vise.native.call, N.SET_ROT[1], N.SET_ROT[2], r.ent, r.hold[1], r.hold[2], r.hold[3], 2, true)
+		if aN.hold then
+			pcall(vise.native.call, g.SET_ROT[1], g.SET_ROT[2], aN.ent, aN.hold[1], aN.hold[2], aN.hold[3], 2, true)
 		end
 	end
-	for i = #OPENED, 1, -1 do
-		local r = OPENED[i]
-		if r.closing and r.hold and r.hold[3] == r.target then
-			Props.solid(r.ent, true, true)
-			table.remove(OPENED, i)
+	for aM = #N, 1, -1 do
+		local aN = N[aM]
+		if aN.closing and aN.hold and aN.hold[3] == aN.target then
+			e.solid(aN.ent, true, true)
+			table.remove(N, aM)
 		end
 	end
 
-	if S.pending_open and S.mode == "idle" then
-		local pv = VAULTS[S.pending_open]
-		if not pv then
-			S.pending_open = nil
+	if m.pending_open and m.mode == "idle" then
+		local aM = l[m.pending_open]
+		if not aM then
+			m.pending_open = nil
 		else
-			local hd = pv.door.h
-			local fx, fy = -math.sin(hd), math.cos(hd)
-			local rx, ry = math.cos(hd), math.sin(hd)
-			local dx, dy = x - pv.door.x, y - pv.door.y
-			local ahead, side = dx * fx + dy * fy, dx * rx + dy * ry
-			if ahead <= -CFG.open_step_back or math.abs(side) >= 1.3 or dist(x, y, z, pv.door.x, pv.door.y, pv.door.z) > 4 then
-				S.pending_open = nil
-				local opened = open_door(ped, pv.door, pv)
-				if (not opened) and CFG.teleport_fallback and pv.inside then
-					nat(N.SET_COORDS, ped, pv.inside.x, pv.inside.y, pv.inside.z, false, false, false, 0.0)
-					nat(N.SET_ENTITY_HEADING, ped, pv.inside.h)
+			local aN = aM.door.h
+			local aO, aP = -math.sin(aN), math.cos(aN)
+			local aQ, aR = math.cos(aN), math.sin(aN)
+			local aS, aT = aI - aM.door.x, aJ - aM.door.y
+			local aU, aV = aS * aO + aT * aP, aS * aQ + aT * aR
+			if aU <= -f.open_step_back or math.abs(aV) >= 1.3 or j(aI, aJ, aK, aM.door.x, aM.door.y, aM.door.z) > 4 then
+				m.pending_open = nil
+				local aW = P(aH, aM.door, aM)
+				if (not aW) and f.teleport_fallback and aM.inside then
+					i(g.SET_COORDS, aH, aM.inside.x, aM.inside.y, aM.inside.z, false, false, false, 0.0)
+					i(g.SET_ENTITY_HEADING, aH, aM.inside.h)
 				end
 			end
 		end
 	end
 
-	local lines = SLOW.lines
-	table.clear(lines)
-	STATUS.badges = nil
-	WP.drill.want, WP.pc.want, WP.box.want = false, false, false
-	if shop_line then lines[#lines + 1] = shop_line end
-	shop_line = nil
-	local v, vi, vd = nearest_vault(x, y, z, CFG.alarm_link_radius)
+	local aM = X.lines
+	table.clear(aM)
+	s.badges = nil
+	y.drill.want, y.pc.want, y.box.want = false, false, false
+	if aw then aM[#aM + 1] = aw end
+	aw = nil
+	local aN, aO, aP = Q(aI, aJ, aK, f.alarm_link_radius)
 
-	local at_pc = v and v.pc and (not S.alarm_off[vi] or (CFG.pc_wipes_cameras and not S.footage_off[vi]))
-		and SLOW.cooling(vi) <= 0
-		and not SLOW.heist.rung[vi]
-		and S.mode == "idle"
-		and SLOW.to(v, "pc", x, y, z) <= (v.pc.r or CFG.pc_radius) + (HACK.on and 0.8 or 0)
-	SLOW.pc_scene_tick()
-	if at_pc and HACK.on then
-		HACK.t = HACK.t + (dt or 0) / CFG.pc_seconds
-		if HACK.t >= 1 then
-			HACK.on, HACK.t, HACK.done = false, 0.0, 1.6
-			Sound.hack_stop()
-			Sound.success(v.pc.x, v.pc.y, v.pc.z)
-			S.alarm_off[vi] = true
-			if CFG.pc_wipes_cameras then
-				S.footage_off[vi] = true
-				Notice.show("security_off")
-				log_("recordings: wiped at the security PC, vault " .. vi)
+	local aQ = aN and aN.pc and (not m.alarm_off[aO] or (f.pc_wipes_cameras and not m.footage_off[aO]))
+		and X.cooling(aO) <= 0
+		and not X.heist.rung[aO]
+		and m.mode == "idle"
+		and X.to(aN, "pc", aI, aJ, aK) <= (aN.pc.r or f.pc_radius) + (t.on and 0.8 or 0)
+	X.pc_scene_tick()
+	if aQ and t.on then
+		t.t = t.t + (aE or 0) / f.pc_seconds
+		if t.t >= 1 then
+			t.on, t.t, t.done = false, 0.0, 1.6
+			aj.hack_stop()
+			aj.success(aN.pc.x, aN.pc.y, aN.pc.z)
+			m.alarm_off[aO] = true
+			if f.pc_wipes_cameras then
+				m.footage_off[aO] = true
+				o.show(_ZS[46])
+				h(_ZS[47] .. aO)
 			end
-			save_state()
-			log_("alarm disabled at the security PC, vault " .. vi)
+			V()
+			h(_ZS[48] .. aO)
 		end
-	elseif at_pc and not SLOW.pc_going() then
-		local key = CFG.pc_wipes_cameras and "pc_all" or "pc_alarm"
-		local off = Prompts.faded(key)
-		local pressed = world_prompt("pc", vi, off and { x = v.pc.x, y = v.pc.y, z = v.pc.z, h = v.pc.h, grey = true } or v.pc, 0, v.pc.auto and 1.0 or 0.3, Prompts.get(key), dt or 0)
-		if pressed then
-			SLOW.pc_start(ped, v)
-		elseif not WP.pc.id and not off then
-			if (Input.key_name(CFG.key_interact) or Input.pad_down(CFG.pad_interact)) then
-				SLOW.pc_start(ped, v)
+	elseif aQ and not X.pc_going() then
+		local aR = f.pc_wipes_cameras and _ZS[49] or _ZS[50]
+		local aS = q.faded(aR)
+		local aT = B("pc", aO, aS and { x = aN.pc.x, y = aN.pc.y, z = aN.pc.z, h = aN.pc.h, grey = true } or aN.pc, 0, aN.pc.auto and 1.0 or 0.3, q.get(aR), aE or 0)
+		if aT then
+			X.pc_start(aH, aN)
+		elseif not y.pc.id and not aS then
+			if (ai.key_name(f.key_interact) or ai.pad_down(f.pad_interact)) then
+				X.pc_start(aH, aN)
 			else
-				lines[#lines + 1] = string.format(CFG.pc_wipes_cameras and TEXT.hint_hack_all or TEXT.hint_hack, Input.btn(CFG.key_interact, CFG.pad_interact))
+				aM[#aM + 1] = string.format(f.pc_wipes_cameras and p.hint_hack_all or p.hint_hack, ai.btn(f.key_interact, f.pad_interact))
 			end
 		end
-	elseif HACK.on then
-		HACK.on, HACK.t = false, 0.0
-		Sound.hack_stop()
-		Notice.show("hack_stopped")
+	elseif t.on then
+		t.on, t.t = false, 0.0
+		aj.hack_stop()
+		o.show(_ZS[51])
 	end
 
-	if S.mode == "idle" and not Drilling.going then
-		if v and SLOW.to(v, "door", x, y, z) <= (v.auto_door and 2.2 or CFG.door_radius) then
-			if S.robbed[vi] then
-				lines[#lines + 1] = TEXT.vault_is_open
-			elseif SLOW.door_open(ped, vi, v, dt or 0) then
-				lines[#lines + 1] = TEXT.vault_already
-			elseif is_jason(ped) and not CFG.jason_can_drill then
-				lines[#lines + 1] = TEXT.only_lucia
-			elseif CFG.kit_required and not KIT.drill then
-				lines[#lines + 1] = TEXT.no_drill
-			elseif SLOW.cooling(vi) > 0 then
-				lines[#lines + 1] = string.format(TEXT.cooldown, math.ceil(SLOW.cooling(vi) / 60))
-			elseif CFG.kit_required and KIT.charges < 1 and not (SLOW.paid_vaults and SLOW.paid_vaults[tostring(vi)]) then
-				lines[#lines + 1] = TEXT.no_charges
+	if m.mode == "idle" and not ak.going then
+		if aN and X.to(aN, "door", aI, aJ, aK) <= (aN.auto_door and 2.2 or f.door_radius) then
+			if m.robbed[aO] then
+				aM[#aM + 1] = p.vault_is_open
+			elseif X.door_open(aH, aO, aN, aE or 0) then
+				aM[#aM + 1] = p.vault_already
+			elseif Y(aH) and not f.jason_can_drill then
+				aM[#aM + 1] = p.only_lucia
+			elseif f.kit_required and not E.drill then
+				aM[#aM + 1] = p.no_drill
+			elseif X.cooling(aO) > 0 then
+				aM[#aM + 1] = string.format(p.cooldown, math.ceil(X.cooling(aO) / 60))
+			elseif f.kit_required and E.charges < 1 and not (X.paid_vaults and X.paid_vaults[tostring(aO)]) then
+				aM[#aM + 1] = p.no_charges
 			else
-				local pn = CFG.kit_required and KIT.charges or -1
-				if pn ~= SLOW.ptext_n then
-					SLOW.ptext_n = pn
-					SLOW.ptext = if CFG.kit_required then Prompts.get(KIT.charges == 1 and "drill_one" or "drill_many", KIT.charges) else Prompts.get("drill")
+				local aR = f.kit_required and E.charges or -1
+				if aR ~= X.ptext_n then
+					X.ptext_n = aR
+					X.ptext = if f.kit_required then q.get(E.charges == 1 and _ZS[52] or _ZS[53], E.charges) else q.get("drill")
 				end
-				local ptext = SLOW.ptext
-				local off = Prompts.faded(not CFG.kit_required and "drill" or KIT.charges == 1 and "drill_one" or "drill_many")
-				local ppressed = drill_prompt(vi, off and { x = v.door.x, y = v.door.y, z = v.door.z, h = v.door.h, grey = true } or v.door, ptext, dt or 0)
-				if not DRILL_P.id and not off then
-					lines[#lines + 1] = string.format(TEXT.hint_drill, Input.btn(CFG.key_drill, CFG.pad_drill))
-						.. (CFG.kit_required and string.format("  [%d charge%s]", KIT.charges, KIT.charges == 1 and "" or "s") or "")
+				local aS = X.ptext
+				local aT = q.faded(not f.kit_required and "drill" or E.charges == 1 and _ZS[52] or _ZS[53])
+				local aU = C(aO, aT and { x = aN.door.x, y = aN.door.y, z = aN.door.z, h = aN.door.h, grey = true } or aN.door, aS, aE or 0)
+				if not z.id and not aT then
+					aM[#aM + 1] = string.format(p.hint_drill, ai.btn(f.key_drill, f.pad_drill))
+						.. (f.kit_required and string.format(_ZS[54], E.charges, E.charges == 1 and "" or "s") or "")
 				end
-				if not off and (ppressed or Input.key_name(CFG.key_drill) or SLOW.pad_val(CFG.pad_drill) > 0.5) then
-					if v.auto_door then
-						v.door = { x = x, y = y, z = z, h = nat(N.GET_ENTITY_HEADING, ped) or 0.0 }
-						v.auto_door = nil
-						Vaults.save_vaults()
+				if not aT and (aU or ai.key_name(f.key_drill) or X.pad_val(f.pad_drill) > 0.5) then
+					if aN.auto_door then
+						aN.door = { x = aI, y = aJ, z = aK, h = i(g.GET_ENTITY_HEADING, aH) or 0.0 }
+						aN.auto_door = nil
+						M.save_vaults()
 					end
-					wp_drop("drill")
-					Drilling.scene(ped, v, function()
-						SLOW.paid_vaults = SLOW.paid_vaults or {}
-						if S.progress_vault ~= vi then
-							if S.progress_vault then
-								S.vault_progress[S.progress_vault] = S.progress
+					A("drill")
+					ak.scene(aH, aN, function()
+						X.paid_vaults = X.paid_vaults or {}
+						if m.progress_vault ~= aO then
+							if m.progress_vault then
+								m.vault_progress[m.progress_vault] = m.progress
 							end
-							S.progress = S.vault_progress[vi] or 0.0
-							S.progress_vault = vi
+							m.progress = m.vault_progress[aO] or 0.0
+							m.progress_vault = aO
 						end
-						if CFG.kit_required and SLOW.fixed("drill_cost") and not SLOW.paid_vaults[tostring(vi)] then
-							KIT.charges = math.max(0, KIT.charges - 1)
-							SLOW.paid_vaults[tostring(vi)] = true
-							SLOW.paid = vi
-							Shop.save_kit()
+						if f.kit_required and X.fixed(_ZS[55]) and not X.paid_vaults[tostring(aO)] then
+							E.charges = math.max(0, E.charges - 1)
+							X.paid_vaults[tostring(aO)] = true
+							X.paid = aO
+							D.save_kit()
 						end
-						SLOW.clean_start(vi)
-						S.vault = vi
-						Drilling.use_drill_fit(v)
-						Drilling.mg_reset()
+						X.clean_start(aO)
+						m.vault = aO
+						ak.use_drill_fit(aN)
+						ak.mg_reset()
 						do
-							local ax, ay, az = nat(N.GET_ENTITY_COORDS, ped, true)
-							Drilling.anchor = type(ax) == "number" and { x = ax, y = ay, z = az, h = v.door.h } or nil
+							local aV, aW, aX = i(g.GET_ENTITY_COORDS, aH, true)
+							ak.anchor = type(aV) == _ZS[21] and { x = aV, y = aW, z = aX, h = aN.door.h } or nil
 						end
-						if play_drill_anim(ped) then
-							Drilling.spawn_drill_prop(ped)
+						if ah(aH) then
+							ak.spawn_drill_prop(aH)
 						else
-							nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
+							i(g.SCENARIO, aH, f.weld_scenario, -1, true, 0, aN.door.h, false)
 						end
-						S.mode = "drilling" -- the minigame begins now, when she kneels there
-						log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing)))
+						m.mode = _ZS[56]
+						h(string.format(_ZS[57], aO, tostring(ag.playing)))
 					end)
 				end
 			end
 		end
-	elseif S.mode == "drilling" then
-		local cur = VAULTS[S.vault]
-		local lh = Drilling.anchor and Drilling.anchor.h or ANIM_STATE.heading
-		if CFG.lock_heading and lh and ANIM_STATE.playing then
-			local now = nat(N.GET_ENTITY_HEADING, ped)
-			if type(now) == "number" then
-				local d = math.abs((now - lh + math.pi) % (2 * math.pi) - math.pi)
-				if d > 0.05 then
-					nat(N.SET_ENTITY_HEADING, ped, lh)
-					ANIM_STATE.drift_n = (ANIM_STATE.drift_n or 0) + 1
-					if ANIM_STATE.drift_n % 60 == 1 then
-						local back = nat(N.GET_ENTITY_HEADING, ped)
-						log_(string.format("lucia heading: drifted %d deg, after reset %s", math.floor(math.deg(d) + 0.5),
-							type(back) == "number" and string.format("%d deg off", math.floor(math.deg(math.abs((back - lh + math.pi) % (2 * math.pi) - math.pi)) + 0.5)) or "?"))
+	elseif m.mode == _ZS[56] then
+		local aR = l[m.vault]
+		local aS = ak.anchor and ak.anchor.h or ag.heading
+		if f.lock_heading and aS and ag.playing then
+			local aT = i(g.GET_ENTITY_HEADING, aH)
+			if type(aT) == _ZS[21] then
+				local aU = math.abs((aT - aS + math.pi) % (2 * math.pi) - math.pi)
+				if aU > 0.05 then
+					i(g.SET_ENTITY_HEADING, aH, aS)
+					ag.drift_n = (ag.drift_n or 0) + 1
+					if ag.drift_n % 60 == 1 then
+						local aV = i(g.GET_ENTITY_HEADING, aH)
+						h(string.format(_ZS[58], math.floor(math.deg(aU) + 0.5),
+							type(aV) == _ZS[21] and string.format(_ZS[59], math.floor(math.deg(math.abs((aV - aS + math.pi) % (2 * math.pi) - math.pi)) + 0.5)) or "?"))
 					end
 				end
 			end
 		end
-		if not cur or SLOW.to(cur, "cancel", x, y, z) > CFG.cancel_radius then
-			Drilling.stop_drilling(ped, TEXT.drill_moved)
+		if not aR or X.to(aR, _ZS[60], aI, aJ, aK) > f.cancel_radius then
+			ak.stop_drilling(aH, p.drill_moved)
 		elseif (function()
-			local clash = SLOW.fixed("key_clash")
-			local function hit(k: string): boolean
-				return not (clash and string.upper(k) == string.upper(CFG.key_drill)) and Input.key_name(k)
+			local aT = X.fixed(_ZS[61])
+			local function aU(aV)
+return not (aT and string.upper(aV) == string.upper(f.key_drill)) and ai.key_name(aV)
 			end
-			if hit(CFG.back_key) or hit(CFG.key_stop) then return true end
-			for _, k in CFG.stop_keys do
-				if hit(k) then return true end
+			if aU(f.back_key) or aU(f.key_stop) then return true end
+			for aV, aW in f.stop_keys do
+				if aU(aW) then return true end
 			end
-			return Input.pad_just(CFG.pad_stop) and not (clash and CFG.pad_stop == CFG.pad_drill)
+			return ai.pad_just(f.pad_stop) and not (aT and f.pad_stop == f.pad_drill)
 		end)() then
-			Drilling.stop_drilling(ped, TEXT.drill_stopped_long, true)
-		elseif CFG.drill_minigame then
-			local mg_line = Drilling.mg_tick(dt or 0)
-			if not (UI and CFG.native_gauges) then lines[#lines + 1] = mg_line end
-			Sound.listener()
-			PROP.fresh = nil
-			if MG.jammed_now then
-				MG.jammed_now = false
-				Sound.stop()
-				Sound.once("drill_jam")
+			ak.stop_drilling(aH, p.drill_stopped_long, true)
+		elseif f.drill_minigame then
+			local aT = ak.mg_tick(aE or 0)
+			if not (r and f.native_gauges) then aM[#aM + 1] = aT end
+			aj.listener()
+			al.fresh = nil
+			if am.jammed_now then
+				am.jammed_now = false
+				aj.stop()
+				aj.once(_ZS[62])
 			end
-			local inside = MG.ina and MG.inb
-			local want = inside and "drill_run" or "drill_strain"
-			if want == Sound.DRILL.want then
-				Sound.DRILL.hold = (Sound.DRILL.hold or 0) + (dt or 0)
+			local aU = am.ina and am.inb
+			local aV = aU and _ZS[63] or _ZS[64]
+			if aV == aj.DRILL.want then
+				aj.DRILL.hold = (aj.DRILL.hold or 0) + (aE or 0)
 			else
-				Sound.DRILL.want, Sound.DRILL.hold = want, 0
+				aj.DRILL.want, aj.DRILL.hold = aV, 0
 			end
-			if MG.jam > 0 then
-				Sound.loop("")
-			elseif Sound.DRILL.cur == "" then
-				Sound.loop("drill_run")
-			elseif Sound.DRILL.hold >= CFG.sound_switch_delay then
-				Sound.loop(want)
+			if am.jam > 0 then
+				aj.loop("")
+			elseif aj.DRILL.cur == "" then
+				aj.loop(_ZS[63])
+			elseif aj.DRILL.hold >= f.sound_switch_delay then
+				aj.loop(aV)
 			else
-				Sound.loop(Sound.DRILL.cur)
+				aj.loop(aj.DRILL.cur)
 			end
-			Drilling.shake_drill(MG.jam <= 0)
-			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
-				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
-				Notice.show("vault_alarm")
+			ak.shake_drill(am.jam <= 0)
+			if m.progress >= 0.05 and not m.alarm_off[m.vault] and not X.heist.rung[m.vault] and not X.heist.timers[m.vault] then
+				X.heist.timers[m.vault] = 0.0
+				o.show(_ZS[65])
 			end
-			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
-		elseif (Input.key_name(CFG.key_drill) or Input.pad_down(CFG.pad_drill)) then
-			S.progress = math.min(1.0, S.progress + (dt or 0) / CFG.drill_seconds)
-			SLOW.hold_paused, SLOW.hold_t = false, 0.3
-			Sound.listener()
-			Sound.loop("drill_run")
-			PROP.fresh = nil
-			Drilling.shake_drill(true)
-			if ANIM_STATE.playing then
-				ANIM_STATE.check = (ANIM_STATE.check or 0) + (dt or 0)
-				if ANIM_STATE.check >= 1.0 then
-					ANIM_STATE.check = 0
-					local dh, ch = j32(DRILL_DICT), j32(ANIM_STATE.clip)
-					if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) ~= true then
-						nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, ch, { name = "loop", dur = -1, flags = 1 }))
-						log_("drill anim: restarted " .. ANIM_STATE.clip)
+			if m.progress >= 1.0 then ak.open_vault(aH, m.vault) end
+		elseif (ai.key_name(f.key_drill) or ai.pad_down(f.pad_drill)) then
+			m.progress = math.min(1.0, m.progress + (aE or 0) / f.drill_seconds)
+			X.hold_paused, X.hold_t = false, 0.3
+			aj.listener()
+			aj.loop(_ZS[63])
+			al.fresh = nil
+			ak.shake_drill(true)
+			if ag.playing then
+				ag.check = (ag.check or 0) + (aE or 0)
+				if ag.check >= 1.0 then
+					ag.check = 0
+					local aT, aU = ae(aa), ae(ag.clip)
+					if i(g.IS_PLAYING_ANIM, aH, aT, aU, 3) ~= true then
+						i(g.PLAY_SCRIPTED_ANIM, aH, af(aT, aU, { name = "loop", dur = -1, flags = 1 }))
+						h(_ZS[66] .. ag.clip)
 					end
 				end
 			end
-			if S.progress >= 0.05 and not S.alarm_off[S.vault] and not SLOW.heist.rung[S.vault] and not SLOW.heist.timers[S.vault] then
-				SLOW.heist.timers[S.vault] = 0.0 -- no security PC: as if the countdown ran out now (below, this tick): red zone, stars, alarm, police
-				Notice.show("vault_alarm")
+			if m.progress >= 0.05 and not m.alarm_off[m.vault] and not X.heist.rung[m.vault] and not X.heist.timers[m.vault] then
+				X.heist.timers[m.vault] = 0.0
+				o.show(_ZS[65])
 			end
-			if S.progress >= 1.0 then Drilling.open_vault(ped, S.vault) end
+			if m.progress >= 1.0 then ak.open_vault(aH, m.vault) end
 		else
-			SLOW.hold_paused, SLOW.hold_t = true, 0.3
-			Sound.stop()
-			Drilling.shake_drill(false)
+			X.hold_paused, X.hold_t = true, 0.3
+			aj.stop()
+			ak.shake_drill(false)
 		end
 	end
 
-	local bv, bvi, bd = nearest_vault(x, y, z, CFG.leave_radius + 100)
-	local hold_now = false
+	local aR, aS, aT = Q(aI, aJ, aK, f.leave_radius + 100)
+	local aU = false
 	do
-		-- The bank's own alarm stays silent until the countdown reaches zero: inside the bank with the alarm cut, and everywhere else as long as a
-		-- countdown runs. Up to build .39 this ended at the bank's door, and the game rang the alarm with time left.
-		-- Exceptions: somebody saw her and is about to report it (ZED_NPC.luau), another bank whose alarm is armed, and the mod itself about to
-		-- ring an alarm (T.fires).
-		local want
-		if NPC.witness_tick(ped, dt or 0) or next(SLOW.heist.fires) ~= nil then
-			want = false
-		elseif bv and SLOW.in_bank(bv, x, y, z) then
-			want = S.alarm_off[bvi] == true
+
+
+
+
+		local aV
+		if aq.witness_tick(aH, aE or 0) or next(X.heist.fires) ~= nil then
+			aV = false
+		elseif aR and X.in_bank(aR, aI, aJ, aK) then
+			aV = m.alarm_off[aS] == true
 		else
-			want = next(SLOW.heist.timers) ~= nil
+			aV = next(X.heist.timers) ~= nil
 		end
-		GUARD.t = GUARD.t + (dt or 0)
-		if want and (not GUARD.on or GUARD.t >= 2.0) then
-			if not GUARD.on then log_("bank alarm: the game's own alarm is held back (alarm cut, countdown running)") end
-			GUARD.on, GUARD.t, GUARD.n = true, 0.0, GUARD.n + 1
-			pcall(vise.storage.set, "alarm_guard", GUARD.n)
-		elseif not want and GUARD.on then
-			GUARD.on = false
-			pcall(vise.storage.set, "alarm_guard", 0)
-			log_("bank alarm: the game's own alarm can ring again")
+		U.t = U.t + (aE or 0)
+		if aV and (not U.on or U.t >= 2.0) then
+			if not U.on then h(_ZS[67]) end
+			U.on, U.t, U.n = true, 0.0, U.n + 1
+			pcall(vise.storage.set, _ZS[30], U.n)
+		elseif not aV and U.on then
+			U.on = false
+			pcall(vise.storage.set, _ZS[30], 0)
+			h(_ZS[68])
 		end
 	end
-	if S.reported then
-		S.reported_t += (dt or 0)
-		-- over once the stars are gone and nobody is still reporting
-		if S.reported_t > 5.0 and nat(N.GET_WANTED, ped) == 0 and nat(N.WITNESSES, ped) ~= true then
-			S.reported = false
+	if m.reported then
+		m.reported_t += (aE or 0)
+
+		if m.reported_t > 5.0 and i(g.GET_WANTED, aH) == 0 and i(g.WITNESSES, aH) ~= true then
+			m.reported = false
 		end
-	elseif bv and SLOW.to(bv, "leave", x, y, z) <= CFG.leave_radius and (S.alarm_off[bvi] or S.robbed[bvi]) and nat(N.WITNESSES, ped) == true then
-		S.reported, S.reported_t = true, 0.0
-		SLOW.absolve_wait, SLOW.clean_left = false, 0
-		if GUARD.hold then
-			GUARD.hold = false
-			nat(N.SET_MAX_WANTED, GUARD.max)
+	elseif aR and X.to(aR, "leave", aI, aJ, aK) <= f.leave_radius and (m.alarm_off[aS] or m.robbed[aS]) and i(g.WITNESSES, aH) == true then
+		m.reported, m.reported_t = true, 0.0
+		X.absolve_wait, X.clean_left = false, 0
+		if U.hold then
+			U.hold = false
+			i(g.SET_MAX_WANTED, U.max)
 		end
-		log_("witness report: protection off, the game decides the wanted level")
+		h(_ZS[69])
 	end
-	-- how long this character has had no stars; the protection never starts on a wanted player
-	S.calm = nat(N.GET_WANTED, ped) == 0 and (S.calm or 0) + (dt or 0) or 0.0
-	if bv and SLOW.in_bank(bv, x, y, z) then
-		if bv.server and not S.footage_off[bvi] and SCAN_ACC + (dt or 0) >= 0.5 then
-			local ent = S.server_ent[bvi]
-			if not bv.server.auto and not S.server_looked[bvi] and not (ent and vise.native.handle_valid(ent)) then
-				S.server_looked[bvi] = true
-				ent = Vaults.find_server(ped, bv)
-				S.server_ent[bvi] = ent
+
+	m.calm = i(g.GET_WANTED, aH) == 0 and (m.calm or 0) + (aE or 0) or 0.0
+	if aR and X.in_bank(aR, aI, aJ, aK) then
+		if aR.server and not m.footage_off[aS] and ap + (aE or 0) >= 0.5 then
+			local aV = m.server_ent[aS]
+			if not aR.server.auto and not m.server_looked[aS] and not (aV and vise.native.handle_valid(aV)) then
+				m.server_looked[aS] = true
+				aV = M.find_server(aH, aR)
+				m.server_ent[aS] = aV
 			end
-			if ent and nat(N.DAMAGED_BY_PED, ent) == true then
-				S.footage_off[bvi] = true
-				save_state()
-				Notice.show("recordings_gone")
-				log_("recordings: server entity damaged")
-			end
-		end
-		if not S.footage_off[bvi] and nat(N.SHOOTING, ped) == true then
-			local m, hp = Vaults.aim_ray(ped)
-			local ms = type(m) == "string" and ("0x" .. string.upper(string.sub(m, 3))) or nil
-			local is_rack = false
-			for _, k in ipairs(RACK_KEYS) do if ms == k then is_rack = true end end
-			local sv = bv.server
-			if not is_rack and hp and sv and sv.hit and not sv.auto
-				and dist(hp.x, hp.y, hp.z, sv.hit.x, sv.hit.y, sv.hit.z) <= 1.0 then is_rack = true end
-			if (S.shot_log_t or 0) <= 0 then
-				S.shot_log_t = 1.0
-				log_(string.format("shot in bank: hit model %s at (%s)", tostring(ms),
-					hp and string.format("%.1f, %.1f, %.1f", hp.x, hp.y, hp.z) or "-"))
-			end
-			if is_rack then
-				S.footage_off[bvi] = true
-				save_state()
-				Notice.show("recordings_gone")
-				log_("recordings: shot the server rack (" .. tostring(ms) .. ")")
+			if aV and i(g.DAMAGED_BY_PED, aV) == true then
+				m.footage_off[aS] = true
+				V()
+				o.show(_ZS[70])
+				h(_ZS[71])
 			end
 		end
-		S.shot_log_t = (S.shot_log_t or 0) - (dt or 0)
-		local w = nat(N.GET_WANTED, ped)
-		local wit = nat(N.WITNESSES, ped) == true
-		if type(w) == "number" and (w ~= S.last_wanted or wit ~= S.last_wit) then
-			log_(string.format("bank: wanted %s -> %d, witnesses active=%s, score=%s, alarm %s",
-				tostring(S.last_wanted), w, tostring(wit), tostring(nat(N.WANTED_SCORE, ped)),
-				S.alarm_off[bvi] and "cut" or "armed"))
-			S.last_wanted, S.last_wit = w, wit
-		end
-		if S.alarm_off[bvi] and not wit and not S.reported and SLOW.in_box(bv, x, y, z) and CFG.hold_wanted
-			and w == 0 and (GUARD.hold or S.calm >= 3.0) then
-			if not GUARD.hold then
-				local m = nat(N.GET_MAX_WANTED)
-				GUARD.max = (type(m) == "number" and m > 0) and m or 5
-				GUARD.hold = true
-				log_(string.format("bank: wanted cap held at 0 (was %d)", GUARD.max))
+		if not m.footage_off[aS] and i(g.SHOOTING, aH) == true then
+			local aV, aW = M.aim_ray(aH)
+			local aX = type(aV) == _ZS[9] and ("0x" .. string.upper(string.sub(aV, 3))) or nil
+			local aY = false
+			for aZ, a_ in ipairs(an) do if aX == a_ then aY = true end end
+			local aZ = aR.server
+			if not aY and aW and aZ and aZ.hit and not aZ.auto
+				and j(aW.x, aW.y, aW.z, aZ.hit.x, aZ.hit.y, aZ.hit.z) <= 1.0 then aY = true end
+			if (m.shot_log_t or 0) <= 0 then
+				m.shot_log_t = 1.0
+				h(string.format(_ZS[72], tostring(aX),
+					aW and string.format(_ZS[73], aW.x, aW.y, aW.z) or "-"))
 			end
-			nat(N.SET_MAX_WANTED, 0)
-			if not SLOW.cap_flag then
-				SLOW.cap_flag = true
-				pcall(vise.storage.set, "cap_held", true)
+			if aY then
+				m.footage_off[aS] = true
+				V()
+				o.show(_ZS[70])
+				h(_ZS[74] .. tostring(aX) .. ")")
 			end
-			hold_now = true
 		end
-		if in_bank_interior(bvi, bv, x, y, z) then
-			if S.alarm_off[bvi] and not S.reported then S.job = bvi end
-			if CFG.status_badges and UI then
-				SLOW.badges.alarm = not S.alarm_off[bvi]
-				SLOW.badges.cctv = (not S.alarm_off[bvi]) and (not S.footage_off[bvi]) and bv.server ~= nil
-				SLOW.badges.drill = CFG.kit_required and (KIT.drill and KIT.charges or -1) or nil
-				STATUS.badges = SLOW.badges
-			elseif CFG.status_rows then
-				lines[#lines + 1] = { "Alarm", S.alarm_off[bvi] and "Cut" or "Armed", not S.alarm_off[bvi] }
-				lines[#lines + 1] = { TEXT.row_cctv, S.footage_off[bvi] and TEXT.row_wiped or (bv.server and TEXT.row_recording or TEXT.row_unmapped),
-					not S.footage_off[bvi] }
-				if CFG.kit_required then
-					lines[#lines + 1] = KIT.drill and { TEXT.row_charges, tostring(KIT.charges), KIT.charges < 1 }
+		m.shot_log_t = (m.shot_log_t or 0) - (aE or 0)
+		local aV = i(g.GET_WANTED, aH)
+		local aW = i(g.WITNESSES, aH) == true
+		if type(aV) == _ZS[21] and (aV ~= m.last_wanted or aW ~= m.last_wit) then
+			h(string.format(_ZS[75],
+				tostring(m.last_wanted), aV, tostring(aW), tostring(i(g.WANTED_SCORE, aH)),
+				m.alarm_off[aS] and "cut" or "armed"))
+			m.last_wanted, m.last_wit = aV, aW
+		end
+		if m.alarm_off[aS] and not aW and not m.reported and X.in_box(aR, aI, aJ, aK) and f.hold_wanted
+			and aV == 0 and (U.hold or m.calm >= 3.0) then
+			if not U.hold then
+				local aX = i(g.GET_MAX_WANTED)
+				U.max = (type(aX) == _ZS[21] and aX > 0) and aX or 5
+				U.hold = true
+				h(string.format(_ZS[76], U.max))
+			end
+			i(g.SET_MAX_WANTED, 0)
+			if not X.cap_flag then
+				X.cap_flag = true
+				pcall(vise.storage.set, _ZS[77], true)
+			end
+			aU = true
+		end
+		if R(aS, aR, aI, aJ, aK) then
+			if m.alarm_off[aS] and not m.reported then m.job = aS end
+			if f.status_badges and r then
+				X.badges.alarm = not m.alarm_off[aS]
+				X.badges.cctv = (not m.alarm_off[aS]) and (not m.footage_off[aS]) and aR.server ~= nil
+				X.badges.drill = f.kit_required and (E.drill and E.charges or -1) or nil
+				s.badges = X.badges
+			elseif f.status_rows then
+				aM[#aM + 1] = { "Alarm", m.alarm_off[aS] and "Cut" or "Armed", not m.alarm_off[aS] }
+				aM[#aM + 1] = { p.row_cctv, m.footage_off[aS] and p.row_wiped or (aR.server and p.row_recording or p.row_unmapped),
+					not m.footage_off[aS] }
+				if f.kit_required then
+					aM[#aM + 1] = E.drill and { p.row_charges, tostring(E.charges), E.charges < 1 }
 						or { "Drill", "None", true }
 				end
 			end
 		end
 	end
-	SLOW.t += (dt or 0)
-	local slow = SLOW.t >= 0.25
-	if slow then
-		SLOW.t = 0.0
-		if #OPENED > 0 then SLOW.shut_far(x, y, z) end
-		if bvi and SLOW.shut[bvi] and bd and bd < 40 then SLOW.shut_near(bvi, bd) end
+	X.t += (aE or 0)
+	local aV = X.t >= 0.25
+	if aV then
+		X.t = 0.0
+		if #N > 0 then X.shut_far(aI, aJ, aK) end
+		if aS and X.shut[aS] and aT and aT < 40 then X.shut_near(aS, aT) end
 	end
-	for pass = 1, slow and 2 or 0 do
-		local tbl = pass == 1 and S.alarm_off or S.footage_off
-		for i, on in pairs(tbl) do
-			local fv = VAULTS[i]
-			if on and fv and dist(x, y, z, fv.door.x, fv.door.y, fv.door.z) > CFG.leave_radius * 2 then
-				tbl[i] = nil
-				save_state()
+	for aW = 1, aV and 2 or 0 do
+		local aX = aW == 1 and m.alarm_off or m.footage_off
+		for aY, aZ in pairs(aX) do
+			local a_ = l[aY]
+			if aZ and a_ and j(aI, aJ, aK, a_.door.x, a_.door.y, a_.door.z) > f.leave_radius * 2 then
+				aX[aY] = nil
+				V()
 			end
 		end
 	end
-	for i, done in pairs(slow and S.robbed or EMPTY_LINES) do
-		local rv = VAULTS[i]
-		if done and rv and SLOW.to(rv, "leave", x, y, z) > CFG.leave_radius then
-			S.robbed[i] = nil
-			SLOW.clean_out(i)
-			if not S.reported and not S.job_wanted then
-				SLOW.absolve_wait = true
-				if S.footage_off[i] then SLOW.close_bank(i) end
+	for aW, aX in pairs(aV and m.robbed or ay) do
+		local aY = l[aW]
+		if aX and aY and X.to(aY, "leave", aI, aJ, aK) > f.leave_radius then
+			m.robbed[aW] = nil
+			X.clean_out(aW)
+			if not m.reported and not m.job_wanted then
+				X.absolve_wait = true
+				if m.footage_off[aW] then X.close_bank(aW) end
 			end
 		end
 	end
 
-	if next(SLOW.close) then SLOW.close_tick(dt or 0) end
-	SLOW.clean_tick(ped, dt or 0)
-	if SLOW.absolve_wait and slow then SLOW.absolve_tick(ped) end
-	if (SLOW.clean_left or 0) > 0 then SLOW.clean_again(ped, dt or 0) end
+	if next(X.close) then X.close_tick(aE or 0) end
+	X.clean_tick(aH, aE or 0)
+	if X.absolve_wait and aV then X.absolve_tick(aH) end
+	if (X.clean_left or 0) > 0 then X.clean_again(aH, aE or 0) end
 
-	SCAN_ACC = SCAN_ACC + (dt or 0)
-	if SCAN_ACC >= 0.5 then
-		SCAN_ACC = 0.0
+	ap = ap + (aE or 0)
+	if ap >= 0.5 then
+		ap = 0.0
 	end
 
-	if GUARD.hold and not hold_now then
-		GUARD.hold = false
-		nat(N.SET_MAX_WANTED, GUARD.max)
-		log_(string.format("bank: wanted cap back to %d", GUARD.max))
+	if U.hold and not aU then
+		U.hold = false
+		i(g.SET_MAX_WANTED, U.max)
+		h(string.format(_ZS[78], U.max))
 	end
-	-- left the bank after cutting the alarm, no stars and nobody reporting: the police forget you
-	local jv = S.job and VAULTS[S.job]
-	if slow and jv then
-		if S.reported or nat(N.GET_WANTED, ped) ~= 0 then
-			S.job = nil
-		elseif S.calm >= 3.0 and nat(N.WITNESSES, ped) ~= true and not in_bank_interior(S.job, jv, x, y, z) then
-			S.job = nil
-			SLOW.clean_crimes(ped, "left the bank unseen")
-			SLOW.clean_left = 15
+
+	local aW = m.job and l[m.job]
+	if aV and aW then
+		if m.reported or i(g.GET_WANTED, aH) ~= 0 then
+			m.job = nil
+		elseif m.calm >= 3.0 and i(g.WITNESSES, aH) ~= true and not R(m.job, aW, aI, aJ, aK) then
+			m.job = nil
+			X.clean_crimes(aH, _ZS[79])
+			X.clean_left = 15
 		end
 	end
 	do
-		local T = SLOW.heist
-		local got = nat(N.GET_WANTED, ped)
-		local w = type(got) == "number" and got or 0
-		local step = dt or 0
+		local aX = X.heist
+		local aY = i(g.GET_WANTED, aH)
+		local aZ = type(aY) == _ZS[21] and aY or 0
+		local a_ = aE or 0
 
-		-- wanted: nothing may be cleared, now or after the stars are lost
-		if w > 0 then S.job_wanted = true; SLOW.absolve_wait, SLOW.clean_left, S.job = false, 0, nil end
-		-- Diagnostic all-bank ESP is disabled by default; skip its sync entirely.
-		if CFG.redzone_esp == true then ESP.circles() end
 
-		for i in pairs(T.seen) do
-			if not S.alarm_off[i] and not T.rung[i] and not T.timers[i] then T.seen[i] = nil end
+		if aZ > 0 then m.job_wanted = true; X.absolve_wait, X.clean_left, m.job = false, 0, nil end
+
+		if f.redzone_esp == true then as.circles() end
+
+		for a0 in pairs(aX.seen) do
+			if not m.alarm_off[a0] and not aX.rung[a0] and not aX.timers[a0] then aX.seen[a0] = nil end
 		end
-		for i in pairs(T.rung) do
-			local v = VAULTS[i]
-			if w == 0 and (not v or SLOW.to(v, "leave", x, y, z) > CFG.leave_radius * 2) then
-				T.rung[i], T.seen[i] = nil, nil
-				if T.focus == i then T.focus = nil end
-			elseif S.alarm_off[i] then
-				S.alarm_off[i] = nil -- an alarm that has gone off cannot be cut again
+		for a0 in pairs(aX.rung) do
+			local a1 = l[a0]
+			if aZ == 0 and (not a1 or X.to(a1, "leave", aI, aJ, aK) > f.leave_radius * 2) then
+				aX.rung[a0], aX.seen[a0] = nil, nil
+				if aX.focus == a0 then aX.focus = nil end
+			elseif m.alarm_off[a0] then
+				m.alarm_off[a0] = nil
 			end
 		end
 
-		if CFG.heist_seconds > 0 and (SLOW.fixed("multi_timer") or next(T.timers) == nil) and bv
-			and S.alarm_off[bvi] and not T.seen[bvi] and not T.rung[bvi] and not T.timers[bvi] and SLOW.in_bank(bv, x, y, z) then
-			T.timers[bvi], T.focus, T.seen[bvi] = CFG.heist_seconds, bvi, true
+		if f.heist_seconds > 0 and (X.fixed(_ZS[80]) or next(aX.timers) == nil) and aR
+			and m.alarm_off[aS] and not aX.seen[aS] and not aX.rung[aS] and not aX.timers[aS] and X.in_bank(aR, aI, aJ, aK) then
+			aX.timers[aS], aX.focus, aX.seen[aS] = f.heist_seconds, aS, true
 		end
 
-		local function ring(i: number, quiet: boolean?, from_zone: boolean?)
-			SLOW.trip_vault_alarm(i, ped, x, y, z, quiet, from_zone)
+		local function a0(a1, a2, a3)
+			X.trip_vault_alarm(a1, aH, aI, aJ, aK, a2, a3)
 		end
 
-		local inside = bv ~= nil and SLOW.in_bank(bv, x, y, z)
-		-- A wanted star from drilling/crimes must not bypass an active vault countdown.
-		-- If no countdown is running (e.g. timer disabled), wanted can still trip the alarm.
-		if inside and w > 0 and not T.rung[bvi] and S.alarm_off[bvi] and not T.timers[bvi] then
-			ring(bvi)
+		local a1 = aR ~= nil and X.in_bank(aR, aI, aJ, aK)
+
+
+		if a1 and aZ > 0 and not aX.rung[aS] and m.alarm_off[aS] and not aX.timers[aS] then
+			a0(aS)
 		end
-		for i, left in pairs(T.timers) do
-			local v = VAULTS[i]
-			if not v or (not SLOW.fixed("outrun") and SLOW.to(v, "leave", x, y, z) > CFG.leave_radius) then
-				T.timers[i], T.seen[i], S.alarm_off[i] = nil, nil, nil -- got away in time
-				if T.focus == i then T.focus = nil end
-			elseif left - step > 0 then
-				T.timers[i] = left - step
+		for a2, a3 in pairs(aX.timers) do
+			local a4 = l[a2]
+			if not a4 or (not X.fixed(_ZS[81]) and X.to(a4, "leave", aI, aJ, aK) > f.leave_radius) then
+				aX.timers[a2], aX.seen[a2], m.alarm_off[a2] = nil, nil, nil
+				if aX.focus == a2 then aX.focus = nil end
+			elseif a3 - a_ > 0 then
+				aX.timers[a2] = a3 - a_
 			else
-				T.timers[i] = nil
-				local outside = not SLOW.in_bank(v, x, y, z)
-				-- Timer expiry is one complete security event in either location:
-				-- create the active minimap red zone AND trip the bank alarm now.
-				-- Previously the outside path made only a zone, while the inside
-				-- path made only a response record; neither path did both.
-				SLOW.zone_make(i)
-				if not SLOW.first_told(i, x, y) then SLOW.cctv_notice() end -- else the notice about the officers comes with the alarm
-				local Z = T.zones[i]
-				if Z then
-					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
-						i, Z.x, Z.y, Z.r))
-					-- in the bank zone = in the building or in the circle around it
-					local within_zone = not outside or math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
-					Z.caught = within_zone -- she was in the zone at zero and gets her stars now
-					Z.triggered = within_zone -- only mark triggered if expiry already caught the player inside
-					Z.armed = not within_zone
-					if not within_zone then
-						SLOW.getaway_start(i) -- out in time: the game's own stars for this alarm are held back
+				aX.timers[a2] = nil
+				local a5 = not X.in_bank(a4, aI, aJ, aK)
+
+
+
+
+				X.zone_make(a2)
+				if not X.first_told(a2, aI, aJ) then X.cctv_notice() end
+				local a6 = aX.zones[a2]
+				if a6 then
+					h(string.format(_ZS[82],
+						a2, a6.x, a6.y, a6.r))
+
+					local a7 = not a5 or math.sqrt((aI - a6.x) ^ 2 + (aJ - a6.y) ^ 2) <= a6.r
+					a6.caught = a7
+					a6.triggered = a7
+					a6.armed = not a7
+					if not a7 then
+						X.getaway_start(a2)
 					end
-					if within_zone then
-						-- Already inside the boundary: apply wanted response now.
-						local alarm_wanted = math.max(w, CFG.wanted_on_alarm or 4)
-						if alarm_wanted > w then
-							if GUARD.hold then
-								GUARD.hold = false
-								nat(N.SET_MAX_WANTED, (type(GUARD.max) == "number" and GUARD.max > 0) and GUARD.max or 5)
-								log_("bank alarm: released zero-star wanted cap for vault response")
+					if a7 then
+
+						local a8 = math.max(aZ, f.wanted_on_alarm or 4)
+						if a8 > aZ then
+							if U.hold then
+								U.hold = false
+								i(g.SET_MAX_WANTED, (type(U.max) == _ZS[21] and U.max > 0) and U.max or 5)
+								h(_ZS[83])
 							end
-							nat(N.SET_MAX_WANTED, math.max(5, alarm_wanted))
-							nat(N.SET_WANTED, ped, alarm_wanted)
-							local applied = tonumber(nat(N.GET_WANTED, ped)) or 0
-							log_(string.format("bank alarm: timer expired inside red zone; requested %d wanted stars, game applied %d", alarm_wanted, applied))
+							i(g.SET_MAX_WANTED, math.max(5, a8))
+							i(g.SET_WANTED, aH, a8)
+							local a9 = tonumber(i(g.GET_WANTED, aH)) or 0
+							h(string.format(_ZS[84], a8, a9))
 						end
 					end
 				else
-					log_(string.format("timer expiry: red-zone creation failed for bank %d (red_zone_seconds=%s)",
-						i, tostring(CFG.red_zone_seconds)))
+					h(string.format(_ZS[85],
+						a2, tostring(f.red_zone_seconds)))
 				end
-				ring(i)
-				log_(string.format("[ZED_BankHeist] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
-					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil)))
-				if w == 0 and outside and nat(SLOW.N_IN_VEHICLE, ped, false) == true then
-					T.veil = 30.0
+				a0(a2)
+				h(string.format(_ZS[86],
+					a2, a5 and _ZS[87] or _ZS[88], tostring(aX.zones[a2] ~= nil)))
+				if aZ == 0 and a5 and i(X.N_IN_VEHICLE, aH, false) == true then
+					aX.veil = 30.0
 				end
 			end
 		end
-		-- one timer on screen: the nearest robbed bank
-		local near, near_d = nil, math.huge
-		for i in pairs(T.timers) do
-			local d = SLOW.to(VAULTS[i], "leave", x, y, z)
-			if d < near_d then near, near_d = i, d end
+
+		local a2, a3 = nil, math.huge
+		for a4 in pairs(aX.timers) do
+			local a5 = X.to(l[a4], "leave", aI, aJ, aK)
+			if a5 < a3 then a2, a3 = a4, a5 end
 		end
-		T.vi = near
-		if near then T.left = T.timers[near] end
-		SLOW.timer_near = near_d <= CFG.timer_show_radius
-		-- The warning sound is only valid while the player is physically inside
-		-- the bank whose countdown is being displayed. Stop it immediately on exit.
-		local timer_inside = near ~= nil and VAULTS[near] ~= nil and SLOW.in_bank(VAULTS[near], x, y, z)
-		if near and SLOW.timer_near and timer_inside and T.left <= (CFG.timer_sound_at or 10.0) then
-			Sound.timer(near, x, y, z)
-		elseif Sound.TIMER.vi ~= 99 and (not near or not SLOW.timer_near or not timer_inside) and Sound.TIMER.played and SLOW.fixed("timer_sound") then
-			Sound.timer_stop()
+		aX.vi = a2
+		if a2 then aX.left = aX.timers[a2] end
+		X.timer_near = a3 <= f.timer_show_radius
+
+
+		local a4 = a2 ~= nil and l[a2] ~= nil and X.in_bank(l[a2], aI, aJ, aK)
+		if a2 and X.timer_near and a4 and aX.left <= (f.timer_sound_at or 10.0) then
+			aj.timer(a2, aI, aJ, aK)
+		elseif aj.TIMER.vi ~= 99 and (not a2 or not X.timer_near or not a4) and aj.TIMER.played and X.fixed(_ZS[89]) then
+			aj.timer_stop()
 		end
-		-- Evacuation is independent of red-zone creation and player distance.
-		local perf_phase = ZED_Bank_perf_clock()
-		NPC.evac_tick(step)
-		ZED_Bank_perf_report("civilian evacuation", perf_phase)
-		perf_phase = ZED_Bank_perf_clock()
-		NPC.guards_tick(ped, x, y, z, w, step)
-		ZED_Bank_perf_report("hostile bank guards", perf_phase)
-		-- police sent to a bank whose timer ran out with the player inside (no red zone)
-		perf_phase = ZED_Bank_perf_clock()
-		for i, R in pairs(T.responses) do
-			R.left -= step
-			if R.left <= 0 or T.zones[i] then
-				SLOW.response_retire(i)
-			elseif CFG.zone_patrol_enabled then
-				-- Inside-bank timer expiry uses a response record rather than a red-zone
-				-- record. Run the same native helicopter deployment/update against it so
-				-- the patrol Buzzard is not skipped merely because the player stayed inside.
-				DeathSquad.update(R, ped, step)
+
+		local a5 = aC()
+		aq.evac_tick(a_)
+		aD(_ZS[90], a5)
+		a5 = aC()
+		aq.guards_tick(aH, aI, aJ, aK, aZ, a_)
+		aD(_ZS[91], a5)
+
+		a5 = aC()
+		for a6, a7 in pairs(aX.responses) do
+			a7.left -= a_
+			if a7.left <= 0 or aX.zones[a6] then
+				X.response_retire(a6)
+			elseif f.zone_patrol_enabled then
+
+
+
+				ar.update(a7, aH, a_)
 			end
 		end
-		ZED_Bank_perf_report("response dispatch", perf_phase)
-		if SLOW.getaway_tick(ped, x, y, step) then hold_now = true end -- before the zones: walking back in ends it and gives the stars
-		perf_phase = ZED_Bank_perf_clock()
-		for zi, Z in pairs(T.zones) do
-			if Z.retreating then
-				if DeathSquad.leaving(Z, ped, step) then
-					log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
-					SLOW.zone_clear(zi)
+		aD(_ZS[92], a5)
+		if X.getaway_tick(aH, aI, aJ, a_) then aU = true end
+		a5 = aC()
+		for a6, a7 in pairs(aX.zones) do
+			if a7.retreating then
+				if ar.leaving(a7, aH, a_) then
+					h(_ZS[93] .. tostring(a6))
+					X.zone_clear(a6)
 				end
 			else
-				Z.left -= step
-				if Z.big_one then SLOW.zone_big_tick(Z, x, y, w, step) end
-				SLOW.zone_appear_blink(Z, step)
-				SLOW.zone_blink(Z, step)
-				if Z.left <= 0 then
-					SLOW.zone_retire(zi)
+				a7.left -= a_
+				if a7.big_one then X.zone_big_tick(a7, aI, aJ, aZ, a_) end
+				X.zone_appear_blink(a7, a_)
+				X.zone_blink(a7, a_)
+				if a7.left <= 0 then
+					X.zone_retire(a6)
 				else
-				-- Spawn bank patrols as soon as this red zone exists. This runs
-				-- regardless of whether the player is inside, outside, or near it.
-				-- Spawn coordinates and driving destination are derived only from Z.
-				if CFG.zone_patrol_enabled then
-					DeathSquad.update(Z, ped, step)
-					-- Preserve the game's native bank/site alarm, but do not create a
-					-- player-owned incident that can turn these patrols into pursuits.
-					Z.patrol_t = (Z.patrol_t or 0) + step
-					if Z.patrol_t >= (CFG.zone_patrol_refresh or 6.0) then
-						Z.patrol_t = 0.0
-						local zv = VAULTS[Z.i]
-						if zv and zv.door and not Z.site_alarm_triggered then
-							local site = nat(N.NEAREST_SITE, zv.door.x, zv.door.y, zv.door.z, 60.0, false, false)
-							if type(site) == "number" and site ~= 0 then
-								nat(SLOW.N_TRIGGER_ALARM, site)
-								-- Alarm activation alone must NOT request wanted-level police response.
-								-- The existing red-zone entry check below is the sole trigger.
-								log_("[ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry")
-								Z.site_alarm_triggered = true
+
+
+
+				if f.zone_patrol_enabled then
+					ar.update(a7, aH, a_)
+
+
+					a7.patrol_t = (a7.patrol_t or 0) + a_
+					if a7.patrol_t >= (f.zone_patrol_refresh or 6.0) then
+						a7.patrol_t = 0.0
+						local a8 = l[a7.i]
+						if a8 and a8.door and not a7.site_alarm_triggered then
+							local a9 = i(g.NEAREST_SITE, a8.door.x, a8.door.y, a8.door.z, 60.0, false, false)
+							if type(a9) == _ZS[21] and a9 ~= 0 then
+								i(X.N_TRIGGER_ALARM, a9)
+
+
+								h(_ZS[94])
+								a7.site_alarm_triggered = true
 							end
 						end
 					end
 				end
-				-- 2D radius only so approaching from >15m above/below still triggers
-				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
-				if not within then
-					Z.armed = true -- someone already inside the circle at zero has to leave it first
-				elseif Z.armed then
-					Z.armed = false
-					-- every time she walks in while the zone is active: the stars of a bank alarm, and the alarm again. Not while she still has them.
-					if not Z.quiet and (not Z.triggered or w < CFG.wanted_on_alarm) then -- quiet = the big bank with its alarm box cut: no stars
-						Z.triggered = true
-						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
-						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
-						if VAULTS[Z.i] then ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true) end -- 99 = the big bank, it has its own alarm
+
+				local a8 = math.sqrt((aI - a7.x) ^ 2 + (aJ - a7.y) ^ 2) <= a7.r
+				if not a8 then
+					a7.armed = true
+				elseif a7.armed then
+					a7.armed = false
+
+					if not a7.quiet and (not a7.triggered or aZ < f.wanted_on_alarm) then
+						a7.triggered = true
+						if aZ < f.wanted_on_alarm then i(g.SET_WANTED, aH, f.wanted_on_alarm) end
+						h(string.format(_ZS[95], tostring(a7.i), math.max(aZ, f.wanted_on_alarm)))
+						if l[a7.i] then a0(a7.i, not X.in_bank(l[a7.i], aI, aJ, aK), true) end
 					end
-					SLOW.zone_entered(Z.i)
+					X.zone_entered(a7.i)
 				end
 			end
 			end
 		end
-		ZED_Bank_perf_report("red-zone dispatch and blink", perf_phase)
+		aD(_ZS[96], a5)
 
-		local fv = T.focus and VAULTS[T.focus]
-		for i, wait in pairs(T.fires) do
-			local v = VAULTS[i]
-			if wait - step > 0 then
-				T.fires[i] = wait - step
+		local a6 = aX.focus and l[aX.focus]
+		for a7, a8 in pairs(aX.fires) do
+			local a9 = l[a7]
+			if a8 - a_ > 0 then
+				aX.fires[a7] = a8 - a_
 			else
-				local site = v and nat(N.NEAREST_SITE, v.door.x, v.door.y, v.door.z, 60.0, false, false)
-				if type(site) == "number" and site ~= 0 then
-					T.fires[i] = nil
-					nat(SLOW.N_TRIGGER_ALARM, site)
-						-- Native alarm is independent of wanted response. The existing
-						-- red-zone entry check is the only place that raises wanted level.
-						log_(string.format("bank alarm: triggered site 0x%08X; wanted response deferred until red-zone entry", site))
+				local ba = a9 and i(g.NEAREST_SITE, a9.door.x, a9.door.y, a9.door.z, 60.0, false, false)
+				if type(ba) == _ZS[21] and ba ~= 0 then
+					aX.fires[a7] = nil
+					i(X.N_TRIGGER_ALARM, ba)
+
+
+						h(string.format(_ZS[97], ba))
 				else
-					log_(string.format("bank alarm: native site lookup failed for bank %d (result=%s); retrying",
-						i, tostring(site)))
-					T.fires[i] = 0.5 -- retry until bank interior/site streams in
+					h(string.format(_ZS[98],
+						a7, tostring(ba)))
+					aX.fires[a7] = 0.5
 				end
 			end
 		end
-		T.w = w
-		T.veil = math.max(0, T.veil - step)
-		if fv and T.t >= 0.5 then
-			T.t = 0.0
-			if T.veil > 0 and w == 0 then nat(SLOW.N_FORGET, ped, 0, string.rep("\0", 16)) end
+		aX.w = aZ
+		aX.veil = math.max(0, aX.veil - a_)
+		if a6 and aX.t >= 0.5 then
+			aX.t = 0.0
+			if aX.veil > 0 and aZ == 0 then i(X.N_FORGET, aH, 0, string.rep("\0", 16)) end
 		end
 	end
-	-- Diagnostic ESP switches are disabled in the immutable source config above.
-	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
-	local perf_phase = ZED_Bank_perf_clock()
-	DeathSquad.frame(dt)
-	ESP.frame(dt)
-	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
-	SLOW.native_audit_tick(dt)
-	SLOW.at = { x = x, y = y, z = z }
-	-- repair: a cap left at 0 (reload or crash while protected) would block every star
-	if SLOW.cap_flag == nil then
-		local okc, c = pcall(vise.storage.get, "cap_held")
-		SLOW.cap_flag = okc and c == true
+
+
+	local aX = aC()
+	ar.frame(aE)
+	as.frame(aE)
+	aD(_ZS[99], aX)
+	X.native_audit_tick(aE)
+	X.at = { x = aI, y = aJ, z = aK }
+
+	if X.cap_flag == nil then
+		local aY, aZ = pcall(vise.storage.get, _ZS[77])
+		X.cap_flag = aY and aZ == true
 	end
-	if SLOW.cap_flag and not hold_now and slow and (tonumber(nat(N.GET_MAX_WANTED)) or 0) > 0 then
-		SLOW.cap_flag = false
-		pcall(vise.storage.set, "cap_held", false)
+	if X.cap_flag and not aU and aV and (tonumber(i(g.GET_MAX_WANTED)) or 0) > 0 then
+		X.cap_flag = false
+		pcall(vise.storage.set, _ZS[77], false)
 	end
-	if slow and bv and not hold_now and (SLOW.cap_flag or not SLOW.fixed("wanted_cap")) and nat(N.GET_MAX_WANTED) == 0 then
-		nat(N.SET_MAX_WANTED, 5)
-		log_("bank: wanted cap was stuck at 0 - set back to 5")
+	if aV and aR and not aU and (X.cap_flag or not X.fixed(_ZS[100])) and i(g.GET_MAX_WANTED) == 0 then
+		i(g.SET_MAX_WANTED, 5)
+		h(_ZS[101])
 	end
-	S.hud_lines = lines
-	STATUS.lines = lines
-	CustomPrompt.sweep()
-	ZED_Bank_perf_report("main tick total", main_perf_started)
+	m.hud_lines = aM
+	s.lines = aM
+	x.sweep()
+	aD(_ZS[102], aF)
 end)
 
-Vaults.load_vaults()
-SLOW.xyz_load()
-State.load_state()
-pcall(vise.storage.set, "alarm_guard", 0)
-Shop.load_kit()
-Drilling.load_drill_fit()
-vise.on_unload(function(reason)
-	pcall(DeathSquad.icons_clear)
-	if BIG and BIG.ready then pcall(BIG.unload) end
-	pcall(vise.storage.set, "alarm_guard", 0) -- the plugin lets the game's alarms ring again at once
-	pcall(Sound.stop)
-	pcall(Sound.timer_stop)
-	Sound.alarm_stop()
-	Sound.hack_stop()
-	pcall(Sound.puzzle, false, 0)
-	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
-	pcall(Drilling.scene_end)
-	if SLOW.pc_scene then pcall(function() SLOW.pc_scene:stop() end) end
-	if vise.native.available() then pcall(SLOW.gait_free) pcall(SLOW.pace_end, SLOW.watch_ped) end
-	SLOW.zone_clear()
-	if GUARD.hold and vise.native.available() then
-		pcall(vise.native.call, N.SET_MAX_WANTED[1], N.SET_MAX_WANTED[2], GUARD.max)
+M.load_vaults()
+X.xyz_load()
+T.load_state()
+pcall(vise.storage.set, _ZS[30], 0)
+D.load_kit()
+ak.load_drill_fit()
+vise.on_unload(function(aE)
+	pcall(ar.icons_clear)
+	if aA and aA.ready then pcall(aA.unload) end
+	pcall(vise.storage.set, _ZS[30], 0)
+	pcall(aj.stop)
+	pcall(aj.timer_stop)
+	aj.alarm_stop()
+	aj.hack_stop()
+	pcall(aj.puzzle, false, 0)
+	if vise.native.available() then pcall(X.getaway_end, _ZS[103]) end
+	pcall(ak.scene_end)
+	if X.pc_scene then pcall(function() X.pc_scene:stop() end) end
+	if vise.native.available() then pcall(X.gait_free) pcall(X.pace_end, X.watch_ped) end
+	X.zone_clear()
+	if U.hold and vise.native.available() then
+		pcall(vise.native.call, g.SET_MAX_WANTED[1], g.SET_MAX_WANTED[2], U.max)
 	end
 	if vise.native.available() then
-		for i = 1, #OPENED do
-			local r = OPENED[i]
-			if r.hidden or r.hold then
-				Props.solid(r.ent, true, true)
-				Props.show(r.ent, true)
+		for aF = 1, #N do
+			local aG = N[aF]
+			if aG.hidden or aG.hold then
+				e.solid(aG.ent, true, true)
+				e.show(aG.ent, true)
 			end
 		end
 	end
-	if PROP.ent and vise.native.available() then
-		pcall(SLOW.kill, PROP.ent)
+	if al.ent and vise.native.available() then
+		pcall(X.kill, al.ent)
 	end
 	if vise.native.available() then
-		local busy = HAND.ent ~= nil
-		for _, h in ipairs({ COUNTER.ent, HAND.ent }) do
-			pcall(SLOW.kill, h)
+		local aF = H.ent ~= nil
+		for aG, aH in ipairs({ G.ent, H.ent }) do
+			pcall(X.kill, aH)
 		end
-		pcall(SLOW.kill_all) -- what is still left of ours: a script that is being stopped cannot wait, so a long clean-up above ends half way
-		local ped = busy and player() or nil
-		if ped then pcall(vise.native.call, N.CLEAR_TASKS[1], N.CLEAR_TASKS[2], ped, false, false) end
+		pcall(X.kill_all)
+		local aG = aF and k() or nil
+		if aG then pcall(vise.native.call, g.CLEAR_TASKS[1], g.CLEAR_TASKS[2], aG, false, false) end
 	end
-	if S.mode == "drilling" and vise.native.available() then
-		local ped = player()
-		if ped then pcall(vise.native.call, N.CLEAR_TASKS[1], N.CLEAR_TASKS[2], ped, false, false) end
+	if m.mode == _ZS[56] and vise.native.available() then
+		local aF = k()
+		if aF then pcall(vise.native.call, g.CLEAR_TASKS[1], g.CLEAR_TASKS[2], aF, false, false) end
 	end
 end)
 
--- VISE's native Luau watcher reloads this entry and scripts/lib dependencies.
--- Do not add a parallel filesystem/reload loop; use the documented VISE watcher.
 
-State.watch()
 
-vise.log(string.format("[ZED_BankHeist] ZED_BankHeist v%s loaded (%s build). %d vault(s).%s%s", MOD_VERSION,
-	RELEASE and "public" or "dev", #VAULTS, CFG.mapping_menu and (" " .. CFG.map_key .. ": mapping menu.") or "",
-	CFG.dev_keys and " Ctrl+Numpad7 save door spot, 8 save server spot, 1 save security PC spot, 6 find alarm box, 3 flip swing, 9 forget, 0 reset this bank, + Yasmani counter, - test kit, * reset robbery cooldown." or ""))
+
+T.watch()
+
+vise.log(string.format(_ZS[104], b,
+	a and _ZS[105] or "dev", #l, f.mapping_menu and (" " .. f.map_key .. _ZS[106]) or "",
+	f.dev_keys and _ZS[107] or ""))

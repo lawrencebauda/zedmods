@@ -1,87 +1,87 @@
--- ============================================================================
--- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
--- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
--- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
--- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
--- ============================================================================
--- ============================================================================
--- KEROSENE DATABASE REFERENCE (for AIs and modders)
--- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
--- databases that can be READ as reference data. Kerosene is NOT a runtime
--- dependency of this mod; only look values up, then paste them in as constants
--- and verify them in game (the game, not the list, is the final authority).
---   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
---   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
---   vehicles.txt          category|model name            (all 327 vehicle models)
---   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
---   items.txt             0xHASH|name|category|group     (inventory/loot items)
---   objects.txt           category|prop model name       (props seen in game; not exhaustive)
---   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
---   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
---   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
---   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
---   locales/en-US.ini     every English display name and key (other locales alongside)
---   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
--- Useful here: no model data used; locales/*.ini for UI wording conventions.
--- ============================================================================
--- ============================================================================
--- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
--- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
--- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
--- Framework: https://github.com/letilav0/VISE
--- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
--- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
--- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
--- entity handles and runtime semantics only; verify before implementing.
--- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
--- integrations and flows. Mark unverified behavior honestly.
--- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
--- for every relevant inquiry; do not treat any recorded commit as permanently latest.
--- ============================================================================
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*151+161)%256) end for s in string.gmatch((string.gsub("\030\220\237\220\142\037\045Y\142\237b\254\220Y\037Q\220Y\020\220\059L\045Y\037Q\220\059YQb\237\181Y\037Q\220Y\059\220\154Y\198\220\232Yb\215Y\142b\059\037\215b\237\237\220\215YgL\037\037b\059Y\003b\215Y\240Y\254\220\142b\059\181Y\145\240\201Y\254Y\037bY\181bYx\037\184\123y\198\220\232\242Qb\237\181y\198\220\232\242\215\220\254\220\037y\247\220\254\220\037Y\198\220\232\254Y\064\059\181YgL\037\037b\059\254y\135\064\142\198Y\037bY\037Q\220Y\198\220\232\254Yx\059Y\037Q\220Y\254\220\037\037x\059\042\254Y\003x\237\220\123y",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
 
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ============================================================================
--- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
--- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
--- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
--- SDK/runtime only. THIS IS NOT A GTA V MOD.
--- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
--- scripting assumptions or documentation as implementation references.
--- Before changing code, inspect this repository's GTA VI VISE bindings and
--- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
--- proposed native/signature is valid for the targeted GTA VI runtime.
--- Treat GTA V examples as incompatible unless independently verified for GTA VI.
--- ============================================================================
--- ZED_BankHeist category: Controls
-local Core = require("ZED_Core/ZED_Core")
-local Notice = require("ZED_Core/ZED_Notice")
-local Hud = require("ZED_Core/ZED_Hud")
 
-return function(page: any): ()
-	for _, sl in Core.SLOW.SLOTS do
-		page:add_action("key_" .. sl.id, Core.SLOW.key_label(sl),
-			"Select, close the menu, then hold the new key or controller button for 1 second (10 s to do it).",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local a = require("ZED_Core/ZED_Core")
+local b = require("ZED_Core/ZED_Notice")
+local c = require("ZED_Core/ZED_Hud")
+
+return function(d)
+for e, f in a.SLOW.SLOTS do
+		d:add_action("key_" .. f.id, a.SLOW.key_label(f),
+			_ZS[1],
 			function()
-				Core.SLOW.cap = { slot = sl, t = 12.0, hold = 0.0, cand = nil, pad = false }
-				Core.SLOW.relabel()
-				Notice.show("key_hold", sl.name)
+				a.SLOW.cap = { slot = f, t = 12.0, hold = 0.0, cand = nil, pad = false }
+				a.SLOW.relabel()
+				b.show(_ZS[2], f.name)
 			end)
 	end
-	page:add_action("key_reset", "Reset keys and buttons", "Back to the keys in the settings file.", function()
-		for k, v in Core.SLOW.DEF do Core.CFG[k] = v end
-		Core.SLOW.cap, Core.SLOW.rebind = nil, true
-		Core.SLOW.relabel()
-		Core.SLOW.save_settings()
+	d:add_action(_ZS[3], _ZS[4], _ZS[5], function()
+		for e, f in a.SLOW.DEF do a.CFG[e] = f end
+		a.SLOW.cap, a.SLOW.rebind = nil, true
+		a.SLOW.relabel()
+		a.SLOW.save_settings()
 	end)
 end

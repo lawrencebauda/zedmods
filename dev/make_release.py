@@ -64,4 +64,12 @@ files = [p.relative_to(src) for p in src.rglob("*") if p.is_file()]
 other = [str(f) for f in files if not filecmp.cmp(src / f, out / f, shallow=False)]
 if other != [str(pathlib.Path(settings))]:
     sys.exit(f"more than the settings differs: {other}")
-print(f"INSTALL_RELEASES: {len(files)} files, only {settings} differs")
+
+# the release is published: its scripts cannot be read, and the licenses go with it (wished by the user, 2026-12-31)
+import obfuscate
+lic = out / "scripts" / "ZED_Licenses"
+lic.mkdir()
+shutil.copyfile(root / "LICENSE", lic / "LICENSE.txt")
+shutil.copyfile(root / "THIRD-PARTY-NOTICES.md", lic / "THIRD-PARTY-NOTICES.txt")
+done = obfuscate.run(out)
+print(f"INSTALL_RELEASES: {len(files)} files, only {settings} differs; {done} scripts obfuscated, {len(obfuscate.KEEP)} left readable, licenses added")

@@ -1,26 +1,26 @@
--- ============================================================================
--- ZED_Bank VAULTS - the eight banks: where their vaults, PCs and borders are, finding and opening a vault door, closing it again.
---
---   local Vaults = require("ZED_Core/ZED_Vaults")
---   Core.VAULTS[i]                            bank i: .door, .server, .pc, .area (list: BUILTIN below)
---   Vaults.nearest_vault(x, y, z, max)        bank, its number, distance
---   Vaults.open_door(ped, door, bank)         swings the vault door open            Vaults.OPENED   doors opened in this session
---   Vaults.find_door(ped, spot)               object in front of a spot; Vaults.ray_flags and Vaults.last_hit belong to it
---   SLOW.in_bank(v, x, y, z), SLOW.in_box(v, x, y, z), SLOW.center / spot / to(v, "door" | "pc" | "bank" | ...)   borders of a bank
---   SLOW.door_open(ped, i, v, dt)             is the vault door open               SLOW.shut_far / shut_near   close it when she has left
--- The big bank (Sinfrontera) has its own doors in ZED_BigDoors.luau.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
--- of parts of this code, changed for ZED_BankHeist.
--- ============================================================================
-local Core = require("ZED_Core/ZED_Core")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
-local Notice = require("ZED_Core/ZED_Notice")
-local Hud = require("ZED_Core/ZED_Hud")
-local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
-local SLOW, S, VAULTS, ACQ = Core.SLOW, Core.S, Core.VAULTS, Hud.ACQ
-local Vaults = {} :: any
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*119+45)%256) end for s in string.gmatch((string.gsub("\063l\248y\177j\133\213\205\127\213\028T\213c\198\213\028\127T\013\127\239\026\028\133\213\205\168\168T\170c\213\140\1278Ta\0268\239\241c\133\213\205\013\013\239\013\168\198\198\198T\170\170\028\198\026\168\213\133\213\205\140\026\013\028\028\168c\239\211c\028\213\01388\127\133\007\248\192\179\136\035\133ANN\035e\035l\020\155e\007Ne\149\035N\179\136e\093l\007Ay\136\133ANN\035e\035l\020e\207yl\022jp\133\155ej\177l\177\248jp\200je\093\164\177p\200Ael\177e\157\200Gc\207\185e\200Gc\207\185e\200Gc\207\228e\136\007\177\164\177\020\222\063ly\164Ap\200j\133ANN\035e\035l\020\155e\035l\134e\136\007\177\164\177\020e\179\020\177\136je\133ee\035l\134e\093\164\177e\133ANN\035e\035l\020\155e\093\164\177e\136\007\177\164\177\020e\192NA\136ye\133\063l\248y\177e\164\007\177\136\035\164N\035el\177e\157\200G\028\207\185e\200G\028\207\185e\200G\028\207\228epe\200j\133\063l\248y\177e\164\007\177\136\035\164N\035e\035\136lA\020el\207\177\136\035e\133e\177\164\2502\157j\228\133\063l\248y\177e\164\007\177\136\035\164N\035e\007N\177e\035\136lA\020el\207\177\136\035eT\213e\177\164\2502j\133j\177\035\164\007\022\133\213\205\213\213\213\213\213\213\213\213\213\213\213\213\213\213\213\213\133ANN\035e\179\020e\192NA\136ye\133\155e\149\035\136j\136\007\177\185e\093l\007Ay\136\222\063ly\164Ap\133\007N\222\063l\248y\177\222ANN\035\133ANN\035ej\020j\177\136\192\155e\164Ae\200je\035l\177\164Ne\200Gc\207e\000\183e\200Gc\207e\157\177l\035\022\136\177e\200G\213\207\228e\192N\063\136Ap\200j\133ANN\035ej\020j\177\136\192\155e\007NeANN\035e\164Ae\207N\035e\177\093\164je\136\007\177\164\177\020e\157\133ANN\035e\149\248j\093eA\164\035p\200G\213\207ej\164A\136p\200G\028\207e\000\183e\020l\134e\200je\157\192N\063\136Ap\200j\228\133ANN\035ej\134\164\007\022\155e\020l\134e\200G\028\207e\000\183e\200je\157\192N\063\136Ap\200j\185e\192NA\136ye\200j\228\133ANN\035\155e\093NyA\164\007\022e\164\177eN\149\136\007e\179\020e\035\136\000l\149\149y\020\164\007\022e\177\093\136e\035N\177l\177\164N\007e\136\063\136\035\020e\177\164\2502e\157\177\136j\177\228\133ANN\035\155ej\134\164\007\022eA\164Ae\007N\177ej\177\164\2502e\000e\093\164AA\136\007el\007Ae\250Nyy\164j\164N\007eN\207\207\133\213\205\170\140a\168\140\198Taa\239T8\140a\013\028\133\248\127\241\000\183\179\133\091\136A\222ANN\035j\222N\149\136\007\133\063l\248y\177eANN\035\155e\020N\248ey\136\207\177e\177\093\136e\179l\0072\185e\164\177e\250yNj\136jel\022l\164\007\133\063l\248y\177e\200AeANN\035\155e\250yNj\136Ael\022l\164\007\185e\035l\177\164Ne\200j\133\063l\248y\177e\200AeANN\035\155eN\149\136\007e\035l\177\164Ne\200Gc\207e\157\200j\228\133ly\035\136lA\020eN\149\136\007\133\250yNj\136A\133",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
 
-local BUILTIN = {
+
+
+
+
+
+
+
+
+
+
+
+
+local a = require("ZED_Core/ZED_Core")
+local b = require("ZED_Core/ZED_Props")
+local c = require("ZED_Core/ZED_Notice")
+local d = require("ZED_Core/ZED_Hud")
+local e, f, g, h, i = a.CFG, a.N, a.log, a.nat, a.dist
+local j, k, l, m = a.SLOW, a.S, a.VAULTS, d.ACQ
+local n = {}
+
+local o = {
 	{
 	  door = { x = -947.54, y = -1089.72, z = 2.58, h = 1.3422 },
 	  server = { x = -940.83, y = -1080.94, z = 2.58, h = 6.0457, hit = { x = -940.64, y = -1080.16, z = 3.08 } },
@@ -150,412 +150,412 @@ local BUILTIN = {
 	},
 }
 
-local function load_vaults(): ()
-	local ok, saved = pcall(vise.storage.get, "vaults")
-	saved = (ok and type(saved) == "table") and saved or {}
-	-- Keep the original table identity: runtime modules close over VAULTS.
-	-- Reassigning VAULTS here leaves those modules holding an empty stale table.
-	table.clear(VAULTS)
-	for _, b in ipairs(BUILTIN) do VAULTS[#VAULTS + 1] = b end
+local function p()
+local q, r = pcall(vise.storage.get, _ZS[1])
+	r = (q and type(r) == "table") and r or {}
+
+
+	table.clear(l)
+	for s, t in ipairs(o) do l[#l + 1] = t end
 end
 
-local function save_vaults(): ()
-	pcall(vise.storage.set, "vaults", VAULTS)
+local function q()
+pcall(vise.storage.set, _ZS[1], l)
 end
 
-local function nearest_vault(x: number, y: number, z: number, maxd: number)
-	local best, bi, bd = nil, nil, maxd
-	for i = 1, #VAULTS do
-		local d = VAULTS[i].door
-		local dd = dist(x, y, z, d.x, d.y, d.z)
-		if dd < bd then best, bi, bd = VAULTS[i], i, dd end
+local function r(s, t, u, v)
+	local w, x, y = nil, nil, v
+	for z = 1, #l do
+		local A = l[z].door
+		local B = i(s, t, u, A.x, A.y, A.z)
+		if B < y then w, x, y = l[z], z, B end
 	end
-	return best, bi, bd
+	return w, x, y
 end
 
-local function hex16(b): string
-	local t = {}
-	for i = 0, buffer.len(b) - 1 do t[#t + 1] = string.format("%02x", buffer.readu8(b, i)) end
-	return table.concat(t)
+local function s(t)
+local u = {}
+	for v = 0, buffer.len(t) - 1 do u[#u + 1] = string.format("%02x", buffer.readu8(t, v)) end
+	return table.concat(u)
 end
 
-local DOOR_KEYS = { "0x6019027016986FC1", "0xEE9320A659DC5F42", "0x88F8E77793317CE0", "0xAC811E2FB2108556" }
+local t = { _ZS[2], _ZS[3], _ZS[4], _ZS[5] }
 
-Vaults.last_hit = nil -- where the last ray hit: { x, y, z }
-Vaults.ray_flags = nil :: number? -- what find_door may hit; -1 = everything, nil = the usual
+n.last_hit = nil
+n.ray_flags = nil
 
-local function find_door(ped, door)
-	local rad = type(door.h) == "number" and door.h or 0
-	local fx, fy = -math.sin(rad), math.cos(rad)
-	local sx, sy, sz = door.x, door.y, door.z + 0.5
-	local ex, ey, ez = sx + fx * CFG.door_ray_length, sy + fy * CFG.door_ray_length, sz
-	local flags = Vaults.ray_flags or 16
-	local probe = nat(N.LOS_PROBE, sx, sy, sz, ex, ey, ez, flags, ped, 4)
-	if type(probe) ~= "number" or probe == 0 then
-		log_("door ray: no probe handle")
+local function u(v, w)
+	local x = type(w.h) == _ZS[6] and w.h or 0
+	local y, z = -math.sin(x), math.cos(x)
+	local A, B, C = w.x, w.y, w.z + 0.5
+	local D, E, F = A + y * e.door_ray_length, B + z * e.door_ray_length, C
+	local G = n.ray_flags or 16
+	local H = h(f.LOS_PROBE, A, B, C, D, E, F, G, v, 4)
+	if type(H) ~= _ZS[6] or H == 0 then
+		g(_ZS[7])
 		return nil
 	end
-	local hit = buffer.create(64)
-	local hpos = buffer.create(64)
-	local hnorm = buffer.create(64)
-	local hent = buffer.create(16)
-	local status = nat(N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
-	local did = buffer.readi32(hit, 0)
-	local ent = buffer.tostring(hent)
-	log_(string.format("door ray flags=" .. tostring(flags) .. ": status=%s hit=%d at (%.2f, %.2f, %.2f) entity_valid=%s",
-		tostring(status), did, buffer.readf32(hpos, 0), buffer.readf32(hpos, 4), buffer.readf32(hpos, 8),
-		tostring(vise.native.handle_valid(ent))))
-	log_("door ray: raw entity bytes " .. hex16(hent) .. "  raw hit " .. hex16(hit):sub(1, 16))
-	Vaults.last_hit = { buffer.readf32(hpos, 0), buffer.readf32(hpos, 4), buffer.readf32(hpos, 8) }
-	if did ~= 0 and vise.native.handle_valid(ent) then
-		local model = nat(N.GET_ENTITY_MODEL, ent)
-		log_("door ray: hit entity model " .. tostring(model))
-		return ent, model
+	local I = buffer.create(64)
+	local J = buffer.create(64)
+	local K = buffer.create(64)
+	local L = buffer.create(16)
+	local M = h(f.SHAPE_RESULT, H, I, J, K, L, false)
+	local N = buffer.readi32(I, 0)
+	local O = buffer.tostring(L)
+	g(string.format(_ZS[8] .. tostring(G) .. _ZS[9],
+		tostring(M), N, buffer.readf32(J, 0), buffer.readf32(J, 4), buffer.readf32(J, 8),
+		tostring(vise.native.handle_valid(O))))
+	g(_ZS[10] .. s(L) .. _ZS[11] .. s(I):sub(1, 16))
+	n.last_hit = { buffer.readf32(J, 0), buffer.readf32(J, 4), buffer.readf32(J, 8) }
+	if N ~= 0 and vise.native.handle_valid(O) then
+		local P = h(f.GET_ENTITY_MODEL, O)
+		g(_ZS[12] .. tostring(P))
+		return O, P
 	end
 	return nil
 end
 
-local function aim_ray(ped)
-	local cx, cy, cz = nat(N.CAM_COORD)
-	local rx, _, rz = nat(N.CAM_ROT, 2)
-	if type(cx) ~= "number" or type(rx) ~= "number" then return nil end
-	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
-	local dx, dy, dz = -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx)
-	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx + dx * 40, cy + dy * 40, cz + dz * 40, -1, ped, 4)
-	if type(probe) ~= "number" or probe == 0 then return nil end
-	local hit, hpos, hnorm, hent = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
-	nat(N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
-	if buffer.readi32(hit, 0) == 0 then return nil end
-	local pos = { x = buffer.readf32(hpos, 0), y = buffer.readf32(hpos, 4), z = buffer.readf32(hpos, 8) }
-	local ent = buffer.tostring(hent)
-	local model = vise.native.handle_valid(ent) and nat(N.GET_ENTITY_MODEL, ent) or nil
-	return model, pos
+local function v(w)
+	local x, y, z = h(f.CAM_COORD)
+	local A, B, C = h(f.CAM_ROT, 2)
+	if type(x) ~= _ZS[6] or type(A) ~= _ZS[6] then return nil end
+	if math.abs(A) > 6.3 or math.abs(C) > 6.3 then A, C = math.rad(A), math.rad(C) end
+	local D, E, F = -math.sin(C) * math.cos(A), math.cos(C) * math.cos(A), math.sin(A)
+	local G = h(f.LOS_PROBE, x, y, z, x + D * 40, y + E * 40, z + F * 40, -1, w, 4)
+	if type(G) ~= _ZS[6] or G == 0 then return nil end
+	local H, I, J, K = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	h(f.SHAPE_RESULT, G, H, I, J, K, false)
+	if buffer.readi32(H, 0) == 0 then return nil end
+	local L = { x = buffer.readf32(I, 0), y = buffer.readf32(I, 4), z = buffer.readf32(I, 8) }
+	local M = buffer.tostring(K)
+	local N = vise.native.handle_valid(M) and h(f.GET_ENTITY_MODEL, M) or nil
+	return N, L
 end
 
-local OPENED = {}
+local w = {}
 
-local function load_vault_interior(v): ()
-	local ix, iy, iz
-	if v.inside then
-		ix, iy, iz = v.inside.x, v.inside.y, v.inside.z
+local function x(y)
+local z, A, B
+	if y.inside then
+		z, A, B = y.inside.x, y.inside.y, y.inside.z
 	else
-		local rad = type(v.door.h) == "number" and v.door.h or 0
-		ix, iy, iz = v.door.x - math.sin(rad) * 3.0, v.door.y + math.cos(rad) * 3.0, v.door.z
+		local C = type(y.door.h) == _ZS[6] and y.door.h or 0
+		z, A, B = y.door.x - math.sin(C) * 3.0, y.door.y + math.cos(C) * 3.0, y.door.z
 	end
-	local int = nat(N.INTERIOR_AT, ix, iy, iz)
-	log_(string.format("vault interior at (%.1f, %.1f, %.1f) = %s", ix, iy, iz, tostring(int)))
-	if type(int) ~= "number" or int == 0 then return end
-	nat(N.PIN_INTERIOR, int)
-	for t = 1, 90 do
-		if nat(N.INTERIOR_READY, int) == true then
-			log_("vault interior ready after " .. t .. " tick(s)")
+	local C = h(f.INTERIOR_AT, z, A, B)
+	g(string.format(_ZS[13], z, A, B, tostring(C)))
+	if type(C) ~= _ZS[6] or C == 0 then return end
+	h(f.PIN_INTERIOR, C)
+	for D = 1, 90 do
+		if h(f.INTERIOR_READY, C) == true then
+			g(_ZS[14] .. D .. _ZS[15])
 			return
 		end
 		vise.wait(0)
 	end
-	log_("vault interior not ready after 90 ticks")
+	g(_ZS[16])
 end
 
--- The game's id of a small bank's vault door. ONLY for an object with one of the vault doors' own models, and once per bank: asked about anything else
--- (somebody in front of the door) OBJECT::_GET_DOOR_FROM_ENTITY reads bad memory and can end the game.
-local function vault_door_id(v: any, ent: any): any
-	if v and v.door_id then return v.door_id end
-	if not ent or not vise.native.handle_valid(ent) then return nil end
-	local model, known = string.upper(tostring(nat(N.GET_ENTITY_MODEL, ent))), false
-	for _, k in DOOR_KEYS do if string.upper(k) == model then known = true end end
-	if not known then return nil end
-	local id = nat(N.DOOR_FROM_ENTITY, ent)
-	if type(id) ~= "string" or id == "0x0000000000000000" or id == "0" then return nil end
-	if v then v.door_id = id end
-	return id
+
+
+local function y(z, A)
+if z and z.door_id then return z.door_id end
+	if not A or not vise.native.handle_valid(A) then return nil end
+	local B, C = string.upper(tostring(h(f.GET_ENTITY_MODEL, A))), false
+	for D, E in t do if string.upper(E) == B then C = true end end
+	if not C then return nil end
+	local D = h(f.DOOR_FROM_ENTITY, A)
+	if type(D) ~= _ZS[17] or D == _ZS[18] or D == "0" then return nil end
+	if z then z.door_id = D end
+	return D
 end
-local function find_door_by_model(door)
-	for i = 1, #DOOR_KEYS do
-		local k = DOOR_KEYS[i]
-		if nat(N.OBJ_EXISTS, door.x, door.y, door.z, 5.0, k, false) == true then
-			local ent = Props.near(door.x, door.y, door.z, 5.0, k)
-			log_("door by model " .. k .. ": present, handle_valid=" .. tostring(ent ~= nil and vise.native.handle_valid(ent)))
-			if ent ~= nil and vise.native.handle_valid(ent) then return ent, k end
+local function z(A)
+	for B = 1, #t do
+		local C = t[B]
+		if h(f.OBJ_EXISTS, A.x, A.y, A.z, 5.0, C, false) == true then
+			local D = b.near(A.x, A.y, A.z, 5.0, C)
+			g(_ZS[19] .. C .. _ZS[20] .. tostring(D ~= nil and vise.native.handle_valid(D)))
+			if D ~= nil and vise.native.handle_valid(D) then return D, C end
 		end
 	end
 	return nil
 end
 
-local function find_server(ped, v)
-	if not v.server then return nil end
-	Vaults.ray_flags = -1
-	local ent = find_door(ped, v.server)
-	Vaults.ray_flags = nil
-	return ent
+local function A(B, C)
+	if not C.server then return nil end
+	n.ray_flags = -1
+	local D = u(B, C.server)
+	n.ray_flags = nil
+	return D
 end
 
-local SWING_DEFAULT = -1
-local LAST_DOOR_REC = nil
+local B = -1
+local C = nil
 
-local function open_door(ped, door, v): boolean
-	local sign = (v and v.swing) or SWING_DEFAULT
-	Vaults.ray_flags = -1
-	local ent, model = find_door(ped, door)
-	Vaults.ray_flags = nil
-	if not ent then
-		if v then load_vault_interior(v) end
-		ent, model = find_door_by_model(door)
+local function D(E, F, G)
+local H = (G and G.swing) or B
+	n.ray_flags = -1
+	local I, J = u(E, F)
+	n.ray_flags = nil
+	if not I then
+		if G then x(G) end
+		I, J = z(F)
 	end
-	if not ent then
-		Notice.show("no_vault_door")
+	if not I then
+		c.show(_ZS[21])
 		return false
 	end
-	local rx, ry, rz = nat(N.GET_ROT, ent, 2)
-	if type(rx) ~= "number" then rx, ry, rz = 0.0, 0.0, 0.0 end
-	local rec = { ent = ent, rot = { rx, ry, rz }, hidden = false }
-	OPENED[#OPENED + 1] = rec
+	local K, L, M = h(f.GET_ROT, I, 2)
+	if type(K) ~= _ZS[6] then K, L, M = 0.0, 0.0, 0.0 end
+	local N = { ent = I, rot = { K, L, M }, hidden = false }
+	w[#w + 1] = N
 
-	if CFG.door_system then
-		local id = vault_door_id(v, ent)
-		if type(id) == "string" and id ~= "0x0000000000000000" and id ~= "0" then
-			SLOW.shut_note(v, id, nat(SLOW.N_DOOR_IS_LOCKED, id) == true)
-			nat(N.DOOR_FLAGS, id, true, 1, 0, 0)
+	if e.door_system then
+		local O = y(G, I)
+		if type(O) == _ZS[17] and O ~= _ZS[18] and O ~= "0" then
+			j.shut_note(G, O, h(j.N_DOOR_IS_LOCKED, O) == true)
+			h(f.DOOR_FLAGS, O, true, 1, 0, 0)
 			vise.wait(0)
 			vise.wait(0)
-			local r0 = nat(N.DOOR_GET_RATIO, id)
-			if type(r0) ~= "number" then r0 = 0.0 end
-			nat(N.DOOR_SET_RATIO, id, sign * 1.0, false, 2)
-			local moved_ds, r = false, r0
-			for _ = 1, 240 do
+			local P = h(f.DOOR_GET_RATIO, O)
+			if type(P) ~= _ZS[6] then P = 0.0 end
+			h(f.DOOR_SET_RATIO, O, H * 1.0, false, 2)
+			local Q, R = false, P
+			for S = 1, 240 do
 				vise.wait(0)
-				local rr = nat(N.DOOR_GET_RATIO, id)
-				if type(rr) == "number" then r = rr end
-				if math.abs(r - r0) > 0.02 then moved_ds = true break end
+				local T = h(f.DOOR_GET_RATIO, O)
+				if type(T) == _ZS[6] then R = T end
+				if math.abs(R - P) > 0.02 then Q = true break end
 			end
-			log_(string.format("door system: id %s ratio %.2f -> %.2f (target %.0f) moved=%s", id, r0, r, sign, tostring(moved_ds)))
-			if moved_ds then
-				rec.door_id = id
-				rec.sign = sign
-				rec.vault = v
-				LAST_DOOR_REC = rec
+			g(string.format(_ZS[22], O, P, R, H, tostring(Q)))
+			if Q then
+				N.door_id = O
+				N.sign = H
+				N.vault = G
+				C = N
 				return true
 			end
-			nat(N.DOOR_SET_RATIO, id, r0, false, 2)
+			h(f.DOOR_SET_RATIO, O, P, false, 2)
 		else
-			log_("door system: no door id for this entity (" .. tostring(id) .. ")")
+			g(_ZS[23] .. tostring(O) .. ")")
 		end
 	end
 
-	local function yaw_moved(): (boolean, number?)
-		local _, _, nz = nat(N.GET_ROT, ent, 2)
-		if type(nz) ~= "number" then return false, nil end
-		if CFG.rot_radians then
-			return math.abs(((nz - rz + 3 * math.pi) % (2 * math.pi)) - math.pi) > math.rad(20), nz
+	local function O()
+local P, Q, R = h(f.GET_ROT, I, 2)
+		if type(R) ~= _ZS[6] then return false, nil end
+		if e.rot_radians then
+			return math.abs(((R - M + 3 * math.pi) % (2 * math.pi)) - math.pi) > math.rad(20), R
 		end
-		return math.abs(((nz - rz + 540) % 360) - 180) > 20, nz
+		return math.abs(((R - M + 540) % 360) - 180) > 20, R
 	end
 
-	local moved, nz = false, nil
-	if CFG.door_try_push then
-	Props.hold(ent, false)
-	nat(N.SET_DYNAMIC, ent, true)
-	nat(N.ACT_PHYSICS, ent)
-	local rad = door.h
-	local fx, fy = -math.sin(rad), math.cos(rad)
-	for _, dir in ipairs({ -1.0, 1.0 }) do
-		for _, side in ipairs({ 0.6, -0.6 }) do
-			for t = 1, 12 do
-				nat(N.APPLY_FORCE, ent, 1, fx * dir * CFG.door_push, fy * dir * CFG.door_push, 0.0,
-					side, 0.0, 0.0, 0, false, true, true, false, true)
+	local Q, R = false, nil
+	if e.door_try_push then
+	b.hold(I, false)
+	h(f.SET_DYNAMIC, I, true)
+	h(f.ACT_PHYSICS, I)
+	local S = F.h
+	local T, U = -math.sin(S), math.cos(S)
+	for V, W in ipairs({ -1.0, 1.0 }) do
+		for X, Y in ipairs({ 0.6, -0.6 }) do
+			for Z = 1, 12 do
+				h(f.APPLY_FORCE, I, 1, T * W * e.door_push, U * W * e.door_push, 0.0,
+					Y, 0.0, 0.0, 0, false, true, true, false, true)
 				vise.wait(0)
 			end
-			moved, nz = yaw_moved()
-			log_(string.format("door push dir=%.0f side=%.1f -> yaw %s (moved=%s)", dir, side, tostring(nz), tostring(moved)))
-			if moved then break end
+			Q, R = O()
+			g(string.format(_ZS[24], W, Y, tostring(R), tostring(Q)))
+			if Q then break end
 		end
-		if moved then break end
+		if Q then break end
 	end
 
 	end
-	if moved then Props.hold(ent, true) end
-	log_(string.format("door swing: yaw %.1f -> %s (moved=%s, model %s)", rz, tostring(nz), tostring(moved), tostring(model)))
-	if not moved and CFG.door_hold_open then
-		rec.hold = { rx, ry, rz }
-		rec.target = rz + sign * (CFG.rot_radians and math.rad(CFG.door_swing_deg) or CFG.door_swing_deg)
-		rec.base = rz
-		rec.vault = v
-		LAST_DOOR_REC = rec
-		Props.solid(ent, false)
-		log_("door: holding it open by re-applying the rotation every tick (test)")
+	if Q then b.hold(I, true) end
+	g(string.format(_ZS[25], M, tostring(R), tostring(Q), tostring(J)))
+	if not Q and e.door_hold_open then
+		N.hold = { K, L, M }
+		N.target = M + H * (e.rot_radians and math.rad(e.door_swing_deg) or e.door_swing_deg)
+		N.base = M
+		N.vault = G
+		C = N
+		b.solid(I, false)
+		g(_ZS[26])
 		return true
 	end
-	if not moved and CFG.door_hide_fallback then
-		Props.solid(ent, false)
-		Props.show(ent, false)
-		rec.hidden = true
-		log_("door: swing did not stick - hidden and collision off")
+	if not Q and e.door_hide_fallback then
+		b.solid(I, false)
+		b.show(I, false)
+		N.hidden = true
+		g(_ZS[27])
 	end
 	return true
 end
 
-local function in_area(area: any, x: number, y: number, z: number): boolean
-	local n = #area
-	local lo, hi = math.huge, -math.huge
-	for i = 1, n do lo, hi = math.min(lo, area[i].z), math.max(hi, area[i].z) end
-	if z < lo - 1.5 or z > hi + 6.0 then return false end
-	local inside = false
-	local j = n
-	for i = 1, n do
-		local a, b = area[i], area[j]
-		if (a.y > y) ~= (b.y > y) and x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x then inside = not inside end
-		j = i
+local function E(F, G, H, I)
+local J = #F
+	local K, L = math.huge, -math.huge
+	for M = 1, J do K, L = math.min(K, F[M].z), math.max(L, F[M].z) end
+	if I < K - 1.5 or I > L + 6.0 then return false end
+	local M = false
+	local N = J
+	for O = 1, J do
+		local Q, R = F[O], F[N]
+		if (Q.y > H) ~= (R.y > H) and G < (R.x - Q.x) * (H - Q.y) / (R.y - Q.y) + Q.x then M = not M end
+		N = O
 	end
-	return inside
+	return M
 end
 
-local INB = { vi = 0, n = 0, inside = false, door_int = {} :: { [number]: number } }
+local F = { vi = 0, n = 0, inside = false, door_int = {} }
 
--- the VAULT box starts at the vault's door spot and runs into the vault (the way the door spot faces)
-function SLOW.in_box(v, x: number, y: number, z: number): boolean
-	local h = type(v.door.h) == "number" and v.door.h or 0
-	local bx, by, bz = SLOW.center(v, "box")
-	local dx, dy = x - bx, y - by
-	local fwd = -dx * math.sin(h) + dy * math.cos(h)
-	local side = dx * math.cos(h) + dy * math.sin(h)
-	return fwd >= CFG.protect_start and fwd <= CFG.protect_start + CFG.protect_depth
-		and math.abs(side - CFG.protect_side) <= CFG.protect_width / 2 and math.abs(z - bz) <= 2.0
+
+function j.in_box(G, H, I, J)
+local K = type(G.door.h) == _ZS[6] and G.door.h or 0
+	local L, M, N = j.center(G, "box")
+	local O, Q = H - L, I - M
+	local R = -O * math.sin(K) + Q * math.cos(K)
+	local S = O * math.cos(K) + Q * math.sin(K)
+	return R >= e.protect_start and R <= e.protect_start + e.protect_depth
+		and math.abs(S - e.protect_side) <= e.protect_width / 2 and math.abs(J - N) <= 2.0
 end
 
-local function in_bank_interior(vi: number, v, x: number, y: number, z: number): boolean
-	if v.area and #v.area >= 3 then
-		return in_area(v.area, x, y, z) or dist(x, y, z, v.door.x, v.door.y, v.door.z) <= 4.0
+local function G(H, I, J, K, L)
+if I.area and #I.area >= 3 then
+		return E(I.area, J, K, L) or i(J, K, L, I.door.x, I.door.y, I.door.z) <= 4.0
 	end
-	INB.n = INB.n + 1
-	if INB.vi == vi and INB.n % 30 ~= 0 then return INB.inside end
-	INB.vi = vi
-	local di = INB.door_int[vi]
-	if di == nil then
-		di = nat(N.INTERIOR_AT, v.door.x, v.door.y, v.door.z)
-		di = type(di) == "number" and di or 0
-		INB.door_int[vi] = di
+	F.n = F.n + 1
+	if F.vi == H and F.n % 30 ~= 0 then return F.inside end
+	F.vi = H
+	local M = F.door_int[H]
+	if M == nil then
+		M = h(f.INTERIOR_AT, I.door.x, I.door.y, I.door.z)
+		M = type(M) == _ZS[6] and M or 0
+		F.door_int[H] = M
 	end
-	if di ~= 0 then
-		local pi = nat(N.INTERIOR_AT, x, y, z)
-		INB.inside = pi == di
+	if M ~= 0 then
+		local N = h(f.INTERIOR_AT, J, K, L)
+		F.inside = N == M
 	else
-		INB.inside = dist(x, y, z, v.door.x, v.door.y, v.door.z) <= 20.0
+		F.inside = i(J, K, L, I.door.x, I.door.y, I.door.z) <= 20.0
 	end
-	return INB.inside
+	return F.inside
 end
 
--- XYZ of a boundary's centre: its location plus the offset set in the menu (v.off)
-function SLOW.center(v, key: string): (number, number, number)
-	local base = (key == "pc" and v.pc) or v.door
-	local o = v.off and v.off[key]
-	return base.x + (o and o.x or 0), base.y + (o and o.y or 0), base.z + (o and o.z or 0)
+
+function j.center(H, I)
+local J = (I == "pc" and H.pc) or H.door
+	local K = H.off and H.off[I]
+	return J.x + (K and K.x or 0), J.y + (K and K.y or 0), J.z + (K and K.z or 0)
 end
-function SLOW.spot(v, key: string): any
-	local x, y, z = SLOW.center(v, key)
-	return { x = x, y = y, z = z }
+function j.spot(H, I)
+local J, K, L = j.center(H, I)
+	return { x = J, y = K, z = L }
 end
-function SLOW.to(v, key: string, x: number, y: number, z: number): number
-	local cx, cy, cz = SLOW.center(v, key)
-	return dist(x, y, z, cx, cy, cz)
+function j.to(H, I, J, K, L)
+local M, N, O = j.center(H, I)
+	return i(J, K, L, M, N, O)
 end
 
--- the red bank boundary: the vault's area points (the white outline). The yellow drill ring also
--- counts, because some door spots sit just outside their area. No area points: bank_radius circle.
-function SLOW.in_bank(v, x: number, y: number, z: number): boolean
-	if v.area and #v.area >= 3 then
-		return in_area(v.area, x, y, z) or SLOW.to(v, "door", x, y, z) <= CFG.door_radius
+
+
+function j.in_bank(H, I, J, K)
+if H.area and #H.area >= 3 then
+		return E(H.area, I, J, K) or j.to(H, "door", I, J, K) <= e.door_radius
 	end
-	return SLOW.to(v, "bank", x, y, z) <= CFG.bank_radius
+	return j.to(H, "bank", I, J, K) <= e.bank_radius
 end
 
--- Vault doors close again (adapted from Bank Heist Mod by SIEMIPIER, changed): after a robbery the
--- opened door used to stay open for the rest of the session, so the bank could not be drilled twice.
--- Once the player is further than CFG.leave_radius the door swings shut (and is re-locked if it was
--- locked before). The opened door ids are kept in storage so a reload still closes them.
-SLOW.shut = {} :: any
-SLOW.N_DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
-function SLOW.shut_save(): ()
-	local out = {}
-	for vi, d in SLOW.shut do out[#out + 1] = { vi = vi, id = d.id, locked = d.locked } end
-	pcall(vise.storage.set, "zed_doors_open", out)
+
+
+
+
+j.shut = {}
+j.N_DOOR_IS_LOCKED = { _ZS[28], _ZS[29] }
+function j.shut_save()
+local H = {}
+	for I, J in j.shut do H[#H + 1] = { vi = I, id = J.id, locked = J.locked } end
+	pcall(vise.storage.set, _ZS[30], H)
 end
-function SLOW.shut_note(v: any, id: string, locked: boolean): ()
-	local vi = v and table.find(VAULTS, v)
-	if not vi then return end
-	local old = SLOW.shut[vi]
-	SLOW.shut[vi] = { id = id, locked = locked or (old ~= nil and old.locked), n = 0 }
-	SLOW.shut_save()
+function j.shut_note(H, I, J)
+local K = H and table.find(l, H)
+	if not K then return end
+	local L = j.shut[K]
+	j.shut[K] = { id = I, locked = J or (L ~= nil and L.locked), n = 0 }
+	j.shut_save()
 end
 do
-	local ok, d = pcall(vise.storage.get, "zed_doors_open")
-	if ok and type(d) == "table" then
-		for _, o in d do
-			if type(o) == "table" and type(o.vi) == "number" and type(o.id) == "string" then SLOW.shut[o.vi] = { id = o.id, locked = o.locked == true, n = 0 } end
+	local H, I = pcall(vise.storage.get, _ZS[30])
+	if H and type(I) == "table" then
+		for J, K in I do
+			if type(K) == "table" and type(K.vi) == _ZS[6] and type(K.id) == _ZS[17] then j.shut[K.vi] = { id = K.id, locked = K.locked == true, n = 0 } end
 		end
 	end
 end
-function SLOW.shut_far(x: number, y: number, z: number): ()
-	for i = #OPENED, 1, -1 do
-		local r: any = OPENED[i]
-		local d = r.vault and r.vault.door
-		if d and dist(x, y, z, d.x, d.y, d.z) > CFG.leave_radius then
-			if r.door_id then
-				nat(N.DOOR_SET_RATIO, r.door_id, 0.0, false, 2)
-			elseif vise.native.handle_valid(r.ent) and nat(N.ENTITY_EXISTS, r.ent) == true then
-				Props.hold(r.ent, false)
-				Props.solid(r.ent, true, true)
-				Props.show(r.ent, true)
+function j.shut_far(H, I, J)
+for K = #w, 1, -1 do
+		local L= w[K]
+		local M = L.vault and L.vault.door
+		if M and i(H, I, J, M.x, M.y, M.z) > e.leave_radius then
+			if L.door_id then
+				h(f.DOOR_SET_RATIO, L.door_id, 0.0, false, 2)
+			elseif vise.native.handle_valid(L.ent) and h(f.ENTITY_EXISTS, L.ent) == true then
+				b.hold(L.ent, false)
+				b.solid(L.ent, true, true)
+				b.show(L.ent, true)
 			end
-			table.remove(OPENED, i)
-			log_("vault door: you left the bank, it closes again")
+			table.remove(w, K)
+			g(_ZS[31])
 		end
 	end
 end
-function SLOW.shut_near(vi: number, near: number): ()
-	local d = SLOW.shut[vi]
-	if not d or S.robbed[vi] or S.pending_open == vi or S.mode ~= "idle" then return end
-	for _, r in OPENED do if (r :: any).door_id == d.id then return end end
-	local r = nat(N.DOOR_GET_RATIO, d.id)
-	if type(r) == "number" and math.abs(r) > 0.02 and d.n < 80 then
-		if d.n % 4 == 0 then nat(N.DOOR_SET_RATIO, d.id, 0.0, false, 2) end
-		d.n += 1
+function j.shut_near(H, I)
+local J = j.shut[H]
+	if not J or k.robbed[H] or k.pending_open == H or k.mode ~= "idle" then return end
+	for K, L in w do if (L ).door_id == J.id then return end end
+	local K = h(f.DOOR_GET_RATIO, J.id)
+	if type(K) == _ZS[6] and math.abs(K) > 0.02 and J.n < 80 then
+		if J.n % 4 == 0 then h(f.DOOR_SET_RATIO, J.id, 0.0, false, 2) end
+		J.n += 1
 		return
 	end
-	if near > 12.0 then return end
-	if d.locked then nat(N.DOOR_FLAGS, d.id, true, 1, 1, 0) end
-	log_(string.format("vault %d door: closed again, ratio %s", vi, tostring(r)))
-	SLOW.shut[vi] = nil
-	SLOW.shut_save()
+	if I > 12.0 then return end
+	if J.locked then h(f.DOOR_FLAGS, J.id, true, 1, 1, 0) end
+	g(string.format(_ZS[32], H, tostring(K)))
+	j.shut[H] = nil
+	j.shut_save()
 end
 
-SLOW.dopen = {}
-function SLOW.door_open(ped, vi: number, v, dt: number): boolean
-	local c = SLOW.dopen[vi]
-	if not c then c = { t = 0.0, open = false }; SLOW.dopen[vi] = c end
-	c.t -= dt
-	if c.t > 0 then return c.open end
-	c.t = 1.0
-	local id = v.door_id
-	if not id then
-		Vaults.ray_flags = -1
-		local ent = find_door(ped, v.door)
-		Vaults.ray_flags = nil
-		id = vault_door_id(v, ent)
+j.dopen = {}
+function j.door_open(H, I, J, K)
+local L = j.dopen[I]
+	if not L then L = { t = 0.0, open = false }; j.dopen[I] = L end
+	L.t -= K
+	if L.t > 0 then return L.open end
+	L.t = 1.0
+	local M = J.door_id
+	if not M then
+		n.ray_flags = -1
+		local N = u(H, J.door)
+		n.ray_flags = nil
+		M = y(J, N)
 	end
-	if type(id) ~= "string" or id == "0x0000000000000000" or id == "0" then c.open = false return false end
-	local r = nat(N.DOOR_GET_RATIO, id)
-	local open = type(r) == "number" and math.abs(r) > 0.2
-	if open ~= c.open then log_(string.format("vault %d door: open ratio %.2f (%s)", vi, r, open and "already open" or "closed")) end
-	c.open = open
-	return open
+	if type(M) ~= _ZS[17] or M == _ZS[18] or M == "0" then L.open = false return false end
+	local N = h(f.DOOR_GET_RATIO, M)
+	local O = type(N) == _ZS[6] and math.abs(N) > 0.2
+	if O ~= L.open then g(string.format(_ZS[33], I, N, O and _ZS[34] or _ZS[35])) end
+	L.open = O
+	return O
 end
 
-Vaults.OPENED = OPENED
-Vaults.aim_ray = aim_ray
-Vaults.find_door = find_door
-Vaults.find_server = find_server
-Vaults.in_bank_interior = in_bank_interior
-Vaults.load_vaults = load_vaults
-Vaults.nearest_vault = nearest_vault
-Vaults.open_door = open_door
-Vaults.save_vaults = save_vaults
-return Vaults
+n.OPENED = w
+n.aim_ray = v
+n.find_door = u
+n.find_server = A
+n.in_bank_interior = G
+n.load_vaults = p
+n.nearest_vault = r
+n.open_door = D
+n.save_vaults = q
+return n

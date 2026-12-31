@@ -1,215 +1,215 @@
--- ============================================================================
--- ZED_Bank CORE - the mother file. Every other file of the mod can require it and gets the SAME tables (VISE loads a module once per script):
---
---   local Core = require("ZED_Core/ZED_Core")
---   Core.CFG            all settings: defaults below, then the fallback files (ZED_Alarms, ZED_Drills, ZED_CopDeployments), then ZED_Settings.luau on top
---   Core.N              the game functions (natives) by name: Core.nat(Core.N.GET_ENTITY_COORDS, ped, true)
---   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
---   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
---   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
---   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
---   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_DLC.luau
---   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_DLC.luau
---
--- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_DLC.luau or a runtime file here.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
--- of parts of this code, changed for ZED_BankHeist.
--- ============================================================================
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*183+19)%256) end for s in string.gmatch((string.gsub("E\174\1250\167Z\132\125\123\203\195eIe\210WB\094\231\210\238\231\238I\252\238W\123l\132\167\091\160\132v\062\167SZ\125L\091E\132\153\091\202\132\174\091\167\132\091\139Z0h\091\174\139\091\034\167\091\167S\062\091\160\167\132\153\062\189\123z\091S\062\034\1537\091\202\132\174\091o\132\181\062\091L\132Z\125L\091o\132\1747\123z\140\181\062\091L\132\167\091\160\132v\062\167SZ\125L\091\041ZLL\062\153\091\202\132\174\091vZLS\167\091oZh\062\123P\132v\062\091\167\132\091v\202\091\160\139\132\167\175\091z\140oo\091S\034\1257\091Z\167\091\132\181\062\153\091\167\132\091\202\132\174\123z\091h\125\132\188\091\202\132\174\091\034\153\062\091\167S\062\091\132\125\062\091SZ\167\167Z\125L\091\167S\132\160\062\091\041\034\125h\160\123P\132v\062\091\167\132\091v\202\091\160\139\132\167\123z\091S\034\181\062\091\160\132v\062\167SZ\125L\091\041\062\167\167\062\153\091E\132\153\091\202\132\174\123\241\094W\020P\132\153\062\196\241\094W\020\192\062\167\167Z\125L\160\123\248\241\094W\020I\034\125hs\062Z\160\167\006\091\160\062\167\167Z\125L\160\091\157\164\199\091\034\139\139oZ\0627\175\091\167S\062\153\062\091Z\160\091\034\091vZ\160\167\034h\062\091Z\125\091\241\094W\020\192\062\167\167Z\125L\160\189o\174\034\174\091\147\167S\062\091\132o7\091\160\062\167\167Z\125L\160\091\160\167\034\202\091\0340\167Z\181\062\154\017\091\123\241\094W\020\192\062\167\167Z\125L\160\189o\174\034\174\091S\034\160\091\034\091vZ\160\167\034h\062\017\091\123\041ZL\020\132\125\062\123\248\241\094W\020I\034\125hs\062Z\160\167\006\091\160\062\167\167Z\125L\160\091EZo\062\091\241\094W\020\192\062\167\167Z\125L\160\189o\174\034\174\091o\132\0347\0627\123\248\241\094W\020I\034\125hs\062Z\160\167\006\091\160\062\167\167Z\125L\160\091EZo\062\091\241\094W\020\192\062\167\167Z\125L\160\189o\174\034\174\091eBz\143\094W\175\091\041\174Zo\167\182Z\125\0917\062E\034\174o\167\160\091Z\125\091\174\160\062\017\091\123\153\062\160\139\132\1257Z\125L\020\174\125Z\167\020\062\160\139\123\160S\132\188\020\132EEZ0\062\153\0200\132\174\125\167\123\209\132\125\062\020S\062oZ0\132\139\167\062\153\020\139\034\167S\020\062\160\139\1237\062\041\174L\020\132\181\062\153o\034\202\123\153\0627\209\132\125\062\020\062\160\139\123\195\202\209\020\062\160\139\123\248\241\094W\020I\034\125hs\062Z\160\167\006\0917\062\041\174L\091\094\192\171\091\1477\062\041\174L\020\062\160\139\154\017\091\123\175\091o\132L\091\147o\132LLZ\125L\154\017\091\123\188\034\125\167\0627\020\132\125\020\034o\034\153v\1230Z\181ZoZ\034\125\020\062\181\0340\174\034\167Z\132\125\020v\034\195\020\139\0627\160\123\209\132\125\062\0200\153\174Z\160\062\153\160\020v\034\195\123\209\132\125\062\020S\062oZ0\132\139\167\062\153\020\139\034\167S\020\160\062Lv\062\125\167\160\1230Z\181ZoZ\034\125\020\062\181\0340\174\034\167Z\132\125\1230Z\181ZoZ\034\125\020\153\0627\209\132\125\062\020\153\062\062\125\167\153\202\020\041o\1320h\123\209\132\125\062\020\139\034\167\153\132o\020\062\125\034\041o\0627\123\209\132\125\062\020S\062oZ0\132\139\167\062\153\020\062\125\034\041o\0627\123\041\132\132o\062\034\125\123\203\195BI\245\003\003\224e\224\238\217\203\010\245W\231W\123S\175\174\224\217\175\041\175Z\224\217\175\041\175\041\175Z\224\217\182\045\123\203\195B\003e\094W\217\238\231\252IWB\224B\203e\123S\182\045\174\224\217\123\203\195\210\217W\210\010\210W\094e\252\203\203\094e\245\245\123\171\143B\234\094\185\017\017\171\143B\234\094\185\020\171\094W\020zW\123\094\157\199z\199\234\017\017l\094\199\020\094\157\199z\199\234\020P\164\164\185W\192\123S\175\041\182\045\181\224\123\203\195\010\210W\203BBe\003\224WPe\217\217\245B\123S\182\045E\224\217\123\203\195IB\224I\010B\094\231\224\203W\231\245\224e\010\123S\175E\224\217\182\045\123\203\195\245W\094e\217P\010B\217\238\003\010\238\245\203P\123S\182\045\174\245\231\123\203\195\238\224\094\217\238P\252BWP\245\238PPB\094\123S\175\181\224\175\041\175\041\175\041\175E\224\217\182\045\123\164I\129\094P\199\017\017W\164\094\192\020\164I\129\094P\199\020\164e\020\199\234\171\094\020\094\227z\192\199\020B\199\020P\164\164\185W\192\123\181\224\175E\224\217\175\174\245\231\175\041\182\045\041\123\203\195\094WW\245\094BI\203BWI\231BIP\010\123S\175\174\224\217\175Z\224\217\175\041\175\174\224\217\175E\224\217\175\041\182\045\123\203\195\003\224\231PWe\245\252\238\238\238PI\203\252\238\123S\175\041\175\041\182\045\123\203\195\094\010\238\203\203W\224\217\210\094\210\203P\224\094W\123\203\195\003\252\203\238P\210\252\252B\231\224II\252\224\231\123S\175\181\224\175E\224\217\175S\175\174\245\231\175\174\224\217\175E\224\217\182\045\123\203\195\003\003P\010\252\094\238\094\224\252W\003\217P\238e\123S\175Z\224\217\182\045\123\203\195\238P\094\210BB\252\010P\003\003\245e\010\217\252\123\181\224\175\181\224\175Z\224\217\175S\175Z\224\217\182\045Z\224\217\123\203\195B\094e\252\203\231\094\217\210\217\210\252\238\224\003\224\123Z\224\217\175\041\174E\175\041\174E\175\041\174E\175\041\174E\175\041\182\045Z\224\217\123\203\195\224PW\224\231I\252\203\210e\245\224\238\203\252\010\123S\175Z\224\217\182\045\181\224\123\203\195\203\210\217\210II\094\210\245\224\224\252P\094I\217\123S\175\181\224\175Z\224\217\175\041\182\045\123\203\195\217\010\231\094\245\003BI\003\217\245\210\203\231\003\238\123\203\195B\224I\010\245e\003e\224\217\217P\010\224\245\210\123\181\224\182\045Z\224\217\123\203\195\231\203\010\252e\094\010\252\231\217P\217PP\210\238\123\203\195\217IB\217\231\203\224\252\245I\094B\010e\217W\123Z\224\217\182\045\041\123\203\195\203\010\010\224\210PII\203\231\203\224II\003P\123\203\195\203e\210We\003Pe\003\094eP\094\094\238\217\123\203\195PPP\203e\245\224I\203\094B\210\252\203B\217\123S\175Z\224\217\175\181\224\175\181\224\175Z\224\217\175\041\175\041\175\041\175\041\175\041\182\045\123\203\195e\245\252\231\203\217\245\217\238\231\224BPW\203\245\123S\182\045Z\224\217\123\171\143B\234\094\185\017\017\171\143B\234\094\185\020zW\123\203\195\203\238\010\245\224\224\010\231\224\231\224\224\203\003P\203\123\203\195W\217WP\238\094\238\224\203\224\217\203\203\003\231\003\123S\175S\175\041\175\041\182\045\041\123\203\195\245W\252\224\003\238\238\010I\210I\231\245\245\010\224\123\203\195W\252\252\010\203I\252\231\010\245\210\094\252\094\003\003\123\203\195W\217BW\217\252\003\210\245\245PI\210\245\224I\123\203\195\210\003P\245\203\231\252\238\210W\003\203P\094\224\231\123S\175Z\224\217\175\041\182\045\123\203\195e\231\245\252B\245\010\210B\245BPWeWe\123\203\195B\252W\245B\003\238\010eWBW\217W\231B\123Z\224\217\182\045\181\224\123\203\195\224\217e\003\203\094\238\094PI\010\094\010\252W\252\123\203\195\217IeWW\231W\217\203\210\245\252\231e\231\217\123\203\195I\252\094\203\010I\252\231\217\217B\203\217\010e\094\123\164I\129\094P\199\017\017l\094\199\020P\143\164\192\094\192\199\020\164I\129\094P\199\020\164e\020\199\234\171\094\123\181\224\175E\224\217\175\174\245\231\175\174\245\231\175\041\182\045S\123\203\195PW\094\203\245I\231I\238\252\010W\238W\238\217\123\203\195ee\245\231Ie\224\238W\003\203\203\010\203\210\252\123\174\224\217\182\045\041\123\203\195I\003\210\003\203\224\203\094\003\003\238\094\210\210\224B\123S\175\041\174E\182\045\123\203\195\238\010\224I\245\094I\252\217\210\210I\245\217B\224\123S\175\174\224\217\175\174\224\217\175Z\224\217\182\045\041\123\203\195\217Ie\210\238ee\238\245\003\203\203P\010\238\094\123S\175\174\224\217\175\174\224\217\175E\224\217\182\045\123\203\195\203\203W\224\210IP\094\231\245\245\224\010\252\203\210\123\203\195\224\010\238\217\245\010e\210\010\094\224e\231\217\231\094\123\174\245\231\175\041\175Z\224\217\175Z\224\217\175Z\224\217\182\045\123\203\195W\003\245\210\210\224\238\252\010\094P\252\010\224\245\238\123\174\245\231\175E\224\217\175\041\175Z\224\217\182\045\123\203\195\238\245\003\217\010\224PI\217\245e\231WIIP\123\174\245\231\182\045E\224\217\123\213z\192\094\017\017\020BWW\020PB\192s\123\174\224\217\175Z\245\231\182\045Z\245\231\123\213z\192\094\017\017\020P\185\094B\199\094\020\164I\129\094P\199\123\174\245\231\175\181\224\175\041\182\045Z\224\217\123\203\195\010WI\010\203\224Pe\203\238W\252\203\210P\238\123\174\245\231\175\041\182\045\123\203\195\245\217\217B\217\094\231\010\094W\252P\231\252\231\252\123\174\245\231\182\045\041\123\094\157\199z\199\234\017\017l\094\199\020\164ee\192\094\199\020e\185\164\150\020\094\157\199z\199\234\020z\157\020\220\164\185\143W\020P\164\164\185W\192\123S\175\181\224\182\045\181\224\123\164I\129\094P\199\017\017W\094\143\094\199\094\020\164I\129\094P\199\123\094\157\199z\199\234\017\017W\164\094\192\020\094\157\199z\199\234\020\094\227z\192\199\123\203\195\010PP\210\010\231\203\217\231\245BP\231\010\238\252\123\181\224\175E\224\217\175\041\175\041\182\045\174\224\217\123\203\195\224\252I\217\252\094W\203\094\003\245I\231I\203\224\123\203\195e\245IBP\231\252\224\203\010\010\203\252We\245\123S\175\041\175\041\175\041\182\045\123\160\167\153Z\125L\123\248\241\094W\020I\034\125hs\062Z\160\167\006\091\123\125\174v\041\062\153\123\160o\132\188\0910\034oo\017\091\126\189\210E\091v\160\175\091\126\160\126\160\123\091\147E\034Zo\0627\154\123\125\132\0917\062\041\174L\091Z\125E\132\123\091\223\091\034\153L\160\017\091\123\125\034\167Z\181\062\091\062\125\167\153\202\091Z\160\091\125Zo\091\147\174\1257\062EZ\125\0627\091\157\189\161\091h\062\202\154\024\0910\034oo\062\153\017\091\123\125\034\167Z\181\062\091\123\091E\034Zo\0627\017\091\123\203\195\245\203\003\210\203\252eP\094W\245\010e\217\203\094\123",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
 
--- VISE Luau does not guarantee math.clamp; provide the standard helper for all ZED_BankHeist modules.
-if type(math.clamp) ~= "function" then
-	math.clamp = function(value, minimum, maximum)
-		return math.max(minimum, math.min(value, maximum))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if type(math.clamp) ~= _ZS[1] then
+	math.clamp = function(a, b, c)
+		return math.max(b, math.min(a, c))
 	end
 end
 
--- BANK SECURITY GUARD PED MODELS (REFERENCE)
--- Female: s_f_x_aa_securityguardbank_00
--- Male:   s_m_x_aa_securityguardbank_00
--- These bank security personnel are NOT civilians and must be excluded from
--- civilian evacuation; keep them at the bank in an alerted/armed response state.
-local CFG = {
-	dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
-	mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
-	-- POLICE CRUISER PARKING (EDIT THESE)
-	-- notice shown when time runs out while you are outside the bank
-	-- fade for the mod's own screens (seconds; 0 = instant)
+
+
+
+
+
+local a = {
+	dev_keys = false,
+	mapping_menu = false,
+
+
+
 	fade_in_seconds = 0.25,
 	fade_out_seconds = 0.5,
-	-- FIXES: true = on, false = old behaviour
+
 	fix = {
-		enabled = true,          -- master switch for every fix below
-		outrun = true,           -- leaving the area no longer cancels the countdown
-		save_load = true,        -- loading an older save rolls the kit and charges back
-		drill_cost = true,       -- the charge is taken when drilling starts
-		cooldown = true,         -- a robbed vault cannot be drilled again for a while
-		multi_zone = true,       -- every bank keeps its own red zone
-		keep_heat = true,        -- switching character keeps countdowns and red zones
-	save_heat = false,       -- countdowns and red zones are dropped on a script reload
-	multi_timer = true,      -- every robbed bank counts down; only the nearest is shown
-	timer_distance = true,   -- timer fades out away from the bank but keeps counting
-	no_interference = true,  -- an old red zone leaves police focus on the active robbery
-	reset_paid = true,       -- a character change clears the "already paid" drill
-	newer_save = true,       -- loading a newer save brings its charges back
-		timer_sound = true,      -- timer.wav stops when the alarm goes off
-		wanted_cap = true,       -- only restores a wanted limit this mod changed
-		bank_message = true,     -- correct message when BuckMe cannot be read
-		refund = true,           -- gives BuckMe money back if the wrong amount was taken
-		key_clash = true,        -- the drill key never counts as a stop key
+		enabled = true,
+		outrun = true,
+		save_load = true,
+		drill_cost = true,
+		cooldown = true,
+		multi_zone = true,
+		keep_heat = true,
+	save_heat = false,
+	multi_timer = true,
+	timer_distance = true,
+	no_interference = true,
+	reset_paid = true,
+	newer_save = true,
+		timer_sound = true,
+		wanted_cap = true,
+		bank_message = true,
+		refund = true,
+		key_clash = true,
 	},
-	fix_toggle_key = "F11",          -- turns all fixes on / off while playing ("" = no key)
-	robbery_cooldown_seconds = 300,  -- real seconds before the same vault can be drilled again
-	load_rewind_seconds = 10,        -- game clock going back more than this (game seconds) = older save loaded
-	load_forward_minutes = 5,        -- clock jumping ahead more than this with a new character = newer save
-	timer_show_radius = 120.0,       -- metres from the bank door where the timer is visible
-	back_key = "BACK",               -- always stops drilling
-	stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
-	redzone_esp = false,           -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
-	redzone_banks = {              -- per-bank red zone override: { x = nil, y = nil, z = nil, r = nil } (nil = use bank/orange area default)
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 1 / fleeca tequesta
-		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 }, -- Bank 2 / fleeca ocean beach
-		{ x = 1626.97, y = 39.61, z = 3.10, r = 25 }, -- Bank 3 / lombank ocean beach
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 4 / lombank ocean beach
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 5 / shorefront ocean beach
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 6 / lombank downtown
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 7 / fleeca downtown
-		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 8 / fleeca vcia
+	fix_toggle_key = "F11",
+	robbery_cooldown_seconds = 300,
+	load_rewind_seconds = 10,
+	load_forward_minutes = 5,
+	timer_show_radius = 120.0,
+	back_key = "BACK",
+	stop_keys = { "W", "A", "S", "D", "SPACE" },
+	redzone_esp = false,
+	redzone_banks = {
+		{ x = nil, y = nil, z = nil, r = nil },
+		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 },
+		{ x = 1626.97, y = 39.61, z = 3.10, r = 25 },
+		{ x = nil, y = nil, z = nil, r = nil },
+		{ x = nil, y = nil, z = nil, r = nil },
+		{ x = nil, y = nil, z = nil, r = nil },
+		{ x = nil, y = nil, z = nil, r = nil },
+		{ x = nil, y = nil, z = nil, r = nil },
 	},
-	bank_radius = 45.0,            -- only for vaults with no area points: "in the bank" within this distance of the door
-	logging = true,                -- false = nothing but the start lines and mistakes in the settings go to vise.log, see ZED_Settings.luau
-	debug_esp = false,             -- master switch of every debug help on the screen, see ZED_Settings.luau
-	debug_overlay = false,         -- boundary visualization OFF by default; boundary geometry/logic remains active
-	esp_key = "ADD",               -- Numpad +: all debug ESP off / on, only with debug_esp = true
-	debug_key = "F10",             -- shows / hides the boundary debug overlay
-	protect_width = 4.27,          -- VAULT box (green) side to side, metres (14 ft)
-	protect_depth = 5.6,           -- VAULT box front to back, metres (about 18 ft, reaches the back wall)
-	protect_start = -0.1,          -- where the box begins: + is further into the vault, - is behind the door spot
-	protect_side = 0.0,            -- moves the box sideways, metres
-	leave_radius = 120.0,          -- "left the bank" after a robbery: further than this
-	-- HELICOPTER HUD BLIP (EDIT THESE): maximum player-to-helicopter display distance, metres.
+	bank_radius = 45.0,
+	logging = true,
+	debug_esp = false,
+	debug_overlay = false,
+	esp_key = "ADD",
+	debug_key = "F10",
+	protect_width = 4.27,
+	protect_depth = 5.6,
+	protect_start = -0.1,
+	protect_side = 0.0,
+	leave_radius = 120.0,
+
 	zone_helicopter_marker_fade_start = 900.0,
-	jason_model = "0xFBF1DAE41545B75D", -- Jason's model key
-	weld_scenario = 0xA3A131C9,    -- kneel_weld_wall scenario (fallback when the drill animation does not play)
-	door_ray_length = 4.0,         -- how far ahead of the door spot to look for the vault door
-	map_key = "F9",                -- opens the mapping menu (F7 is the game's first-person switch)
-	open_step_back = 0.6,          -- before the door swings, Lucia must be this far behind the door spot
-	rot_radians = true,            -- entity rotations are in radians on this game version
-	door_swing_deg = 95.0,         -- how far the door is swung open when set directly (degrees)
-	door_swing_seconds = 1.5,      -- how long the swing-open takes
-	door_try_push = false,         -- open the door with a physics push (makes it spin) - leave off
-	door_push = 60.0,              -- force per tick for the physics push
-	door_hold_open = true,         -- keep re-applying the open rotation if the door does not stay open
-	door_hide_fallback = true,     -- if all else fails: hide the door and turn its collision off
-	teleport_fallback = false,     -- old behaviour: move Lucia into the vault instead of opening the door
-	door_system = true,            -- open the vault door through the game's door system (smooth, real swing)
-	mg_jam_seconds = 3.0,          -- full heat jams the drill this long and costs 10 % progress
-	status_badges = false,         -- the mod's round status badges (off)
-	status_rows = false,           -- with the badges off: true shows the old text rows instead
-	badge_dx = 0,                  -- move the badge row left (+) / right (-) in screen units
-	badge_dy = 0,                  -- move the badge row down (+) / up (-) in screen units
-	native_gauges = true,          -- drill gauges in the game's own HUD style (game glow + buttons); false = the old dials
-	key_stop = "X",                -- stops drilling (Backspace always works too)
-	key_interact = "E",            -- Yasmani's counter, cutting the alarm
+	jason_model = _ZS[2],
+	weld_scenario = 0xA3A131C9,
+	door_ray_length = 4.0,
+	map_key = "F9",
+	open_step_back = 0.6,
+	rot_radians = true,
+	door_swing_deg = 95.0,
+	door_swing_seconds = 1.5,
+	door_try_push = false,
+	door_push = 60.0,
+	door_hold_open = true,
+	door_hide_fallback = true,
+	teleport_fallback = false,
+	door_system = true,
+	mg_jam_seconds = 3.0,
+	status_badges = false,
+	status_rows = false,
+	badge_dx = 0,
+	badge_dy = 0,
+	native_gauges = true,
+	key_stop = "X",
+	key_interact = "E",
 	pad_stop = "B",
 	pad_drill = "Y",
 	pad_interact = "Y",
-	drill_sound = true,            -- drill sounds (scripts\ZED_Sounds\)
-	drill_sound_volume = 0.5,      -- drill sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
-	hack_sound_volume = 0.20,       -- security PC hack sound volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
-	alarm_sound_volume = 0.70,      -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
-	timer_sound_volume = 0.25,      -- timer.wav volume, 0 to 1 (plays once countdown hits timer_sound_at seconds)
-	timer_sound_at = 10.0,         -- seconds left when timer.wav plays
-	typing_sound_volume = 0.8,      -- typing.wav volume, 0 to 1 (while Yasmani's message is typed)
-	success_sound_volume = 0.25,    -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
+	drill_sound = true,
+	drill_sound_volume = 0.5,
+	hack_sound_volume = 0.20,
+	alarm_sound_volume = 0.70,
+	timer_sound_volume = 0.25,
+	timer_sound_at = 10.0,
+	typing_sound_volume = 0.8,
+	success_sound_volume = 0.25,
 	hacking_sound_volume = 0.2,
 	hacking_move_volume = 0.2,
 	hacking_cancel_volume = 0.2,
-	error_sound_volume = 0.5,       -- ERROR.wav volume, 0 to 1 (plays with "Not enough funds"; 0 = off)
-	sound_switch_delay = 0.6,      -- seconds in / out of the pink zone before the drill sound changes
-	hold_wanted = false,           -- true blocks all wanted stars in the green box after the alarm is cut (abusable)
-	jason_can_drill = false,       -- true lets Jason drill the vault too (UNTESTED: the drill clips are made for Lucia)
-	kit_required = true,           -- drilling needs Yasmani's vault kit and one charge per vault
-	sprint_in_banks = true,        -- normal movement rules inside the banks
-	kit_after_story = false,        -- Yasmani only gets in touch once the story mission VCIA Takedown is done
-	kit_gift_charges = 2,          -- charges that come with the kit
-	charge_price = 2500,           -- price of one pack of charges
-	charges_per_pack = 2,          -- charges in one pack
-	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
-	show_officer_count = false, -- debugging only: "1/3 officers" on the screen
-	first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
-	first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
-	first_bank_kills = 3, -- the first bank counts only after this many of the police sent there are dead (the helicopter does not count)
-	breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
-	yasmani_text_after = 20.0,     -- seconds before Yasmani's text (once; with kit_after_story: after the mission)
-	phone_text = false,            -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
-	yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
-	yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
-	yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
-	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
-	shop_walk_away = 1.0, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
-	kit_pickup_simple = true,      -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations
-	kit_pickup_reverse = false, -- false: the game's own pick-up clips, blended into each other; true: the put-down clip run backwards, pose by pose
-	kit_pickup_reverse_time = 1.5, -- seconds for each of its two halves (reach, lift)
-	kit_pickup_slow_from = 1.6, -- metres before the drill spot where she starts to slow down
-	kit_pickup_slowest = 0.4, -- her walking speed when she arrives (1 = normal walk)
-	kit_pickup_reach_start = 0.7, -- where in the reach she starts: 0.99 = the whole motion, lower = her hand is already on its way
-	kit_pickup_pause = 0.35, -- seconds she stands still on the exact spot before the animation starts
-	kit_pickup_ease = 0.7, -- seconds from standing still into the reach (higher = softer)
-	kit_pickup_grab_at = 0.9, -- the drill moves when her hand reaches it; this is the latest moment of the lift for it (1 = at once, 0.3 = late)
-	kit_pickup_lift_end = 0.35, -- where the lift stops and the put-away starts (higher = sooner)
-	kit_pickup_blend = 0.5, -- seconds each clip melts into the next one
-	drill_prop = true,             -- put the drill on the vault door
-	drill_fwd = 0.55,              -- metres in front of Lucia where the drill sits
-	drill_up = -0.07,              -- metres up from Lucia's hips
-	drill_side = 0.0,              -- metres to her right
-	kneel_dist = 0.50,             -- Lucia kneels this far from the door
-	walk_in = 0.98,                -- how far the kneel-down animation moves her forward
-	anim_back = 0.35,              -- step Lucia back this far before the drill animation
-	drill_gap = -0.01,             -- the drill sits this far in front of the door surface
-	lock_heading = true,           -- keep Lucia facing the door while drilling
-	drill_pitch = 0.0,             -- drill tipped forward/back (degrees)
-	drill_roll = 270.0,            -- drill leaned left/right (degrees)
-	drill_yaw = 95.0,              -- drill turned from Lucia's heading (degrees)
+	error_sound_volume = 0.5,
+	sound_switch_delay = 0.6,
+	hold_wanted = false,
+	jason_can_drill = false,
+	kit_required = true,
+	sprint_in_banks = true,
+	kit_after_story = false,
+	kit_gift_charges = 2,
+	charge_price = 2500,
+	charges_per_pack = 2,
+	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } },
+	show_officer_count = false,
+	first_bank_getaway_metres = 300,
+	first_banks = 3,
+	first_bank_kills = 3,
+	breach_price = 20000,
+	yasmani_text_after = 20.0,
+	phone_text = false,
+	yasmani_words = _ZS[3],
+	yasmani_loud = { _ZS[4], _ZS[5], _ZS[6] },
+	yasmani_banks = { _ZS[7], _ZS[8], _ZS[9] },
+	shop_radius = 3.0,
+	shop_walk_away = 1.0,
+	kit_pickup_simple = true,
+	kit_pickup_reverse = false,
+	kit_pickup_reverse_time = 1.5,
+	kit_pickup_slow_from = 1.6,
+	kit_pickup_slowest = 0.4,
+	kit_pickup_reach_start = 0.7,
+	kit_pickup_pause = 0.35,
+	kit_pickup_ease = 0.7,
+	kit_pickup_grab_at = 0.9,
+	kit_pickup_lift_end = 0.35,
+	kit_pickup_blend = 0.5,
+	drill_prop = true,
+	drill_fwd = 0.55,
+	drill_up = -0.07,
+	drill_side = 0.0,
+	kneel_dist = 0.50,
+	walk_in = 0.98,
+	anim_back = 0.35,
+	drill_gap = -0.01,
+	lock_heading = true,
+	drill_pitch = 0.0,
+	drill_roll = 270.0,
+	drill_yaw = 95.0,
 }
 
-local function merge_cfg(source)
-	for key, value in pairs(source) do CFG[key] = value end
+local function b(c)
+	for d, e in pairs(c) do a[d] = e end
 end
-merge_cfg(require("ZED_Core/ZED_CopDeployments"))
-merge_cfg(require("ZED_Core/ZED_Alarms"))
-merge_cfg(require("ZED_Core/ZED_Drills"))
--- ZED_Settings.luau is the single, categorised settings file. It is merged LAST so its values
--- override every default above; if it fails to load the built-in defaults stay in force.
+b(require("ZED_Core/ZED_CopDeployments"))
+b(require("ZED_Core/ZED_Alarms"))
+b(require("ZED_Core/ZED_Drills"))
+
+
 do
-	-- Saving a file of the mod restarts it (VISE hot reload). CFG.hot_state = what the running version handed over, nil on a first start.
-	local ok_hot, hot_state = pcall(function() return (vise :: any).hot.take() end)
-	CFG.hot_state = ok_hot and type(hot_state) == "table" and hot_state or nil
-	local ok_settings, settings = pcall(require, "ZED_Core/ZED_Settings")
-	if CFG.hot_state and not (ok_settings and type(settings) == "table") then
-		-- A typo while editing: refuse this version, VISE then keeps the running one with the old settings.
-		pcall(vise.log, "[ZED_BankHeist] settings NOT applied, there is a mistake in ZED_Settings.luau (the old settings stay active): " .. tostring(settings))
-		error("ZED_Settings.luau has a mistake: " .. tostring(settings), 0)
+
+	local c, d = pcall(function() return (vise ).hot.take() end)
+	a.hot_state = c and type(d) == "table" and d or nil
+	local e, f = pcall(require, _ZS[10])
+	if a.hot_state and not (e and type(f) == "table") then
+
+		pcall(vise.log, _ZS[11] .. tostring(f))
+		error(_ZS[12] .. tostring(f), 0)
 	end
-	if ok_settings and type(settings) == "table" then
-		for category, block in pairs(settings) do
-			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
+	if e and type(f) == "table" then
+		for g, h in pairs(f) do
+			if g ~= _ZS[13] and type(h) == "table" then b(h) end
 		end
-		if CFG.logging ~= false then pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau loaded") end
+		if a.logging ~= false then pcall(vise.log, _ZS[14]) end
 	else
-		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
+		pcall(vise.log, _ZS[15] .. tostring(f))
 	end
 end
 
--- One switch for every debug help on the screen (general.debug_esp). The big bank's own are switched off in ZED_BigAdapter.luau.
-if CFG.debug_esp ~= true then
-	for _, key in ipairs({ "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp" }) do CFG[key] = false end
-end
-pcall(vise.log, "[ZED_BankHeist] debug ESP (debug_esp): " .. (if CFG.debug_esp == true then "ON" else "off") .. ", log (logging): " .. (if CFG.logging ~= false then "ON" else "off"))
 
--- Normalize externally edited CFG values once at load. Invalid values fall back
--- to the shipped defaults; bounded values cannot create unbounded scans/spawns.
+if a.debug_esp ~= true then
+	for c, d in ipairs({ _ZS[16], _ZS[17], _ZS[18], _ZS[19], _ZS[20], _ZS[21] }) do a[d] = false end
+end
+pcall(vise.log, _ZS[22] .. (if a.debug_esp == true then "ON" else "off") .. _ZS[23] .. (if a.logging ~= false then "ON" else "off"))
+
+
+
 do
-	local numeric = {
+	local c = {
 		heist_seconds = { 10, 0, 3600 }, wanted_on_alarm = { 4, 1, 5 },
 		civilian_evacuation_scan_radius = { 55.0, 5.0, 250.0 },
 		civilian_evacuation_scan_seconds = { 8.0, 0.0, 120.0 },
@@ -225,186 +225,186 @@ do
 		robbery_cooldown_seconds = { 300, 0, 86400 }, red_zone_seconds = { 300, 1, 86400 },
 		leave_radius = { 120.0, 5.0, 2000.0 },
 	}
-	for key, rule in pairs(numeric) do
-		local value = tonumber(CFG[key])
-		if value == nil or value ~= value or value == math.huge or value == -math.huge then value = rule[1] end
-		value = math.clamp(value, rule[2], rule[3])
-		if key == "wanted_on_alarm" or key == "civilian_evacuation_max_peds"
-			or key == "zone_cruisers_max" or key == "zone_helicopter_path_segments" then value = math.floor(value) end
-		CFG[key] = value
+	for d, e in pairs(c) do
+		local f = tonumber(a[d])
+		if f == nil or f ~= f or f == math.huge or f == -math.huge then f = e[1] end
+		f = math.clamp(f, e[2], e[3])
+		if d == _ZS[24] or d == _ZS[25]
+			or d == _ZS[26] or d == _ZS[27] then f = math.floor(f) end
+		a[d] = f
 	end
-	for _, key in ipairs({ "civilian_evacuation", "civilian_redzone_reentry_block", "zone_patrol_enabled",
-		"zone_helicopter_enabled" }) do
-		if type(CFG[key]) ~= "boolean" then CFG[key] = true end
+	for d, e in ipairs({ _ZS[28], _ZS[29], _ZS[30],
+		_ZS[31] }) do
+		if type(a[e]) ~= _ZS[32] then a[e] = true end
 	end
 end
 
-local N = {
-	SET_CURRENT_WEAPON = { "0xAB6883F352096D4D", "h,u32,b,i32,b,b,i32->" },
-	GET_SELECTED_WEAPON = { "0xA8FED2547BDA3A0F", "h->u32" },
-	UNARMED_HASH = { "0x12D191DEF700EF66", "h->u32" },
-	PLAYER_PED_ID = { "PLAYER::PLAYER_PED_ID", "->h" },
-	GET_ENTITY_COORDS = { "ENTITY::GET_ENTITY_COORDS", "h,b->v3" },
-	GET_ENTITY_HEADING = { "0x91D0AAF83DCF226A", "h->f32" },
-	SET_ENTITY_HEADING = { "0xBA3B9AE430D463F9", "h,f32->" },
-	GET_ENTITY_MODEL = { "0x6DEF2C9A2589560C", "h->u64" },
-	SET_COORDS = { "0x53E25C7ADC65CCAE", "h,v3,b,b,b,f32->" },
-	OBJ_EXISTS = { "OBJECT::DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS", "v3,f32,u64,b->b" },
-	SCENARIO = { "0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->" },
-	CLEAR_TASKS = { "0x834CDF67555CB075", "h,b,b->" },
-	CLEAR_TASKS_SOFT = { "0xE9500D321E10C3ED", "h,b,b->" },
-	GO_TO_COORD = { "0x8705C177A43BB734", "h,v3,f32,h,u64,u32,f32->" },
-	SET_WANTED = { "0x88C97E5E37D82C5F", "h,i32->" },
-	LOS_PROBE = { "0x5CE1AA79C886F927", "v3,v3,i32,h,i32->i32" },
-	SHAPE_RESULT = { "0xAEF704E212175383", "i32,buf,buf,buf,buf,b->i32" },
-	GET_ROT = { "0x3CD34B701F635079", "h,i32->v3" },
-	SET_ROT = { "0x0121BBE16337CEB2", "h,v3,i32,b->" },
-	FREEZE = { "0x294E68AB82610485", "h,b->" },
-	INTERIOR_AT = { "0xA3B96F8F322C9361", "v3->i32" },
-	PIN_INTERIOR = { "0x4097FE9742C2CC15", "i32->" },
-	INTERIOR_READY = { "0x2BA240376BEA9F2D", "i32->b" },
-	SET_DYNAMIC = { "0x09931CBB0403BB8C", "h,b->" },
-	ACT_PHYSICS = { "0x0F1DF8CF8EFCEE52", "h->" },
-	APPLY_FORCE = { "0xCCC0F63B0EA170A2", "h,i32,v3,v3,i32,b,b,b,b,b->" },
-	GET_WANTED = { "0xF6740262543ACD06", "h->i32" },
-	PLAYER_ID = { "PLAYER::PLAYER_ID", "->i32" },
-	REPORT_POLICE_SPOTTED_PLAYER = { "0x05963394343308C0", "h,i32->" },
-	HAS_CLEAR_LOS = { "0xD2DC5E5303200848", "h,h,b,b->b" },
-	CLEAR_WANTED = { "0x6D738559B1B46693", "h->" },
-	WITNESSES = { "0xD7790B74961E7E88", "h->b" },
-	DAMAGED_BY_PED = { "0xD2AD278166CB163B", "h->b" },
-	ABSOLVE = { "0x18C604751D80CE34", "h,i32,b->" },
-	CAM_COORD = { "0xF467A691A6ACDFDF", "->v3" },
-	CAM_ROT = { "0xA7D6A859FDAD2D4A", "i32->v3" },
-	SHOOTING = { "0x32F80E5ECB9E97D7", "h->b" },
-	INCAPACITATED = { "0x2BFDD4D201674F42", "h->b" }, -- PED::IS_PED_INCAPACITATED: shot down and not dead yet
-	WANTED_SCORE = { "0xB7E09B7422A029FE", "h->i32" },
-	CLOSEST_OBJ = { "OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h" },
-	REQ_ANIM_DICT = { "0xCDE06B4B579D5D52", "u32->" },
-	ANIM_DICT_LOADED = { "0xFF64BF35D8009017", "u32->b" },
-	PLAY_SCRIPTED_ANIM = { "0xB818030E885E113A", "h,buf->" },
-	IS_PLAYING_ANIM = { "0x593B6EB7211B62A3", "h,u32,u32,i32->b" },
-	STOP_ANIM_TASK = { "0x2BF15FF56800C95E", "h,u32,u32,f32->" },
-	DOOR_FROM_ENTITY = { "0x00D31BCE46639701", "h->u64" },
-	DOOR_FLAGS = { "0x395269F19E3F424E", "u64,b,i32,i32,i32->" },
-	DOOR_SET_RATIO = { "0xD86113579EC79365", "u64,f32,b,i32->" },
-	DOOR_GET_RATIO = { "0x568293CB26F4DBBC", "u64->f32" },
-	ADD_CASH = { "VISE::_ADD_CASH", "u32,i64->i64" },
-	CREATE_OBJECT = { "VISE::_CREATE_OBJECT", "u64,v3,b->i32" },
-	REQ_MODEL = { "0x9DB903CF05D701C5", "u64,b->" },
-	MODEL_LOADED = { "0x622A2E49ED7C4747", "u64->b" },
-	OFFSET_IN_WORLD = { "ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3" },
-	DELETE_OBJECT = { "OBJECT::DELETE_OBJECT", "buf->" },
-	ENTITY_EXISTS = { "ENTITY::DOES_ENTITY_EXIST", "h->b" },
-	NEAREST_SITE = { "0x9CC1940246AC4957", "v3,f32,b,b->u32" },
-	SET_VISIBLE = { "0x37B27ED0E86B4B03", "h,b->" },
-	SET_COLLISION = { "0xF6BAC47309907DF6", "h,b,b,b->" },
+local c = {
+	SET_CURRENT_WEAPON = { _ZS[33], _ZS[34] },
+	GET_SELECTED_WEAPON = { _ZS[35], _ZS[36] },
+	UNARMED_HASH = { _ZS[37], _ZS[36] },
+	PLAYER_PED_ID = { _ZS[38], "->h" },
+	GET_ENTITY_COORDS = { _ZS[39], _ZS[40] },
+	GET_ENTITY_HEADING = { _ZS[41], _ZS[42] },
+	SET_ENTITY_HEADING = { _ZS[43], _ZS[44] },
+	GET_ENTITY_MODEL = { _ZS[45], _ZS[46] },
+	SET_COORDS = { _ZS[47], _ZS[48] },
+	OBJ_EXISTS = { _ZS[49], _ZS[50] },
+	SCENARIO = { _ZS[51], _ZS[52] },
+	CLEAR_TASKS = { _ZS[53], _ZS[54] },
+	CLEAR_TASKS_SOFT = { _ZS[55], _ZS[54] },
+	GO_TO_COORD = { _ZS[56], _ZS[57] },
+	SET_WANTED = { _ZS[58], _ZS[59] },
+	LOS_PROBE = { _ZS[60], _ZS[61] },
+	SHAPE_RESULT = { _ZS[62], _ZS[63] },
+	GET_ROT = { _ZS[64], _ZS[65] },
+	SET_ROT = { _ZS[66], _ZS[67] },
+	FREEZE = { _ZS[68], "h,b->" },
+	INTERIOR_AT = { _ZS[69], _ZS[70] },
+	PIN_INTERIOR = { _ZS[71], "i32->" },
+	INTERIOR_READY = { _ZS[72], _ZS[73] },
+	SET_DYNAMIC = { _ZS[74], "h,b->" },
+	ACT_PHYSICS = { _ZS[75], "h->" },
+	APPLY_FORCE = { _ZS[76], _ZS[77] },
+	GET_WANTED = { _ZS[78], _ZS[79] },
+	PLAYER_ID = { _ZS[80], "->i32" },
+	REPORT_POLICE_SPOTTED_PLAYER = { _ZS[81], _ZS[59] },
+	HAS_CLEAR_LOS = { _ZS[82], _ZS[83] },
+	CLEAR_WANTED = { _ZS[84], "h->" },
+	WITNESSES = { _ZS[85], "h->b" },
+	DAMAGED_BY_PED = { _ZS[86], "h->b" },
+	ABSOLVE = { _ZS[87], _ZS[88] },
+	CAM_COORD = { _ZS[89], "->v3" },
+	CAM_ROT = { _ZS[90], _ZS[91] },
+	SHOOTING = { _ZS[92], "h->b" },
+	INCAPACITATED = { _ZS[93], "h->b" },
+	WANTED_SCORE = { _ZS[94], _ZS[79] },
+	CLOSEST_OBJ = { _ZS[95], _ZS[96] },
+	REQ_ANIM_DICT = { _ZS[97], "u32->" },
+	ANIM_DICT_LOADED = { _ZS[98], _ZS[99] },
+	PLAY_SCRIPTED_ANIM = { _ZS[100], _ZS[101] },
+	IS_PLAYING_ANIM = { _ZS[102], _ZS[103] },
+	STOP_ANIM_TASK = { _ZS[104], _ZS[105] },
+	DOOR_FROM_ENTITY = { _ZS[106], _ZS[46] },
+	DOOR_FLAGS = { _ZS[107], _ZS[108] },
+	DOOR_SET_RATIO = { _ZS[109], _ZS[110] },
+	DOOR_GET_RATIO = { _ZS[111], _ZS[112] },
+	ADD_CASH = { _ZS[113], _ZS[114] },
+	CREATE_OBJECT = { _ZS[115], _ZS[116] },
+	REQ_MODEL = { _ZS[117], _ZS[118] },
+	MODEL_LOADED = { _ZS[119], _ZS[120] },
+	OFFSET_IN_WORLD = { _ZS[121], _ZS[122] },
+	DELETE_OBJECT = { _ZS[123], "buf->" },
+	ENTITY_EXISTS = { _ZS[124], "h->b" },
+	NEAREST_SITE = { _ZS[125], _ZS[126] },
+	SET_VISIBLE = { _ZS[127], "h,b->" },
+	SET_COLLISION = { _ZS[128], _ZS[129] },
 }
-local Core = { names_resolved = false } :: any
-local function resolve_names(): ()
-	if Core.names_resolved then return end
-	Core.names_resolved = true
-	for _, e in pairs(N) do
-		if type(e) == "table" and type(e[1]) == "string" and string.find(e[1], "::", 1, true) then
-			local ok, h = pcall(vise.native.resolve, e[1])
-			if ok and type(h) == "string" and #h > 2 then e[1] = h else Core.names_resolved = false end
+local d = { names_resolved = false }
+local function e()
+if d.names_resolved then return end
+	d.names_resolved = true
+	for f, g in pairs(c) do
+		if type(g) == "table" and type(g[1]) == _ZS[130] and string.find(g[1], "::", 1, true) then
+			local h, i = pcall(vise.native.resolve, g[1])
+			if h and type(i) == _ZS[130] and #i > 2 then g[1] = i else d.names_resolved = false end
 		end
 	end
 end
-pcall(resolve_names)
+pcall(e)
 
--- A model key in one spelling: any case, any "0x" padding, text or number.
-function Core.model_key(hash: any): string
-	return (string.gsub(string.upper(tostring(hash)), "^0X0*", "0X"))
+
+function d.model_key(f)
+return (string.gsub(string.upper(tostring(f)), "^0X0*", "0X"))
 end
-local LOGGED = {}
-local NATIVE_AUDIT = { elapsed = 0.0, total = 0, by_name = {} :: { [string]: number } }
-local function log_(msg: string): ()
-	if CFG.logging == false then return end
-	local n = (LOGGED[msg] or 0) + 1
-	LOGGED[msg] = n
-	if n > 3 then return end
-	vise.log("[ZED_BankHeist] " .. msg)
+local f = {}
+local g = { elapsed = 0.0, total = 0, by_name = {} }
+local function h(i)
+if a.logging == false then return end
+	local j = (f[i] or 0) + 1
+	f[i] = j
+	if j > 3 then return end
+	vise.log(_ZS[131] .. i)
 end
 
--- STOPWATCH, only while the log is on (never in INSTALL_RELEASES): a call into the game that takes 4 ms or more is written to vise.log by name, at most
--- 60 of them. Core.ncall is vise.native.call with that; without the log it IS vise.native.call and costs nothing. Core.ms() = milliseconds, or nil.
-local function ms(): number?
-	local perf = (vise :: any).perf
-	if type(perf) ~= "table" or type(perf.now_ms) ~= "function" then return nil end
-	local ok, t = pcall(perf.now_ms)
-	return ok and type(t) == "number" and t or nil
+
+
+local function i()
+local j = (vise ).perf
+	if type(j) ~= "table" or type(j.now_ms) ~= _ZS[1] then return nil end
+	local k, l = pcall(j.now_ms)
+	return k and type(l) == _ZS[132] and l or nil
 end
-local ncall = vise.native.call :: any
-if CFG.logging ~= false and ms() ~= nil then
-	local call, now, said = vise.native.call :: any, (vise :: any).perf.now_ms, 0
-	local function after(name: any, t0: number, ok: boolean, ...: any): ...any
-		local took = now() - t0
-		if took >= 4.0 and said < 60 then
-			said += 1
-			log_(string.format("slow call: %.1f ms, %s%s", took, tostring(name), ok and "" or " (failed)"))
+local j = vise.native.call
+if a.logging ~= false and i() ~= nil then
+	local k, l, m = vise.native.call , (vise ).perf.now_ms, 0
+	local function n(o, p, q, ...)
+local r = l() - p
+		if r >= 4.0 and m < 60 then
+			m += 1
+			h(string.format(_ZS[133], r, tostring(o), q and "" or _ZS[134]))
 		end
-		if not ok then error((...), 0) end
+		if not q then error((...), 0) end
 		return ...
 	end
-	ncall = function(name: any, ...: any): ...any return after(name, now(), pcall(call, name, ...)) end
+	j = function(o, ...)return n(o, l(), pcall(k, o, ...)) end
 end
-Core.ncall, Core.ms = ncall, ms
+d.ncall, d.ms = j, i
 
-local function nat(entry, ...)
-	if entry == nil then
-		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
-		-- Luau: debug.info(level, "sl") gives source + line of each caller (debug.traceback is not exposed here).
-		local frames = {}
+local function k(l, ...)
+	if l == nil then
+
+
+		local m = {}
 		if debug and debug.info then
-			for level = 2, 6 do
-				local ok_i, src, line = pcall(debug.info, level, "sl")
-				if ok_i and line then frames[#frames + 1] = tostring(src) .. ":" .. tostring(line) end
+			for n = 2, 6 do
+				local o, p, q = pcall(debug.info, n, "sl")
+				if o and q then m[#m + 1] = tostring(p) .. ":" .. tostring(q) end
 			end
 		end
-		local where = #frames > 0 and table.concat(frames, " <- ") or "no debug info"
-		-- No stack here, so say what the call carried: its first arguments often name the caller (a position, a model key).
-		local a1, a2, a3, a4 = ...
-		where = where .. " | args: " .. tostring(a1) .. ", " .. tostring(a2) .. ", " .. tostring(a3) .. ", " .. tostring(a4)
-		local audit: any = NATIVE_AUDIT
-		if not audit.nil_seen then audit.nil_seen = {} end
-		if not audit.nil_seen[where] then
-			audit.nil_seen[where] = true
-			log_("native entry is nil (undefined N.* key); caller: " .. where)
+		local n = #m > 0 and table.concat(m, " <- ") or _ZS[135]
+
+		local o, p, q, r = ...
+		n = n .. _ZS[136] .. tostring(o) .. ", " .. tostring(p) .. ", " .. tostring(q) .. ", " .. tostring(r)
+		local s= g
+		if not s.nil_seen then s.nil_seen = {} end
+		if not s.nil_seen[n] then
+			s.nil_seen[n] = true
+			h(_ZS[137] .. n)
 		end
 		return nil
 	end
-	if CFG.native_call_audit == true then
-		local name = tostring(entry[1])
-		NATIVE_AUDIT.total += 1
-		NATIVE_AUDIT.by_name[name] = (NATIVE_AUDIT.by_name[name] or 0) + 1
+	if a.native_call_audit == true then
+		local m = tostring(l[1])
+		g.total += 1
+		g.by_name[m] = (g.by_name[m] or 0) + 1
 	end
-	local ok, a, b, c = pcall(ncall, entry[1], entry[2], ...)
-	if not ok then
-		log_("native " .. entry[1] .. " failed: " .. tostring(a))
+	local m, n, o, p = pcall(j, l[1], l[2], ...)
+	if not m then
+		h(_ZS[138] .. l[1] .. _ZS[139] .. tostring(n))
 		return nil
 	end
-	return a, b, c
+	return n, o, p
 end
 
-local function dist(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number
-	local dx, dy, dz = ax - bx, ay - by, az - bz
-	return math.sqrt(dx * dx + dy * dy + dz * dz)
+local function l(m, n, o, p, q, r)
+local s, t, u = m - p, n - q, o - r
+	return math.sqrt(s * s + t * t + u * u)
 end
 
-local function player(): unknown
-	local h = nat(N.PLAYER_PED_ID)
-	if h ~= nil and vise.native.handle_valid(h) then return h end
+local function m()
+local n = k(c.PLAYER_PED_ID)
+	if n ~= nil and vise.native.handle_valid(n) then return n end
 	return nil
 end
 
--- SHARED STATE: the same three tables in every file. SLOW = functions and values the files share, S = the running robbery, VAULTS = the banks.
-local SLOW = { t = 0.0, ptext_n = -999, ptext = "", jn = 0, jv = false,
-	lines = {} :: { any }, badges = { alarm = false, cctv = false, drill = nil :: number? } }
-local S = {
+
+local n = { t = 0.0, ptext_n = -999, ptext = "", jn = 0, jv = false,
+	lines = {} , badges = { alarm = false, cctv = false, drill = nil } }
+local o = {
 	mode = "idle",
 	progress = 0.0,
-	vault_progress = {} :: { [number]: number },
+	vault_progress = {} ,
 	vault = nil,
 	alarm_off = {},
 	footage_off = {},
@@ -418,10 +418,10 @@ local S = {
 	progress_vault = nil,
 	job_wanted = false,
 }
-Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
+d.SLOW, d.S, d.VAULTS = n, o, {}
 
-Core.DRILL_PROP_KEY = "0x608107FCED69F20E" -- the drill as an object
+d.DRILL_PROP_KEY = _ZS[140]
 
-Core.CFG, Core.N, Core.NATIVE_AUDIT = CFG, N, NATIVE_AUDIT
-Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
-return Core
+d.CFG, d.N, d.NATIVE_AUDIT = a, c, g
+d.log, d.nat, d.dist, d.player, d.resolve_names = h, k, l, m, e
+return d

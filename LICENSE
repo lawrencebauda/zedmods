@@ -1,21 +1,36 @@
-MIT License
+ZED_BankHeist End User License Agreement
+Copyright (c) 2026 LAWRENCE BAUDA. All rights reserved.
 
-Copyright (c) 2026 LAWRENCE BAUDA
+"The Mod" is ZED_BankHeist: its scripts, plugins, images, sounds and texts. By installing or using it you agree to the following.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. WHAT YOU MAY DO
+   You may download, install and use the Mod for free, for yourself, in your own single-player game. You may keep a backup copy. You may change the files
+   meant for players: ZED_Settings.luau, ZED_Notice.luau, ZED_Prompts.luau and the files in ZED_Sounds. You may make and publish videos, streams and
+   pictures of it, also if you earn money with them.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. WHAT YOU MAY NOT DO without written permission from the copyright holder
+   a) give the Mod or parts of it to others: no uploads, mirrors, mod packs, re-uploads or bundling. Share the link to the official page instead;
+   b) sell, rent or sublicense it, or put it behind a payment;
+   c) change it, translate its code or make other works from it, apart from the files named in 1;
+   d) undo the protection of its code, decompile or reverse engineer it, except where the law allows this and it cannot be excluded;
+   e) remove or change its copyright notices and credits, or present it as your own.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. EVERYTHING ELSE IS RESERVED
+   The Mod is licensed, not sold. No right to its source code is granted. All rights not named in 1 stay with the copyright holder.
+
+4. PARTS BY OTHERS
+   The Mod contains and is partly adapted from works of others, above all the Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod),
+   which was changed. They are listed with their licenses in THIRD-PARTY-NOTICES. Those licenses apply to those parts. Nothing in this agreement limits a
+   right they give you, or takes away a condition they set.
+
+5. EARLIER VERSIONS
+   Versions published under the MIT License before this agreement stay under it. This agreement covers the versions published with it.
+
+6. END
+   Your permission ends by itself if you break this agreement. Then delete the Mod.
+
+7. NO WARRANTY
+   THE MOD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. AS FAR AS THE LAW ALLOWS, THE COPYRIGHT HOLDER AND THE CONTRIBUTORS ARE NOT LIABLE FOR ANY
+   DAMAGE FROM ITS USE, SUCH AS LOST SAVED GAMES, CRASHES OR ACTIONS OF THIRD PARTIES AGAINST YOUR ACCOUNT.
+
+This is an unofficial fan-made mod. It is not made, supported or approved by Rockstar Games or Take-Two Interactive. Grand Theft Auto is their trademark.

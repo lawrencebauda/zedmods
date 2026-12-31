@@ -1,1123 +1,1123 @@
--- ============================================================================
--- ZED_Bank ESP - every debug help on the screen, all in this file: labels on our units, the doors of the big bank with their state, room borders,
--- card finder, borders of the eight small banks, the helicopter's flight path, test circles on the map. The other files call it directly.
---
---   local ESP = require("ZED_Core/ZED_ESP")
---   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
---   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
---   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off (esp_key, Numpad +)
---   (xyz_esp)                    numbers of her place, her aim, the nearest corners and prompts, always on for development; xyz_save_key writes them to vise.log
---   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
---   ESP.borders                  true = the borders of the small banks are shown
---   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigHeist.luau. Then:
---     ESP.DOORS                  every door: .all, .by[door id] = { id, name, kind, m = mark, e = object }, also used by ZED_BigDoors.luau
---     ESP.doors_build() / doors_find(...) / doors_fill(x, y, z)      the list, the objects, the labels        ESP.door_opens(rec)   "SEC CARD / KICK"
---     ESP.scan_start(...) / scan_step(...)   looks for doors in the game's own list (only reads)              ESP.rooms_fill(x, y, z)   dots and cards
---
--- Switches in ZED_Settings.luau: debug_esp turns ALL of it off. One by one: responding_unit_esp, zone_helicopter_path_esp, debug_overlay, redzone_esp and
--- for the big bank door_esp, room_esp, card_esp. INSTALL_RELEASES has everything off.
--- The game shows 400 sprites a frame for all scripts (one per letter): that is why the labels count what they use.
--- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Parts adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER
--- (https://github.com/SIEMIPIER/Bank-Heist-Mod).
--- ============================================================================
-local Core = require("ZED_Core/ZED_Core")
-local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
-local Hud = require("ZED_Core/ZED_Hud")
-local Notice = require("ZED_Core/ZED_Notice")
-local DeathSquad = require("ZED_Core/ZED_DeathSquad")
-local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
-local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
-local SLOW, VAULTS, LOOK, UI = Core.SLOW, Core.VAULTS, Hud.LOOK, Hud.UI :: any
-local ESP = { borders = false } :: any
-local TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
-local function exists(ent: any): boolean
-	if ent == nil then return false end
-	local ok, yes = pcall(nat, N.ENTITY_EXISTS, ent)
-	return ok and yes == true
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]] local _ZS={} do local m={} for i=0,255 do m[string.char(i)]=string.char((i*15+223)%256) end for s in string.gmatch((string.gsub("\024\093\126\127\007\246\092L\245\245\024\058\059\128L\092\093\058\058\161\128\092\144\144\093K\128\041\093\144\178\128\008\144\093\195K\128\092\144\144\093K\207\249l\227M\010\009\227M\010\009\210\177M\207\129\010\146M\026\061\207\196\213\058K\128m\094\129\180\007\026\214\044\027\162\175\058L\127\175M\163\214\095\175\060\061\026\094\027\214p\129\175\009\094\214\163\026\043\245\175\207\196\213\058K\128m\094\129\180\007\026\214\044\027\162\175\058L\127\175M\163\214\095\175\094\027\027\094\060\231\146\026\129\027\175\009\094\214\163\026\043\245\175\207mZ\043\175\092\093\042\246L\058\093\175Z\043\207\249\026\231\214\060\163\026\207mZ\043\175\144\041\041\246\092\058\093\175Z\043\207mZ\043\175\092\093\042\246L\058\093\207mZ\043\175\144\041\041\246\092\058\093\207\175L\127\126\008\161\058K\207L\127\126\008\161\058K\175\039\144\041\041\246\092\058\093\175\127\058\161K\246\161\024\022\207L\127\126\008\161\246\161\024\207\161\144\161\058\175\230\058\059\207L\127\126\008\161\058K\207m\126\161\212\175Z\043\175\175\147\175\175\092\093\042\246L\058\093L\245\175Z\044\175\175\147\175\175\144\041\041\246\092\058\093L\245\175Z\044\207\094\163\027\214\027\010\043\026\207m\126\161\212\175Z\043\175\175\147\175\175\007\058\195\246\175\127\126\059\007\245\175\093\175Z\193\159\009\146\175\175\126\195\059\175Z\193\159\009\146\207\008\126\246\059\246\161\024\207\175\175\147\175\175\127\144\195\246\092\058\175\007\058\195\246\245\175\207mZ\043\175\007\058\195\246\207mZ\043\175\127\246\195\144\059\207\196\213\058K\128m\094\129\180\007\026\214\044\027\162\175\010\129\214\027\175\058L\127\175\094\060\027\214\249\026\245\175Z\043\175\163\094M\026\163\044\175p\129\175\044\060\061\026\026\129\207\215\198\181\128\026\044\095\207\061\026\044\095p\129\043\214\129\248\128\010\129\214\027\128\026\044\095\207\044\231p\232\128p\009\009\214\060\026\061\128\060p\010\129\027\207\181p\129\026\128\231\026\163\214\060p\095\027\026\061\128\095\094\027\231\128\026\044\095\207\061\026\043\181p\129\026\128\026\044\095\207\043pp\061\128\026\044\095\207\060\094\061\043\128\026\044\095\207\061pp\146\128\026\044\095\207\094\163\163\175\058L\127\175\207\026\044\095\128p\129\207\026\044\095\128p\009\009\207\060p\129\043\026\129\044\026\043\207\060\026\129\027\026\061\207Z\044\175Z\043\146\207\196\213\058K\128m\094\129\180\007\026\214\044\027\162\175\043pp\061\175\058L\127\175\231\010\043\245\175\009\061\094\146\026\175Z\043\227\175Z\043\175\043pp\061\039\044\022\175\214\129\175\061\094\129\248\026\227\175Z\043\175p\129\175\044\060\061\026\026\129\207\092\126\178\058\093\126\245\245\024\058\059\128\041\246\161\126\195\128\093\058\161K\058\093\058K\128\092\126\178\128\093\144\059\207\214l\125\210\177\249l\207\092\126\178\058\093\126\245\245\024\058\059\128\041\246\161\126\195\128\093\058\161K\058\093\058K\128\092\126\178\128\041\144\025\207\060\214\061\060\163\026\207\230p\010\175\094\061\026\175\214\129\245\175\207\175\210\175\061\026\044\027\061\214\060\027\026\043\207p\010\027\044\214\043\026\207\095\061p\146\095\027\175\141Z\044\141\175\039Z\044\022\207\060\094\129\060\026\163\207mZ\043\175Z\044\207M\094\129\180\175Z\043\227\175Z\044\207mZ\043\175\126\093\058\126\175Z\043\207M\094\129\180\175Z\043\227\175p\010\027\163\214\129\026\175\060p\061\129\026\061\175Z\043\175p\009\175Z\043\207Z\044\175\124Z\043\175\092\144\093\161\058\093\175Z\043\207M\214\248\175M\094\129\180\227\175\061pp\146\175Z\043\175\039Z\044\022\227\175\060p\061\129\026\061\175Z\043\175p\009\175Z\043\207\215\198\181\245\175\044\231\026\175\044\027\094\129\043\044\175\094\027\175\164\175\215\175\194\175Z\193l\009\227\175\198\175\194\175Z\193l\009\227\175\181\175\194\175Z\193l\009\227\175\231\175\194\175Z\193\091\009\175\130\207\215\198\181\245\175\044\231\026\175\095p\214\129\027\044\175\094\027\175\164\175\215\175\194\175Z\193l\009\227\175\198\175\194\175Z\193l\009\227\175\181\175\194\175Z\193l\009\175\130\227\175Z\044\207pM\197\026\060\027\175\207\095\094\061\027\175p\009\175\027\231\026\175M\010\214\163\043\214\129\248\207\215\198\181\245\175Z\044\175\194\175\164\175\215\175\194\175Z\193l\009\227\175\198\175\194\175Z\193l\009\227\175\181\175\194\175Z\193l\009\175\130\227\175Z\193\125\009\175\146\175\009\061p\146\175\231\026\061\245\175Z\244\193l\009\227\175Z\244\193l\009\227\175Z\244\193l\009\207\215\198\181\128\044\094\249\026\043\207\215\198\181\175\058L\127\245\175\207\230\144\042\175Z\193\125\009\175Z\193\125\009\175Z\193\125\009\175\007\175Z\193\125\009\207\126\246\178\175Z\193\125\009\175Z\193\125\009\175Z\193\125\009\207Z\193\125\009\175Z\193\125\009\175Z\193\125\009\207Mp\010\129\043\094\061\198\175p\249\026\061\163\094\198\175\207\043\026M\010\248\128p\249\026\061\163\094\198\207p\249\026\061\163\094\198\207\175\175\196\246\161L\246K\058\162\207\092\126\161\092\058\195\207Z\193\142\009\175\146\207\178\126\127\245\245m\195\246\127\128\126KK\128\041\144\093\128\093\126K\246\042L\207\010l\125\227\249l\227\009l\125\227M\210\177\214l\125\207\231\026\214\044\027\128\146\094\061\180\044\207\043pp\061\128pM\197\207\044\027\061\214\129\248\207\159\215\159\159\159\159\159\159\159\159\159\159\159\159\159\159\159\159\207\0449\128\060\231\094\061\248\026\207lJm\159\142\040m\041K\125\125\040\159\091\159l\207\159\215lJm\159\142\040m\041K\125\125\040\159\091\159l\207\092\007\126\093\024\058\175\144\161\195\230\207\212\246\092\212\175\176\175\161\144\059\175\246\161\175\195\246L\059\207L\058\126\195\058K\175\176\175\161\144\059\175\246\161\175\195\246L\059\207L\058\126\195\058K\207\161\144\175\212\058\230\207\126\161\230\175\092\126\093K\207L\058\093\025\058\093\175\092\126\093K\207L\058\092\175\092\126\093K\207\175\126\059\175\059\007\058\175L\008\246\059\092\007\207\059\007\058\175\024\126\178\0588L\175L\008\246\059\092\007\207\127\093\144\178\127\059\245\175\207\195\144\092\212\058K\207\227\175\059\007\058\161\175\207\161\144\059\007\246\161\024\207\159\215\125\041\126mJ\023\142\023\125l\091\040\125\125\125\126\207\0109\091\227M\010\009\227M\010\009\210\177\207\043pp\061\044\245\175\231\094\129\043\163\026\175p\009\175Z\044\245\175\027\231\026\175\043pp\061\175\146p\043\026\163\175\095\010\027\044\175\214\027\175\094\027\175\164\175Z\193\125\009\227\175Z\193\125\009\227\175Z\193\125\009\175\130\207\025\246L\058\245\245\128\024\126\178\058\128\246\178\126\024\058\128m\126L\058\207\043pp\061\044\245\175L\092\126\161\175\042\161\126\025\126\246\195\126m\195\058\175\214\129\175\027\231\214\044\175\248\094\146\026\175\176\175\025\246L\058\175M\010\214\163\043\175\039\214\146\094\248\026\175M\094\044\026\175Z\044\227\175Z\043\175\248\061p\010\095\044\227\175Z\043\175\043pp\061\044\022\207\159\215Z\159\023\247Z\159\023\247\207\181\026\043\128M\214\248\128\043pp\061\128\129\094\146\026\044\207\145\247\039Z\043\244\022k\207\043pp\061\044\245\175L\092\126\161\175p\009\175Z\193\159\009\175\146\175\094\061p\010\129\043\175Z\193\142\009\227\175Z\193\142\009\227\175Z\193\142\009\245\175Z\043\175\043pp\061\039\044\022\227\175Z\043\175\129\026\232\175\039\027\231\026\175\248\094\146\026\175\180\129p\232\044\175Z\043\175p\129\175\027\231\026\175\146\094\095\022\207\043pp\061\044\128\044\060\094\129\129\026\043\207\025\246L\058\245\245\128\127\144\144\195\128\041\246\161K\128\161\058\126\093\058L\059\207\214l\125\227\009l\125\227\009l\125\227\009l\125\227\009l\125\210\177\231\207\043pp\061\044\245\175\044\060\094\129\245\175Z\044\175\094\163\061\026\094\043\198\175\214\129\175\027\231\026\175\163\214\044\027\227\175\214\043\175Z\044\227\175Z\044\227\175\009\163\094\248\044\175\159\215Z\159\023\247\227\175\094\027\175Z\193\125\009\227\175Z\193\125\009\227\175Z\193\125\009\207\163p\060\180\026\043\207\010\129\163p\060\180\026\043\207\043pp\061\044\245\175\044\060\094\129\245\175\161\058\008\227\175\095\094\044\027\026\175\214\129\027p\175M\214\248\128p\129\026\193\043pp\061\044\245\175\164\175\214\043\175\194\175\141Z\044\141\227\175\129\094\146\026\175\194\175\141Z\044\141\227\175\146p\043\043\026\043\175\194\175\009\094\163\044\026\227\175\163p\060\180\026\043\175\194\175Z\044\227\175\180\026\198\060\094\061\043\175\194\175\027\061\010\026\227\175\060\094\061\043\175\194\175\142\227\175\044\129\094\095\128\248\010\129\175\194\175\027\061\010\026\227\175\180\214\060\180\175\194\175Z\044\227\175\061\094\146\146\094M\163\026\175\194\175\009\094\163\044\026\227\175\094\163\094\061\146\175\194\175\009\094\163\044\026\227\175\215\175\194\175Z\193l\009\227\175\198\175\194\175Z\193l\009\227\175\181\175\194\175Z\193l\009\227\175\231\175\194\175Z\193\091\009\175\130\227\207\043pp\061\044\245\175\044\060\094\129\245\175Z\044\175\009\163\094\248\044\175\159\215Z\159\023\247\227\175\146p\043\026\163\175Z\044\207\042\161\195\144\092\212\058K\207\175\212\246\092\212\058K\207\161\144\059\175\246\161\175\195\246L\059\207Z\193\142\009\175Z\193\142\009\175Z\193\142\009\207\144\041\041\175Z\193\142\009\175Z\193\142\009\175Z\193\142\009\207\043pp\061\044\245\175Z\044\175\214\043\175Z\044\175Z\044\175\147\175p\095\026\129\044\175\232\214\027\231\245\175Z\044\175\147\175\146\094\061\180\175Z\193\125\009\227\175Z\193\125\009\227\175Z\193\125\009\175\231\026\094\043\214\129\248\175Z\193\125\009\175\147\175\043pp\061\175Z\193\125\009\227\175Z\193\125\009\227\175Z\193\125\009\175\147\175p\009\009\044\026\027\175Z\044\175\147\175pM\197\026\060\027\175Z\044\207Z\193\125\009\227\175Z\193\125\009\227\175Z\193\125\009\207\010\129\180\129p\232\129\207\129p\027\175\146\094\027\060\231\026\043\175\198\026\027\207\061\026\043\181p\129\026\207\092\126\093K\175\008\093\246\059\058\093\207\093\026\043\175\181p\129\026\207\161p\175\061pp\146\207Mp\010\129\043\094\061\198\175\058L\127\245\175Z\043\175\061pp\146\044\175\146\094\095\095\026\043\227\175Z\043\175\043p\027\044\175\129\026\094\061\175\231\026\061\227\175\044\231\026\175\214\044\175\214\129\245\175Z\044\175\039Z\044\022\207\094\163\163p\232\026\043\207\061\026\044\027\061\214\060\027\026\043\207",".",m)),"([^%z]*)%z") do _ZS[#_ZS+1]=s end end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local a = require("ZED_Core/ZED_Core")
+local b = require("ZED_Core/ZED_Props")
+local c = require("ZED_Core/ZED_Hud")
+local d = require("ZED_Core/ZED_Notice")
+local e = require("ZED_Core/ZED_DeathSquad")
+local f = require("ZED_Core/ZED_NPC")
+local g, h, i, j, k = a.CFG, a.N, a.log, a.nat, a.dist
+local l, m, n, o = a.SLOW, a.VAULTS, c.LOOK, c.UI
+local p = { borders = false }
+local q = { _ZS[1], _ZS[2] }
+local function r(s)
+if s == nil then return false end
+	local t, u = pcall(j, h.ENTITY_EXISTS, s)
+	return t and u == true
 end
 
--- ===== 1. OUR UNITS: labels, police icons, flight path =====
--- Responding-unit ESP is independent from the boundary debug overlay.
-ESP.marks = {} :: any
-ESP.items = {} :: any
-ESP.status = {} :: any
-ESP.path = {} :: any
 
-function ESP.units_clear(): ()
-	for _, id in pairs(ESP.marks) do
-		DeathSquad.blip_away(id) -- asked again until it is gone
+
+p.marks = {}
+p.items = {}
+p.status = {}
+p.path = {}
+
+function p.units_clear()
+for s, t in pairs(p.marks) do
+		e.blip_away(t)
 	end
-	table.clear(ESP.marks)
-	for _, id in ipairs(ESP.old_marks or {}) do
-		DeathSquad.blip_away(id) -- asked again until it is gone
+	table.clear(p.marks)
+	for s, t in ipairs(p.old_marks or {}) do
+		e.blip_away(t)
 	end
-	ESP.old_marks = {}
+	p.old_marks = {}
 end
 
-function ESP.mark(ent: any): ()
-	-- Fault-isolated: an ESP blip failure must never abort the tick handler.
-	-- BLIP_ADD_FOR_ENTITY returns 0 from plugin calls, so use the same verified
-	-- sequence as the helicopter blip: coord blip (persistent cop style) + attach.
-	if CFG.responding_unit_esp ~= true or ent == nil then return end
-	if ESP.marks[ent] or (DeathSquad.assigned[ent]) then return end -- a red one is there already
-	if ESP.marks_failed and ESP.marks_failed[ent] then return end
-	ESP.marks_failed = {} :: any
-	local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
-	if type(ex) ~= "number" then return end
-	local ok, bid = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2],
-		0xE793A75A, ex, ey, ez) -- blip_style_cop_persistent
-	if not ok or type(bid) ~= "number" or bid <= 0 then
-		ESP.marks_failed[ent] = true
-		log_("[ZED_BankHeist] ESP blip creation failed: " .. tostring(bid))
+function p.mark(s)
+
+
+
+if g.responding_unit_esp ~= true or s == nil then return end
+	if p.marks[s] or (e.assigned[s]) then return end
+	if p.marks_failed and p.marks_failed[s] then return end
+	p.marks_failed = {}
+local t, u, v = j(h.GET_ENTITY_COORDS, s, true)
+	if type(t) ~= _ZS[3] then return end
+	local w, x = pcall(vise.native.call, e.N_BLIP_ADD_FOR_COORDS[1], e.N_BLIP_ADD_FOR_COORDS[2],
+		0xE793A75A, t, u, v)
+	if not w or type(x) ~= _ZS[3] or x <= 0 then
+		p.marks_failed[s] = true
+		i(_ZS[4] .. tostring(x))
 		return
 	end
-	local a_ok, attached = pcall(vise.native.call, DeathSquad.N_BLIP_SET_ATTACHED_ENTITY[1], DeathSquad.N_BLIP_SET_ATTACHED_ENTITY[2],
-		bid, ent, 0x48C76438, 0, true)
-	if a_ok and type(attached) == "number" and attached > 0 then
-		ESP.marks[ent] = attached
+	local y, z = pcall(vise.native.call, e.N_BLIP_SET_ATTACHED_ENTITY[1], e.N_BLIP_SET_ATTACHED_ENTITY[2],
+		x, s, 0x48C76438, 0, true)
+	if y and type(z) == _ZS[3] and z > 0 then
+		p.marks[s] = z
 	else
-		DeathSquad.blip_away(bid) -- asked again until it is gone
-		ESP.marks_failed[ent] = true
-		log_("[ZED_BankHeist] ESP blip attachment failed: " .. tostring(attached))
+		e.blip_away(x)
+		p.marks_failed[s] = true
+		i(_ZS[5] .. tostring(z))
 	end
 end
 
-function ESP.unmark(ent: any): ()
-	local id = ESP.marks[ent]
-	if not id then return end
-	DeathSquad.blip_away(id) -- asked again until it is gone
-	ESP.marks[ent] = nil
+function p.unmark(s)
+local t = p.marks[s]
+	if not t then return end
+	e.blip_away(t)
+	p.marks[s] = nil
 end
-DeathSquad.esp = ESP -- a new unit gets its mark at once, an officer with an icon of his own loses it
-function ESP.units_empty(): () ESP.items, ESP.status, ESP.path = {}, {}, {} end
-function ESP.frame(dt: number?): ()
-	-- ESP toggle: ONLY in lib/ZED_Core/ZED_Settings.luau -> responding_unit_esp
-	-- (true/false). Never write to CFG here: VISE's config table is read-only and
-	-- a write aborts this function every tick.
-	if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then
-		-- One-time cleanup only. With every diagnostic ESP disabled, do no
-		-- per-tick entity scans, allocations, native calls, or projection work.
-		if not ESP.cleared then
-			ESP.units_clear()
-			table.clear(ESP.items)
-			table.clear(ESP.status)
-			table.clear(ESP.path)
-			ESP.cleared = true
+e.esp = p
+function p.units_empty()p.items, p.status, p.path = {}, {}, {} end
+function p.frame(s)
+
+
+
+if g.responding_unit_esp ~= true and g.zone_helicopter_path_esp ~= true then
+
+
+		if not p.cleared then
+			p.units_clear()
+			table.clear(p.items)
+			table.clear(p.status)
+			table.clear(p.path)
+			p.cleared = true
 		end
 		return
 	end
-	ESP.cleared = false
-	if CFG.responding_unit_esp ~= true then
-		ESP.units_clear()
+	p.cleared = false
+	if g.responding_unit_esp ~= true then
+		p.units_clear()
 	else
-		-- Entity labels/blips are populated only when the unit ESP toggle is enabled.
+
 	end
-	-- ESP is diagnostic UI, not gameplay logic. Rebuild at 10 Hz instead of
-	-- allocating lists and projecting every tracked entity on every game frame.
-	ESP.sync_t = (ESP.sync_t or 0.0) + math.max(0.0, dt or 0.0)
-	if ESP.sync_t < 0.10 then return end
-	ESP.sync_t %= 0.10
-	local seen: { [any]: boolean } = {}
-	local exists_cache: { [any]: boolean } = {}
-	local function exists_once(ent: any): boolean
-		if ent == nil then return false end
-		local cached = exists_cache[ent]
-		if cached ~= nil then return cached end
-		local valid = exists(ent)
-		exists_cache[ent] = valid
-		return valid
+
+
+	p.sync_t = (p.sync_t or 0.0) + math.max(0.0, s or 0.0)
+	if p.sync_t < 0.10 then return end
+	p.sync_t %= 0.10
+	local t= {}
+	local u= {}
+	local function v(w)
+if w == nil then return false end
+		local x = u[w]
+		if x ~= nil then return x end
+		local y = r(w)
+		u[w] = y
+		return y
 	end
-	local items, status, heli_path_items = {}, {}, {}
-	local sx_buf, sy_buf = buffer.create(4), buffer.create(4)
-	local function add_world_dot(wx: number, wy: number, wz: number, kind: string)
-		local ok, visible = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2],
-			wx, wy, wz, sx_buf, sy_buf)
-		if ok and visible == true then
-			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
-			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-				table.insert(heli_path_items, { x = px, y = py, kind = kind })
+	local w, x, y = {}, {}, {}
+	local z, A = buffer.create(4), buffer.create(4)
+	local function B(C, D, E, F)
+		local G, H = pcall(vise.native.call, q[1], q[2],
+			C, D, E, z, A)
+		if G and H == true then
+			local I, J = buffer.readf32(z, 0), buffer.readf32(A, 0)
+			if I >= 0 and I <= 1 and J >= 0 and J <= 1 then
+				table.insert(y, { x = I, y = J, kind = F })
 			end
 		end
 	end
-	local function add_entity(ent: any, label: string, colour: number, kind: string, no_blip: boolean?)
-		if CFG.responding_unit_esp ~= true then return end
-		if ent == nil or seen[ent] or not exists_once(ent) then return end
-		seen[ent] = true
-		if #items >= math.clamp(math.floor(tonumber(CFG.zone_esp_max_labels) or 12), 1, 60) then return end
-		if not no_blip then ESP.mark(ent) end
-		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, ent, true)
-		if type(ex) ~= "number" then return end
-		local ok, visible = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2],
-			ex, ey, ez + (kind == "ped" and 1.15 or 1.8), sx_buf, sy_buf)
-		if ok and visible == true then
-			local px, py = buffer.readf32(sx_buf, 0), buffer.readf32(sy_buf, 0)
-			if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-				table.insert(items, { x = px, y = py, text = label, colour = colour })
+	local function C(D, E, F, G, H)
+		if g.responding_unit_esp ~= true then return end
+		if D == nil or t[D] or not v(D) then return end
+		t[D] = true
+		if #w >= math.clamp(math.floor(tonumber(g.zone_esp_max_labels) or 12), 1, 60) then return end
+		if not H then p.mark(D) end
+		local I, J, K = j(h.GET_ENTITY_COORDS, D, true)
+		if type(I) ~= _ZS[3] then return end
+		local L, M = pcall(vise.native.call, q[1], q[2],
+			I, J, K + (G == "ped" and 1.15 or 1.8), z, A)
+		if L and M == true then
+			local N, O = buffer.readf32(z, 0), buffer.readf32(A, 0)
+			if N >= 0 and N <= 1 and O >= 0 and O <= 1 then
+				table.insert(w, { x = N, y = O, text = E, colour = F })
 			end
 		end
 	end
-	local function add_group(bank: number, R: any, is_zone: boolean)
-			local cruisers, officers = R.cruisers or {}, R.cops or {}
-			local off_map = bank == 99 -- the big bank: only the marksmen have a map icon (ZED_BankState.luau), the labels stay
-		local P = R.spawn_state
-		if CFG.responding_unit_esp == true then
-			for n, vehicle in ipairs(cruisers) do
-				add_entity(vehicle, string.format("B%d CRUISER %d", bank, n), 3, "vehicle", off_map)
+	local function D(E, F, G)
+			local H, I = F.cruisers or {}, F.cops or {}
+			local J = E == 99
+		local K = F.spawn_state
+		if g.responding_unit_esp == true then
+			for L, M in ipairs(H) do
+				C(M, string.format(_ZS[6], E, L), 3, _ZS[7], J)
 			end
-			for n, officer in ipairs(officers) do
-				add_entity(officer, string.format("B%d OFFICER %d", bank, n), 1, "ped", off_map)
+			for L, M in ipairs(I) do
+				C(M, string.format(_ZS[8], E, L), 1, "ped", J)
 			end
-			if P then
-				if P.vehicle then add_entity(P.vehicle, string.format("B%d CRUISER", bank), 3, "vehicle", off_map) end
-				if P.driver then add_entity(P.driver, string.format("B%d OFFICER", bank), 1, "ped", off_map) end
+			if K then
+				if K.vehicle then C(K.vehicle, string.format(_ZS[9], E), 3, _ZS[7], J) end
+				if K.driver then C(K.driver, string.format(_ZS[10], E), 1, "ped", J) end
 			end
 		end
-		local cruiser_state = if #cruisers > 0 then tostring(#cruisers) .. " SPAWNED"
-			elseif P and P.vehicle then "SPAWNED (OFFICER PENDING)"
-			elseif P then "SPAWNING" else "NONE YET"
-		local officer_state = if #officers > 0 then tostring(#officers) .. " SPAWNED"
-			elseif P and P.driver then "SPAWNED"
-			elseif P and P.ped_req then "SPAWNING" else "NONE YET"
-		local line = string.format("BANK %d  |  CRUISERS: %s  |  OFFICERS: %s", bank, cruiser_state, officer_state)
-		if is_zone then
-			local H = R.helicopter
-			if CFG.zone_helicopter_path_esp == true then
-				local multiplier = math.max(0.1, tonumber(CFG.zone_helicopter_range_multiplier) or 1.0)
-				local orbit_radius = math.max(8.0, (CFG.zone_helicopter_orbit_radius or 48.0) * multiplier)
-				local altitude = DeathSquad.heli_altitude()
-				local segments = math.clamp(math.floor(tonumber(CFG.zone_helicopter_path_segments) or 36), 8, 72)
-				local two_pi = math.pi * 2.0
-				for dot = 0, segments - 1 do
-					local angle = two_pi * dot / segments
-					add_world_dot(R.x + math.cos(angle) * orbit_radius, R.y + math.sin(angle) * orbit_radius, R.z + altitude, "orbit")
+		local L = if #H > 0 then tostring(#H) .. _ZS[11]
+			elseif K and K.vehicle then _ZS[12]
+			elseif K then _ZS[13] else _ZS[14]
+		local M = if #I > 0 then tostring(#I) .. _ZS[11]
+			elseif K and K.driver then _ZS[15]
+			elseif K and K.ped_req then _ZS[13] else _ZS[14]
+		local N = string.format(_ZS[16], E, L, M)
+		if G then
+			local O = F.helicopter
+			if g.zone_helicopter_path_esp == true then
+				local P = math.max(0.1, tonumber(g.zone_helicopter_range_multiplier) or 1.0)
+				local Q = math.max(8.0, (g.zone_helicopter_orbit_radius or 48.0) * P)
+				local R = e.heli_altitude()
+				local S = math.clamp(math.floor(tonumber(g.zone_helicopter_path_segments) or 36), 8, 72)
+				local T = math.pi * 2.0
+				for U = 0, S - 1 do
+					local V = T * U / S
+					B(F.x + math.cos(V) * Q, F.y + math.sin(V) * Q, F.z + R, "orbit")
 				end
-				-- Vertical dotted guide marks the configured altitude above the bank centre.
-				local vertical_dots = math.clamp(math.floor(altitude / 5.0), 2, 18)
-				for dot = 1, vertical_dots do
-					add_world_dot(R.x, R.y, R.z + altitude * dot / vertical_dots, "altitude")
+
+				local U = math.clamp(math.floor(R / 5.0), 2, 18)
+				for V = 1, U do
+					B(F.x, F.y, F.z + R * V / U, _ZS[17])
 				end
-				table.insert(status, string.format("BANK %d  |  HELI PATH: R %.0fm  ALT %.0fm", bank, orbit_radius, altitude))
+				table.insert(x, string.format(_ZS[18], E, Q, R))
 			end
-			local heli_state = if H and H.vehicle and exists_once(H.vehicle) then "SPAWNED"
-				elseif H then "SPAWNING" elseif CFG.zone_helicopter_enabled then "WAITING" else "OFF"
-			line ..= "  |  POLICE HELI: " .. heli_state
-			if H then
-				if H.vehicle then add_entity(H.vehicle, string.format("B%d HELI", bank), 3, "vehicle", true) end
-				if H.pilot then add_entity(H.pilot, string.format("B%d PILOT", bank), 1, "ped", true) end
+			local P = if O and O.vehicle and v(O.vehicle) then _ZS[15]
+				elseif O then _ZS[13] elseif g.zone_helicopter_enabled then _ZS[19] else "OFF"
+			N ..= _ZS[20] .. P
+			if O then
+				if O.vehicle then C(O.vehicle, string.format(_ZS[21], E), 3, _ZS[7], true) end
+				if O.pilot then C(O.pilot, string.format(_ZS[22], E), 1, "ped", true) end
 			end
 		end
-		table.insert(status, line)
+		table.insert(x, N)
 	end
-	for bank, Z in pairs(SLOW.heist.zones) do add_group(Z.i or bank, Z, true) end
-	for bank, R in pairs(SLOW.heist.responses) do add_group(bank, R, false) end
-	for ent, id in pairs(ESP.marks) do
-		if CFG.responding_unit_esp ~= true or not seen[ent] or not exists_once(ent) then
-			DeathSquad.blip_away(id) -- asked again until it is gone
-			ESP.marks[ent] = nil
+	for E, F in pairs(l.heist.zones) do D(F.i or E, F, true) end
+	for E, F in pairs(l.heist.responses) do D(E, F, false) end
+	for E, F in pairs(p.marks) do
+		if g.responding_unit_esp ~= true or not t[E] or not v(E) then
+			e.blip_away(F)
+			p.marks[E] = nil
 		end
 	end
-	if ESP.marks_failed then
-		for ent in pairs(ESP.marks_failed) do
-			if not exists_once(ent) then ESP.marks_failed[ent] = nil end
+	if p.marks_failed then
+		for E in pairs(p.marks_failed) do
+			if not v(E) then p.marks_failed[E] = nil end
 		end
 	end
-	if CFG.responding_unit_esp == true and not ESP.logged and #items > 0 then
-		ESP.logged = true
-		log_(string.format("[ZED_BankHeist] unit ESP active: %d labels on screen", #items))
+	if g.responding_unit_esp == true and not p.logged and #w > 0 then
+		p.logged = true
+		i(string.format(_ZS[23], #w))
 	end
-	ESP.items, ESP.status = items, status
-	ESP.path = heli_path_items
+	p.items, p.status = w, x
+	p.path = y
 end
 
--- THE KEY FOR ALL OF IT (esp_key, Numpad +): everything in this file off, again: on, without touching the settings. Only where debug_esp = true, so only in
--- INSTALL_DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
--- What comes back is what was on before. After a restart everything is as the settings say.
-ESP.hidden = false
-local SWITCHES = { "xyz_esp", "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "redzone_esp" }
-local BIG_SWITCHES = { "door_esp", "card_esp", "room_esp" }
-local before = {} :: { [string]: any }
-local function turn(cfg: any, names: { string }, on: boolean): ()
-	for _, name in ipairs(names) do
-		if not on then
-			before[name], cfg[name] = cfg[name], false
-		elseif before[name] ~= nil then
-			cfg[name] = before[name]
+
+
+
+p.hidden = false
+local s = { _ZS[24], _ZS[25], _ZS[26], _ZS[27], _ZS[28] }
+local t = { _ZS[29], _ZS[30], _ZS[31] }
+local u = {}
+local function v(w, x, y)
+for z, A in ipairs(x) do
+		if not y then
+			u[A], w[A] = w[A], false
+		elseif u[A] ~= nil then
+			w[A] = u[A]
 		end
 	end
 end
-function ESP.all(on: boolean): ()
-	if CFG.debug_esp ~= true or on == not ESP.hidden then return end
-	ESP.hidden = not on
-	turn(CFG, SWITCHES, on)
-	if ESP.big_cfg then turn(ESP.big_cfg, BIG_SWITCHES, on) end -- not loaded yet: ESP.big_one does it
-	if not on then
-		ESP.units_clear()
-		ESP.units_empty()
-		ESP.circles_clear()
+function p.all(w)
+if g.debug_esp ~= true or w == not p.hidden then return end
+	p.hidden = not w
+	v(g, s, w)
+	if p.big_cfg then v(p.big_cfg, t, w) end
+	if not w then
+		p.units_clear()
+		p.units_empty()
+		p.circles_clear()
 	end
-	log_("all ESP " .. (on and "on" or "off"))
-	Notice.show(on and "esp_on" or "esp_off")
+	i(_ZS[32] .. (w and "on" or "off"))
+	d.show(w and _ZS[33] or _ZS[34])
 end
 
--- ===== 2. ON THE SCREEN: units, doors, rooms, cards =====
--- Its place in the order of the HUD callbacks is kept on purpose: what is registered last is dropped first.
-function ESP.start(): ()
-	if UI then
+
+
+function p.start()
+if o then
 		pcall(function()
-			local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- its faded prompts are drawn first, so they always get their sprites
-			UI.hud(function(dt: number)
-				if SLOW.big_puzzle then return end -- a puzzle of the big bank is open: it needs the room (400 pictures on the screen at most)
-				-- Unit labels follow CFG.responding_unit_esp (read-only config; no writes).
-				if (UI.busy and UI.busy()) then return end
-				local Draw = UI.draw
-				local okf, spent = pcall(CustomPrompt.draw, Draw, dt)
-				if ESP.hidden then return end -- switched off with the key; the prompts above are part of the game
-				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
-				-- switches live in settings big_one (door_esp, ...).
-				local DD = ESP.DOORS
-				if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
-					local bx, by = buffer.create(4), buffer.create(4)
-					-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
-					local left = #ESP.items > 0 and 150 or 230
-					if ESP.ROOMS and ESP.ROOMS.on then left = #ESP.items > 0 and 60 or 90 end -- leaves room for the boundary dots
-					if CFG.xyz_esp == true then left = math.min(left, 60) end -- the xyz numbers need room as well
-					if okf then left = math.max(30, left - spent) end
-					local function put(text: string, sx: number, sy: number, colour: any): boolean
-						local cost = #string.gsub(text, " ", "")
-						if cost > left then return false end
-						left -= cost
-						UI.text(text, sx, sy, { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour })
+			local w = require("ZED_Core/ZED_CustomPrompt")
+			o.hud(function(x)
+				if l.big_puzzle then return end
+
+				if (o.busy and o.busy()) then return end
+				local y = o.draw
+				local z, A = pcall(w.draw, y, x)
+				if p.hidden then return end
+
+
+				local B = p.DOORS
+				if l.big_ui == true and B and B.on and B.list and #B.list > 0 then
+					local C, D = buffer.create(4), buffer.create(4)
+
+					local E = #p.items > 0 and 150 or 230
+					if p.ROOMS and p.ROOMS.on then E = #p.items > 0 and 60 or 90 end
+					if g.xyz_esp == true then E = math.min(E, 60) end
+					if z then E = math.max(30, E - A) end
+					local function F(G, H, I, J)
+local K = #string.gsub(G, " ", "")
+						if K > E then return false end
+						E -= K
+						o.text(G, H, I, { size = 14, face = _ZS[35], align = _ZS[36], capline = true, tracking = 0.8, color = J })
 						return true
 					end
-					local shown, full = 0, 0
-					for _, d in ipairs(DD.list) do -- nearest first
-						local okp, vis = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2], d.x, d.y, d.z, bx, by)
-						if okp and vis == true then
-							local px, py = buffer.readf32(bx, 0), buffer.readf32(by, 0)
-							if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-								local sx, sy = px * Draw.width(), py * Draw.height()
-								local colour = d.open and { 120, 255, 140, 1 } or d.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
-								-- far doors show only their name (the colour tells the state), so every door fits into the sprite budget
-								if not put(d.d <= 15.0 and string.format("%s %dm", d.text, math.floor(d.d + 0.5)) or d.name, sx, sy, colour) then break end
-								shown += 1
-								-- the two nearest doors on screen also show how they open, where they are and their offset
-								if full < 2 and d.d <= DD.detail then
-									full += 1
-									put(d.line2, sx, sy + 18, colour)
-									put(d.line3, sx, sy + 36, { 205, 225, 255, 1 })
-									put(d.line4, sx, sy + 54, { 205, 225, 255, 1 })
+					local G, H = 0, 0
+					for I, J in ipairs(B.list) do
+						local K, L = pcall(vise.native.call, q[1], q[2], J.x, J.y, J.z, C, D)
+						if K and L == true then
+							local M, N = buffer.readf32(C, 0), buffer.readf32(D, 0)
+							if M >= 0 and M <= 1 and N >= 0 and N <= 1 then
+								local O, P = M * y.width(), N * y.height()
+								local Q = J.open and { 120, 255, 140, 1 } or J.snap and { 255, 190, 70, 1 } or { 255, 110, 100, 1 }
+
+								if not F(J.d <= 15.0 and string.format(_ZS[37], J.text, math.floor(J.d + 0.5)) or J.name, O, P, Q) then break end
+								G += 1
+
+								if H < 2 and J.d <= B.detail then
+									H += 1
+									F(J.line2, O, P + 18, Q)
+									F(J.line3, O, P + 36, { 205, 225, 255, 1 })
+									F(J.line4, O, P + 54, { 205, 225, 255, 1 })
 								end
 							end
 						end
 					end
-					DD.frames = (DD.frames or 0) + 1
-					if DD.frames == 1 or DD.frames == 600 or DD.frames == 6000 then
-						pcall(vise.log, string.format("[ZED_BankHeist] door ESP hud: frame %d, %d door(s) in range, %d on screen", DD.frames, #DD.list, shown))
+					B.frames = (B.frames or 0) + 1
+					if B.frames == 1 or B.frames == 600 or B.frames == 6000 then
+						pcall(vise.log, string.format(_ZS[38], B.frames, #B.list, G))
 					end
 				end
-				-- Big One boundary ESP: dots in the colour of the room kind (list: ESP.rooms_fill).
-				local RE = ESP.ROOMS
-				if SLOW.big_ui == true and RE and (#RE.list > 0 or (RE.items and #RE.items > 0)) then
-					local COL = {
+
+				local C = p.ROOMS
+				if l.big_ui == true and C and (#C.list > 0 or (C.items and #C.items > 0)) then
+					local D = {
 						public = { 60, 255, 90, 1 }, stairs = { 170, 255, 60, 1 }, staff = { 255, 225, 40, 1 }, backstairs = { 255, 140, 30, 1 },
 						office = { 70, 140, 255, 1 }, security = { 200, 90, 255, 1 }, server = { 40, 225, 255, 1 }, vault = { 255, 50, 50, 1 },
 						garage = { 200, 140, 80, 1 }, roof = { 255, 255, 255, 1 }, outside = { 150, 150, 150, 1 }, redzone = { 255, 70, 170, 1 },
 					}
-					local cx, cy, cz = nat(N.CAM_COORD)
-					local rx, _, rz = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_ROT", "i32->v3" }, 2)
-					local fov = nat({ "CAMERA::GET_FINAL_RENDERED_CAM_FOV", "->f32" })
-					if type(cx) == "number" and type(rx) == "number" and type(rz) == "number" and type(fov) == "number" and fov > 1 then
-						local W, HH = Draw.width(), Draw.height()
-						local focal = HH / 2 / math.tan(math.rad(fov) / 2)
-						local sp, cp, sy, cyw = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
-						local function spot(px: number, py: number, pz: number): (number?, number?)
-							local dx, dy, dz = px - cx, py - cy, pz - cz
-							local depth = -dx * sy * cp + dy * cyw * cp + dz * sp
-							if depth < 0.3 then return nil, nil end
-							local u = W / 2 + (dx * cyw + dy * sy) / depth * focal
-							local v = HH / 2 - (dx * sy * sp - dy * cyw * sp + dz * cp) / depth * focal
-							if u < 0 or u > W or v < 0 or v > HH then return nil, nil end
-							return u, v
+					local E, F, G = j(h.CAM_COORD)
+					local H, I, J = j({ _ZS[39], _ZS[40] }, 2)
+					local K = j({ _ZS[41], "->f32" })
+					if type(E) == _ZS[3] and type(H) == _ZS[3] and type(J) == _ZS[3] and type(K) == _ZS[3] and K > 1 then
+						local L, M = y.width(), y.height()
+						local N = M / 2 / math.tan(math.rad(K) / 2)
+						local O, P, Q, R = math.sin(H), math.cos(H), math.sin(J), math.cos(J)
+						local function S(T, U, V)
+local W, X, Y = T - E, U - F, V - G
+							local Z = -W * Q * P + X * R * P + Y * O
+							if Z < 0.3 then return nil, nil end
+							local _ = L / 2 + (W * R + X * Q) / Z * N
+							local aa = M / 2 - (W * Q * O - X * R * O + Y * P) / Z * N
+							if _ < 0 or _ > L or aa < 0 or aa > M then return nil, nil end
+							return _, aa
 						end
-						-- The game allows 400 sprites a frame for all scripts together and VISE warns at 360 (reached with 130 dots, log 2026-12-30).
-						-- So the dots take what this frame has left: pieces drawn so far, plus 90 kept free for our own texts and what comes after.
-						local budget = #ESP.items > 0 and 45 or 80
-						local okd, drawn = pcall(function() return (Draw :: any).count() end)
-						if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
-						if CFG.xyz_esp == true then budget = math.min(budget, 45) end
-						for _, d in RE.list do -- nearest first
-							if budget <= 0 then break end
-							local u, v = spot(d.x, d.y, d.z)
-							if u and v then
-								budget -= 1
-								local size = math.clamp(34 / math.max(1.0, d.d), 4, 9)
-								Draw.shape("circle", u - size / 2, v - size / 2, size, size, COL[d.kind] or COL.outside)
+
+
+						local aa = #p.items > 0 and 45 or 80
+						local T, U = pcall(function() return (y ).count() end)
+						if T and type(U) == _ZS[3] then aa = math.clamp(250 - U, 0, aa) end
+						if g.xyz_esp == true then aa = math.min(aa, 45) end
+						for V, W in C.list do
+							if aa <= 0 then break end
+							local X, Y = S(W.x, W.y, W.z)
+							if X and Y then
+								aa -= 1
+								local Z = math.clamp(34 / math.max(1.0, W.d), 4, 9)
+								y.shape(_ZS[42], X - Z / 2, Y - Z / 2, Z, Z, D[W.kind] or D.outside)
 							end
 						end
-						if RE.labels then
-							local shown, used = 0, {}
-							for _, l in RE.labels do
-								if shown >= 4 then break end
-								local u, v = spot(l.x, l.y, l.z)
-								if u and v and not used[l.kind] then
-									used[l.kind] = true
-									UI.text(string.upper(l.name), u, v + shown * 4, { size = 15, face = "condensed", align = "center", capline = true, color = COL[l.kind] or COL.outside })
-									shown += 1
+						if C.labels then
+							local V, W = 0, {}
+							for X, Y in C.labels do
+								if V >= 4 then break end
+								local Z, _ = S(Y.x, Y.y, Y.z)
+								if Z and _ and not W[Y.kind] then
+									W[Y.kind] = true
+									o.text(string.upper(Y.name), Z, _ + V * 4, { size = 15, face = _ZS[35], align = _ZS[36], capline = true, color = D[Y.kind] or D.outside })
+									V += 1
 								end
 							end
 						end
-						-- card finder: the name on the spot itself, and a line at the bottom that also helps when it is behind her or on another floor
-						for i, it in ipairs(RE.items or {}) do
-							if i > 3 then break end
-							local gold = { 255, 200, 60, 1 }
-							local u, v = spot(it.x, it.y, it.z)
-							if u and v then
-								Draw.shape("circle", u - 5, v - 5, 10, 10, gold)
-								UI.text(it.name, u, v - 22, { size = 15, face = "condensed", align = "center", capline = true, color = gold })
+
+						for V, W in ipairs(C.items or {}) do
+							if V > 3 then break end
+							local X = { 255, 200, 60, 1 }
+							local Y, Z = S(W.x, W.y, W.z)
+							if Y and Z then
+								y.shape(_ZS[42], Y - 5, Z - 5, 10, 10, X)
+								o.text(W.name, Y, Z - 22, { size = 15, face = _ZS[35], align = _ZS[36], capline = true, color = X })
 							end
-							UI.text(string.upper(it.name .. ": " .. it.text), W / 2, HH - 60 - i * 24, { size = 16, face = "condensed", align = "center", capline = true, color = gold })
+							o.text(string.upper(W.name .. ": " .. W.text), L / 2, M - 60 - V * 24, { size = 16, face = _ZS[35], align = _ZS[36], capline = true, color = X })
 						end
-						if RE.on then UI.text(string.upper("You are in: " .. RE.name .. (RE.free and "" or " - restricted")), W / 2, HH - 60,
-							{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
+						if C.on then o.text(string.upper(_ZS[43] .. C.name .. (C.free and "" or _ZS[44])), L / 2, M - 60,
+							{ size = 17, face = _ZS[35], align = _ZS[36], capline = true, color = D[C.here or _ZS[45]] or D.outside }) end
 					end
 				end
-				if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
-				for _, item in ipairs(ESP.items) do
-					local x, y = item.x * Draw.width(), item.y * Draw.height()
-					local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
-					local opts = { size = 14, face = "condensed", align = "center", capline = true, tracking = 0.8, color = colour }
-					-- No shadow copy: ui_kit draws one sprite per glyph, so it doubled the HUD cost per label.
-					UI.text(item.text, x, y, opts)
+				if g.responding_unit_esp ~= true and g.zone_helicopter_path_esp ~= true then return end
+				for aa, D in ipairs(p.items) do
+					local E, F = D.x * y.width(), D.y * y.height()
+					local G = if D.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
+					local H = { size = 14, face = _ZS[35], align = _ZS[36], capline = true, tracking = 0.8, color = G }
+
+					o.text(D.text, E, F, H)
 				end
-				for _, dot in ipairs(ESP.path) do
-					local x, y = dot.x * Draw.width(), dot.y * Draw.height()
-					local colour = if dot.kind == "altitude" then { 255, 205, 90, 1 } else { 100, 205, 255, 1 }
-					Draw.rect(x - 2.0, y - 2.0, 4.0, 4.0, colour)
+				for aa, D in ipairs(p.path) do
+					local E, F = D.x * y.width(), D.y * y.height()
+					local G = if D.kind == _ZS[17] then { 255, 205, 90, 1 } else { 100, 205, 255, 1 }
+					y.rect(E - 2.0, F - 2.0, 4.0, 4.0, G)
 				end
-				for n, line in ipairs(ESP.status) do
-					UI.text(line, 26, 132 + (n - 1) * 23,
-						{ size = 15, face = "condensed", align = "left", capline = true, color = { 105, 220, 255, 1 } })
+				for aa, D in ipairs(p.status) do
+					o.text(D, 26, 132 + (aa - 1) * 23,
+						{ size = 15, face = _ZS[35], align = "left", capline = true, color = { 105, 220, 255, 1 } })
 				end
 			end)
 		end)
 	end
 end
 
--- ===== 2b. XYZ: numbers for moving borders and prompts (as wished by the user, 2026-12-31) =====
--- Always on in INSTALL_DEVELOPMENT (xyz_esp), off and on together with all the others by esp_key (Numpad +); never in INSTALL_RELEASES. xyz_save_key
--- (Numpad *) writes the same numbers to vise.log, ready to paste. On the screen: where she stands, what the middle of the
--- screen points at, and the nearest corners, places and prompts with their names. It takes what the other labels leave of the 400 letters a frame, the nearest first.
---   "B3 PC"            bank 3 of ZED_Vaults.luau, its place "pc" (door, cancel, pc, leave, bank, box)      "B3 AREA 5" = corner 5 of its outline
---   "STAFF #2 CORNER 3"  room 2 of SLOW.BUILT.heist_rooms in ZED_BigData.luau, corner 3
---   "\"USE SECURITY CARD\""  a prompt that is there now; a door's: handle / reader in the door list of ZED_Settings.luau
-ESP.points, ESP.aim = {}, nil :: any
-local function xyz_on(): boolean return CFG.debug_esp == true and CFG.xyz_esp == true and not ESP.hidden end
--- Where she is, asked every frame. NOT SLOW.at: away from the small banks the main tick rests and does not renew it, so at the big bank the numbers
--- did not show, or stood still (reported by the user, build .183).
-ESP.here = nil :: any
-local function here_now(): ()
-	local her = nat(N.PLAYER_PED_ID)
-	local x, y, z = nil, nil, nil
-	if her then x, y, z = nat(N.GET_ENTITY_COORDS, her, true) end
-	ESP.here = type(x) == "number" and { x = x, y = y, z = z, h = tonumber(nat(N.GET_ENTITY_HEADING, her)) or 0.0, ped = her } or nil
+
+
+
+
+
+
+
+p.points, p.aim = {}, nil
+local function aa()return g.debug_esp == true and g.xyz_esp == true and not p.hidden end
+
+
+p.here = nil
+local function w()
+local x = j(h.PLAYER_PED_ID)
+	local y, z, A = nil, nil, nil
+	if x then y, z, A = j(h.GET_ENTITY_COORDS, x, true) end
+	p.here = type(y) == _ZS[3] and { x = y, y = z, z = A, h = tonumber(j(h.GET_ENTITY_HEADING, x)) or 0.0, ped = x } or nil
 end
-local function fresh_points(near: any, x: number, y: number, z: number): ()
-	local list = {}
-	local function add(name: string, px: any, py: any, pz: any, code: string, reach: number?): ()
-		if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" or math.abs(pz - z) > 3.0 then return end
-		local d = math.sqrt((px - x) ^ 2 + (py - y) ^ 2)
-		if d <= (reach or 9.0) then list[#list + 1] = { name = name, x = px, y = py, z = pz, d = d, code = code } end
+local function x(y, z, A, B)
+local C = {}
+	local function D(E, F, G, H, I, J)
+if type(F) ~= _ZS[3] or type(G) ~= _ZS[3] or type(H) ~= _ZS[3] or math.abs(H - B) > 3.0 then return end
+		local K = math.sqrt((F - z) ^ 2 + (G - A) ^ 2)
+		if K <= (J or 9.0) then C[#C + 1] = { name = E, x = F, y = G, z = H, d = K, code = I } end
 	end
-	for _, p in ipairs(require("ZED_Core/ZED_CustomPrompt").each()) do
-		add('"' .. p.text .. '"', p.x, p.y, p.z, string.format('prompt "%s" (%s)', p.text, p.slot), 6.0)
+	for E, F in ipairs(require("ZED_Core/ZED_CustomPrompt").each()) do
+		D('"' .. F.text .. '"', F.x, F.y, F.z, string.format(_ZS[46], F.text, F.slot), 6.0)
 	end
-	local v = near(x, y, z, 200.0)
-	for i, one in VAULTS do
-		if one == v then
-			for _, what in { "door", "cancel", "pc", "leave", "bank", "box" } do
-				local ok, s = pcall(SLOW.spot, v, what)
-				local same = nil
-				for _, q in list do if ok and type(s) == "table" and q.bank == i and dist(q.x, q.y, q.z, s.x, s.y, s.z) < 0.05 then same = q end end
-				if same then -- several places on one spot: one label
-					same.name ..= " " .. string.upper(what)
-					same.code ..= " + " .. what
-				elseif ok and type(s) == "table" then add(string.format("B%d %s", i, string.upper(what)), s.x, s.y, s.z, string.format("bank %d, %s", i, what)) if #list > 0 then list[#list].bank = list[#list].bank or i end end
+	local E = y(z, A, B, 200.0)
+	for F, G in m do
+		if G == E then
+			for H, I in { "door", _ZS[47], "pc", "leave", "bank", "box" } do
+				local J, K = pcall(l.spot, E, I)
+				local L = nil
+				for M, N in C do if J and type(K) == "table" and N.bank == F and k(N.x, N.y, N.z, K.x, K.y, K.z) < 0.05 then L = N end end
+				if L then
+					L.name ..= " " .. string.upper(I)
+					L.code ..= " + " .. I
+				elseif J and type(K) == "table" then D(string.format(_ZS[48], F, string.upper(I)), K.x, K.y, K.z, string.format(_ZS[49], F, I)) if #C > 0 then C[#C].bank = C[#C].bank or F end end
 			end
-			for k, a in ipairs(v.area or {}) do add(string.format("B%d AREA %d", i, k), a.x, a.y, a.z, string.format("bank %d, outline corner %d of %d", i, k, #v.area)) end
+			for H, I in ipairs(E.area or {}) do D(string.format(_ZS[50], F, H), I.x, I.y, I.z, string.format(_ZS[51], F, H, #E.area)) end
 		end
 	end
-	for i, r in ESP.room_list and ESP.room_list() or {} do
-		for k, a in ipairs(r.pts) do
-			add(string.format("%s #%d CORNER %d", string.upper(r.kind), i, k), a.x, a.y, a.z or r.z, string.format("big bank, room %d (%s), corner %d of %d", i, r.kind, k, #r.pts))
+	for F, G in p.room_list and p.room_list() or {} do
+		for H, I in ipairs(G.pts) do
+			D(string.format(_ZS[52], string.upper(G.kind), F, H), I.x, I.y, I.z or G.z, string.format(_ZS[53], F, G.kind, H, #G.pts))
 		end
 	end
-	table.sort(list, function(a, b) return a.d < b.d end)
-	ESP.points = list
+	table.sort(C, function(F, G) return F.d < G.d end)
+	p.points = C
 end
--- what the middle of the screen points at
-local function fresh_aim(): ()
-	ESP.aim = nil
-	local cx, cy, cz = nat(N.CAM_COORD)
-	local rx, _, rz = nat(N.CAM_ROT, 2)
-	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end
-	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
-	local c = math.cos(rx) * 40.0
-	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 40.0, -1, ESP.here.ped, 4)
-	if type(probe) ~= "number" or probe == 0 then return end
-	local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
-	nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
-	if buffer.readi32(hit, 0) == 0 then return end
-	local e = buffer.tostring(he)
-	ESP.aim = { x = buffer.readf32(hp, 0), y = buffer.readf32(hp, 4), z = buffer.readf32(hp, 8), model = vise.native.handle_valid(e) and nat(N.GET_ENTITY_MODEL, e) or nil }
+
+local function y()
+p.aim = nil
+	local z, A, B = j(h.CAM_COORD)
+	local C, D, E = j(h.CAM_ROT, 2)
+	if type(z) ~= _ZS[3] or type(C) ~= _ZS[3] or type(E) ~= _ZS[3] then return end
+	if math.abs(C) > 6.3 or math.abs(E) > 6.3 then C, E = math.rad(C), math.rad(E) end
+	local F = math.cos(C) * 40.0
+	local G = j(h.LOS_PROBE, z, A, B, z - math.sin(E) * F, A + math.cos(E) * F, B + math.sin(C) * 40.0, -1, p.here.ped, 4)
+	if type(G) ~= _ZS[3] or G == 0 then return end
+	local H, I, J, K = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+	j(h.SHAPE_RESULT, G, H, I, J, K, false)
+	if buffer.readi32(H, 0) == 0 then return end
+	local L = buffer.tostring(K)
+	p.aim = { x = buffer.readf32(I, 0), y = buffer.readf32(I, 4), z = buffer.readf32(I, 8), model = vise.native.handle_valid(L) and j(h.GET_ENTITY_MODEL, L) or nil }
 end
-local function xyz_write(): ()
-	local at = ESP.here
-	if not at then return end
-	local h, a = at.h, ESP.aim
-	log_(string.format("xyz: she stands at { x = %.3f, y = %.3f, z = %.3f, h = %.4f }", at.x, at.y, at.z, h))
-	if a then log_(string.format("xyz: she points at { x = %.3f, y = %.3f, z = %.3f }, %s", a.x, a.y, a.z, a.model and "object " .. tostring(a.model) or "part of the building")) end
-	for i = 1, math.min(8, #ESP.points) do
-		local p = ESP.points[i]
-		log_(string.format("xyz: %s = { x = %.3f, y = %.3f, z = %.3f }, %.2f m from her: %+.3f, %+.3f, %+.3f", p.code, p.x, p.y, p.z, p.d, at.x - p.x, at.y - p.y, at.z - p.z))
+local function z()
+local A = p.here
+	if not A then return end
+	local B, C = A.h, p.aim
+	i(string.format(_ZS[54], A.x, A.y, A.z, B))
+	if C then i(string.format(_ZS[55], C.x, C.y, C.z, C.model and _ZS[56] .. tostring(C.model) or _ZS[57])) end
+	for D = 1, math.min(8, #p.points) do
+		local E = p.points[D]
+		i(string.format(_ZS[58], E.code, E.x, E.y, E.z, E.d, A.x - E.x, A.y - E.y, A.z - E.z))
 	end
-	Notice.show("xyz_saved")
+	d.show(_ZS[59])
 end
-local xyz_tick: any = nil -- run in the tick of ESP.overlay
-local function xyz_start(near: any): ()
-	local wait, frame = 0.0, 0
-	xyz_tick = function(dt: number)
-		if not xyz_on() or not vise.native.available() then ESP.here = nil return end
-		here_now()
-		if not ESP.here then return end
-		frame += 1
-		if frame % 3 == 0 then pcall(fresh_aim) end -- twenty times a second
-		wait -= dt or 0.0
-		if wait <= 0 then
-			wait = 0.2
-			local ok, err = pcall(fresh_points, near, ESP.here.x, ESP.here.y, ESP.here.z)
-			if not ok then log_("xyz ESP: " .. tostring(err)) end
+local A= nil
+local function B(C)
+local D, E = 0.0, 0
+	A = function(F)
+		if not aa() or not vise.native.available() then p.here = nil return end
+		w()
+		if not p.here then return end
+		E += 1
+		if E % 3 == 0 then pcall(y) end
+		D -= F or 0.0
+		if D <= 0 then
+			D = 0.2
+			local G, H = pcall(x, C, p.here.x, p.here.y, p.here.z)
+			if not G then i(_ZS[60] .. tostring(H)) end
 		end
-		if SLOW.key_just(CFG.xyz_save_key) then xyz_write() end
+		if l.key_just(g.xyz_save_key) then z() end
 	end
-	if not UI then return end
-	UI.hud(function(_dt: number)
-		local at = ESP.here
-		if not at or not xyz_on() or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
-		local Draw = UI.draw
-		local okc, used = pcall(function() return (Draw :: any).count() end)
-		local left = math.clamp(345 - (okc and type(used) == "number" and used or 150), 60, 170) -- letters
-		local size = Draw.cap_size and Draw.cap_size(13, "condensed") or 19
-		local function text(s: string, x: number, y: number, c: any, align: string): () left -= #string.gsub(s, " ", "") Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
-		local WHITE, GOLD, CYAN = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
-		text(string.format("YOU %.2f %.2f %.2f H %.2f", at.x, at.y, at.z, at.h), 30, 520, WHITE, "left")
-		if ESP.aim then
-			text(string.format("AIM %.2f %.2f %.2f", ESP.aim.x, ESP.aim.y, ESP.aim.z), 30, 542, CYAN, "left")
-			Draw.shape("circle", Draw.width() / 2 - 3, 537, 6, 6, CYAN)
+	if not o then return end
+	o.hud(function(F)
+		local G = p.here
+		if not G or not aa() or l.big_puzzle or (o.busy and o.busy()) then return end
+		local H = o.draw
+		local I, J = pcall(function() return (H ).count() end)
+		local K = math.clamp(345 - (I and type(J) == _ZS[3] and J or 150), 60, 170)
+		local L = H.cap_size and H.cap_size(13, _ZS[35]) or 19
+		local function M(N, O, P, Q, R)K -= #string.gsub(N, " ", "") H.text(N, O, P, { size = L, face = _ZS[35], capline = true, align = R, color = Q }) end
+		local N, O, P = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
+		M(string.format(_ZS[61], G.x, G.y, G.z, G.h), 30, 520, N, "left")
+		if p.aim then
+			M(string.format(_ZS[62], p.aim.x, p.aim.y, p.aim.z), 30, 542, P, "left")
+			H.shape(_ZS[42], H.width() / 2 - 3, 537, 6, 6, P)
 		end
-		local bx, by, shown = buffer.create(4), buffer.create(4), 0
-		for _, p in ipairs(ESP.points) do
-			if shown >= 5 or left < #p.name + 22 then break end
-			local ok, vis = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2], p.x, p.y, p.z, bx, by)
-			local u, w = buffer.readf32(bx, 0), buffer.readf32(by, 0)
-			if ok and vis == true and u > 0 and u < 1 and w > 0 and w < 1 then
-				shown += 1
-				local sx, sy = u * Draw.width(), w * 1080
-				Draw.shape("circle", sx - 4, sy - 4, 8, 8, GOLD)
-				text(p.name, sx, sy - 40, GOLD, "center")
-				text(string.format("%.2f %.2f %.2f", p.x, p.y, p.z), sx, sy - 21, WHITE, "center")
+		local Q, R, S = buffer.create(4), buffer.create(4), 0
+		for T, U in ipairs(p.points) do
+			if S >= 5 or K < #U.name + 22 then break end
+			local V, W = pcall(vise.native.call, q[1], q[2], U.x, U.y, U.z, Q, R)
+			local X, Y = buffer.readf32(Q, 0), buffer.readf32(R, 0)
+			if V and W == true and X > 0 and X < 1 and Y > 0 and Y < 1 then
+				S += 1
+				local Z, _ = X * H.width(), Y * 1080
+				H.shape(_ZS[42], Z - 4, _ - 4, 8, 8, O)
+				M(U.name, Z, _ - 40, O, _ZS[36])
+				M(string.format(_ZS[63], U.x, U.y, U.z), Z, _ - 21, N, _ZS[36])
 			end
 		end
 	end)
 end
 
--- ===== 3. THE SMALL BANKS: borders, circles on the map =====
--- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
-function ESP.overlay(nearest_vault: any): ()
-	xyz_start(nearest_vault)
-	vise.on_tick(function(dt: number)
-		xyz_tick(dt)
-		if CFG.debug_esp == true and SLOW.key_just(CFG.esp_key) then ESP.all(ESP.hidden) end
-		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
-			ESP.borders = not ESP.borders
-			log_("boundary overlay " .. (ESP.borders and "on" or "off"))
-			if SLOW.page then SLOW.page:set_toggle("debug_overlay", ESP.borders) end
-			SLOW.save_settings()
+
+
+function p.overlay(C)
+B(C)
+	vise.on_tick(function(D)
+		A(D)
+		if g.debug_esp == true and l.key_just(g.esp_key) then p.all(p.hidden) end
+		if g.debug_esp == true and l.key_just(g.debug_key) then
+			p.borders = not p.borders
+			i(_ZS[64] .. (p.borders and "on" or "off"))
+			if l.page then l.page:set_toggle(_ZS[65], p.borders) end
+			l.save_settings()
 		end
 	end)
-	if UI then
-		UI.hud(function(dt: number)
-			local f = SLOW.ease("overlay", ESP.borders == true and CFG.debug_esp == true and not ESP.hidden, dt)
-			if f <= 0 then return end
-			local Draw = UI.draw
-			local cx, cy, cz = nat(N.CAM_COORD)
-			local rx, _, rz = nat(N.CAM_ROT, 2)
-			local at = SLOW.at
-			if type(cx) ~= "number" or type(rx) ~= "number" or not at then return end
-			if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
-			local v = nearest_vault(at.x, at.y, at.z, 200.0)
-			if not v then return end
-			local fov = 50
-			local focal = 540 / math.tan(math.rad(fov) / 2)
-			local W = Draw.width()
-			local sx, cxr, sr, cr = math.sin(rx), math.cos(rx), math.sin(rz), math.cos(rz)
-			local budget = 180
-			local function dot(x: number, y: number, z: number, c: any, s: number?)
-				local dx, dy, dz = x - cx, y - cy, z - cz
-				local depth = -dx * sr * cxr + dy * cr * cxr + dz * sx
-				if depth < 0.2 then return end
-				local px = W / 2 + (dx * cr + dy * sr) / depth * focal
-				local py = 540 - (dx * sr * sx - dy * cr * sx + dz * cxr) / depth * focal
-				if px < 0 or px > W or py < 0 or py > 1080 then return end
-				local d = s or 5
-				if budget <= 0 then return end
-				budget -= 1
-				Draw.shape("circle", px - d / 2, py - d / 2, d, d, c)
+	if o then
+		o.hud(function(D)
+			local E = l.ease(_ZS[66], p.borders == true and g.debug_esp == true and not p.hidden, D)
+			if E <= 0 then return end
+			local F = o.draw
+			local G, H, I = j(h.CAM_COORD)
+			local J, K, L = j(h.CAM_ROT, 2)
+			local M = l.at
+			if type(G) ~= _ZS[3] or type(J) ~= _ZS[3] or not M then return end
+			if math.abs(J) > 6.3 or math.abs(L) > 6.3 then J, L = math.rad(J), math.rad(L) end
+			local N = C(M.x, M.y, M.z, 200.0)
+			if not N then return end
+			local O = 50
+			local P = 540 / math.tan(math.rad(O) / 2)
+			local Q = F.width()
+			local R, S, T, U = math.sin(J), math.cos(J), math.sin(L), math.cos(L)
+			local V = 180
+			local function W(X, Y, Z, _, ab)
+				local ac, ad, ae = X - G, Y - H, Z - I
+				local af = -ac * T * S + ad * U * S + ae * R
+				if af < 0.2 then return end
+				local ag = Q / 2 + (ac * U + ad * T) / af * P
+				local ah = 540 - (ac * T * R - ad * U * R + ae * S) / af * P
+				if ag < 0 or ag > Q or ah < 0 or ah > 1080 then return end
+				local ai = ab or 5
+				if V <= 0 then return end
+				V -= 1
+				F.shape(_ZS[42], ag - ai / 2, ah - ai / 2, ai, ai, _)
 			end
-			local function line(x1, y1, z1, x2, y2, z2, c, s: number?)
-				local n = math.clamp(math.ceil(dist(x1, y1, z1, x2, y2, z2)), 2, 6)
-				for i = 0, n do
-					local t = i / n
-					dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t, c, s)
+			local function ab(ac, ad, ae, af, ag, ah, ai, X)
+				local Y = math.clamp(math.ceil(k(ac, ad, ae, af, ag, ah)), 2, 6)
+				for Z = 0, Y do
+					local _ = Z / Y
+					W(ac + (af - ac) * _, ad + (ag - ad) * _, ae + (ah - ae) * _, ai, X)
 				end
 			end
-			local function ring(o, r: number, c)
-				local n = 16
-				for i = 1, n do
-					local a = i / n * math.pi * 2
-					dot(o.x + math.cos(a) * r, o.y + math.sin(a) * r, o.z - 0.9, c)
+			local function ac(ad, ae, af)
+				local ag = 16
+				for ah = 1, ag do
+					local ai = ah / ag * math.pi * 2
+					W(ad.x + math.cos(ai) * ae, ad.y + math.sin(ai) * ae, ad.z - 0.9, af)
 				end
 			end
-			local GREEN, YELLOW, ORANGE = { 60, 255, 90, f }, { 255, 230, 40, f }, { 255, 140, 30, f }
-			local CYAN, RED, PURPLE = { 40, 220, 255, f }, { 255, 50, 50, f }, { 200, 90, 255, f }
-			local WHITE = { 255, 255, 255, f }
+			local ad, ae, af = { 60, 255, 90, E }, { 255, 230, 40, E }, { 255, 140, 30, E }
+			local ag, ah, ai = { 40, 220, 255, E }, { 255, 50, 50, E }, { 200, 90, 255, E }
+			local X = { 255, 255, 255, E }
 
-			-- VAULT box: same math as SLOW.in_box
-			local h = type(v.door.h) == "number" and v.door.h or 0
-			local fx, fy, ux, uy = -math.sin(h), math.cos(h), math.cos(h), math.sin(h)
-			local back, front = CFG.protect_start, CFG.protect_start + CFG.protect_depth
-			local lo, hi = CFG.protect_side - CFG.protect_width / 2, CFG.protect_side + CFG.protect_width / 2
-			local q = {}
-			local bx, by, bz = SLOW.center(v, "box")
-			for i, k in { { back, lo }, { front, lo }, { front, hi }, { back, hi } } do
-				q[i] = { x = bx + fx * k[1] + ux * k[2], y = by + fy * k[1] + uy * k[2] }
+
+			local Y = type(N.door.h) == _ZS[3] and N.door.h or 0
+			local Z, _, aj, ak = -math.sin(Y), math.cos(Y), math.cos(Y), math.sin(Y)
+			local al, am = g.protect_start, g.protect_start + g.protect_depth
+			local an, ao = g.protect_side - g.protect_width / 2, g.protect_side + g.protect_width / 2
+			local ap = {}
+			local aq, ar, as = l.center(N, "box")
+			for at, au in { { al, an }, { am, an }, { am, ao }, { al, ao } } do
+				ap[at] = { x = aq + Z * au[1] + aj * au[2], y = ar + _ * au[1] + ak * au[2] }
 			end
-			local low, high = bz - 0.9, bz + 2.0
-			for i = 1, 4 do
-				local a, b = q[i], q[i % 4 + 1]
-				line(a.x, a.y, low, b.x, b.y, low, GREEN)
-				line(a.x, a.y, high, b.x, b.y, high, GREEN)
-				line(a.x, a.y, low, a.x, a.y, high, GREEN)
+			local at, au = as - 0.9, as + 2.0
+			for av = 1, 4 do
+				local aw, ax = ap[av], ap[av % 4 + 1]
+				ab(aw.x, aw.y, at, ax.x, ax.y, at, ad)
+				ab(aw.x, aw.y, au, ax.x, ax.y, au, ad)
+				ab(aw.x, aw.y, at, aw.x, aw.y, au, ad)
 			end
 
-			ring(SLOW.spot(v, "door"), CFG.door_radius, YELLOW)
-			ring(SLOW.spot(v, "cancel"), CFG.cancel_radius, ORANGE)
-			if v.pc then ring(SLOW.spot(v, "pc"), CFG.pc_radius, CYAN) end
-			ring(SLOW.spot(v, "leave"), CFG.leave_radius, PURPLE)
-			-- red and white use the same points: a wide red band first, a thin white line on top of it
-			if v.area and #v.area >= 3 then
-				for pass = 2, 2 do
-					for i = 1, #v.area do
-						local a, b = v.area[i], v.area[i % #v.area + 1]
-						line(a.x, a.y, a.z - 0.9, b.x, b.y, b.z - 0.9, pass == 1 and RED or WHITE, pass == 1 and 12 or 4)
+			ac(l.spot(N, "door"), g.door_radius, ae)
+			ac(l.spot(N, _ZS[47]), g.cancel_radius, af)
+			if N.pc then ac(l.spot(N, "pc"), g.pc_radius, ag) end
+			ac(l.spot(N, "leave"), g.leave_radius, ai)
+
+			if N.area and #N.area >= 3 then
+				for av = 2, 2 do
+					for aw = 1, #N.area do
+						local ax, ay = N.area[aw], N.area[aw % #N.area + 1]
+						ab(ax.x, ax.y, ax.z - 0.9, ay.x, ay.y, ay.z - 0.9, av == 1 and ah or X, av == 1 and 12 or 4)
 					end
 				end
 			else
-				ring(SLOW.spot(v, "bank"), CFG.bank_radius, RED)
+				ac(l.spot(N, "bank"), g.bank_radius, ah)
 			end
 
-			local d = dist(at.x, at.y, at.z, v.door.x, v.door.y, v.door.z)
-			local function yes(b: boolean): string return b and "  [INSIDE]" or "" end
-			local rows = {
-				{ GREEN, "VAULT" .. yes(SLOW.in_box(v, at.x, at.y, at.z)) },
-				{ YELLOW, "DRILL" .. yes(SLOW.to(v, "door", at.x, at.y, at.z) <= CFG.door_radius) },
-				{ ORANGE, "CANCEL" .. yes(SLOW.to(v, "cancel", at.x, at.y, at.z) <= CFG.cancel_radius) },
-				{ CYAN, "PC" },
-				{ PURPLE, "LEAVE" .. yes(SLOW.to(v, "leave", at.x, at.y, at.z) <= CFG.leave_radius) },
-				{ WHITE, "BANK" .. yes(SLOW.in_bank(v, at.x, at.y, at.z)) },
-				{ WHITE, string.format("%.1f m", d) },
+			local av = k(M.x, M.y, M.z, N.door.x, N.door.y, N.door.z)
+			local function aw(ax)return ax and _ZS[67] or "" end
+			local ax = {
+				{ ad, "VAULT" .. aw(l.in_box(N, M.x, M.y, M.z)) },
+				{ ae, "DRILL" .. aw(l.to(N, "door", M.x, M.y, M.z) <= g.door_radius) },
+				{ af, _ZS[68] .. aw(l.to(N, _ZS[47], M.x, M.y, M.z) <= g.cancel_radius) },
+				{ ag, "PC" },
+				{ ai, "LEAVE" .. aw(l.to(N, "leave", M.x, M.y, M.z) <= g.leave_radius) },
+				{ X, "BANK" .. aw(l.in_bank(N, M.x, M.y, M.z)) },
+				{ X, string.format(_ZS[69], av) },
 			}
-			local size = Draw.cap_size and Draw.cap_size(14, "condensed") or 20
-			for i, r in rows do
-				local o = { size = size, face = "condensed", capline = true, color = r[1] }
-				local y = 300 + (i - 1) * 26
-				Draw.text(r[2], 30, y, o)
+			local ay = F.cap_size and F.cap_size(14, _ZS[35]) or 20
+			for az, aA in ax do
+				local aB = { size = ay, face = _ZS[35], capline = true, color = aA[1] }
+				local aC = 300 + (az - 1) * 26
+				F.text(aA[2], 30, aC, aB)
 			end
 		end)
 	end
 end
-function ESP.circles_clear()
-	if not ESP.circle_ids then return end
-	for idx, id in pairs(ESP.circle_ids) do
-		DeathSquad.blip_away(id) -- asked again until it is gone
-		ESP.circle_ids[idx] = nil
+function p.circles_clear()
+	if not p.circle_ids then return end
+	for ab, ac in pairs(p.circle_ids) do
+		e.blip_away(ac)
+		p.circle_ids[ab] = nil
 	end
 end
-function ESP.circles()
-	if not CFG.redzone_esp then
-		-- Once cleared, avoid even the cleanup call on every gameplay tick.
-		if ESP.circle_ids and next(ESP.circle_ids) ~= nil then ESP.circles_clear() end
+function p.circles()
+	if not g.redzone_esp then
+
+		if p.circle_ids and next(p.circle_ids) ~= nil then p.circles_clear() end
 		return
 	end
-	ESP.circle_ids = ESP.circle_ids or {}
-	for i = 1, #VAULTS do
-		if not ESP.circle_ids[i] then
-			local cx, cy, cz, r = SLOW.redzone_coords(i)
-			local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, cx, cy, cz, r, false)
-			if ok and type(id) == "number" and id ~= 0 then
-				ESP.circle_ids[i] = id
+	p.circle_ids = p.circle_ids or {}
+	for ab = 1, #m do
+		if not p.circle_ids[ab] then
+			local ac, ad, ae, af = l.redzone_coords(ab)
+			local ag, ah = pcall(vise.native.call, _ZS[70], _ZS[71], n.zone_style, ac, ad, ae, af, false)
+			if ag and type(ah) == _ZS[3] and ah ~= 0 then
+				p.circle_ids[ab] = ah
 			end
 		end
 	end
 end
 
--- ===== 4. THE BIG BANK: doors, rooms, cards =====
--- E = what ZED_BigAdapter.luau hands to every part of the Big One. SLOW, CFG and N are the big bank's OWN tables in here, not the ones above.
-function ESP.big_one(E: any): ()
-local CFG, LOGN, N, SLOW = E.CFG, E.LOGN, E.N, E.SLOW
-if not ESP.big_cfg then
-	ESP.big_cfg = CFG
-	if ESP.hidden then turn(CFG, BIG_SWITCHES, false) end
-end
-local dist, log_, nat = E.dist, E.log_, E.nat
 
--- Door ESP (big_one.door_esp): EVERY known door of the Big One, not only the card doors.
---   D1..D25 = the heist doors, X1..X77 = the other doors of the building: the names in big_one.doors (settings file);
---   V1 = the basement vault; X78.. = any further door the scan finds in the game's own door registry (see ESP.scan_*).
--- LOCKED / UNLOCKED / OPEN is read live from the game. "offset" = middle of the real door object minus its mark in heist_marks.
-ESP.DOORS = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any
-function ESP.door_near(x: number, y: number): boolean
-	return (x + 966) ^ 2 + (y + 1242) ^ 2 < 6400
+
+function p.big_one(ab)
+local ac, ad, ae, af = ab.CFG, ab.LOGN, ab.N, ab.SLOW
+if not p.big_cfg then
+	p.big_cfg = ac
+	if p.hidden then v(ac, t, false) end
 end
-function ESP.doors_build(): ()
-	local D = ESP.DOORS
-	D.all = {}
-	local ok, marks = SLOW.heist_data("heist_marks")
-	if not ok or type(marks) ~= "table" then marks = {} end
-	local number = {}
-	for n, d in (type(CFG.doors) == "table" and CFG.doors or {}) do if type(d) == "table" and d.id then number[d.id] = n end end
-	local free = 0
-	for _, n in number do free = math.max(free, n) end
-	local function add(id: string, name: string, m: any, kind: string): any
-		local rec = { id = id, name = name, m = m, kind = kind }
-		D.all[#D.all + 1], D.by[id] = rec, rec
-		return rec
+local ag, ah, ai = ab.dist, ab.log_, ab.nat
+
+
+
+
+
+p.DOORS = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 }
+function p.door_near(aj, ak)
+return (aj + 966) ^ 2 + (ak + 1242) ^ 2 < 6400
+end
+function p.doors_build()
+local aj = p.DOORS
+	aj.all = {}
+	local ak, al = af.heist_data(_ZS[72])
+	if not ak or type(al) ~= "table" then al = {} end
+	local am = {}
+	for an, ao in (type(ac.doors) == "table" and ac.doors or {}) do if type(ao) == "table" and ao.id then am[ao.id] = an end end
+	local an = 0
+	for ao, ap in am do an = math.max(an, ap) end
+	local function ao(ap, aq, ar, as)
+local at = { id = ap, name = aq, m = ar, kind = as }
+		aj.all[#aj.all + 1], aj.by[ap] = at, at
+		return at
 	end
-	for _, m in marks do
-		if type(m) == "table" and m.kind == "door_obj" and type(m.x) == "number" and type(m.door_id) == "string"
-			and #m.door_id > 3 and m.door_id ~= "0x0000000000000000" and not D.by[m.door_id] then
-			if type(m.model) == "string" and #m.model > 3 then D.models[string.upper(string.sub(m.model, 3))] = true end
-			local n = number[m.door_id]
-			if not n then free += 1 n = free end
-			local r = SLOW.door_listed(m.door_id)
-			SLOW.door_mark(m)
-			add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. n, m, r and not SLOW.door_modded(r) and "game" or SLOW.CARD_NAME[m.role or ""] and "card" or "free")
+	for ap, aq in al do
+		if type(aq) == "table" and aq.kind == _ZS[73] and type(aq.x) == _ZS[3] and type(aq.door_id) == _ZS[74]
+			and #aq.door_id > 3 and aq.door_id ~= _ZS[75] and not aj.by[aq.door_id] then
+			if type(aq.model) == _ZS[74] and #aq.model > 3 then aj.models[string.upper(string.sub(aq.model, 3))] = true end
+			local ar = am[aq.door_id]
+			if not ar then an += 1 ar = an end
+			local as = af.door_listed(aq.door_id)
+			af.door_mark(aq)
+			ao(aq.door_id, as and type(as.name) == _ZS[74] and as.name or "D" .. ar, aq, as and not af.door_modded(as) and "game" or af.CARD_NAME[aq.role or ""] and "card" or "free")
 		end
 	end
-	for _, m in SLOW.door_own(marks) do
-		local r = SLOW.door_listed(m.door_id)
-		add(m.door_id, r and type(r.name) == "string" and r.name or "D" .. (number[m.door_id] or 0), m, "card")
+	for ap, aq in af.door_own(al) do
+		local ar = af.door_listed(aq.door_id)
+		ao(aq.door_id, ar and type(ar.name) == _ZS[74] and ar.name or "D" .. (am[aq.door_id] or 0), aq, "card")
 	end
-	for _, m in marks do
-		if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then
-			D.models["35B017BFD2270403"] = true
-			add(SLOW.BANG.id, "V1", { x = m.x, y = m.y, z = m.z, h = m.h, model = "0x35B017BFD2270403" }, "vault")
+	for ap, aq in al do
+		if type(aq) == "table" and aq.kind == _ZS[76] and type(aq.x) == _ZS[3] then
+			aj.models[_ZS[77]] = true
+			ao(af.BANG.id, "V1", { x = aq.x, y = aq.y, z = aq.z, h = aq.h, model = _ZS[78] }, "vault")
 			break
 		end
 	end
-	-- modded = false: the door stays the way the game has it, the ESP only shows it
-	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and not SLOW.door_modded(d) and type(d.id) == "string" and not D.by[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
-			add(d.id, type(d.name) == "string" and d.name or "X", { x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, center = true }, "game")
+
+	for ap, aq in (type(ac.doors) == "table" and ac.doors or {}) do
+		if type(aq) == "table" and not af.door_modded(aq) and type(aq.id) == _ZS[74] and not aj.by[aq.id] and type(aq.x) == _ZS[3] and type(aq.y) == _ZS[3] and type(aq.z) == _ZS[3] then
+			ao(aq.id, type(aq.name) == _ZS[74] and aq.name or "X", { x = aq.x, y = aq.y, z = aq.z, h = tonumber(aq.h) or 0.0, center = true }, "game")
 		end
 	end
 end
--- What opens the door while it is locked. Kicking is the game's own action on any locked card door; the vault only takes the charge.
-function ESP.door_opens(rec: any): (string, boolean)
-	if rec.kind == "vault" then return "CHARGE ONLY", false end
-	if rec.kind == "new" then return ESP.door_kickable(rec.flags) and "KICK / NOT IN LIST" or "SEALED / NOT IN LIST", false end
-	if rec.kind == "game" then -- second value: can it be opened without a card (orange instead of red in the ESP)
-		local kick = SLOW.door_rule(rec.id).kick ~= false
-		return kick and "KICK" or "SEALED", kick
+
+function p.door_opens(aj)
+if aj.kind == "vault" then return _ZS[79], false end
+	if aj.kind == "new" then return p.door_kickable(aj.flags) and _ZS[80] or _ZS[81], false end
+	if aj.kind == "game" then
+		local ak = af.door_rule(aj.id).kick ~= false
+		return ak and "KICK" or _ZS[82], ak
 	end
-	if rec.kind ~= "card" then return "NO KEY", false end
-	local r, how = SLOW.door_rule(rec.id), {}
-	if r.button then
-		local asks = r.locked ~= false and r.keycard ~= false and not SLOW.cards.open[rec.id]
-		return asks and (rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") .. " AT THE SWITCH" or "THE GAME'S SWITCH", not asks
+	if aj.kind ~= "card" then return _ZS[83], false end
+	local ak, al = af.door_rule(aj.id), {}
+	if ak.button then
+		local am = ak.locked ~= false and ak.keycard ~= false and not af.cards.open[aj.id]
+		return am and (aj.m.role == "any" and _ZS[84] or aj.m.role == "card2" and _ZS[85] or _ZS[86]) .. _ZS[87] or _ZS[88], not am
 	end
-	if SLOW.door_words(r) then
-		local open = string.upper(SLOW.door_words(r))
-		if not SLOW.door_need(r) or SLOW.cards.open[rec.id] then return "PROMPT: " .. open, true end
-		return (r.keycard ~= false and (rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD") or "LOCKED") .. ", THEN " .. open, r.snap_gun ~= false or r.kick ~= false
+	if af.door_words(ak) then
+		local am = string.upper(af.door_words(ak))
+		if not af.door_need(ak) or af.cards.open[aj.id] then return _ZS[89] .. am, true end
+		return (ak.keycard ~= false and (aj.m.role == "any" and _ZS[84] or aj.m.role == "card2" and _ZS[85] or _ZS[86]) or _ZS[90]) .. _ZS[91] .. am, ak.snap_gun ~= false or ak.kick ~= false
 	end
-	if r.keycard ~= false then how[#how + 1] = rec.m.role == "any" and "ANY CARD" or rec.m.role == "card2" and "SERVER CARD" or "SEC CARD" end
-	if r.snap_gun ~= false then how[#how + 1] = "SNAP" end
-	if r.kick ~= false then how[#how + 1] = "KICK" end
-	if SLOW.door_rams(r) then how[#how + 1] = "RAM" end
-	if #how == 0 then how[1] = "NOTHING" end
-	return table.concat(how, " / "), r.snap_gun ~= false or r.kick ~= false or SLOW.door_rams(r)
+	if ak.keycard ~= false then al[#al + 1] = aj.m.role == "any" and _ZS[84] or aj.m.role == "card2" and _ZS[85] or _ZS[86] end
+	if ak.snap_gun ~= false then al[#al + 1] = "SNAP" end
+	if ak.kick ~= false then al[#al + 1] = "KICK" end
+	if af.door_rams(ak) then al[#al + 1] = "RAM" end
+	if #al == 0 then al[1] = _ZS[92] end
+	return table.concat(al, " / "), ak.snap_gun ~= false or ak.kick ~= false or af.door_rams(ak)
 end
--- Ties a door object to its line: same model as the line says, and it stands at the line's place. The game is not asked which door it is: that call
--- (OBJECT::_GET_DOOR_FROM_ENTITY) can end the game when the object is no door, or one that is just being taken away.
-function ESP.door_claim(e: any, rec: any): ()
-	if e == nil or not vise.native.handle_valid(e) then return end
-	local m = rec.m
-	local model = tostring(nat(N.GET_ENTITY_MODEL, e))
-	if type(m.model) ~= "string" or string.upper(model) ~= string.upper(m.model) then return end
-	local x, y, z = nat(N.GET_ENTITY_COORDS, e, true)
-	if type(x) ~= "number" or math.abs(z - m.z) > 2.0 or (x - m.x) ^ 2 + (y - m.y) ^ 2 > 6.8 then return end
-	for _, o in ESP.DOORS.all do -- two doors of one model side by side: whose place is nearer gets it
-		if o ~= rec and type(o.m.model) == "string" and string.upper(o.m.model) == string.upper(m.model) and math.abs(o.m.z - m.z) < 1.0 then
-			local function off(q: any): number return (x - q.x + math.sin(tonumber(q.h) or 0.0) * 0.9) ^ 2 + (y - q.y - math.cos(tonumber(q.h) or 0.0) * 0.9) ^ 2 end
-			if o.e == e or not o.e and off(o.m) < off(m) then return end
+
+
+function p.door_claim(aj, ak)
+if aj == nil or not vise.native.handle_valid(aj) then return end
+	local al = ak.m
+	local am = tostring(ai(ae.GET_ENTITY_MODEL, aj))
+	if type(al.model) ~= _ZS[74] or string.upper(am) ~= string.upper(al.model) then return end
+	local an, ao, ap = ai(ae.GET_ENTITY_COORDS, aj, true)
+	if type(an) ~= _ZS[3] or math.abs(ap - al.z) > 2.0 or (an - al.x) ^ 2 + (ao - al.y) ^ 2 > 6.8 then return end
+	for aq, ar in p.DOORS.all do
+		if ar ~= ak and type(ar.m.model) == _ZS[74] and string.upper(ar.m.model) == string.upper(al.model) and math.abs(ar.m.z - al.z) < 1.0 then
+			local function as(at)return (an - at.x + math.sin(tonumber(at.h) or 0.0) * 0.9) ^ 2 + (ao - at.y - math.cos(tonumber(at.h) or 0.0) * 0.9) ^ 2 end
+			if ar.e == aj or not ar.e and as(ar.m) < as(al) then return end
 		end
 	end
-	ESP.door_bind(rec, e, model)
+	p.door_bind(ak, aj, am)
 end
--- Remembers the object of a door and where the middle of its model is.
-function ESP.door_bind(rec: any, e: any, model: string): ()
-	if rec.e ~= e then
-		rec.e, rec.model = e, model
-		local lo, hi = buffer.create(32), buffer.create(32)
-		if pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", model, lo, hi) then
-			rec.lo = { buffer.readf32(lo, 0), buffer.readf32(lo, 4), buffer.readf32(lo, 8) }
-			rec.hi = { buffer.readf32(hi, 0), buffer.readf32(hi, 4), buffer.readf32(hi, 8) }
-			rec.mid = { (buffer.readf32(lo, 0) + buffer.readf32(hi, 0)) / 2, (buffer.readf32(lo, 4) + buffer.readf32(hi, 4)) / 2,
-				(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
+
+function p.door_bind(aj, ak, al)
+if aj.e ~= ak then
+		aj.e, aj.model = ak, al
+		local am, an = buffer.create(32), buffer.create(32)
+		if pcall(vise.native.call, _ZS[93], _ZS[94], al, am, an) then
+			aj.lo = { buffer.readf32(am, 0), buffer.readf32(am, 4), buffer.readf32(am, 8) }
+			aj.hi = { buffer.readf32(an, 0), buffer.readf32(an, 4), buffer.readf32(an, 8) }
+			aj.mid = { (buffer.readf32(am, 0) + buffer.readf32(an, 0)) / 2, (buffer.readf32(am, 4) + buffer.readf32(an, 4)) / 2,
+				(buffer.readf32(am, 8) + buffer.readf32(an, 8)) / 2 }
 		end
 	end
-	-- compare the handle point of the settings list with the real door model
-	if rec.lo and not rec.told and rec.kind ~= "vault" then
-		rec.told = true
-		local r = SLOW.door_listed(rec.id)
-		local hx = math.abs(rec.lo[1]) > math.abs(rec.hi[1]) and rec.lo[1] + 0.1 or rec.hi[1] - 0.1
-		local wx, wy, wz = nat(N.OFFSET_IN_WORLD, e, hx, (rec.lo[2] + rec.hi[2]) / 2, rec.lo[3] + 1.0)
-		local g = r and r.handle
-		if type(wx) == "number" and type(wy) == "number" and type(wz) == "number" and math.abs(tonumber(nat(N.DOOR_GET_RATIO, rec.id)) or 0.0) < 0.02
-			and not (type(g) == "table" and dist(wx, wy, wz, tonumber(g[1]) or 0, tonumber(g[2]) or 0, tonumber(g[3]) or 0) < 0.15) then
-			LOGN.n = 0
-			log_(string.format("doors: handle of %s: the door model puts it at { %.2f, %.2f, %.2f }", tostring(rec.name), wx, wy, wz))
+
+	if aj.lo and not aj.told and aj.kind ~= "vault" then
+		aj.told = true
+		local am = af.door_listed(aj.id)
+		local an = math.abs(aj.lo[1]) > math.abs(aj.hi[1]) and aj.lo[1] + 0.1 or aj.hi[1] - 0.1
+		local ao, ap, aq = ai(ae.OFFSET_IN_WORLD, ak, an, (aj.lo[2] + aj.hi[2]) / 2, aj.lo[3] + 1.0)
+		local ar = am and am.handle
+		if type(ao) == _ZS[3] and type(ap) == _ZS[3] and type(aq) == _ZS[3] and math.abs(tonumber(ai(ae.DOOR_GET_RATIO, aj.id)) or 0.0) < 0.02
+			and not (type(ar) == "table" and ag(ao, ap, aq, tonumber(ar[1]) or 0, tonumber(ar[2]) or 0, tonumber(ar[3]) or 0) < 0.15) then
+			ad.n = 0
+			ah(string.format(_ZS[95], tostring(aj.name), ao, ap, aq))
 		end
 	end
 end
--- One listed door every 6 frames: its model next to its mark, else what the ray from the mark hits (the 45 m bulk scan matched none).
-function ESP.doors_find(ped, x: number, y: number, z: number): ()
-	local D = ESP.DOORS
-	if SLOW.FR.n % 6 ~= 0 then return end
-	for _ = 1, #D.all do
-		D.next = (D.next or 0) % #D.all + 1
-		local rec = D.all[D.next]
-		local m = rec.m
-		if not rec.e and type(m.model) == "string" and #m.model > 3 and dist(x, y, z, m.x, m.y, m.z) < 45.0 then
-			ESP.door_claim(Props.near(m.x, m.y, m.z, 2.6, m.model), rec)
-			if not rec.e then
-				local h = tonumber(m.h) or 0.0
-				ESP.door_claim((SLOW.ray(ped, m.x, m.y, m.z + 0.3, m.x - math.sin(h) * 4, m.y + math.cos(h) * 4, m.z + 0.3)), rec)
+
+function p.doors_find(aj, ak, al, am)
+local an = p.DOORS
+	if af.FR.n % 6 ~= 0 then return end
+	for ao = 1, #an.all do
+		an.next = (an.next or 0) % #an.all + 1
+		local ap = an.all[an.next]
+		local aq = ap.m
+		if not ap.e and type(aq.model) == _ZS[74] and #aq.model > 3 and ag(ak, al, am, aq.x, aq.y, aq.z) < 45.0 then
+			p.door_claim(b.near(aq.x, aq.y, aq.z, 2.6, aq.model), ap)
+			if not ap.e then
+				local ar = tonumber(aq.h) or 0.0
+				p.door_claim((af.ray(aj, aq.x, aq.y, aq.z + 0.3, aq.x - math.sin(ar) * 4, aq.y + math.cos(ar) * 4, aq.z + 0.3)), ap)
 			end
 			return
 		end
 	end
 end
--- DOOR SCAN. Every door of the map stands in one registry of the game (VISE docs, re-deep/world-doors-1.0.2.1.md): door id ->
--- record with the lock flags and the object. It is only READ here, with vise.memory; no door native is called on unknown objects.
--- Layout of build 1.0.2.1: count block at image+0x7C22880, object pool pointer at image+0xABBE2E8.
-ESP.SCAN = { wait = 60 } :: any
-function ESP.door_kickable(flags: number?): boolean
-	-- all of 0x10C0 must be set: kickable doors read 0x..1FC3 far away and 0x..10C3 close by. A single stray bit (0x01000201) is not enough.
-	return flags ~= nil and bit32.band(flags, 0x10C0) == 0x10C0
+
+
+
+p.SCAN = { wait = 60 }
+function p.door_kickable(aj)
+
+return aj ~= nil and bit32.band(aj, 0x10C0) == 0x10C0
 end
-function ESP.mem(at: number, size: number): any
-	local ok, b = pcall((vise :: any).memory.read, at, size)
-	return ok and b or nil
+function p.mem(aj, ak)
+local al, am = pcall((vise ).memory.read, aj, ak)
+	return al and am or nil
 end
-function ESP.mem_ptr(b: any, off: number): number
-	return buffer.readu32(b, off + 4) * 4294967296 + buffer.readu32(b, off)
+function p.mem_ptr(aj, ak)
+return buffer.readu32(aj, ak + 4) * 4294967296 + buffer.readu32(aj, ak)
 end
--- Starts one pass around a point. by_key = the player asked for it: every door in the sphere is written to the log.
-function ESP.scan_start(x: number, y: number, z: number, radius: number, by_key: boolean): boolean
-	local R = ESP.SCAN
-	if R.off then return false end
-	if not R.base then
-		local ok, v = pcall(vise.native.call, "VISE::_GAME_IMAGE_BASE", "->u64")
-		R.base = ok and type((vise :: any).memory) == "table" and tonumber(v) or nil
+
+function p.scan_start(aj, ak, al, am, an)
+local ao = p.SCAN
+	if ao.off then return false end
+	if not ao.base then
+		local ap, aq = pcall(vise.native.call, _ZS[96], "->u64")
+		ao.base = ap and type((vise ).memory) == "table" and tonumber(aq) or nil
 	end
-	local head = R.base and ESP.mem(R.base + 0x7C22880, 16)
-	local pool = R.base and ESP.mem(R.base + 0xABBE2E8, 8)
-	local groups, count = head and buffer.readu32(head, 0) or 0, head and buffer.readu32(head, 4) or 0
-	local first = head and ESP.mem_ptr(head, 8) or 0
-	local ph = pool and ESP.mem(ESP.mem_ptr(pool, 0), 0x38)
-	if groups < 1 or groups > 65536 or bit32.band(groups, groups - 1) ~= 0 or count > groups * 16 or first < 65536 or not ph then
-		R.off = true
-		LOGN.n = 0
-		log_(string.format("doors: SCAN UNAVAILABLE in this game / VISE build (image base %s, %d groups, %d doors)", tostring(R.base), groups, count))
+	local ap = ao.base and p.mem(ao.base + 0x7C22880, 16)
+	local aq = ao.base and p.mem(ao.base + 0xABBE2E8, 8)
+	local ar, as = ap and buffer.readu32(ap, 0) or 0, ap and buffer.readu32(ap, 4) or 0
+	local at = ap and p.mem_ptr(ap, 8) or 0
+	local au = aq and p.mem(p.mem_ptr(aq, 0), 0x38)
+	if ar < 1 or ar > 65536 or bit32.band(ar, ar - 1) ~= 0 or as > ar * 16 or at < 65536 or not au then
+		ao.off = true
+		ad.n = 0
+		ah(string.format(_ZS[97], tostring(ao.base), ar, as))
 		return false
 	end
-	R.items, R.stride, R.cap = ESP.mem_ptr(ph, 0), buffer.readu32(ph, 8), buffer.readu32(ph, 12)
-	R.slots, R.mask = ESP.mem_ptr(ph, 0x28), buffer.readu32(ph, 0x30)
-	local list = {}
-	for g = 0, groups - 1, 15 do
-		local n = math.min(15, groups - g)
-		local b = ESP.mem(first + g * 0x110, n * 0x110)
-		if b then
-			for k = 0, n - 1 do
-				for i = 0, 15 do
-					local ctrl, at = buffer.readu8(b, k * 0x110 + i), k * 0x110 + 16 + i * 16
-					local lo = buffer.readu32(b, at)
-					if ctrl < 128 and ctrl == bit32.band(lo, 0x7F) then
-						list[#list + 1] = { lo = lo, hi = buffer.readu32(b, at + 4), rec = ESP.mem_ptr(b, at + 8) }
+	ao.items, ao.stride, ao.cap = p.mem_ptr(au, 0), buffer.readu32(au, 8), buffer.readu32(au, 12)
+	ao.slots, ao.mask = p.mem_ptr(au, 0x28), buffer.readu32(au, 0x30)
+	local av = {}
+	for aw = 0, ar - 1, 15 do
+		local ax = math.min(15, ar - aw)
+		local ay = p.mem(at + aw * 0x110, ax * 0x110)
+		if ay then
+			for az = 0, ax - 1 do
+				for aA = 0, 15 do
+					local aB, aC = buffer.readu8(ay, az * 0x110 + aA), az * 0x110 + 16 + aA * 16
+					local C = buffer.readu32(ay, aC)
+					if aB < 128 and aB == bit32.band(C, 0x7F) then
+						av[#av + 1] = { lo = C, hi = buffer.readu32(ay, aC + 4), rec = p.mem_ptr(ay, aC + 8) }
 					end
 				end
 			end
 		end
 	end
-	R.list, R.at, R.hits, R.key = list, 0, {}, by_key
-	R.x, R.y, R.z, R.r = x, y, z, radius
+	ao.list, ao.at, ao.hits, ao.key = av, 0, {}, an
+	ao.x, ao.y, ao.z, ao.r = aj, ak, al, am
 	return true
 end
-function ESP.scan_step(ped, x: number, y: number, z: number): ()
-	local R, D = ESP.SCAN, ESP.DOORS
-	-- one waiting door per frame: find its object, then its middle, heading and (new doors) the line for the settings file
-	local rec = R.queue and table.remove(R.queue)
-	if rec then ESP.scan_bind(rec) end
-	if not R.list then
-		if R.off or CFG.door_scan_auto == false then return end
-		R.wait -= 1
-		if R.wait > 0 then return end
-		R.wait = 300
-		if CFG.door_scan_auto ~= false and ESP.door_near(x, y) then ESP.scan_start(x, y, z, tonumber(CFG.door_esp_range) or 80.0, false) end
+function p.scan_step(aj, ak, al, am)
+local an, ao = p.SCAN, p.DOORS
+
+	local ap = an.queue and table.remove(an.queue)
+	if ap then p.scan_bind(ap) end
+	if not an.list then
+		if an.off or ac.door_scan_auto == false then return end
+		an.wait -= 1
+		if an.wait > 0 then return end
+		an.wait = 300
+		if ac.door_scan_auto ~= false and p.door_near(ak, al) then p.scan_start(ak, al, am, tonumber(ac.door_esp_range) or 80.0, false) end
 		return
 	end
-	for _ = 1, 120 do
-		if R.at >= #R.list then break end
-		R.at += 1
-		local d = R.list[R.at]
-		local b = d.rec > 65536 and ESP.mem(d.rec, 0x38)
-		if b and buffer.readu32(b, 0x10) == d.lo and buffer.readu32(b, 0x14) == d.hi then
-			local h = buffer.readu32(b, 0x2C)
-			local idx = bit32.band(h, 0x1FFFF)
-			local slot = idx < R.cap and ESP.mem(R.slots + idx * 4, 4)
-			local word = slot and buffer.readu32(slot, 0) or 0
-			if slot and bit32.band(word, R.mask) == R.mask and bit32.band(word, 0x07FE0000) == bit32.band(h, 0xFFFE0000) then
-				local o = ESP.mem(R.items + idx * R.stride, 0x80)
-				if o and buffer.readu8(o, 0x30) == 4 then
-					local ox = buffer.readf32(o, 0x70) + 32.0 * buffer.readi16(o, 0x7C)
-					local oy = buffer.readf32(o, 0x74) + 32.0 * buffer.readi16(o, 0x7E)
-					local oz = buffer.readf32(o, 0x78)
-					if dist(R.x, R.y, R.z, ox, oy, oz) <= R.r then
-						R.hits[#R.hits + 1] = { id = string.format("0x%08X%08X", d.hi, d.lo), x = ox, y = oy, z = oz, flags = buffer.readu32(b, 0x34) }
+	for aq = 1, 120 do
+		if an.at >= #an.list then break end
+		an.at += 1
+		local ar = an.list[an.at]
+		local as = ar.rec > 65536 and p.mem(ar.rec, 0x38)
+		if as and buffer.readu32(as, 0x10) == ar.lo and buffer.readu32(as, 0x14) == ar.hi then
+			local at = buffer.readu32(as, 0x2C)
+			local au = bit32.band(at, 0x1FFFF)
+			local av = au < an.cap and p.mem(an.slots + au * 4, 4)
+			local aw = av and buffer.readu32(av, 0) or 0
+			if av and bit32.band(aw, an.mask) == an.mask and bit32.band(aw, 0x07FE0000) == bit32.band(at, 0xFFFE0000) then
+				local ax = p.mem(an.items + au * an.stride, 0x80)
+				if ax and buffer.readu8(ax, 0x30) == 4 then
+					local ay = buffer.readf32(ax, 0x70) + 32.0 * buffer.readi16(ax, 0x7C)
+					local az = buffer.readf32(ax, 0x74) + 32.0 * buffer.readi16(ax, 0x7E)
+					local aA = buffer.readf32(ax, 0x78)
+					if ag(an.x, an.y, an.z, ay, az, aA) <= an.r then
+						an.hits[#an.hits + 1] = { id = string.format(_ZS[98], ar.hi, ar.lo), x = ay, y = az, z = aA, flags = buffer.readu32(as, 0x34) }
 					end
 				end
 			end
 		end
 	end
-	if R.at < #R.list then return end
-	-- pass finished
-	local total, new, known = #R.list, 0, 0
-	R.list = nil
-	R.queue = R.queue or {}
-	if not R.names then
-		local ok, had = pcall(vise.storage.get, "zed_big_door_names")
-		R.names = ok and type(had) == "table" and had or {}
+	if an.at < #an.list then return end
+
+	local aq, ar, as = #an.list, 0, 0
+	an.list = nil
+	an.queue = an.queue or {}
+	if not an.names then
+		local at, au = pcall(vise.storage.get, _ZS[99])
+		an.names = at and type(au) == "table" and au or {}
 	end
-	local top = 0
-	for _, n in R.names do top = math.max(top, tonumber(n) or 0) end
-	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
-		if type(d) == "table" and type(d.name) == "string" then top = math.max(top, tonumber(string.match(d.name, "^X(%d+)$")) or 0) end
+	local at = 0
+	for au, av in an.names do at = math.max(at, tonumber(av) or 0) end
+	for au, av in (type(ac.doors) == "table" and ac.doors or {}) do
+		if type(av) == "table" and type(av.name) == _ZS[74] then at = math.max(at, tonumber(string.match(av.name, _ZS[100])) or 0) end
 	end
-	local saved = false
-	for _, hit in R.hits do
-		local r = D.by[hit.id]
-		if not r and (R.key or (hit.x + 966) ^ 2 + (hit.y + 1242) ^ 2 < 2500) then
-			if not R.names[hit.id] then top += 1 R.names[hit.id] = top saved = true end
-			r = { id = hit.id, name = "X" .. tostring(R.names[hit.id]), kind = "new", fresh = true, m = { x = hit.x, y = hit.y, z = hit.z + 1.0, h = 0.0, center = true } }
-			D.all[#D.all + 1], D.by[hit.id] = r, r
-			D.extra += 1
-			new += 1
+	local au = false
+	for av, aw in an.hits do
+		local ax = ao.by[aw.id]
+		if not ax and (an.key or (aw.x + 966) ^ 2 + (aw.y + 1242) ^ 2 < 2500) then
+			if not an.names[aw.id] then at += 1 an.names[aw.id] = at au = true end
+			ax = { id = aw.id, name = "X" .. tostring(an.names[aw.id]), kind = "new", fresh = true, m = { x = aw.x, y = aw.y, z = aw.z + 1.0, h = 0.0, center = true } }
+			ao.all[#ao.all + 1], ao.by[aw.id] = ax, ax
+			ao.extra += 1
+			ar += 1
 		end
-		if r then
-			known += 1
-			r.flags, r.ox, r.oy, r.oz = hit.flags, hit.x, hit.y, hit.z
-			if R.key then r.report = true end
-			if (not r.e or r.report) and not table.find(R.queue, r) then table.insert(R.queue, r) end
+		if ax then
+			as += 1
+			ax.flags, ax.ox, ax.oy, ax.oz = aw.flags, aw.x, aw.y, aw.z
+			if an.key then ax.report = true end
+			if (not ax.e or ax.report) and not table.find(an.queue, ax) then table.insert(an.queue, ax) end
 		end
 	end
-	if saved then pcall(vise.storage.set, "zed_big_door_names", R.names) end
-	D.passes += 1
-	if R.key or new > 0 then
-		LOGN.n = 0
-		log_(string.format("doors: SCAN of %.0f m around %.1f, %.1f, %.1f: %d door(s), %d new (the game knows %d on the map)", R.r, R.x, R.y, R.z, #R.hits, new, total))
+	if au then pcall(vise.storage.set, _ZS[99], an.names) end
+	ao.passes += 1
+	if an.key or ar > 0 then
+		ad.n = 0
+		ah(string.format(_ZS[101], an.r, an.x, an.y, an.z, #an.hits, ar, aq))
 	end
-	if R.key then Notice.show("doors_scanned", #R.hits, R.r, new) end
+	if an.key then d.show(_ZS[102], #an.hits, an.r, ar) end
 end
-function ESP.scan_bind(rec: any): ()
-	local ok, e = pcall(vise.native.call, "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32->h", 2, rec.ox, rec.oy, rec.oz, 0.1)
-	if ok and e ~= nil and vise.native.handle_valid(e) then
-		ESP.door_bind(rec, e, tostring(nat(N.GET_ENTITY_MODEL, e)))
-		if rec.m.center and rec.kind == "new" then
-			local mid = rec.mid or { 0.0, 0.0, 1.0 }
-			local cx, cy, cz = nat(N.OFFSET_IN_WORLD, e, mid[1], mid[2], mid[3])
-			if type(cx) == "number" and type(cy) == "number" and type(cz) == "number" then rec.m.x, rec.m.y, rec.m.z = cx, cy, cz end
-			rec.m.h = tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0
+function p.scan_bind(aj)
+local ak, al = pcall(vise.native.call, _ZS[103], _ZS[104], 2, aj.ox, aj.oy, aj.oz, 0.1)
+	if ak and al ~= nil and vise.native.handle_valid(al) then
+		p.door_bind(aj, al, tostring(ai(ae.GET_ENTITY_MODEL, al)))
+		if aj.m.center and aj.kind == "new" then
+			local am = aj.mid or { 0.0, 0.0, 1.0 }
+			local an, ao, ap = ai(ae.OFFSET_IN_WORLD, al, am[1], am[2], am[3])
+			if type(an) == _ZS[3] and type(ao) == _ZS[3] and type(ap) == _ZS[3] then aj.m.x, aj.m.y, aj.m.z = an, ao, ap end
+			aj.m.h = tonumber(ai(ae.GET_ENTITY_HEADING, al)) or 0.0
 		end
 	end
-	if not rec.fresh and not rec.report then return end
-	local listed = SLOW.door_listed(rec.id) ~= nil or rec.kind == "vault"
-	local locked = bit32.band(rec.flags or 0, 1) == 1
-	LOGN.n = 0
-	if listed then
-		log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz))
+	if not aj.fresh and not aj.report then return end
+	local am = af.door_listed(aj.id) ~= nil or aj.kind == "vault"
+	local an = bit32.band(aj.flags or 0, 1) == 1
+	ad.n = 0
+	if am then
+		ah(string.format(_ZS[105], aj.name, aj.id, an and _ZS[106] or _ZS[107], aj.flags or 0, aj.ox, aj.oy, aj.oz))
 	else
-		log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", modded = false, locked = %s, keycard = true, card = 1, snap_gun = true, kick = %s, rammable = false, alarm = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
-			rec.id, rec.name, tostring(locked), tostring(not locked or ESP.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h))
-		log_(string.format("doors: scan: %s flags 0x%08X, model %s", rec.name, rec.flags or 0, tostring(rec.model)))
+		ah(string.format(_ZS[108],
+			aj.id, aj.name, tostring(an), tostring(not an or p.door_kickable(aj.flags)), aj.m.x, aj.m.y, aj.m.z, aj.m.h))
+		ah(string.format(_ZS[109], aj.name, aj.flags or 0, tostring(aj.model)))
 	end
-	rec.fresh, rec.report = nil, nil
+	aj.fresh, aj.report = nil, nil
 end
-function ESP.doors_fill(x: number, y: number, z: number): ()
-	local C, D = SLOW.cards, ESP.DOORS
-	D.on = CFG.door_esp == true
-	if not D.on then D.list = {} return end
-	if not D.all then ESP.doors_build() end
-	local list, range = {}, tonumber(CFG.door_esp_range) or 80.0
-	D.detail = tonumber(CFG.door_esp_label_range) or 12.0
-	D.fills = (D.fills or 0) + 1
-	for n, rec in D.all do
-		local m = rec.m
-		local gap = dist(x, y, z, m.x, m.y, m.z)
-		if gap >= range or (CFG.door_esp_same_floor == true and math.abs(z - m.z) > 2.5) then
-			rec.row = nil
-		elseif rec.row and gap > 20.0 and (D.fills + n) % 4 ~= 0 then
-			rec.row.d = dist(x, y, z, rec.row.x, rec.row.y, rec.row.z - 0.65)
-			list[#list + 1] = rec.row
+function p.doors_fill(aj, ak, al)
+local am, an = af.cards, p.DOORS
+	an.on = ac.door_esp == true
+	if not an.on then an.list = {} return end
+	if not an.all then p.doors_build() end
+	local ao, ap = {}, tonumber(ac.door_esp_range) or 80.0
+	an.detail = tonumber(ac.door_esp_label_range) or 12.0
+	an.fills = (an.fills or 0) + 1
+	for aq, ar in an.all do
+		local as = ar.m
+		local at = ag(aj, ak, al, as.x, as.y, as.z)
+		if at >= ap or (ac.door_esp_same_floor == true and math.abs(al - as.z) > 2.5) then
+			ar.row = nil
+		elseif ar.row and at > 20.0 and (an.fills + aq) % 4 ~= 0 then
+			ar.row.d = ag(aj, ak, al, ar.row.x, ar.row.y, ar.row.z - 0.65)
+			ao[#ao + 1] = ar.row
 		else
-			local h = tonumber(m.h) or 0.0
-			local wx, wy, wz = m.x - math.sin(h) * 0.9, m.y + math.cos(h) * 0.9, m.z + 0.2
-			if m.center then wx, wy, wz = m.x, m.y, m.z end
-			if rec.e and not (vise.native.handle_valid(rec.e) and nat(N.ENTITY_EXISTS, rec.e) == true) then rec.e = nil end
-			if rec.e then
-				local mid = rec.mid or { 0.0, 0.0, 1.0 }
-				local ox, oy, oz = nat(N.OFFSET_IN_WORLD, rec.e, mid[1], mid[2], mid[3])
-				if type(ox) == "number" and type(oy) == "number" and type(oz) == "number" then
-					wx, wy, wz = ox, oy, oz
-					-- the offset is measured once, while the door still hangs shut
-					rec.off = rec.off or { ox - m.x, oy - m.y, oz - m.z }
+			local au = tonumber(as.h) or 0.0
+			local av, aw, ax = as.x - math.sin(au) * 0.9, as.y + math.cos(au) * 0.9, as.z + 0.2
+			if as.center then av, aw, ax = as.x, as.y, as.z end
+			if ar.e and not (vise.native.handle_valid(ar.e) and ai(ae.ENTITY_EXISTS, ar.e) == true) then ar.e = nil end
+			if ar.e then
+				local ay = ar.mid or { 0.0, 0.0, 1.0 }
+				local az, aA, aB = ai(ae.OFFSET_IN_WORLD, ar.e, ay[1], ay[2], ay[3])
+				if type(az) == _ZS[3] and type(aA) == _ZS[3] and type(aB) == _ZS[3] then
+					av, aw, ax = az, aA, aB
+
+					ar.off = ar.off or { az - as.x, aA - as.y, aB - as.z }
 				end
 			end
-			local locked = nat(N.DOOR_IS_LOCKED, rec.id) == true
-			local ratio = math.abs(tonumber(nat(N.DOOR_GET_RATIO, rec.id)) or 0.0)
-			if rec.kind == "vault" then locked = ratio <= 0.08 end -- its lock flag reads "unlocked" while it is shut; only the charge moves it
-			local state = ratio > 0.08 and "OPEN" or locked and "LOCKED" or "UNLOCKED"
-			local opens, snap = ESP.door_opens(rec)
-			local kicked = rec.kind == "card" and C.forced and C.forced[rec.id] == true and SLOW.door_rule(rec.id).locked ~= false
-			if kicked then state = state .. " KICKED" end
-			local d = dist(x, y, z, wx, wy, wz)
-			local off = rec.off
-			list[#list + 1] = { x = wx, y = wy, z = wz + 0.65, d = d, -- above the handle, clear of the prompts
-				 open = not (locked and ratio <= 0.08), snap = snap,
-				name = rec.name, text = rec.name .. " " .. state, line2 = (locked or rec.kind == "card") and opens or rec.kind == "new" and "NOT IN LIST" or "FREE",
-				line3 = string.format("%.1f %.1f %.1f", wx, wy, wz),
-				line4 = off and string.format("OFF %.1f %.1f %.1f", off[1], off[2], off[3]) or "OFF ?" }
-			rec.row = list[#list]
-			-- one full line per door in the log, again only when its state changes (not for the doors the mod leaves alone)
-			local mark_state = tostring(locked) .. tostring(kicked == true) .. tostring(rec.off ~= nil)
-			if rec.kind ~= "game" and rec.logged ~= mark_state and (rec.e or D.passes > 1) then
-				rec.logged = mark_state
-				LOGN.n = 0
-				log_(string.format("doors: %s id %s %s | opens with: %s | mark %.2f, %.2f, %.2f heading %.2f | door %.2f, %.2f, %.2f | offset %s | object %s", rec.name, rec.id, state,
-					list[#list].line2, m.x, m.y, m.z, h, wx, wy, wz, off and string.format("%.2f, %.2f, %.2f", off[1], off[2], off[3]) or "unknown",
-					rec.e and tostring(rec.model) or "not matched yet"))
+			local ay = ai(ae.DOOR_IS_LOCKED, ar.id) == true
+			local az = math.abs(tonumber(ai(ae.DOOR_GET_RATIO, ar.id)) or 0.0)
+			if ar.kind == "vault" then ay = az <= 0.08 end
+			local aA = az > 0.08 and "OPEN" or ay and _ZS[90] or _ZS[110]
+			local aB, aC = p.door_opens(ar)
+			local C = ar.kind == "card" and am.forced and am.forced[ar.id] == true and af.door_rule(ar.id).locked ~= false
+			if C then aA = aA .. _ZS[111] end
+			local D = ag(aj, ak, al, av, aw, ax)
+			local E = ar.off
+			ao[#ao + 1] = { x = av, y = aw, z = ax + 0.65, d = D,
+				 open = not (ay and az <= 0.08), snap = aC,
+				name = ar.name, text = ar.name .. " " .. aA, line2 = (ay or ar.kind == "card") and aB or ar.kind == "new" and _ZS[112] or "FREE",
+				line3 = string.format(_ZS[113], av, aw, ax),
+				line4 = E and string.format(_ZS[114], E[1], E[2], E[3]) or "OFF ?" }
+			ar.row = ao[#ao]
+
+			local F = tostring(ay) .. tostring(C == true) .. tostring(ar.off ~= nil)
+			if ar.kind ~= "game" and ar.logged ~= F and (ar.e or an.passes > 1) then
+				ar.logged = F
+				ad.n = 0
+				ah(string.format(_ZS[115], ar.name, ar.id, aA,
+					ao[#ao].line2, as.x, as.y, as.z, au, av, aw, ax, E and string.format(_ZS[116], E[1], E[2], E[3]) or _ZS[117],
+					ar.e and tostring(ar.model) or _ZS[118]))
 			end
 		end
 	end
-	table.sort(list, function(a, b) return a.d < b.d end)
-	D.list = list
+	table.sort(ao, function(aq, ar) return aq.d < ar.d end)
+	an.list = ao
 end
--- BOUNDARY ESP (big_one.room_esp): the outline of every room the guards go by, as dots on the floor in the colour of its kind, plus the police
--- red zone around the bank. The dots stand 12 cm inside their room, so two rooms sharing a wall show two lines. Drawn by
--- ESP.start; here only the nearest dots are picked, four times a second.
-ESP.ROOMS = { list = {}, labels = {}, on = false } :: any
-function ESP.room_list(): any return SLOW.room_load() end -- for the xyz ESP
-function ESP.rooms_build(): ()
-	local R = ESP.ROOMS
-	R.all = {}
-	local function row(kind: string, z: number, pts: any, gap: number, inset: number): ()
-		local area = 0.0
-		for i, a in pts do
-			local b = pts[i % #pts + 1]
-			area += a.x * b.y - b.x * a.y
+
+
+
+p.ROOMS = { list = {}, labels = {}, on = false }
+function p.room_list()return af.room_load() end
+function p.rooms_build()
+local aj = p.ROOMS
+	aj.all = {}
+	local function ak(al, am, an, ao, ap)
+local aq = 0.0
+		for ar, as in an do
+			local at = an[ar % #an + 1]
+			aq += as.x * at.y - at.x * as.y
 		end
-		local s = area >= 0 and 1 or -1 -- which side of an edge is inside
-		local dots = {}
-		for i, a in pts do
-			local b = pts[i % #pts + 1]
-			local dx, dy = b.x - a.x, b.y - a.y
-			local len = math.sqrt(dx * dx + dy * dy)
-			local n = math.max(1, math.floor(len / gap + 0.5))
-			for k = 0, len > 0.05 and n - 1 or -1 do
-				local t = (k + 0.5) / n
-				dots[#dots + 1] = { x = a.x + dx * t - dy / len * s * inset, y = a.y + dy * t + dx / len * s * inset, z = (a.z or z) + ((b.z or z) - (a.z or z)) * t - 0.9, kind = kind }
+		local ar = aq >= 0 and 1 or -1
+		local as = {}
+		for at, au in an do
+			local av = an[at % #an + 1]
+			local aw, ax = av.x - au.x, av.y - au.y
+			local ay = math.sqrt(aw * aw + ax * ax)
+			local az = math.max(1, math.floor(ay / ao + 0.5))
+			for aA = 0, ay > 0.05 and az - 1 or -1 do
+				local aB = (aA + 0.5) / az
+				as[#as + 1] = { x = au.x + aw * aB - ax / ay * ar * ap, y = au.y + ax * aB + aw / ay * ar * ap, z = (au.z or am) + ((av.z or am) - (au.z or am)) * aB - 0.9, kind = al }
 			end
 		end
-		R.all[#R.all + 1] = { kind = kind, z = z, dots = dots }
+		aj.all[#aj.all + 1] = { kind = al, z = am, dots = as }
 	end
-	for _, r in SLOW.room_load() do
-		if #r.pts >= 3 then row(r.kind, r.z, r.pts, 0.8, 0.12) end
+	for al, am in af.room_load() do
+		if #am.pts >= 3 then ak(am.kind, am.z, am.pts, 0.8, 0.12) end
 	end
-	local ring = {}
-	for i = 1, 48 do ring[i] = { x = -960.6 + 45.0 * math.cos(i / 24 * math.pi), y = -1241.0 + 45.0 * math.sin(i / 24 * math.pi) } end
-	row("redzone", 5.6, ring, 3.0, 0.0)
+	local al = {}
+	for am = 1, 48 do al[am] = { x = -960.6 + 45.0 * math.cos(am / 24 * math.pi), y = -1241.0 + 45.0 * math.sin(am / 24 * math.pi) } end
+	ak(_ZS[119], 5.6, al, 3.0, 0.0)
 end
--- CARD FINDER (big_one.card_esp): the cards she still needs and the computer that writes the blank one, with distance and floor.
-function ESP.card_goals(x: number, y: number, z: number): any
-	local C, out = SLOW.cards, {}
-	if CFG.card_esp ~= true or SLOW.REST.closed then return out end
-	for _, m in C.list or {} do
-		local role = SLOW.CARD_KIND[m.kind]
-		if role and not C.have[role] and not (role == "blank" and C.have.card2) then
-			out[#out + 1] = { x = m.x, y = m.y, z = m.z + 0.25, name = SLOW.CARD_NAME[role], text = SLOW.where_text(x, y, z, m) }
+
+function p.card_goals(aj, ak, al)
+local am, an = af.cards, {}
+	if ac.card_esp ~= true or af.REST.closed then return an end
+	for ao, ap in am.list or {} do
+		local aq = af.CARD_KIND[ap.kind]
+		if aq and not am.have[aq] and not (aq == "blank" and am.have.card2) then
+			an[#an + 1] = { x = ap.x, y = ap.y, z = ap.z + 0.25, name = af.CARD_NAME[aq], text = af.where_text(aj, ak, al, ap) }
 		end
 	end
-	if C.office and C.have.blank and not C.have.card2 then
-		out[#out + 1] = { x = C.office.x, y = C.office.y, z = C.office.z + 0.3, name = "CARD WRITER", text = SLOW.where_text(x, y, z, C.office) }
+	if am.office and am.have.blank and not am.have.card2 then
+		an[#an + 1] = { x = am.office.x, y = am.office.y, z = am.office.z + 0.3, name = _ZS[120], text = af.where_text(aj, ak, al, am.office) }
 	end
-	return out
+	return an
 end
-function ESP.rooms_fill(x: number, y: number, z: number): ()
-	local R = ESP.ROOMS
-	R.items = (x + 960.6) ^ 2 + (y + 1241.0) ^ 2 < 3600.0 and ESP.card_goals(x, y, z) or {}
-	R.on = CFG.room_esp == true
-	if not R.on then R.list, R.labels = {}, {} return end
-	if not R.all then ESP.rooms_build() end
-	local range = tonumber(CFG.room_esp_range) or 25.0
-	local list, labels = {}, {}
-	for _, r in R.all do
-		if math.abs(z - r.z) < 2.6 or r.kind == "redzone" then
-			local reach = r.kind == "redzone" and 60.0 or range
-			local near = nil
-			for _, d in r.dots do
-				local gap = math.sqrt((d.x - x) ^ 2 + (d.y - y) ^ 2)
-				if gap < reach then
-					d.d = gap
-					list[#list + 1] = d
-					if not near or gap < near.d then near = d end
+function p.rooms_fill(aj, ak, al)
+local am = p.ROOMS
+	am.items = (aj + 960.6) ^ 2 + (ak + 1241.0) ^ 2 < 3600.0 and p.card_goals(aj, ak, al) or {}
+	am.on = ac.room_esp == true
+	if not am.on then am.list, am.labels = {}, {} return end
+	if not am.all then p.rooms_build() end
+	local an = tonumber(ac.room_esp_range) or 25.0
+	local ao, ap = {}, {}
+	for aq, ar in am.all do
+		if math.abs(al - ar.z) < 2.6 or ar.kind == _ZS[119] then
+			local as = ar.kind == _ZS[119] and 60.0 or an
+			local at = nil
+			for au, av in ar.dots do
+				local aw = math.sqrt((av.x - aj) ^ 2 + (av.y - ak) ^ 2)
+				if aw < as then
+					av.d = aw
+					ao[#ao + 1] = av
+					if not at or aw < at.d then at = av end
 				end
 			end
-			if near and near.d < 14.0 then labels[#labels + 1] = { x = near.x, y = near.y, z = near.z + 1.0, d = near.d, kind = r.kind, name = r.kind == "redzone" and "Red zone" or SLOW.ROOM_NAME[r.kind] } end
+			if at and at.d < 14.0 then ap[#ap + 1] = { x = at.x, y = at.y, z = at.z + 1.0, d = at.d, kind = ar.kind, name = ar.kind == _ZS[119] and _ZS[121] or af.ROOM_NAME[ar.kind] } end
 		end
 	end
-	table.sort(list, function(a, b) return a.d < b.d end)
-	table.sort(labels, function(a, b) return a.d < b.d end)
-	R.list, R.labels = list, labels
-	local here = SLOW.room_near(x, y, z)
-	local free = NPC.eye_zone(x, y, z)
-	R.here, R.free = here and here.kind or nil, free
-	R.name = here and SLOW.ROOM_NAME[here.kind] or "No room"
-	if not R.told then
-		R.told = true
-		LOGN.n = 0
-		log_(string.format("boundary ESP: %d rooms mapped, %d dots near her, she is in: %s (%s)", #R.all - 1, #list, R.name, free and "allowed" or "restricted"))
+	table.sort(ao, function(aq, ar) return aq.d < ar.d end)
+	table.sort(ap, function(aq, ar) return aq.d < ar.d end)
+	am.list, am.labels = ao, ap
+	local aq = af.room_near(aj, ak, al)
+	local ar = f.eye_zone(aj, ak, al)
+	am.here, am.free = aq and aq.kind or nil, ar
+	am.name = aq and af.ROOM_NAME[aq.kind] or _ZS[122]
+	if not am.told then
+		am.told = true
+		ad.n = 0
+		ah(string.format(_ZS[123], #am.all - 1, #ao, am.name, ar and _ZS[124] or _ZS[125]))
 	end
 end
 end
 
-return ESP
+return p
