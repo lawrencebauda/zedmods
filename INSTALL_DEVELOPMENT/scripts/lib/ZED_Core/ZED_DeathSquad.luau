@@ -24,6 +24,10 @@
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
 local Hud = require("ZED_Core/ZED_Hud")
 
+-- [PROTECTED: our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
 local ncall = Core.ncall -- vise.native.call, with the stopwatch while the log is on
 local SLOW = Core.SLOW -- only to read what the bank itself knows: zones, stars, the first robbery
@@ -4108,4 +4112,5 @@ function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm 
 	log_("[Big One] alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or there and "the units are still after her" or "our units are sent"))
 end
 
+-- [END PROTECTED: our police]
 return Squad

@@ -52,6 +52,8 @@
 -- Treat GTA V examples as incompatible unless independently verified for GTA VI.
 -- ============================================================================
 -- ZED_BankHeist configuration module: ZED_CopDeployments
+-- [PROTECTED: fallback numbers of our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+-- As of build .211, kept like this by wish of the owner (2026-12-31): see the top of ZED_DeathSquad.luau and AI_MODDING_CONTEXT.md, "Our police".
 return {
 	zone_patrol_enabled = true,    -- dispatch native cops toward the bank when the alarm trips
 	responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
@@ -130,3 +132,4 @@ return {
 	zone_foot_patrol_move_rate = 1.15, -- jog pace for officers patrolling an active alarm scene
 	zone_player_engage = true, -- engage wanted players inside this active red zone
 }
+-- [END PROTECTED: fallback numbers of our police]

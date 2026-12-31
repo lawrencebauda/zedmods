@@ -357,6 +357,10 @@ return {
 		zone_patrol_refresh = 5.0, -- seconds between police patrol/response dispatches in an active red zone
 		zone_player_engage = true, -- engage wanted players inside this active red zone
 		responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
+		-- [PROTECTED: numbers of our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_despawn_distance = 600.0, -- metres: officers and the helicopter who are after you are taken away when they are further from you than this
 		zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars are gone before the units end the pursuit (also after the red zone)
@@ -428,6 +432,7 @@ return {
 		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
+		-- [END PROTECTED: numbers of our police]
 	},
 
 	-- ========================================================================
@@ -435,6 +440,10 @@ return {
 	-- Model, spawn, orbit and pursuit flight, and sight/recognition.
 	-- ========================================================================
 	helicopter = {
+		-- [PROTECTED: numbers of the helicopter] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
@@ -446,10 +455,16 @@ return {
 		zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
 		zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
+		-- [END PROTECTED: numbers of the helicopter]
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
+		-- [PROTECTED: what the helicopter sees] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
 		zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
+		-- [END PROTECTED: what the helicopter sees]
 	},
 
 	-- ========================================================================

@@ -152,3 +152,21 @@ and `make_release.py`. `--accept` notes a new version, only after the owner aske
 - **`SET_COORDS` with `true, true, false`** (keep tasks, keep IK, no warp). With `false, false, false` hair and clothes fly about at every step.
 - Do not play a clip backwards by starting it again every frame: it flickers. `SET_ENTITY_VELOCITY` does not move her while she stands.
 - `vise.log` has a `drill:` and a `kneel:` line for every try: how far she was off, which part of the clip played, how far it moved her.
+
+## Our police (DQ officers, cars, chase, helicopter): finished, keep it
+The owner wants our police kept as they are in build .211 (commit `1aaa7d8`), and not changed again with every request.
+**Do not touch them because of another request.** Only when the owner asks for a change of the police itself, and then only that one thing. Protected: all of `ZED_DeathSquad.luau`,
+the police numbers in `ZED_Settings.luau`, and `ZED_CopDeployments.luau`. `python3 dev/check_protected.py` compares them with the approved ones; `--accept` only after the owner asked for the change.
+The same goes for the rest of the mod: change what the request names and leave everything else alone.
+
+| Part | How | Where |
+| :--- | :--- | :--- |
+| Chase | The game's own chase and ram orders; every second car rams near her. The game's combat order lets drivers stop and get out | `Squad.wheel` |
+| Catching up | Further behind = more power and faster corners | `Squad.GEARS`, `Squad.set_gear` |
+| Far behind and unseen | From 80 m, not on her screen: the car follows the line she has driven, up to 300 km/h; let go at 65 m or when she sees it | `Squad.trail`, `Squad.rail` |
+| Grip | Pressed onto the road, sideways speed fades, no extra pull while it slides | `Squad.hold_road` |
+| PIT | Pushes at a rear corner with the car's speed | `Squad.pit_car` |
+| Down | In a car that drives, one reading alone does not count; stunned men get up again; nobody is deleted out of a moving car | `Squad.down`, `officer_down` |
+| Radio | The game refuses some reports (it says false), then the next kind is tried | `Squad.radio` |
+
+Seen in the owner's log of build .211: cars catching up on her line at 175 to 239 km/h, a PIT that turned her 65 degrees, every chasing car with its driver. No script errors.

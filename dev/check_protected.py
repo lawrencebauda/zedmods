@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Guards finished parts of the mod that must not be changed by accident (wished by the owner, 2026-12-31): the drilling animation of the eight small banks.
+"""Guards finished parts of the mod that must not be changed by accident (wished by the owner, 2026-12-31): the drilling animation of the eight small banks
+and our police (ZED_DeathSquad.luau with its numbers).
 Such a part stands between two comments in INSTALL_DEVELOPMENT/:   -- [PROTECTED: name] ...   and   -- [END PROTECTED: name]
 Their code (comments do not count) has to be the one noted in dev/protected.json. dev/make_file_table.py and dev/make_release.py run this and stop if it is not.
 
@@ -27,7 +28,7 @@ def check():
     want, now = json.loads(NOTE.read_text(encoding="utf-8")), parts()
     bad = [f"  {v['file']}: {k}: " + ("changed" if k in now else "gone, or its comments are") for k, v in want.items() if now.get(k) != v]
     if bad:
-        sys.exit("STOP, a protected part of the mod was touched:\n" + "\n".join(bad) + "\nThe owner wants it kept as it is, see AI_MODDING_CONTEXT.md, \"Drilling at the eight small banks\"."
+        sys.exit("STOP, a protected part of the mod was touched:\n" + "\n".join(bad) + "\nThe owner wants it kept as it is, see AI_MODDING_CONTEXT.md, \"Drilling at the eight small banks\" and \"Our police\"."
                  "\nPut it back (git diff shows the change). Only if the owner asked for the change: python3 dev/check_protected.py --accept")
     print(f"protected parts: {len(want)} unchanged")
 
