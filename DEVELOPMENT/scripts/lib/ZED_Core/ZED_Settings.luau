@@ -68,6 +68,7 @@ return {
 		flow_animations = true, -- no pause between her last step and an animation (cards, PC, roof alarm, breaching charge, drill at Yasmani's); false = she stops first, as before
 		pause_in_missions = true, -- during a game (story) mission the mod stays out of the way; a robbery already running goes on
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
+		profile_cap_big = true, -- BIG BANK: while you rob it, and until its police have lost you, your criminal profile cannot fall below Psycho: never Irredeemable, which the game keeps for good. If you were Irredeemable before, it stays. false = the game decides
 		pro_points = 3, -- SMALL BANKS: points towards "Professional" in the game's criminal profile (10 at most) for a clean getaway: vault robbed and away without any wanted level; 0 = none
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)

@@ -20,7 +20,8 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 |---|---|---|---|---|
 | `ZED_Core` | Settings, natives, log and small helpers for every file; the shared table `Core.SLOW` | , Alarms, CopDeployments, Drills, Settings | - | all |
 | `ZED_Settings` | **The file to edit:** every switch and number, and the door list of the big bank | - | - | BigBank, Core |
-| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigBank, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Debug, Drilling, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
+| `ZED_CriminalProfile` | **The game's criminal profile:** read it, points for a clean getaway, never Irredeemable for a robbery | Notice | - | BankState, BigBank |
+| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigBank, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, CriminalProfile, DLC, Debug, Drilling, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
 | `ZED_Debug` | **Everything only for testing, may be deleted:** unit labels, doors, rooms, card finder, bank borders, props, debug menu, position editor, testing times (not in INSTALL_RELEASES) | CustomPrompt, DeathSquad, DoorList, Focus, Hud, Input, NPC, Notice, Props, Shop | BankState, BigDoors, BigLoot, BigRooms, DLC, Menu, RuntimeMapPlacements, Vaults | - |
 | `ZED_Logs` | **Everything that writes to vise.log, may be deleted** (not in INSTALL_RELEASES) | - | - | - |
 | `ZED_DoorList` | the list of all doors of the big bank with their objects | - | BigData, BigDoors | BigDoors, Debug |
@@ -52,7 +53,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Vaults` | Where vaults, PCs and borders are; opening and closing vault doors | Hud, Notice, Props | - | BankState, DLC, Drilling |
 | `ZED_Drilling` | The drill on the vault door and the mini-game with the rings | Animation, Hud, Input, Notice, Props, RuntimeDrills, Shop, Sound, Vaults | BankState | DLC |
 | `ZED_RuntimeDrills` | The drill in her hands and the drilling animations | - | - | BigBank, DLC, Drilling, Pickup, Shop |
-| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Shop, Sound, Vaults | DLC, RuntimeMapPlacements | DLC |
+| `ZED_BankState` | Robbed banks, cooldown, getaway, the first robbery, loaded saves, pause in story missions | Animation, CriminalProfile, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Shop, Sound, Vaults | DLC, RuntimeMapPlacements | DLC |
 
 ## Yasmani's shop
 
@@ -65,7 +66,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_BigBank` | **The big bank:** its state, what is saved, closed after a robbery, language and music keys, and what runs when (its own tick) | , Animation, BigWords, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Prompts, Props, RuntimeDrills, Settings, Shop, Sound | BankState, BigBreach, BigCards, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
+| `ZED_BigBank` | **The big bank:** its state, what is saved, closed after a robbery, language and music keys, and what runs when (its own tick) | , Animation, BigWords, CriminalProfile, CustomPrompt, DeathSquad, Focus, Hud, Input, NPC, Notice, Prompts, Props, RuntimeDrills, Settings, Shop, Sound | BankState, BigBreach, BigCards, BigDoors, BigLoot, BigPuzzles, BigRooms | DLC |
 | `ZED_BigHeist` | The lift, the vault music and the mark on the map | Notice | BigData, BigPuzzles, BigRooms | - |
 | `ZED_BigData` | Where everything is: doors, readers, cards, people, rooms | Props | - | - |
 | `ZED_BigDoors` | What the door list says: locked, card, kick, ram, alarm; using the PC and the camera rack | Animation, CustomPrompt, DoorList, Focus, Input, NPC, Notice, Prompts | BigBank, BigCards, BigData, BigLoot, BigPuzzles, BigRooms, Props | - |

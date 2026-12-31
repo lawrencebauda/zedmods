@@ -102,6 +102,7 @@ It has to say this (capital letters are fine). If it doesn't, delete the file an
 
 - The **red zone** around the bank stays for 5 minutes, at the Big One for 10.
 - You can rob the **same bank again** after 5 minutes.
+- Robbing the big bank can take your criminal profile down to **Psycho**, but never to Irredeemable.
 - A **clean getaway** without any stars counts toward "Professional" in the game's criminal profile.
 
 ### Yasmani's shop

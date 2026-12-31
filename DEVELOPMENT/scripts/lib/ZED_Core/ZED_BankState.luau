@@ -21,6 +21,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Notice = require("ZED_Core/ZED_Notice")
+local Profile = require("ZED_Core/ZED_CriminalProfile") -- the game's criminal profile
 local Sound = require("ZED_Core/ZED_Sound")
 local Hud = require("ZED_Core/ZED_Hud")
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
@@ -221,41 +222,18 @@ SLOW.N_END_RESPONSE = { "0x9016459C981FF906", "h->" }
 SLOW.N_CRIME_AREA = { "0xDF2317713B018019", "h,i32->b" }
 SLOW.N_DISCARD_CRIMES = { "0x26C0FED09E467C98", "h->" }
 SLOW.N_CLEAR_RECORD = { "0xDE5E897C76041647", "h,b->" }
--- THE CRIMINAL PROFILE of the game: points towards "Professional", 10 at most, for all banks. false = no points (full, or the game does not take them).
--- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER.
-N.PRO_WHO = { "0x726FFB7950D1EB82", "->u32" }
-N.PRO_GET = { "0xDBC5FD94E329B1B7", "u32->f32" }
-N.PRO_SET = { "0x4FA3A918D3A62600", "u32,f32->" }
-N.PRO_BROKEN = { "0x8E7E5529D775CC9F", "u32->i32" }
-function SLOW.reward(points: any, title: string): boolean
-	points = tonumber(points) or 0
-	if points <= 0 then return false end
-	local who = nat(N.PRO_WHO)
-	if who ~= vise.joaat("jason") and who ~= vise.joaat("lucia") then return false end
-	local old = nat(N.PRO_GET, who)
-	if type(old) ~= "number" or old ~= old or old >= 10 then return false end
-	if (tonumber(nat(N.PRO_BROKEN, who)) or 0) >= 3 then return false end
-	nat(N.PRO_SET, who, math.min(10, old + points))
-	local new = nat(N.PRO_GET, who)
-	if LOGS then log_(string.format("criminal profile (%s): %.1f -> %s", title, old, tostring(new))) end
-	if type(new) == "number" and new > old then
-		Notice.show("profile", math.max(1, math.floor(new - old + 0.5)))
-		return true
-	end
-	return false
-end
 -- A CLEAN GETAWAY FROM A SMALL BANK (as wished by the user, 2026-12-31): the vault open, away from the bank (leave_radius), and NO wanted level from the
 -- start of the drilling until then. SLOW.clean[bank] = { who, stars = seconds with stars, bad = why not, out = away }. Not kept over a restart.
 SLOW.clean = {} :: { [number]: any }
 function SLOW.clean_start(vi: number): () -- the drill is put on the vault, ZED_DLC.luau
-	SLOW.clean[vi] = { who = nat(N.PRO_WHO), stars = 0.0, wait = 0.0 }
+	SLOW.clean[vi] = { who = Profile.who(), stars = 0.0, wait = 0.0 }
 end
 function SLOW.clean_out(vi: number): () -- she has left a robbed bank
 	if SLOW.clean[vi] then SLOW.clean[vi].out = true end
 end
 function SLOW.clean_tick(ped: any, dt: number): () -- every frame, only while a robbery is on
 	if next(SLOW.clean) == nil then return end
-	local who, stars = nat(N.PRO_WHO), tonumber(nat(N.GET_WANTED, ped)) or 0
+	local who, stars = Profile.who(), tonumber(nat(N.GET_WANTED, ped)) or 0
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", ped)
 	-- out in time: the stars of the bank's own alarm are taken back in the same moment (getaway_tick), they do not count
 	local taken_back = SLOW.out ~= nil and SLOW.out.base == 0
@@ -278,7 +256,7 @@ function SLOW.clean_tick(ped: any, dt: number): () -- every frame, only while a 
 			if C.calm >= 2.0 then
 				SLOW.clean[vi] = nil
 				if LOGS then log_(string.format("clean getaway: bank %d, no wanted level from the drill to the way out", vi)) end
-				if not SLOW.reward(CFG.pro_points, "clean getaway, small bank") then Notice.show("clean_getaway") end
+				if not Profile.reward(CFG.pro_points, "clean getaway, small bank") then Notice.show("clean_getaway") end
 			elseif C.wait > 180.0 then
 				SLOW.clean[vi] = nil
 			end

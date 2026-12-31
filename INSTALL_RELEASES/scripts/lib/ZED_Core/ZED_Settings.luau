@@ -5,6 +5,7 @@ return {
 		flow_animations = true,
 		pause_in_missions = true,
 		close_robbed_bank = true,
+		profile_cap_big = true,
 		pro_points = 3,
 		prompt_grey = "auto",
 		faded_prompt_range = 1.5,

@@ -28,6 +28,7 @@ local Hud = require("ZED_Core/ZED_Hud")
 local Input = require("ZED_Core/ZED_Input")
 local Notice = require("ZED_Core/ZED_Notice")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
+local Profile = require("ZED_Core/ZED_CriminalProfile") -- the game's criminal profile
 local Prompts = require("ZED_Core/ZED_Prompts")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Shop = require("ZED_Core/ZED_Shop")
@@ -226,7 +227,7 @@ function SLOW.big_away(): ()
 	end
 	if type(Core.SLOW.clean_crimes) == "function" then pcall(Core.SLOW.clean_crimes, ped, "Big One clean getaway") end
 	Core.SLOW.clean_left = 15
-	if not Core.SLOW.reward(CFG.pro_points_big, "Big One clean getaway") then
+	if not Profile.reward(CFG.pro_points_big, "Big One clean getaway") then
 		Notice.show("clean_getaway")
 	end
 	V.rewarded = true
@@ -276,6 +277,14 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 	if V.away then SLOW.big_away() end
 	V.closed = V.at ~= nil
 end
+-- NEVER IRREDEEMABLE FOR ROBBING THIS BANK (wished by the user, build .241): she is at it in the building, in its red zone, and once its alarm rings. The rest, and the escape: ZED_CriminalProfile.luau
+Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
+	local Z = Core.SLOW.heist.zones[99]
+	local red = Z ~= nil and type(Z.x) == "number" and type(Z.r) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r
+	local close = (x + 960) ^ 2 + (y + 1240) ^ 2 < 150 * 150
+	local alarm = not Z and NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
+	return red or close and (alarm or SLOW.room_at(x, y, z) ~= nil), close
+end, "profile_cap_big")
 function SLOW.nat_got(amount: number): ()
 	SLOW.NAT.got = (SLOW.NAT.got or 0) + amount
 	SLOW.NAT.t = 0.0
