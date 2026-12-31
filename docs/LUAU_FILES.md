@@ -20,18 +20,18 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 |---|---|---|---|---|
 | `ZED_Core` | Settings, natives, log and small helpers for every file; the shared table `Core.SLOW` | Alarms, CopDeployments, Drills, Settings | - | all |
 | `ZED_Settings` | **The file to edit:** every switch and number, and the door list of the big bank | - | - | BigAdapter, Core |
-| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Drilling, ESP, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, Vaults |
+| `ZED_Notice` | **Every notice:** words, fonts, seconds, the game's own look or ours | - | - | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, BigPuzzles, DLC, Drilling, ESP, Hud, Menu, MenuControls, MenuInventory, NPC, Shop, SpikeStrip, Vaults |
 | `ZED_ESP` | **Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank | CustomPrompt, DeathSquad, Hud, NPC, Notice, Props | BigData, BigDoors, BigLoot, BigRooms, DLC, Menu, RuntimeMapPlacements, Vaults | BigDoors, BigHeist, DLC, Menu, MenuDebug, RuntimeMapPlacements |
 | `ZED_Animation` | Walking to a spot, blending into and out of animations, props in a hand, full hands | Input, Props | - | BankState, BigDoors, BigPuzzles, DLC, Drilling, NPC, Pickup, Shop |
 | `ZED_Focus` | Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards) | - | - | BankState, BigAdapter, BigCards, MenuDebug |
 | `ZED_Prompts` | **The words of every prompt**, the names of the cards, what a key does | - | - | BigAdapter, BigBreach, BigCards, BigDoors, BigPuzzles, DLC, Hud |
 | `ZED_CustomPrompt` | How a prompt is shown, also the greyed ones; its words are in `ZED_Prompts` | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
-| `ZED_Input` | Keyboard and controller | - | - | Animation, BankState, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
+| `ZED_Input` | Keyboard and controller | - | - | Animation, BankState, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop, SpikeStrip |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms, SpikeStrip |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, SpikeStrip, Vaults |
-| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | Props, Sound | - | DeathSquad |
+| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | Input, Notice, Props, Sound | - | DeathSquad |
 
 ## Police, people, alarm
 

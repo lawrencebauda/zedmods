@@ -167,7 +167,7 @@ The same goes for the rest of the mod: change what the request names and leave e
 | Grip | Pressed onto the road, sideways speed fades, no extra pull while it slides | `Squad.hold_road` |
 | PIT | Pushes at a rear corner with the car's speed | `Squad.pit_car` |
 | Down | In a car that drives, one reading alone does not count; stunned men get up again; nobody is deleted out of a moving car | `Squad.down`, `officer_down` |
-| Spike strip (build .212, asked for by the owner, not seen in the game yet) | One cruiser passes her and drops `prop_am_ld_stinger_01a` from its rear, at least 0.9 s ahead, with SPIKESTRIP.wav. Made only at the drop, no car carries one (wished by the owner). Each wheel that rolls over it loses its tyre | `ZED_SpikeStrip.luau`, called in `Squad.pit_tick` |
+| Spike strip (build .212, asked for by the owner, not seen in the game yet) | One cruiser passes her and drops `prop_am_ld_stinger_01a` from its rear, at least 0.9 s ahead, with SPIKESTRIP.wav. Made only at the drop, no car carries one (wished by the owner). At any speed of hers. Only our own cruisers have it: she can steal one and drop them with `key_spikes` (B), then also our cruisers lose their tyres and get no more help (`Spikes.flat`). Each wheel that rolls over it loses its tyre | `ZED_SpikeStrip.luau`, called in `Squad.pit_tick` |
 | Radio | The game refuses some reports (it says false), then the next kind is tried | `Squad.radio` |
 
 Seen in the owner's log of build .211: cars catching up on her line at 175 to 239 km/h, a PIT that turned her 65 degrees, every chasing car with its driver. No script errors.

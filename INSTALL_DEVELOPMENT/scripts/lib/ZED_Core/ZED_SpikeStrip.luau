@@ -6,6 +6,10 @@
 --   Spikes.lead(zone, car, gear, her, dt)    every frame for every car in a chase. true = this one is at it, no PIT now
 --   Spikes.tick(her_car, dt)                 every frame: the strips on the road, her tyres, the clean-up
 --   Spikes.down                              the strips that lie on the road
+--   Spikes.flat[car]                         how many tyres one of our cruisers has lost to HER strip: nothing helps it to drive any more
+--
+-- HER OWN (asked for by the user): at the wheel of one of OUR cruisers, no other police car, key_spikes drops one behind her. It takes the tyres of
+-- every car that rolls over it, also of our cruisers, whose tyres are bulletproof otherwise.
 --
 -- HOW IT GOES:  passes    a cruiser drives beside her until it is in front, then into her lane
 --               drops     only far enough ahead that she can still steer around it (0.9 s, at least 16 m). Only now the strip is made, no car carries one
@@ -17,13 +21,15 @@
 local Core = require("ZED_Core/ZED_Core")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted there
 local Sound = require("ZED_Core/ZED_Sound")
+local Input = require("ZED_Core/ZED_Input")
+local Notice = require("ZED_Core/ZED_Notice")
 local CFG, N, nat, log_, SLOW = Core.CFG, Core.N, Core.nat, Core.log, Core.SLOW
 
-local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0 } :: any
+local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0, flat = {} :: { [any]: number }, dq = {} :: { [any]: boolean } } :: any
 
 Spikes.MODEL = "prop_am_ld_stinger_01a" -- Kerosene's list of the props in the game (data/objects.txt)
 Spikes.WIDE = 4.6 -- metres of road it covers: as many pieces side by side as that takes, three at most
-Spikes.AHEAD = { secs = 0.9, min = 16.0, max = 32.0 } -- so far in front of her it is dropped
+Spikes.AHEAD = { secs = 0.9, min = 16.0, max = 45.0 } -- so far in front of her it is dropped
 Spikes.STAY = { still = 30.0, hit = 10.0 } -- seconds it lies there: untouched, driven over. Never taken away while she looks at it from near
 -- where the wheels of a car are from its middle: to the right, forwards; and the number the game has for the tyre
 Spikes.WHEELS = { { -0.82, 1.45, 0 }, { 0.82, 1.45, 1 }, { -0.82, -1.40, 4 }, { 0.82, -1.40, 5 } }
@@ -35,6 +41,8 @@ local BURST = { "0x7EBEF0D1E7E88C8D", "h,i32,b,f32->" } -- VEHICLE::SET_VEHICLE_
 local ABOVE_GROUND = { "0x5F709C16F2C4A451", "h,b->f32" } -- ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND
 local ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREEN
 
+local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
+local NEAREST = { "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h" } -- 1 = vehicles
 local function there(e: any): boolean return e ~= nil and nat(N.ENTITY_EXISTS, e) == true end
 local said = 0
 local function say(text: string): ()
@@ -129,22 +137,21 @@ local function put(L: any, q: number): ()
 end
 
 -- DROPS it from the rear of the car
-local function drop(car: any, m: any, H: any, along: number): boolean
+local function drop(car: any, m: any): any -- the strip, nil = it did not work
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	local up = nat(ABOVE_GROUND, car, false)
 	local pitch = nat(N.GET_ROT, car, 2)
-	if type(x) ~= "number" or type(fx) ~= "number" then return false end
+	if type(x) ~= "number" or type(fx) ~= "number" then return nil end
 	local h = math.atan2(-fx, fy) -- the way its nose points
 	pitch = math.clamp(tonumber(pitch) or 0.0, -0.4, 0.4)
 	up = math.clamp(tonumber(up) or 0.5, 0.0, 1.5)
-	local L = { parts = {}, m = m, t = 0.0, pitch = pitch, h = h, x = x - fx * 2.7, y = y - fy * 2.7, z = z - up - 2.7 * math.tan(pitch), was = {}, hit = 0 } :: any
+	local L = { parts = {}, m = m, t = 0.0, pitch = pitch, h = h, x = x - fx * 2.7, y = y - fy * 2.7, z = z - up - 2.7 * math.tan(pitch), cars = {}, hit = 0 } :: any
 	L.fx, L.fy = -math.sin(h), math.cos(h) -- along the road
 	L.ax, L.ay = math.cos(h), math.sin(h) -- across it
 	L.half = m.n * m.len / 2
 	table.insert(Spikes.down, L)
-	say(string.format("a cruiser drops them %.0f m in front of her, she %.0f km/h, %.1f m of road", along, H.v * 3.6, L.half * 2))
-	return true
+	return L
 end
 
 -- WHO GOES IN FRONT, and the way there. J = the job, one per zone at a time.
@@ -176,65 +183,148 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	local rx, ry = x - H.x, y - H.y
 	local along, side = rx * H.fx + ry * H.fy, rx * H.fy - ry * H.fx -- plus = in front of her; plus = on her right
 	local v = vx * H.fx + vy * H.fy
-	local fits = H.v >= 12.0 and fx * H.fx + fy * H.fy > 0.8 and math.abs(z - H.z) < 3.0 and math.abs(side) < 10.0 and along > -30.0 and along < 45.0
+	-- how fast she drives does not matter (wished by the user), only that she does not reverse
+	local fits = H.v > -1.0 and fx * H.fx + fy * H.fy > 0.8 and math.abs(z - H.z) < 3.0 and math.abs(side) < 10.0 and along > -45.0 and along < 60.0
 	if not J.car then
-		if J.off > 0.0 or J.straight < 1.0 or not fits or v < H.v - 10.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
+		if J.off > 0.0 or J.straight < 0.5 or not fits or v < H.v - 20.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
 		J.car, J.t, J.by = car, 0.0, side >= 0.0 and 1.0 or -1.0
 		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip", math.abs(along), along < 0 and "behind" or "in front of"))
 	end
 	J.t += dt
-	if J.t > 9.0 or not fits then -- it did not work out: another one tries it soon
+	if J.t > 10.0 or not fits then -- it did not work out: another one tries it soon
 		J.car, J.off = nil, 5.0
 		return false
 	end
 	local m = model(dt) -- the first time the game loads it while the cruiser is on its way
 	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
 	if m and along >= need and math.abs(side) < 1.8 and J.straight > 0.3 then
-		drop(car, m, H, along)
+		if drop(car, m) then say(string.format("a cruiser drops them %.0f m in front of her, she %.0f km/h, %.1f m of road", along, H.v * 3.6, m.n * m.len)) end
 		J.car, J.off = nil, math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
 		return true
 	end
 	if nat(ALL_WHEELS, car) ~= true then return true end
 	-- beside her until it is well in front, then into her lane
 	local want = along < 7.5 and J.by * 3.4 or 0.0
-	local go = H.v + (along < need + 4.0 and 12.0 or 0.0)
-	local more = math.clamp(go - v, -8.0 * dt, 15.0 * dt)
+	local go = H.v + (along < need + 4.0 and math.max(12.0, H.v * 0.3) or 0.0) -- the faster she is, the faster it has to be to get past her
+	local more = math.clamp(go - v, -8.0 * dt, math.max(15.0, H.v * 0.4) * dt)
 	local across = vx * H.fy - vy * H.fx
 	local shift = math.clamp(math.clamp((want - side) * 1.6, -5.0, 5.0) - across, -14.0 * dt, 14.0 * dt)
 	pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", car, vx + H.fx * more + H.fy * shift, vy + H.fy * more - H.fx * shift, vz or 0.0)
 	return true
 end
 
--- HITS: which of her wheels has rolled over it since the last frame?
-local function wheels(L: any, her: any): ()
-	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
-	local fx, fy = nat(FORWARD, her)
+-- OUR OWN CRUISERS, by the car itself, not by its model: the game and trainers have the same Buffalo. Remembered for as long as the car is there, also when its bank
+-- has long been quiet again. (Their tyres are bulletproof, see cruiser_tune in ZED_DeathSquad.luau.)
+local function dq_look(): ()
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			for _, c in ipairs(Z.cruisers or {}) do Spikes.dq[c] = true end
+		end
+	end
+	for c in pairs(Spikes.dq) do if not there(c) then Spikes.dq[c] = nil end end
+end
+-- HITS: which wheels of this car have rolled over it since the last frame?
+local function wheels(L: any, car: any, hers: boolean): ()
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 1.8 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
-		table.clear(L.was)
+		L.cars[car] = nil
 		return
 	end
+	local C = L.cars[car] or { was = {}, had = {} }
+	L.cars[car] = C
 	for _, w in ipairs(Spikes.WHEELS) do
 		local px, py = x + fx * w[2] + fy * w[1] - L.x, y + fy * w[2] - fx * w[1] - L.y
 		local d, a = px * L.fx + py * L.fy, px * L.ax + py * L.ay
-		local was = L.was[w[3]]
-		L.was[w[3]] = d
+		local was = C.was[w[3]]
+		C.was[w[3]] = d
 		if was and (was < 0) == (d < 0) and math.abs(d) > 0.2 or not was and math.abs(d) > 0.2 or math.abs(a) > L.half + 0.1 then continue end
-		if L.had and L.had[w[3]] then continue end
-		L.had = L.had or {}
-		L.had[w[3]] = true
+		if C.had[w[3]] then continue end
+		C.had[w[3]] = true
 		if L.hit == 0 then L.t = math.max(L.t, 0.5) end
 		L.hit += 1
 		L.hit_t = 0.0
-		if nat(CAN_BURST, her) == false then
-			if not L.proof then say("she drove over them, but her tyres cannot burst (a trainer, or bulletproof tyres)") end
-			L.proof = true
+		local whose = hers and "her" or "a car's"
+		if not hers and (Spikes.flat[car] or Spikes.dq[car]) then -- only for her strip: his tyres are no longer bulletproof, and he gets no extra power
+			whose = "a cruiser's"
+			if not Spikes.flat[car] then
+				Spikes.flat[car] = 0
+				pcall(vise.native.call, "VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", "h,b->", car, true)
+				for t = 0, 7 do pcall(vise.native.call, "VEHICLE::_SET_VEHICLE_TYRE_BULLETPROOF", "h,i32,b->", car, t, false) end
+				pcall(vise.native.call, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+				pcall(vise.native.call, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, 0.0)
+			end
+			Spikes.flat[car] += 1
+		end
+		if nat(CAN_BURST, car) == false then
+			if not C.proof then say(whose .. " tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end
+			C.proof = true
 		else
-			pcall(vise.native.call, BURST[1], BURST[2], her, w[3], false, 1000.0)
-			say(string.format("her tyre %d is over them, burst now: %s", w[3], tostring(nat(IS_BURST, her, w[3], false))))
+			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
+			say(string.format("%s tyre %d is over them, burst now: %s", whose, w[3], tostring(nat(IS_BURST, car, w[3], false))))
 		end
 	end
 end
+-- her strip: every car near it, ten times a second the nearest one is asked for; every frame their wheels
+local function others(L: any, her: any, dt: number): ()
+	L.scan = (L.scan or 0.0) - dt
+	if L.scan <= 0.0 then
+		L.scan = 0.1
+		local car = nat(NEAREST, 1, L.x, L.y, L.z, 25.0, her or string.rep("\0", 16))
+		if type(car) == "string" and vise.native.handle_valid(car) and car ~= her and not L.cars[car] then L.cars[car] = { was = {}, had = {} } end
+		for c in pairs(Spikes.dq) do
+			if c ~= her and not L.cars[c] and there(c) then L.cars[c] = { was = {}, had = {} } end
+		end
+	end
+	for car in pairs(L.cars) do
+		if car ~= her then
+			if there(car) then wheels(L, car, false) else L.cars[car] = nil end
+		end
+	end
+end
+
+-- HER KEY. Is she at the wheel of one of our cruisers?
+local PLAYER = { off = 0.0, look = 0.0, car = nil :: any, want = 0.0 } :: any
+local function her_cruiser(): any
+	if next(Spikes.dq) == nil then return nil end
+	local ped = Core.player()
+	if ped == nil or nat(SLOW.N_IN_VEHICLE, ped, false) ~= true then return nil end
+	local ok, car = pcall(vise.native.call, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
+	if not ok or not Spikes.dq[car] or nat(SEAT, car, -1) ~= ped then return nil end
+	return car
+end
+local function player_tick(dt: number): ()
+	local P = PLAYER
+	P.off, P.want, P.look = math.max(0.0, P.off - dt), math.max(0.0, P.want - dt), P.look - dt
+	if CFG.key_spikes == "" and CFG.pad_spikes == "" or SLOW.paused or M and M.bad or Spikes.fails >= 3 then return end
+	if P.look <= 0.0 then -- twice a second
+		P.look = 0.5
+		dq_look()
+		P.car = her_cruiser()
+		if P.car then
+			model(0.5) -- so that it is there when she presses
+			if not P.told then
+				P.told = true
+				Notice.show("spikes_key", Input.btn(CFG.key_spikes, CFG.pad_spikes ~= "" and CFG.pad_spikes or CFG.key_spikes))
+			end
+		end
+	end
+	if not P.car then return end
+	if CFG.key_spikes ~= "" and Input.key_just(CFG.key_spikes) or CFG.pad_spikes ~= "" and Input.pad_just(CFG.pad_spikes) then P.want = 1.5 end -- the first one may still have to load
+	if P.want <= 0.0 or P.off > 0.0 then return end
+	local m = model(dt)
+	if not m or not there(P.car) then return end
+	P.want = 0.0
+	local L = drop(P.car, m)
+	if L then
+		L.mine = true
+		P.off = math.max(1.0, tonumber(CFG.spikes_key_again) or 5.0)
+		say(string.format("she drops them behind her cruiser, %.1f m of road", L.half * 2))
+	end
+end
 function Spikes.tick(her: any, dt: number): ()
+	player_tick(dt)
+	for car in pairs(Spikes.flat) do if not there(car) then Spikes.flat[car] = nil end end
 	for Z, J in pairs(Spikes.going) do -- a job whose zone or car is gone, or that nobody goes on with
 		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then J.car, J.off = nil, 5.0 end
 		if (J.stamp or 0) < (SLOW.frames or 0) - 3600 then Spikes.going[Z] = nil end
@@ -258,7 +348,8 @@ function Spikes.tick(her: any, dt: number): ()
 		L.t += dt
 		if L.t < 0.35 + dt then put(L, math.clamp(L.t / 0.35, 0.0, 1.0)) end
 		if L.hit_t then L.hit_t += dt end
-		if there(her) then wheels(L, her) end
+		if there(her) then wheels(L, her, true) end
+		if L.mine then others(L, her, dt) end
 		if L.t > Spikes.STAY.still or (L.hit_t or 0.0) > Spikes.STAY.hit then
 			L.look = (L.look or 0.0) - dt
 			if L.look <= 0.0 then
