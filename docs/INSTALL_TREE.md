@@ -67,7 +67,6 @@ VODKA\                                   (VISE root)
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
     └── .data\ZED_DLC.json                created by the game: saved state (and what ZED_Bank reads)
 
-                without them the game's own keycards are used.
 ```
 
 Not needed to run: `BANK HEIST MOD (ORIGINAL)/` (reference only), `plugin-src/` (plugin sources), `plugin-src/` build script, `STABLE - BEFORE MERGE - ORIGINAL DESIGN.zip` (backup), `vise.log`
