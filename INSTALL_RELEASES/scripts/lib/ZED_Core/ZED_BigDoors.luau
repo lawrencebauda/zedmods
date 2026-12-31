@@ -192,7 +192,7 @@ function SLOW.door_lock(m: any): ()
 	end
 	if rule.button then -- a door with a switch of the game: open to use with access, else blocked (door_switch_tick does the rest)
 		C.shut[id], C.closing[id] = nil, nil
-		if SLOW.switch_may(m) then SLOW.door_free(id)
+		if SLOW.switch_free(m) then SLOW.door_free(id)
 		elseif math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0) <= 0.02 then SLOW.door_shut(id) end
 		return
 	end
@@ -414,6 +414,15 @@ end
 function SLOW.locked_words(rule: any, role: string): string
 	return SLOW.locked_custom(rule) or Prompts.get("card_needed", SLOW.CARD_NAME[role] or "CARD")
 end
+-- is the lock off right now? With the card only while she stands at the switch, or once she has opened it there: this door rolls up by itself as soon as it is not locked
+function SLOW.switch_free(m: any): boolean
+	local C, id = SLOW.cards, m.door_id
+	local rule = SLOW.door_rule(id)
+	if not SLOW.switch_may(m) then return false end
+	if C.open[id] or C.forced and C.forced[id] or rule.locked == false or rule.keycard == false then return true end
+	local W = C.switch and C.switch[id]
+	return W ~= nil and W.here == true
+end
 function SLOW.switch_spot(m: any, W: any, b: any): any
 	if W.spot and (not W.spot.e or vise.native.handle_valid(W.spot.e)) and (W.spot.e or SLOW.FR.n < W.again) then return W.spot end
 	W.again = SLOW.FR.n + 120
@@ -433,6 +442,12 @@ function SLOW.switch_spot(m: any, W: any, b: any): any
 	end
 	return W.spot
 end
+-- any key the game's own prompts use; which one it is for a switch is up to the player's settings
+function SLOW.switch_key(): boolean
+	for _, k in { "F", "E", "R", "RETURN" } do if Input.key_name(k) then return true end end
+	for _, k in { "A", "B", "X", "Y" } do if Input.pad_val(k) > 0.5 then return true end end
+	return false
+end
 function SLOW.door_switch_tick(x: number, y: number, z: number): ()
 	local C = SLOW.cards
 	C.switch = C.switch or {}
@@ -446,12 +461,43 @@ function SLOW.door_switch_tick(x: number, y: number, z: number): ()
 			C.switch[id] = W
 			local ratio = math.abs(tonumber(nat(N.DOOR_GET_RATIO, id)) or 0.0)
 			local may = SLOW.switch_may(m)
+			local here = far < (W.here and 3.6 or 3.0)
+			if W.here ~= here then
+				W.here = here
+				if W.may == may and may then SLOW.door_lock(m) end
+			end
 			if W.may ~= may then -- card taken: at once, not at the next round of the door loop
 				W.may = may
 				SLOW.door_lock(m)
 				LOGN.n = 0
-				log_("doors: " .. SLOW.door_name(id) .. (may and " free: the game's own prompt is on its switch" or " blocked: \"" .. SLOW.locked_words(rule, m.role) .. "\" on its switch"))
+				log_("doors: " .. SLOW.door_name(id) .. (may and " unlocked with her card: it stays shut, the game's own prompt is on its switch" or " blocked: \"" .. SLOW.locked_words(rule, m.role) .. "\" on its switch"))
 			end
+			-- HER CARD UNLOCKS IT, IT STAYS SHUT (reported by the user: with any card the door rolled up by itself). The lock comes off when she stands at the switch
+			-- (switch_free); should it still move before she has used the switch, it is shut again.
+			if may and not C.open[id] and not (C.forced and C.forced[id]) and rule.keycard ~= false and rule.locked ~= false then
+				if W.free ~= true then
+					W.free, W.shuts = true, 0
+					pcall(vise.native.call, "0xDD9AF6E8DA22B212", "u64,f32->", id, 0.0) -- OBJECT::_SET_DOOR_AUTOMATIC_DISTANCE
+				end
+				if far < 2.6 and SLOW.switch_key() then W.used = SLOW.FR.n end
+				if ratio > 0.02 and not (W.used and SLOW.FR.n - W.used < 360) then
+					if SLOW.FR.n >= (W.shut_n or 0) then
+						W.shut_n = SLOW.FR.n + 20
+						if far < 2.6 then W.shuts += 1 end
+						if W.shuts > 9 then W.used = SLOW.FR.n end -- she stands at the switch and it goes up again and again: then it is her, with a key we do not know
+						nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+						if not W.told_self then
+							W.told_self = true
+							LOGN.n = 0
+							log_(string.format("doors: %s goes up by itself (ratio %.2f, she is %.1f m from the switch): shut again, it stays unlocked", SLOW.door_name(id), ratio, far))
+						end
+					end
+					ratio = 0.0 -- not opened by her
+				end
+			else
+				W.free = nil
+			end
+			if may and SLOW.FR.n % 30 == 0 and not SLOW.switch_free(m) then SLOW.door_lock(m) end -- walked away without using it: locked as soon as it is shut
 			if not may then
 				if ratio > 0.02 then
 					if SLOW.FR.n % 30 == 0 then SLOW.door_free(id) nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end -- a locked door refuses to move; locked again once shut

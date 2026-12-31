@@ -410,7 +410,16 @@ end
 --   "STAFF #2 CORNER 3"  room 2 of SLOW.BUILT.heist_rooms in ZED_BigData.luau, corner 3
 --   "\"USE SECURITY CARD\""  a prompt that is there now; a door's: handle / reader in the door list of ZED_Settings.luau
 ESP.points, ESP.aim = {}, nil :: any
-local function xyz_on(): boolean return CFG.debug_esp == true and CFG.xyz_esp == true and not ESP.hidden and SLOW.at ~= nil end
+local function xyz_on(): boolean return CFG.debug_esp == true and CFG.xyz_esp == true and not ESP.hidden end
+-- Where she is, asked every frame. NOT SLOW.at: away from the small banks the main tick rests and does not renew it, so at the big bank the numbers
+-- did not show, or stood still (reported by the user, build .183).
+ESP.here = nil :: any
+local function here_now(): ()
+	local her = nat(N.PLAYER_PED_ID)
+	local x, y, z = nil, nil, nil
+	if her then x, y, z = nat(N.GET_ENTITY_COORDS, her, true) end
+	ESP.here = type(x) == "number" and { x = x, y = y, z = z, h = tonumber(nat(N.GET_ENTITY_HEADING, her)) or 0.0, ped = her } or nil
+end
 local function fresh_points(near: any, x: number, y: number, z: number): ()
 	local list = {}
 	local function add(name: string, px: any, py: any, pz: any, code: string, reach: number?): ()
@@ -443,14 +452,16 @@ local function fresh_points(near: any, x: number, y: number, z: number): ()
 	end
 	table.sort(list, function(a, b) return a.d < b.d end)
 	ESP.points = list
-	-- what the middle of the screen points at
+end
+-- what the middle of the screen points at
+local function fresh_aim(): ()
 	ESP.aim = nil
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local rx, _, rz = nat(N.CAM_ROT, 2)
 	if type(cx) ~= "number" or type(rx) ~= "number" or type(rz) ~= "number" then return end
 	if math.abs(rx) > 6.3 or math.abs(rz) > 6.3 then rx, rz = math.rad(rx), math.rad(rz) end
 	local c = math.cos(rx) * 40.0
-	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 40.0, -1, SLOW.ped, 4)
+	local probe = nat(N.LOS_PROBE, cx, cy, cz, cx - math.sin(rz) * c, cy + math.cos(rz) * c, cz + math.sin(rx) * 40.0, -1, ESP.here.ped, 4)
 	if type(probe) ~= "number" or probe == 0 then return end
 	local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
 	nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
@@ -459,9 +470,9 @@ local function fresh_points(near: any, x: number, y: number, z: number): ()
 	ESP.aim = { x = buffer.readf32(hp, 0), y = buffer.readf32(hp, 4), z = buffer.readf32(hp, 8), model = vise.native.handle_valid(e) and nat(N.GET_ENTITY_MODEL, e) or nil }
 end
 local function xyz_write(): ()
-	local at, h = SLOW.at, tonumber(nat(N.GET_ENTITY_HEADING, SLOW.ped)) or 0.0
+	local at = ESP.here
 	if not at then return end
-	local a = ESP.aim
+	local h, a = at.h, ESP.aim
 	log_(string.format("xyz: she stands at { x = %.3f, y = %.3f, z = %.3f, h = %.4f }", at.x, at.y, at.z, h))
 	if a then log_(string.format("xyz: she points at { x = %.3f, y = %.3f, z = %.3f }, %s", a.x, a.y, a.z, a.model and "object " .. tostring(a.model) or "part of the building")) end
 	for i = 1, math.min(8, #ESP.points) do
@@ -472,28 +483,32 @@ local function xyz_write(): ()
 end
 local xyz_tick: any = nil -- run in the tick of ESP.overlay
 local function xyz_start(near: any): ()
-	local wait = 0.0
+	local wait, frame = 0.0, 0
 	xyz_tick = function(dt: number)
-		if not xyz_on() or not vise.native.available() then return end
+		if not xyz_on() or not vise.native.available() then ESP.here = nil return end
+		here_now()
+		if not ESP.here then return end
+		frame += 1
+		if frame % 3 == 0 then pcall(fresh_aim) end -- twenty times a second
 		wait -= dt or 0.0
 		if wait <= 0 then
 			wait = 0.2
-			local ok, err = pcall(fresh_points, near, SLOW.at.x, SLOW.at.y, SLOW.at.z)
+			local ok, err = pcall(fresh_points, near, ESP.here.x, ESP.here.y, ESP.here.z)
 			if not ok then log_("xyz ESP: " .. tostring(err)) end
 		end
 		if SLOW.key_just(CFG.xyz_save_key) then xyz_write() end
 	end
 	if not UI then return end
 	UI.hud(function(_dt: number)
-		local at = SLOW.at
-		if not xyz_on() or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
+		local at = ESP.here
+		if not at or not xyz_on() or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
 		local Draw = UI.draw
 		local okc, used = pcall(function() return (Draw :: any).count() end)
 		local left = math.clamp(345 - (okc and type(used) == "number" and used or 150), 60, 170) -- letters
 		local size = Draw.cap_size and Draw.cap_size(13, "condensed") or 19
 		local function text(s: string, x: number, y: number, c: any, align: string): () left -= #string.gsub(s, " ", "") Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
 		local WHITE, GOLD, CYAN = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
-		text(string.format("YOU %.2f %.2f %.2f H %.2f", at.x, at.y, at.z, tonumber(nat(N.GET_ENTITY_HEADING, SLOW.ped)) or 0.0), 30, 520, WHITE, "left")
+		text(string.format("YOU %.2f %.2f %.2f H %.2f", at.x, at.y, at.z, at.h), 30, 520, WHITE, "left")
 		if ESP.aim then
 			text(string.format("AIM %.2f %.2f %.2f", ESP.aim.x, ESP.aim.y, ESP.aim.z), 30, 542, CYAN, "left")
 			Draw.shape("circle", Draw.width() / 2 - 3, 537, 6, 6, CYAN)
