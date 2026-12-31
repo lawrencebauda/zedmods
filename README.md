@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.245**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.246**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 

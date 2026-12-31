@@ -17,6 +17,18 @@ function DoorList.read(list: any): { string }
 			d[key] = other
 			return false
 		end
+		for _, key in { "card1", "card2" } do
+			local v = d[key]
+			if v ~= nil and type(v) ~= "boolean" then
+				wrong[#wrong + 1] = string.format("%s: %s = %s is not known, it counts as false", tostring(d.name or d.id), key, tostring(v))
+				d[key] = false
+			end
+		end
+
+		if d.card1 ~= nil or d.card2 ~= nil then
+			d.card = d.card1 and 1 or d.card2 and 2 or false
+			if d.card1 and d.card2 then d.card = "any" end
+		end
 		d.keycard = d.card ~= false
 		if d.card == false then d.card = 1 elseif d.card ~= nil and d.card ~= 1 and d.card ~= 2 and d.card ~= "any" then
 			wrong[#wrong + 1] = string.format("%s: card = %s is not known, it counts as 1", tostring(d.name or d.id), tostring(d.card))

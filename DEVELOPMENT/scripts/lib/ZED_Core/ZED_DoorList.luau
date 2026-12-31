@@ -9,7 +9,7 @@
 local Core = require("ZED_Core/ZED_Core")
 local DoorList = {} :: any
 -- THE LINES OF THE DOOR LIST (ZED_Settings.luau), once after loading. A line has one property for each question (build .244); in here the answers stand apart, so the doors ask what they always
--- asked: card = false -> keycard; locked = "open" -> is_open; kick = "relock" -> rammable; alarm = "blast" -> blast_alarm; mod_words -> breach_prompt, own_prompt, snap_own.
+-- asked: card1, card2 -> card and keycard; locked = "open" -> is_open; kick = "relock" -> rammable; alarm = "blast" -> blast_alarm; mod_words -> breach_prompt, own_prompt, snap_own.
 -- Old lines have those already and stay as they are. Returns what it did not understand.
 function DoorList.read(list: any): { string }
 	local wrong = {}
@@ -25,6 +25,18 @@ function DoorList.read(list: any): { string }
 			wrong[#wrong + 1] = string.format('%s: %s = "%s" is not known, it counts as %s', tostring(d.name or d.id), key, v, tostring(other))
 			d[key] = other
 			return false
+		end
+		for _, key in { "card1", "card2" } do
+			local v = d[key]
+			if v ~= nil and type(v) ~= "boolean" then
+				wrong[#wrong + 1] = string.format("%s: %s = %s is not known, it counts as false", tostring(d.name or d.id), key, tostring(v))
+				d[key] = false
+			end
+		end
+		-- card1, card2 (build .246): both = one of the two. Lines of build .244 and .245 have card = 1, 2, "any" or false instead
+		if d.card1 ~= nil or d.card2 ~= nil then
+			d.card = d.card1 and 1 or d.card2 and 2 or false
+			if d.card1 and d.card2 then d.card = "any" end
 		end
 		d.keycard = d.card ~= false
 		if d.card == false then d.card = 1 elseif d.card ~= nil and d.card ~= 1 and d.card ~= 2 and d.card ~= "any" then

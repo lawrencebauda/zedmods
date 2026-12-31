@@ -2150,7 +2150,7 @@ function ESP.scan_bind(rec: any): ()
 	if listed then
 		if LOGS then log_(string.format("doors: scan: %s already in the list, id %s, %s, flags 0x%08X, at %.2f, %.2f, %.2f", rec.name, rec.id, locked and "locked" or "unlocked", rec.flags or 0, rec.ox, rec.oy, rec.oz)) end
 	else
-		if LOGS then log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", modded = false, locked = %s, card = 1, snap_gun = true, kick = %s, alarm = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
+		if LOGS then log_(string.format('doors: scan: NEW, paste into big_one.doors: { id = "%s", name = "%s", modded = false, locked = %s, card1 = true, card2 = false, snap_gun = true, kick = %s, alarm = false, x = %.3f, y = %.3f, z = %.3f, h = %.4f },',
 			rec.id, rec.name, tostring(locked), tostring(not locked or ESP.door_kickable(rec.flags)), rec.m.x, rec.m.y, rec.m.z, rec.m.h)) end
 		if LOGS then log_(string.format("doors: scan: %s flags 0x%08X, model %s", rec.name, rec.flags or 0, tostring(rec.model))) end
 	end
