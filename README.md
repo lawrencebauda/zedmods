@@ -300,7 +300,6 @@ Nothing is obfuscated, in neither folder.
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
-| `backups/` | Copies to go back to: build .230, the last one before the optimizations, and an old one from before the merge |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?
