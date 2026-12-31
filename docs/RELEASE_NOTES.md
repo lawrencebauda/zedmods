@@ -2,6 +2,8 @@
 
 Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you.
 
+> 🛡️ **This download contains no GTA VI files of any kind.** It is only the mod's own scripts, plugins, pictures and sounds. The cars, characters, props and animations you see come from your own copy of the game, and no game file is replaced.
+
 ## Install
 You need Grand Theft Auto VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**. Unlock Yasmani in the story first, or you can't enter his shop.
 
