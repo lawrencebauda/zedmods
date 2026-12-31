@@ -124,40 +124,42 @@ local function wait_clip(ped, dh: number, ch: number, stop_at: number, max_s: nu
 	end
 end
 
-local FALLS = { "0xA7E3A4AAB81B1688", "h->b" } -- PED::IS_PED_RAGDOLL
-local function kneel_down(ped, dh: number): ()
-	local to = ANIM_STATE.kneel_to
-	ANIM_STATE.kneel_to = nil
-	-- The game's OWN kneel-down clip (drill_enter_lucia), played FORWARD. It begins with a step up to the vault; that is the walk the user did not
-	-- want, so it is started past that step (kneel_from) and the game blends standing straight into the kneel. No reversed clip (that folded her
-	-- forward), no snap. The last few centimetres onto the exact spot go along with it, no teleport.
+-- KNEELING DOWN AT THE DOOR (enter_anim = false): the game's own clip, but only the part of it that kneels. It takes about 7 s: she walks up to the door until
+-- about 0.27 of it and is on her knees at about 0.33 (timed in the recording of the original mod), then the drilling clip takes over (enter_cut).
+-- Learned from three recordings of the user (builds .198 to .200):
+--   * SET_COORDS while a clip plays throws her out of it: she only stood there (.200) or flickered (.199). So nobody moves her here, Drilling.scene did it before.
+--   * 0x50 of the parameters has to be -1, or the game does not blend at all and she is on her knees in one frame (.198).
+local function kneel_down(ped, dh: number): boolean -- false = the clip did not play
 	local eh = j32(DRILL_ENTER)
-	local from = math.clamp(tonumber(CFG.kneel_from) or 0.3, 0.0, 0.9) -- where in the kneel-down clip to begin: 0 = the whole thing with its step, higher = less of the step
-	local len = math.clamp(tonumber(CFG.kneel_seconds) or 1.6, 0.4, 5.0)
-	local p = anim_params(dh, eh, { dur = -1, flags = 2, blend = 0.35, over = -1.0 }) -- flags 2 = hold the kneel at the end until the drill loop takes over
-	buffer.writef32(p, 0x10, from) -- start phase, past the step
-	buffer.writef32(p, 0x14, 1.0) -- forward, normal speed
-	nat(N.PLAY_SCRIPTED_ANIM, ped, p)
-	local x, y, z = nat(N.GET_ENTITY_COORDS, ped, true)
+	local from = math.clamp(tonumber(CFG.kneel_from) or 0.25, 0.0, 0.9)
+	local cut = math.max(from + 0.02, tonumber(CFG.enter_cut) or 0.35)
+	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 	local h = nat(N.GET_ENTITY_HEADING, ped)
-	local moves = to and type(x) == "number" and type(h) == "number"
-	local turn = moves and math.atan2(math.sin(to.h - h), math.cos(to.h - h)) or 0.0
-	local t0, frames = ANIM_STATE.clock or 0, 0
-	while frames < 900 do
+	local p = anim_params(dh, eh, { dur = -1, flags = 2, blend = 0.3, over = -1.0 })
+	buffer.writef32(p, 0x10, from) -- where in the clip it begins
+	nat(N.PLAY_SCRIPTED_ANIM, ped, p)
+	local t0 = ANIM_STATE.clock or 0
+	local first, last, seen = nil :: any, nil :: any, false
+	for f = 1, 400 do
 		vise.wait(0)
-		frames += 1
-		if nat(FALLS, ped) == true then break end
-		local t = (ANIM_STATE.clock or 0) - t0
-		if moves then
-			local s = math.min(1.0, t / len)
-			s = s * s * (3 - 2 * s)
-			nat(N.SET_COORDS, ped, x + (to.x - x) * s, y + (to.y - y) * s, z, false, false, false, 0.0)
-			nat(N.SET_ENTITY_HEADING, ped, h + turn * s)
+		if type(h) == "number" then nat(N.SET_ENTITY_HEADING, ped, h) end
+		if nat(N.IS_PLAYING_ANIM, ped, dh, eh, 3) == true then
+			seen = true
+			local ph = nat(N.ANIM_TIME, ped, dh, eh)
+			if type(ph) == "number" then
+				first = first or ph
+				last = ph
+				if ph >= cut then break end
+			end
+		elseif seen or f > 20 then
+			break
 		end
-		if t >= len then break end
+		if (ANIM_STATE.clock or 0) - t0 > 2.5 then break end
 	end
-	log_(string.format("kneel: down (real clip from %.2f) in %.1f s (%d pictures), %.2f m and %.0f degrees onto the exact spot", from, (ANIM_STATE.clock or 0) - t0, frames,
-		moves and math.sqrt((to.x - x) ^ 2 + (to.y - y) ^ 2) or 0.0, math.deg(turn)))
+	local x1, y1 = nat(N.GET_ENTITY_COORDS, ped, true)
+	log_(string.format("kneel: %s, %.2f to %.2f of it in %.1f s, the clip moved her %.2f m", seen and "the game's clip played" or "THE CLIP DID NOT PLAY", first or -1, last or -1,
+		(ANIM_STATE.clock or 0) - t0, type(x) == "number" and type(x1) == "number" and math.sqrt((x1 - x) ^ 2 + (y1 - y) ^ 2) or -1))
+	return seen
 end
 
 local function play_drill_anim(ped): boolean
@@ -189,11 +191,12 @@ local function play_drill_anim(ped): boolean
 		log_("drill anim: " .. DRILL_ENTER .. " playing=" .. tostring(entered))
 		if entered then wait_clip(ped, dh, eh, CFG.enter_cut, CFG.enter_max_seconds, h0) end
 	end
-	if not CFG.enter_anim then kneel_down(ped, dh) end
+	local soft = 0.3 -- into the drilling clip; without the one before it the blend alone has to be the kneeling down
+	if not CFG.enter_anim and not kneel_down(ped, dh) then soft = 0.8 end
 	for _, clip in ipairs(DRILL_CLIPS) do
 		local chash = j32(clip)
 		for _, var in ipairs(order) do
-			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, over = not CFG.enter_anim and -1.0 or nil }))
+			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, blend = not CFG.enter_anim and soft or nil, over = not CFG.enter_anim and -1.0 or nil }))
 			for _ = 1, 12 do vise.wait(0) end
 			if nat(N.IS_PLAYING_ANIM, ped, dh, chash, 3) == true then
 				log_("drill anim: " .. clip .. " playing (variant " .. var.name .. ")")
