@@ -283,10 +283,8 @@ If one of these matters to you, the original is the better choice:
 
 ## Making a release
 1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
-2. Run `python3 dev/make_release.py`. It makes `INSTALL_RELEASES/` anew:
-   - copies everything except `ZED_Debug.luau` and `ZED_Logs.luau`, takes out all comments but the copyright line, and adds the licenses
-   - stops if the mod would not be the same without these two files
-   - loads both versions with the real Luau and stops if VISE would refuse one (`dev/load_check.py`: VISE allows 120,000 steps, 8 tick handlers and 16 MB of memory; the release needs about 19,000, 7 and 4)
+2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
+   check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
 3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 
@@ -296,11 +294,10 @@ Nothing is obfuscated, in neither folder.
 ## Files
 | Folder | What |
 | :--- | :--- |
-| `INSTALL_RELEASES/` | The mod for playing. Made by `dev/make_release.py`, never edited by hand |
+| `INSTALL_RELEASES/` | The mod for playing. Made from `DEVELOPMENT/`, never edited by hand |
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `extras/cards/` | Optional key card models for the Big One |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
-| `dev/` | Tools and the source of the two plugins |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
 | `backups/` | Copies to go back to: build .230, the last one before the optimizations, and an old one from before the merge |

@@ -50,7 +50,7 @@ Music:
   You can also edit BIG_CFG.music_choices / BIG_CFG.vault_music_path in
   lib/ZED_Core/ZED_BigAdapter.luau.
 
-Optional companion plugins (DEVELOPMENT/plugins/ZED_Bank_*.asi, built from dev/plugin-src/ with dev/plugin-src/build.sh; copy them into the VISE plugins folder):
+Optional companion plugins (DEVELOPMENT/plugins/ZED_Bank_*.asi; copy them into the VISE plugins folder):
   plugins/ZED_BigBank.asi        map card, bigger bag, "closed" message, whole stacks. It listens to the VISE events
                                bhm_heist / bhm_heist_here / bhm_heist_bag / bhm_heist_stacks. The upstream script
                                sends those once a second; this mod's Luau does not send them yet, so the plugin

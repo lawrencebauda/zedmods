@@ -26,7 +26,7 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_Hud.luau                     [repo]  REQUIRED everything drawn on the screen, its words and layout
     │   │   ├── ZED_NPC.luau                     [repo]  REQUIRED customers, tellers, staff, guards, witnesses
     │   │   ├── ZED_Shop.luau                    [repo]  REQUIRED Yasmani: kit, charges, paying, phone text
-    │   │   ├── ZED_BubbleFont.luau              [repo]  REQUIRED the letters of his speech bubble (made by dev/make_bubble_font.py)
+    │   │   ├── ZED_BubbleFont.luau              [repo]  REQUIRED the letters of his speech bubble
     │   │   ├── ZED_Animation.luau               [repo]  REQUIRED walking to where an animation starts, props that turn smoothly in a hand, for every file of the mod
     │   │   ├── ZED_Props.luau                   [repo]  REQUIRED every object of the mod: made, moved, deleted only here
     │   │   ├── ZED_Pickup.luau                  [repo]  REQUIRED she walks to Yasmani's counter and takes the drill

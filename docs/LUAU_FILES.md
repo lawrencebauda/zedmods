@@ -1,6 +1,6 @@
 # Every Luau file of the mod
 
-Made by `dev/make_file_table.py` from the code; do not edit by hand.
+Made from the code by a tool; do not edit by hand.
 
 - **Calls** = loads with `require` and calls directly. Names without `ZED_`; `ui_kit`, `prompt_helpers`, `menu_bridge` and `npc_director` belong to VISE.
 - **Through Core.SLOW** = uses functions that those files put on the shared table.
@@ -31,7 +31,7 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BankState, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Debug, Drilling, Hud, Menu, Shop, SpikeStrip |
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms, SpikeStrip |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Debug, Drilling, Menu, MenuControls, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
-| `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
+| `ZED_BubbleFont` | The letters of Yasmani's speech bubble | - | - | Hud |
 | `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Debug, Drilling, NPC, Shop, SpikeStrip, SquadMoves, Vaults |
 | `ZED_SquadMoves` | a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades; damage of their cruisers; the helicopter of the big bank and the two in it | Props, SpikeStrip | - | DeathSquad |
 | `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | CustomPrompt, Input, Prompts, Props, Sound | - | DeathSquad, SquadMoves |
