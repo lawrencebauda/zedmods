@@ -11,6 +11,8 @@ local Input = require("ZED_Core/ZED_Input")
 local KEYS = require("ZED_Core/ZED_Prompts").KEYS
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
+local Sound = require("ZED_Core/ZED_Sound")
+local Core = require("ZED_Core/ZED_Core")
 
 return function(E: any): ()
 local ACQ = E.ACQ
@@ -45,7 +47,7 @@ function SLOW.dev_kind(): string
 	local ok, t = pcall((vise.input :: any).pad_type)
 	return ok and (t == "dualsense" or t == "dualshock") and "ps" or "pad"
 end
-function SLOW.nav(G: any, dt: number, every: number): (boolean, boolean, boolean, boolean)
+function SLOW.nav(G: any, dt: number, every: number, arrows: boolean?): (boolean, boolean, boolean, boolean)
 	G.hold = G.hold or {}
 	local lx, ly = pad_axis("LX"), pad_axis("LY")
 	local function go(n: string, vk1: number, vk2: number, b: string, stick: boolean): boolean
@@ -59,8 +61,9 @@ function SLOW.nav(G: any, dt: number, every: number): (boolean, boolean, boolean
 		return false
 	end
 	local side = math.abs(lx) > math.abs(ly)
-	return go("u", 0x57, 0x26, "DPAD_UP", ly > 0.55 and not side), go("d", 0x53, 0x28, "DPAD_DOWN", ly < -0.55 and not side),
-		go("l", 0x41, 0x25, "DPAD_LEFT", lx < -0.55 and side), go("r", 0x44, 0x27, "DPAD_RIGHT", lx > 0.55 and side)
+	local a = arrows and 0x26 or nil -- the arrow keys alone, or W A S D as well
+	return go("u", a or 0x57, 0x26, "DPAD_UP", ly > 0.55 and not side), go("d", a and 0x28 or 0x53, 0x28, "DPAD_DOWN", ly < -0.55 and not side),
+		go("l", a and 0x25 or 0x41, 0x25, "DPAD_LEFT", lx < -0.55 and side), go("r", a and 0x27 or 0x44, 0x27, "DPAD_RIGHT", lx > 0.55 and side)
 end
 function SLOW.button(Draw: any, kind: string, item: any, x: number?, y: number, h: number): number
 	local DARK, FACE = { 28, 28, 33, 1 }, { 244, 246, 248, 1 }
@@ -147,10 +150,22 @@ end
 -- every frame of a puzzle: the keys that play it (W A S D) must not walk her away from it. Backspace ends the puzzle.
 -- (leave_now: Backspace or B on a controller; the key drawn on the screen stands in the three SLOW.hints lines)
 function SLOW.leave_now(): boolean return Input.key_just("BACKSPACE") or pad_just("B") end
-function SLOW.hold_still(): ()
-	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_JUMP", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON",
-		"INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK" } do
-		SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true)
+-- walk = true (code puzzle, played with the arrow keys): walking, running, crouching and jumping stay hers. Only while one of the arrows is down everything that may lie on
+-- it is off: movement (for who has bound it there), the phone and the context buttons (VISE, mnk-controls.md: Up = phone, Right = context action). With a
+-- controller the stick moves the marker, so she stands still as in the other puzzles.
+SLOW.MOVES = { "INPUT_MOVE_LR", "INPUT_MOVE_UD", "INPUT_MOVE_UP_ONLY", "INPUT_MOVE_DOWN_ONLY", "INPUT_MOVE_LEFT_ONLY", "INPUT_MOVE_RIGHT_ONLY", "INPUT_SPRINT", "INPUT_DUCK", "INPUT_JUMP" }
+SLOW.ON_ARROWS = { "INPUT_CONTEXT_A", "INPUT_CONTEXT_B", "INPUT_CONTEXT_X", "INPUT_CONTEXT_Y" }
+function SLOW.arrow_down(): boolean
+	for vk = 0x25, 0x28 do if vise.input.is_key_down(vk) == true then return true end end
+	return false
+end
+function SLOW.hold_still(walk: boolean?): ()
+	local function off(c: string): () SLOW.gar_call("0xF863094301664992", "i32,u32,b->", 0, j32(c), true) end
+	local arrow = walk == true and SLOW.arrow_down()
+	if walk ~= true or arrow or Input.device() == "pad" then for _, c in SLOW.MOVES do off(c) end end
+	if arrow then for _, c in SLOW.ON_ARROWS do off(c) end end
+	for _, c in { "INPUT_PHONE", "INPUT_ATTACK", "INPUT_AIM", "INPUT_ENTER", "INPUT_RELOAD", "INPUT_COVER", "INPUT_SELECT_WEAPON" } do
+		off(c)
 	end
 end
 -- SHE IS HURT: true in the frame in which she has lost health or armour since the look before. Asked every frame while a puzzle is on (code_tick).
@@ -217,7 +232,12 @@ function SLOW.try_far(x: number, y: number, z: number): ()
 		end
 	end
 end
-SLOW.CODE = { on = false, lost = 0, cols = 8, rows = 6, time = 60.0 } :: any
+SLOW.CODE = { on = false, lost = 0, cols = 5, rows = 6, time = 60.0 } :: any
+-- its music; every frame from ZED_BankState.luau, because the Big One's own tick stands still while models load
+function Core.SLOW.code_music(dt: number): ()
+	local G = SLOW.CODE
+	Sound.puzzle(G.on and not G.outro and not Core.SLOW.paused, dt)
+end
 function SLOW.code_pair(not_these: any): number
 	for _ = 1, 50 do
 		local v = math.random(0, 99)
@@ -237,10 +257,11 @@ function SLOW.code_free(): number
 end
 function SLOW.code_new(): ()
 	local G = SLOW.CODE
+	G.cols = math.clamp(math.floor(tonumber(CFG.puzzle_lanes) or 5), 4, 8)
 	G.code, G.got, G.cell, G.part, G.new, G.life = {}, {}, {}, {}, {}, {}
 	for i = 1, 4 do G.code[i] = SLOW.code_pair(G.code) end
 	for i = 1, G.cols * G.rows do G.cell[i], G.new[i] = SLOW.code_pair(G.code), 0.0 end
-	G.at_i = (math.floor(G.rows / 2) - 1) * G.cols + math.floor(G.cols / 2)
+	G.at_i = (math.floor(G.rows / 2) - 1) * G.cols + math.ceil(G.cols / 2)
 	for k = 1, 4 do
 		local i = SLOW.code_free()
 		G.cell[i], G.part[i], G.life[k] = G.code[k], k, 3.0 + k * 0.9
@@ -256,17 +277,29 @@ function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
 	SLOW.gun_away(ped)
 	G.on, G.at, G.done, G.wait, G.hold = true, at, done, 0.25, {}
 	G.intro_len = math.clamp(tonumber(CFG.puzzle_glitch_seconds) or 0.9, 0.0, 5.0)
-	G.intro = G.intro_len
+	G.intro, G.outro = G.intro_len, nil
+	G.walks = Input.move_watch(E.clock)
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	log_("code game: started, rounds lost so far: " .. G.lost)
 end
 function SLOW.code_stop(ped): ()
 	local G = SLOW.CODE
 	if not G.on then return end
-	G.on = false
+	G.on, G.outro = false, nil
 	if G.state == "play" then SLOW.try_left(G.at, G.left) end
 	SLOW.place_end()
 	SLOW.gun_back(ped)
+end
+-- SHE LEAVES IT (Backspace or B): its sound, and the picture falls apart the way it came. Her time stands still; hurt or pushed away it closes at once as before.
+function SLOW.code_cancel(ped): ()
+	local G = SLOW.CODE
+	if G.outro then return end
+	Sound.puzzle_cancel()
+	G.outro_len = math.clamp(tonumber(CFG.puzzle_glitch_out_seconds) or 0.5, 0.0, 3.0)
+	if G.outro_len <= 0 then SLOW.code_stop(ped) return end
+	G.outro = G.outro_len
+	if G.intro > 0 then G.outro = G.outro_len * math.clamp(1 - G.intro / G.intro_len, 0.1, 1) end -- left while it still came: from there back
+	G.intro = 0.0
 end
 function SLOW.code_press(): ()
 	local G = SLOW.CODE
@@ -280,6 +313,7 @@ function SLOW.code_press(): ()
 	elseif not k then
 		G.left = math.max(0, G.left - 4)
 		G.bad = 0.4
+		Sound.error()
 	end
 end
 function SLOW.code_lost(ped): ()
@@ -302,7 +336,7 @@ function SLOW.code_field(dt: number): ()
 	G.mix -= dt
 	if G.mix <= 0 then
 		G.mix = 0.45
-		for _ = 1, 9 do
+		for _ = 1, math.max(4, math.floor(#G.cell * 0.19 + 0.5)) do -- about every fifth number
 			local i = SLOW.code_free()
 			G.cell[i], G.new[i] = SLOW.code_pair(G.code), 0.25
 		end
@@ -348,11 +382,20 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 	if not G.on then return end
 	UI_KEEP.t = math.max(UI_KEEP.t, 1.0)
-	if MAP.on or math.abs(x - G.at.x) + math.abs(y - G.at.y) > 2.5 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
-	SLOW.hold_still()
+	local away = math.abs(x - G.at.x) + math.abs(y - G.at.y)
+	if MAP.on or away > 12.0 or math.abs(z - G.at.z) > 2.0 then SLOW.code_stop(ped) return end
+	if away > 2.5 and not G.outro then SLOW.code_cancel(ped) end -- walked away: that is leaving it, too
+	if not G.on then return end
+	SLOW.hold_still(true)
+	if SLOW.PLACE.scene and Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() then SLOW.place_end() end -- she walks: the pose at the PC lets go
+	if G.outro then
+		G.outro -= dt
+		if G.outro <= 0 then SLOW.code_stop(ped) end
+		return
+	end
 	if G.intro > 0 then -- the glitch: no time runs, only leaving works
 		G.intro -= dt
-		if SLOW.leave_now() then SLOW.code_stop(ped) end
+		if SLOW.leave_now() then SLOW.code_cancel(ped) end
 		return
 	end
 	if G.wait > 0 then G.wait -= dt return end
@@ -373,17 +416,19 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 		return
 	end
 	local function kp(k: string, b: string?): boolean return vise.input.just_pressed(k) == true or (b ~= nil and pad_just(b)) end
-	if SLOW.leave_now() then SLOW.code_stop(ped) return end
+	if SLOW.leave_now() then SLOW.code_cancel(ped) return end
 	G.bad = math.max(0, G.bad - dt)
 	SLOW.code_field(dt)
 	local c, r = (G.at_i - 1) % G.cols, math.floor((G.at_i - 1) / G.cols)
-	local up, down, left, right = SLOW.nav(G, dt, 0.08)
+	local up, down, left, right = SLOW.nav(G, dt, 0.08, true)
 	if left then c = (c - 1) % G.cols end
 	if right then c = (c + 1) % G.cols end
 	if up then r = (r - 1) % G.rows end
 	if down then r = (r + 1) % G.rows end
-	G.at_i = r * G.cols + c + 1
-	if kp("ENTER", "A") or kp("SPACE") then SLOW.code_press() end
+	local to = r * G.cols + c + 1
+	if to ~= G.at_i then Sound.puzzle_move() end
+	G.at_i = to
+	if kp("ENTER", "A") then SLOW.code_press() end -- not Space: that is her jump
 	if G.state ~= "play" then return end
 	G.left -= dt
 	if G.left <= 0 then G.left = 0 SLOW.code_lost(ped) end
@@ -392,7 +437,7 @@ end
 -- middle, bands of it jump sideways, letters are scrambled, red and blue shadows, bits of noise. All of it gets less until the real picture stands still.
 -- q = 0 at the start, 1 at the end. Gives back what code_draw needs of Draw: width, rect, text.
 function SLOW.glitch(Draw: any, q: number, x0: number, y0: number, W: number, H: number): any
-	local tick = math.floor(q * SLOW.CODE.intro_len * 20) -- a new pattern 20 times a second
+	local tick = math.floor(q * (SLOW.CODE.outro and SLOW.CODE.outro_len or SLOW.CODE.intro_len) * 20) -- a new pattern 20 times a second
 	local function rnd(n: number): number
 		local v = math.sin(n * 12.9898 + tick * 78.233) * 43758.5453
 		return v - math.floor(v)
@@ -460,11 +505,12 @@ end
 function SLOW.code_draw(Draw: any): ()
 	local G = SLOW.CODE
 	if not G.on or not G.code then return end
-	local W, H = 760, 640
+	local cw, ch = 85, 58
+	local W, H = math.max(560, G.cols * cw + 80), 640
 	local x0, y0 = Draw.width() / 2 - W / 2, 1080 / 2 - H / 2
 	local glitch = nil
-	if (G.intro or 0) > 0 then
-		glitch = SLOW.glitch(Draw, math.clamp(1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
+	if G.outro or (G.intro or 0) > 0 then -- leaving: the same backwards
+		glitch = SLOW.glitch(Draw, math.clamp(G.outro and G.outro / G.outro_len or 1 - G.intro / G.intro_len, 0, 1), x0, y0, W, H)
 		Draw = glitch
 	end
 	local GREEN, INK, DIM, RED = { 46, 160, 84, 1 }, { 240, 244, 248, 1 }, { 120, 134, 150, 1 }, { 206, 58, 54, 1 }
@@ -490,10 +536,10 @@ function SLOW.code_draw(Draw: any): ()
 		if not win and not G.alarm then text("NEW CODE COMING", x0 + W / 2, y0 + 396, 14, DIM, "center") end
 		return
 	end
-	local cw, ch = 85, 58
+	local gx = x0 + W / 2 - G.cols * cw / 2 -- the lanes stand in the middle
 	for i, v in G.cell do
 		local c, r = (i - 1) % G.cols, math.floor((i - 1) / G.cols)
-		local cx, cy = x0 + 40 + c * cw, y0 + 190 + r * ch
+		local cx, cy = gx + c * cw, y0 + 190 + r * ch
 		local k = G.part[i]
 		local locked = k and G.got[k] == i
 		if locked then Draw.rect(cx + 4, cy + 4, cw - 8, ch - 8, GREEN) end
@@ -507,7 +553,7 @@ function SLOW.code_draw(Draw: any): ()
 		text(string.format("%02d", v), cx + cw / 2, cy + ch / 2 - 10, 20, (locked or i == G.at_i) and INK or G.new[i] > 0 and LINE or DIM, "center", "heavy")
 	end
 	if glitch then glitch.over() return end
-	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "WASD", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
+	SLOW.hints(Draw, x0 + W / 2, y0 + H - 60, { { key = "ARROWS", pad = "DPAD", text = KEYS.code_move }, { key = "ENTER", pad = "A", text = KEYS.code_lock }, { key = "BACKSPACE", pad = "B", text = KEYS.leave } })
 end
 SLOW.WIRE = { on = false, hits = 0 } :: any
 SLOW.WIRE_CLIP = "gameplay@interaction_prop@ambient@button_press_clerk_shutter@direct"

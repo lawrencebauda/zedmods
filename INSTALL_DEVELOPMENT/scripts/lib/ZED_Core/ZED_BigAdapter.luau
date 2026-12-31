@@ -890,6 +890,7 @@ end
 		if NPC.CROWD and NPC.CROWD.react then pcall(NPC.eye_fell, ped, x, y) end
 		if H.calm <= 0 then
 			ROOT_SLOW.big_puzzle = false
+			BIG_SLOW.CODE.on = false -- far away: nothing of it goes on, its music neither
 			return
 		end
 		local function run(label: string, fn: any, ...): boolean

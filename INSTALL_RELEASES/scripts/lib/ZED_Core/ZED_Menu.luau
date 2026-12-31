@@ -61,12 +61,31 @@ function SLOW.load_keys(keys: any): ()
 		end
 	end
 end
+-- the sounds of the code puzzle in the big bank, each with a row of its own in the menu (ZED_MenuAudio.luau). A change in the menu is kept; a new number in
+-- ZED_Settings.luau wins over it.
+SLOW.VOLUMES = {
+	{ id = "hacking_sound_volume", name = "Code minigame music" },
+	{ id = "hacking_move_volume", name = "Code minigame movement" },
+	{ id = "error_sound_volume", name = "Wrong entry / not enough funds" },
+	{ id = "hacking_cancel_volume", name = "Code minigame canceled" },
+}
+SLOW.VOLUME_FILE = {}
+for _, V in SLOW.VOLUMES do SLOW.VOLUME_FILE[V.id] = math.clamp(tonumber(CFG[V.id]) or 0.5, 0, 1) end
+function SLOW.vols_changed(): any
+	local out = {}
+	for id, file in SLOW.VOLUME_FILE do if CFG[id] ~= file then out[id] = { v = CFG[id], file = file } end end
+	return out
+end
+function SLOW.volume_label(V: any): string
+	local v = tonumber(CFG[V.id]) or 0
+	return v <= 0 and V.name .. ": off" or string.format("%s: %d%%", V.name, math.floor(v * 100 + 0.5))
+end
 function SLOW.save_settings(): ()
 	local keys = {}
 	for k, def in SLOW.DEF do
 		if CFG[k] ~= def then keys[k] = { v = CFG[k], file = def } end
 	end
-	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys,
+	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys, volumes = SLOW.vols_changed(),
 		debug_overlay = ESP.borders == true })
 end
 function SLOW.vol_label(): string
@@ -228,6 +247,9 @@ do
 		if saved.story_done == true then STORY.done = true end
 		if type(saved.drill_volume) == "number" then CFG.drill_sound_volume = math.clamp(saved.drill_volume, 0, 1) end
 		if type(saved.hack_volume) == "number" then CFG.hack_sound_volume = math.clamp(saved.hack_volume, 0, 1) end
+		for id, e in type(saved.volumes) == "table" and saved.volumes or {} do
+			if type(e) == "table" and SLOW.VOLUME_FILE[id] ~= nil and e.file == SLOW.VOLUME_FILE[id] and type(e.v) == "number" then CFG[id] = math.clamp(e.v, 0, 1) end
+		end
 		if type(saved.keys) == "table" then SLOW.load_keys(saved.keys) end
 		SLOW.bind_extra()
 		SLOW.rebind = true

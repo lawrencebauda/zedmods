@@ -777,6 +777,7 @@ vise.on_tick(function(dt: number)
 	if vise.native.available() then
 		local fine, err = pcall(Focus.tick, player())
 		if not fine then log_("focus: " .. tostring(err)) end
+		if SLOW.code_music then pcall(SLOW.code_music, dt) end -- the music of the code puzzle
 		if SLOW.big_clock_tick then
 			fine, err = pcall(SLOW.big_clock_tick, player(), dt)
 			if not fine then log_("big bank countdown: " .. tostring(err)) end

@@ -121,6 +121,9 @@ local CFG = {
 	timer_sound_at = 10.0,         -- seconds left when timer.wav plays
 	typing_sound_volume = 0.8,      -- typing.wav volume, 0 to 1 (while Yasmani's message is typed)
 	success_sound_volume = 0.25,    -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
+	hacking_sound_volume = 0.6,
+	hacking_move_volume = 0.5,
+	hacking_cancel_volume = 0.7,
 	error_sound_volume = 0.5,       -- ERROR.wav volume, 0 to 1 (plays with "Not enough funds"; 0 = off)
 	sound_switch_delay = 0.6,      -- seconds in / out of the pink zone before the drill sound changes
 	hold_wanted = false,           -- true blocks all wanted stars in the green box after the alarm is cut (abusable)

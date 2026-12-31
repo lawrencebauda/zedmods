@@ -53,6 +53,7 @@
 -- ============================================================================
 -- ZED_BankHeist category: Audio
 local Core = require("ZED_Core/ZED_Core")
+local Sound = require("ZED_Core/ZED_Sound")
 
 return function(page: any): ()
 	page:add_action("drill_volume", Core.SLOW.vol_label(), "Select to change: 100, 75, 50, 25, 10 %, off.", function()
@@ -81,4 +82,14 @@ return function(page: any): ()
 		page:set_label("hack_volume", Core.SLOW.hack_vol_label())
 		Core.SLOW.save_settings()
 	end)
+	-- ten percent more each time, after 100 % it is off
+	for _, V in Core.SLOW.VOLUMES do
+		page:add_action(V.id, Core.SLOW.volume_label(V), "Select to change: 10 % louder each time, after 100 % off. Kept after a restart.", function()
+			local now = math.floor((tonumber(Core.CFG[V.id]) or 0) * 10 + 0.5) + 1
+			Core.CFG[V.id] = now > 10 and 0 or now / 10
+			page:set_label(V.id, Core.SLOW.volume_label(V))
+			Core.SLOW.save_settings()
+			if V.id == "hacking_move_volume" then Sound.puzzle_move() elseif V.id == "hacking_cancel_volume" then Sound.puzzle_cancel() elseif V.id == "error_sound_volume" then Sound.error() end -- to hear it
+		end)
+	end
 end

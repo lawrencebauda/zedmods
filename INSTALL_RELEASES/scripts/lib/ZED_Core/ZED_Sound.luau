@@ -6,6 +6,7 @@
 --   Sound.timer(vault, x,y,z) / Sound.timer_stop()    last seconds          Sound.success(x, y, z)                    done, played at the next tick
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
+--   Sound.puzzle(on, dt)      music of the code puzzle, HACKING.wav over and over (every frame)       Sound.puzzle_move() / puzzle_cancel()
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
 -- Volumes and switches: drill_sound, *_volume in ZED_Settings.luau. The vault music of the Big One is in ZED_BigHeist.luau.
@@ -135,7 +136,7 @@ function Sound.listener(): ()
 	if type(cx) == "number" and type(hz) == "number" then pcall(vise.audio.listener, cx, cy, cz, hz) end
 end
 -- a sound for something on the screen: played where the camera is
-local function play_here(path: string, vol: number): boolean -- false = the game refused it, worth asking again
+local function play_here(path: string, vol: number, keep: any?): boolean -- false = the game refused it, worth asking again
 	if vol <= 0 or type(vise.audio) ~= "table" then return true end
 	Sound.listener()
 	local ok, id = false, nil
@@ -143,7 +144,10 @@ local function play_here(path: string, vol: number): boolean -- false = the game
 	if type(x) == "number" and type(y) == "number" and type(z) == "number" and type(vise.audio.play_at) == "function" then
 		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 500, far = 1000, volume = vol }) -- large: she may be driving away from where it began
 	end
-	if audio_has_handle(id) then audio_probe_add(path, id) return true end
+	if audio_has_handle(id) then
+		if keep then keep.id = id else audio_probe_add(path, id) end -- keep.id = to stop it
+		return true
+	end
 	if type(vise.audio.play) == "function" then ok, id = pcall(vise.audio.play, path) end
 	if audio_accepted(ok, id) then return true end
 	log_("sound failed: " .. path .. " (" .. tostring(id) .. ")")
@@ -175,6 +179,58 @@ function Sound.typing(on: boolean, dt: number?): ()
 		audio_probe_add("ZED_Sounds/typing.wav", id)
 	else log_("sound failed: ZED_Sounds/typing.wav (" .. tostring(id) .. ")")
 	end
+end
+
+-- THE CODE PUZZLE of the big bank (as wished by the user): HACKING.wav runs as long as it is on, HACKING_MOVEMENT.wav at every step, HACKING_CANCELED.wav when she
+-- leaves it. The music starts over without a gap: the first time the game says when the file has ended, from then on its length is known.
+local MUSIC = { id = nil :: any, old = nil :: any, t = 0.0, len = nil :: number?, again = 0.0, vol = nil :: number? }
+function Sound.puzzle(on: boolean, dt: number): () -- every frame, from ZED_BankState.luau
+	if not on then
+		if MUSIC.id or MUSIC.old then
+			audio_stop_handle(MUSIC.id)
+			audio_stop_handle(MUSIC.old)
+			MUSIC.id, MUSIC.old = nil, nil
+		end
+		MUSIC.again = 0.0
+		return
+	end
+	Sound.listener()
+	local vol = math.clamp(tonumber(CFG.hacking_sound_volume) or 0.6, 0.0, 1.0)
+	if vol ~= MUSIC.vol then -- changed in the menu: heard at once
+		MUSIC.vol, MUSIC.again = vol, 0.0
+		audio_stop_handle(MUSIC.id)
+		audio_stop_handle(MUSIC.old)
+		MUSIC.id, MUSIC.old = nil, nil
+	end
+	if MUSIC.id then
+		MUSIC.t += dt
+		if MUSIC.len then
+			if MUSIC.t < MUSIC.len then return end
+		else
+			if MUSIC.t < 0.3 or type(vise.audio.playing) ~= "function" then return end
+			local ok, runs = pcall(vise.audio.playing, MUSIC.id)
+			if not ok or runs == true then return end
+			MUSIC.len = math.max(0.3, MUSIC.t - 0.02)
+		end
+	else
+		MUSIC.again -= dt
+		if MUSIC.again > 0.0 then return end
+	end
+	MUSIC.old, MUSIC.id, MUSIC.t, MUSIC.again = MUSIC.id, nil, 0.0, 1.0 -- refused: asked again after a second
+	if vol <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" or type(vise.audio.stop) ~= "function" then return end -- only what can be stopped
+	local x, y, z = nat(N.CAM_COORD)
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
+	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/HACKING.wav", x, y, z, { near = 500, far = 1000, volume = vol })
+	if ok and audio_has_handle(id) then MUSIC.id = id else log_("sound failed: ZED_Sounds/HACKING.wav (" .. tostring(id) .. ")") end
+end
+local STEP = { id = nil :: any }
+function Sound.puzzle_move(): ()
+	audio_stop_handle(STEP.id) -- key held down: the next step cuts off the last one, never a pile of them
+	STEP.id = nil
+	play_here("ZED_Sounds/HACKING_MOVEMENT.wav", math.clamp(tonumber(CFG.hacking_move_volume) or 0.5, 0.0, 1.0), STEP)
+end
+function Sound.puzzle_cancel(): ()
+	play_here("ZED_Sounds/HACKING_CANCELED.wav", math.clamp(tonumber(CFG.hacking_cancel_volume) or 0.7, 0.0, 1.0))
 end
 
 local ALARM_SND = { id = nil :: any }

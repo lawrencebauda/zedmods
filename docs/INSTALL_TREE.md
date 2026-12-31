@@ -60,6 +60,7 @@ VODKA\                                   (VISE root)
     │   └── heli_spin.png, arrow_spin.png helicopter / arrow indicators
     ├── ZED_Sounds\                       [repo]
     │   ├── security_alarm.wav, bank_zone.wav, timer.wav, success.wav, typing.wav, ERROR.wav
+    │   ├── HACKING.wav, HACKING_MOVEMENT.wav, HACKING_CANCELED.wav     the code puzzle of the big bank
     │   ├── drill_run.wav, drill_strain.wav, drill_jam.wav
     │   └── vault_song.wav, vault_song_2..4.wav     [opt] your own Big One vault music (not in the repo)
     └── .data\ZED_DLC.json                created by the game: saved state (and what ZED_Bank reads)

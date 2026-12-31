@@ -262,7 +262,10 @@ return {
 		timer_sound_at = 10.0, -- seconds left when timer.wav plays
 		typing_sound_volume = 0.8, -- typing.wav volume, 0 to 1 (while Yasmani's message is typed); 0 = off
 		success_sound_volume = 0.25, -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
-		error_sound_volume = 0.5, -- ERROR.wav volume, 0 to 1 (plays with "Not enough funds"; 0 = off)
+		error_sound_volume = 0.5, -- ERROR.wav volume, 0 to 1, also in VISE's menu, (plays with "Not enough funds" and with every wrong number in the code puzzle; 0 = off)
+		hacking_sound_volume = 0.6, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off
+		hacking_move_volume = 0.5, -- HACKING_MOVEMENT.wav volume, 0 to 1, also in VISE's menu, (every step in the code puzzle); 0 = off
+		hacking_cancel_volume = 0.7, -- HACKING_CANCELED.wav volume, 0 to 1, also in VISE's menu, (when you leave the code puzzle); 0 = off
 		sound_switch_delay = 0.6, -- seconds in / out of the pink zone before the drill sound changes
 	},
 
@@ -454,6 +457,8 @@ return {
 		room_esp_range = 25.0, -- metres: dots closer than this are shown
 		puzzle_stand_back = 0.11, -- metres she stands back from the PC, the camera rack, the roof alarm and the vault door (0 to 0.4): higher = further away
 		puzzle_glitch_seconds = 0.9, -- the glitch when the blank card puzzle opens, in seconds; no time runs meanwhile; 0 = none
+		puzzle_glitch_out_seconds = 0.5, -- the same glitch backwards when you leave the code puzzle with Backspace (B), in seconds; 0 = none
+		puzzle_lanes = 5, -- lanes (columns) of numbers in the code puzzle, 4 to 8; more = harder
 		card_focus_look = 4, -- the cards in the game's Focus view: which of its looks they get, 1 to 35; 0 = off
 		card_focus_ring = 0.35, -- the pulsing rings around the cards in Focus (drawn by the mod): how far they reach, in metres; 0 = none
 		card_focus_ring_alpha = 0.17, -- how strong these rings are, 0 to 1 (0.15 = like the game's own)

@@ -103,7 +103,8 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 | Drill (hold) | F | Y |
 | Stop drilling | X, Backspace, or move | B |
 | Yasmani's list (hold) | 1, 2, 3, 4, Backspace to leave | A, X, Y, RB, B |
-| Puzzles | W A S D, Enter, Backspace to leave | D-pad, A, B |
+| Puzzle: find the code | Arrow keys, Enter, Backspace to leave | D-pad, A, B |
+| Puzzles: wires, mirrors | W A S D, Enter, Backspace to leave | D-pad, A, B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
 | Testing version: all labels off and on | Numpad + | |
 | Testing version: write the x, y, z numbers to the log | Numpad * | |
