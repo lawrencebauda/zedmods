@@ -124,14 +124,17 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - A clip somewhere that goes on until you end it (a PC, a panel): `Animation.at_place(ped, spot, { ... })`, then `scene:stop()`; it does the walk, the weapon and the blending, example `SLOW.place` in `ZED_BigPuzzles.luau`. While W A S D plays a puzzle, switch the walking controls off (`SLOW.hold_still`). **Every other scene of hers uses `Animation.flow_place` / `grab` / `tap` (build .225, rule of the owner: no pause before ANY animation): what a clip needs is asked for before she walks, the clip takes over during her last step, `Animation.ease` brings her onto the exact spot under it.**
 - Customers, tellers, staff, guards and witnesses live in `ZED_NPC.luau` and nowhere else (checks like `NPC.alive`, `NPC.down`, `NPC.in_scenario` too).
 - Our police units live in `ZED_DeathSquad.luau` and nowhere else: `require` it and call its functions (list at the top of the file). Do not copy its code or put it on `Core.SLOW`.
-- Everything drawn for testing (labels, borders, dots) lives in `ZED_ESP.luau` and nowhere else.
+- **Two files may be missing, and the mod must play exactly the same without them** (rule of the owner, build .230). Only `ZED_Core.luau` loads them, never `require` them elsewhere:
+  - `ZED_Debug.luau`: everything for testing (labels, borders, dots, debug menu, position editor, its switches, the short testing times). Everywhere else: `if Core.ESP then Core.ESP.frame(dt) end`.
+  - `ZED_Logs.luau`: everything that writes to vise.log. Every log line: `if LOGS then log_("text") end` with `local LOGS = Core.LOGS`. A log line only writes: never give ammunition, set a text or change anything inside one.
+- The real times stand in `ZED_Settings.luau`, testing times in `Debug.TIMES`.
 - `docs/LUAU_FILES.md` lists every file and its calls; after adding, renaming or deleting one run `python3 dev/make_file_table.py`.
 - Every notice stands in `ZED_Notice.luau` (words, fonts, seconds, native or not); show it with `Notice.show("name", ...)`, never write its text into another file. VISE has no verified font styling for the game's own notice.
 - Another person changes what he does (pose, walk, turn, flee): `Animation.act(npc, { ... })`; before an order of your own `Animation.free(npc)`. Never `N.CLEAR_TASKS`, `SET_COORDS` or `SET_ENTITY_HEADING` on somebody the player can see.
 - Hands that are not free: `Animation.hands` (weapon away and back by the game), and with bags `Animation.OVER_CARRY` in the flags of the clip. `Animation.carried(ped)` says how many things are carried: 2 with two bags, 0 with a weapon (vise.log 2026-12-30, build .106).
 - Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.
-- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (ESP, log lines, debug menu and notes taken out by `dev/strip_debug.py`, readable since build .229; `dev/load_check.py` stops a release VISE would refuse: 120000 steps while loading), only when the owner asks for a release.
+- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, readable), with every change: the owner wants both folders pushed together since build .230. It stops when one of the two rules above is broken, or when VISE would refuse the mod (120000 steps while loading).
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 60.
 
 ## Drilling at the eight small banks: finished, keep it

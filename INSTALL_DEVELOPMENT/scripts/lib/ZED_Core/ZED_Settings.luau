@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -64,32 +65,12 @@ return {
 	-- Developer tools and global behaviour. Leave off for normal play.
 	-- ========================================================================
 	general = {
-		-- ================= ALL DEBUG ESP, ONE SWITCH =================
-		debug_esp = true, -- true = testing; false = EVERY debug help on the screen is off, whatever its own switch below says:
-		--                   police labels and their police icons (responding_unit_esp), kill counter (show_officer_count), helicopter route
-		--                   (zone_helicopter_path_esp), bank borders (debug_overlay, F10), and in the big bank: door_esp, card_esp, room_esp.
-		--                   The bounty.png map icons of the officers are part of the game and stay.
-		-- ================= LOG, ONE SWITCH =================
-		logging = true, -- true = testing: everything the mod does goes to vise.log; false = only three lines at the start (better for performance)
-		-- ==============================================================
-		dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
-		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
-		map_key = "F9", -- opens the mapping menu (F7 is the game's first-person switch)
 		flow_animations = true, -- no pause between her last step and an animation (cards, PC, roof alarm, breaching charge, drill at Yasmani's); false = she stops first, as before
 		pause_in_missions = true, -- during a game (story) mission the mod stays out of the way; a robbery already running goes on
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		pro_points = 3, -- SMALL BANKS: points towards "Professional" in the game's criminal profile (10 at most) for a clean getaway: vault robbed and away without any wanted level; 0 = none
-		native_call_audit = false, -- true logs wrapper-routed native call counts every 5 seconds
-		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
-		esp_key = "ADD", -- Numpad +: opens / closes the ESP MENU, with a switch for every ESP and for all of them (Numpad 8 / 2 = up / down, 4 / 6 = change, 5 = press). Only with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
-		xyz_esp = true, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
-		prop_esp = true, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
-		prop_esp_range = 15.0, -- metres around you (1 to 100) until you change it in the ESP menu
-		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers, and every prop, to vise.log, ready to paste
-		debug_key = "F10", -- shows / hides the boundary debug overlay
-		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version
 		jason_model = "0xFBF1DAE41545B75D", -- Jason's model key
 		jason_can_drill = false, -- true lets Jason drill the vault too (UNTESTED: the drill clips are made for Lucia)
@@ -235,7 +216,6 @@ return {
 		charge_price = 2500, -- price of one pack of charges
 		charges_per_pack = 2, -- charges in one pack
 		charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
-		show_officer_count = true, -- DEBUG (true/false): "1/3 officers" on the screen during the first bank. Set false when you are done testing
 		first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
 		first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 		first_bank_kills = 3, -- your first bank counts only after you killed this many of the police sent there (the helicopter does not count), then got away
@@ -313,7 +293,7 @@ return {
 		pc_wipes_cameras = true, -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
 		pc_radius = 1.2, -- how close to the security PC you must be to cut the alarm there
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
-		heist_seconds = 13, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
+		heist_seconds = 80, -- (the testing time: ZED_Debug.luau) countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
 		bank_radius = 45.0, -- only for vaults with no area points: "in the bank" within this distance of the door
@@ -324,7 +304,7 @@ return {
 	-- Lifetime, warning blink and the bank-by-bank zone geometry.
 	-- ========================================================================
 	red_zone = {
-		red_zone_seconds = 60, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
+		red_zone_seconds = 300, -- (the testing time: ZED_Debug.luau) AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
@@ -368,7 +348,6 @@ return {
 		zone_patrol_enabled = true, -- dispatch native cops toward the bank when the alarm trips
 		zone_patrol_refresh = 5.0, -- seconds between police patrol/response dispatches in an active red zone
 		zone_player_engage = true, -- engage wanted players inside this active red zone
-		responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
 		-- [PROTECTED: numbers of our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
 		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
 		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
@@ -377,7 +356,6 @@ return {
 		zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars are gone before the units end the pursuit (also after the red zone)
 		zone_los_cache_frames = 12, -- line-of-sight result reuse, in frames (performance; 1 = every frame)
-		zone_esp_max_labels = 12, -- maximum ESP labels drawn on screen at once
 	},
 
 	-- ========================================================================
@@ -508,13 +486,11 @@ return {
 		zone_helicopter_spawn_altitude = 30.0, -- initial airborne spawn height above the bank centre
 		zone_helicopter_speed = 20.0, -- patrol cruise speed (m/s)
 		zone_helicopter_orbit_radius = 48.0, -- exact horizontal radius around the bank centre (metres)
-		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres); ESP uses the same
+		zone_helicopter_altitude = 18.0, -- PATROL HEIGHT above the bank (metres)
 		zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
 		zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
 		-- [END PROTECTED: numbers of the helicopter]
-		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
-		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
 		-- [PROTECTED: what the helicopter sees] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
 		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
 		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
@@ -528,13 +504,7 @@ return {
 	-- 17. THE BIG ONE (Sinfrontera) - separate config used by the Big One adapter
 	-- ========================================================================
 	big_one = {
-		door_esp = true, -- labels on EVERY Big One door: D1-D25 = heist doors, X1-X77 = the rest of the building (both in the list below), V1 = vault. true/false
-		door_esp_same_floor = false, -- true = only the doors on the floor you are standing on
-		door_scan_key = "", -- DOOR SCAN, off ("" = no key; "F8" turns it on again): writes every door in a sphere around you to vise.log, new ones as a line ready to paste below
-		door_scan_radius = 25.0, -- metres: size of that sphere
-		door_scan_auto = false, -- off; true = also look for new doors by itself every few seconds inside the Big One, so the ESP shows all of them
 		ped_voices = true, -- guards warn with the ped's own game voice, no subtitles; greeting and provoking people is always the game's own
-		door_esp_label_range = 12.0, -- metres: the 2 nearest doors within this distance also show what opens them, their location and offset (up to 15 m: name + state, farther: name only)
 		big_heist_seconds = 180, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren (stars: big_zone_stars), but guards and our officers come
 		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
 		units_open_doors = true, -- our officers and the guards of the bank (after the alarm) get through locked doors: the lock is lifted while one of them stands before the door, he opens it himself, then it is locked again; false = locked for them too
@@ -544,12 +514,6 @@ return {
 		guard_lost_seconds = 12.0, -- the game has ended his fight this long ago = he goes and looks where he saw you last
 		guard_calm_seconds = 8.0, -- red zone over and stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
-		card_esp = true, -- gold marker, distance and floor of the cards you still need (security card, blank card) and of the computer that writes the blank one
-		-- BOUNDARY ESP: dotted outline of every zone of the bank on your floor, one colour per kind:
-		--   green = public | light green = public stairs | yellow = staff only | orange = staff stairs | blue = office | purple = security office
-		--   cyan = server room | red = vault | white = roof | pink = police red zone (45 m). Guards allow you only in the green ones.
-		room_esp = true, -- true/false
-		room_esp_range = 25.0, -- metres: dots closer than this are shown
 		-- RADIUS of the three minigames, in metres
 		puzzle_pc_radius = 1.3, -- how near the security PC you must be for its prompt (code minigame), 0.5 to 5
 		puzzle_server_radius = 1.4, -- the same at the camera rack in the server room (mirrors)
@@ -565,7 +529,6 @@ return {
 		card_focus_ring = 0.35, -- the pulsing rings around the cards in Focus (drawn by the mod): how far they reach, in metres; 0 = none
 		card_focus_ring_alpha = 0.17, -- how strong these rings are, 0 to 1 (0.15 = like the game's own)
 		door_relock_seconds = 1.0, -- a rammed door (rammable = true) starts to close after this long; it is locked the moment it is shut (0 = at once)
-		door_esp_range = 80.0, -- metres: doors closer than this get a short label (name, state, distance)
 		-- ----------------------------------------------------------------------------------------------------------
 		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
 		-- ORDER: D = heist doors, X = the other doors; both floor by floor from the basement up, neighbours next to each other.

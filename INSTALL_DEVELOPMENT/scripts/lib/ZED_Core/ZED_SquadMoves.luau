@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
 --   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
@@ -11,6 +12,7 @@
 -- Asked for by the user, 2026-12-31. GTA VI + VISE only (no GTA V / FiveM); read AI_MODDING_CONTEXT.md before changing a native.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props")
 local Spikes = require("ZED_Core/ZED_SpikeStrip")
 local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
@@ -32,7 +34,7 @@ local states = 0
 local function state_say(text: string): ()
 	if states < 40 then
 		states += 1
-		log_("cruiser: " .. text)
+		if LOGS then log_("cruiser: " .. text) end
 	end
 end
 function Squad.engine(G: any): number -- how much of its power is left, 0 to 1
@@ -57,7 +59,7 @@ local function damage(Z: any, car: any, G: any): () -- three times a second
 		local dv = G.crash.most
 		G.crash = nil
 		crash = 0.65 * (math.max(0.0, dv - 3.0) / 27.0) ^ 1.3 * math.clamp(tonumber(CFG.cruiser_crash_damage) or 1.0, 0.0, 10.0) / strong
-		if crash > 0.04 then state_say(string.format("a crash, %.0f km/h lost: %.0f %% of the engine (the game took %.0f %%, body %.2f); bank=%s", dv * 3.6, crash * 100.0, lost * 100.0, b, tostring(Z.i))) end
+		if crash > 0.04 then if LOGS then state_say(string.format("a crash, %.0f km/h lost: %.0f %% of the engine (the game took %.0f %%, body %.2f); bank=%s", dv * 3.6, crash * 100.0, lost * 100.0, b, tostring(Z.i))) end end
 	end
 	lost = math.max(lost, crash)
 	if lost <= 0.0005 then return end
@@ -69,7 +71,7 @@ local function damage(Z: any, car: any, G: any): () -- three times a second
 		G.game_e = tonumber(nat(ENGINE, car)) or G.eng
 	end
 	if CFG.cruiser_damaged_engine == false then return end
-	if was >= 0.6 and G.eng < 0.6 then state_say(string.format("engine damaged (%.2f, the game says %.2f, body %.2f): it loses power; bank=%s", G.eng, e, b, tostring(Z.i))) end
+	if was >= 0.6 and G.eng < 0.6 then if LOGS then state_say(string.format("engine damaged (%.2f, the game says %.2f, body %.2f): it loses power; bank=%s", G.eng, e, b, tostring(Z.i))) end end
 	if math.abs(Squad.engine(G) - (G.eng_set or 1.0)) > 0.05 then
 		G.eng_set = Squad.engine(G)
 		Squad.set_gear(car, G)
@@ -79,7 +81,7 @@ local function done_for(Z: any, car: any, G: any, why: string): ()
 	G.over, G.pit, G.lines, G.rail, G.far, G.help = true, nil, false, nil, false, false
 	Spikes.stop(Z, car, why)
 	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
-	state_say(string.format("%s, its officers get out; bank=%s", why, tostring(Z.i)))
+	if LOGS then state_say(string.format("%s, its officers get out; bank=%s", why, tostring(Z.i))) end
 end
 function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
 	G.hit, G.air = math.max(0.0, (G.hit or 0.0) - dt), G.air or 0.0
@@ -133,7 +135,7 @@ Squad.LIFT = { id = 0xD72E9CC2 - 0x100000000, lobby = 1, roof = 6, x = -975.22, 
 local function lift_say(text: string): ()
 	if Squad.LIFT.said < 40 then
 		Squad.LIFT.said += 1
-		log_("elevator: " .. text)
+		if LOGS then log_("elevator: " .. text) end
 	end
 end
 local function lift_ask(hash: string, sig: string, ...: any): any
@@ -186,7 +188,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 			lift_go(O.ped, R.list[i].x, R.list[i].y, L.z, 2.0)
 		end
 		L.run = R
-		lift_say(string.format("she has been on the roof for %.0f s: %d officer(s) go to the elevator, the nearest %.0f m away", L.camp, #R.list, near[1].d))
+		if LOGS then lift_say(string.format("she has been on the roof for %.0f s: %d officer(s) go to the elevator, the nearest %.0f m away", L.camp, #R.list, near[1].d)) end
 		return
 	end
 	-- who is still with it
@@ -199,7 +201,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 	end
 	local function stop(why: string, wait: number): ()
 		for _, P in ipairs(R.list) do free(P.O, why) end
-		lift_say(why)
+		if LOGS then lift_say(why) end
 		L.run, L.off = nil, wait
 	end
 	if #R.list == 0 then return stop("nobody is left of them", 5.0) end
@@ -229,7 +231,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 		else
 			local open = lift_floor() == L.lobby and lift_doors() > 0.5
 			if open or R.t > 20.0 then
-				if not open then lift_say(string.format("it does not come (floor %s, doors %.2f)", tostring(lift_floor()), lift_doors())) end
+				if not open then if LOGS then lift_say(string.format("it does not come (floor %s, doors %.2f)", tostring(lift_floor()), lift_doors())) end end
 				local cx, cy = lift_car()
 				if not open or not cx or (cx - L.x) ^ 2 + (cy - L.y) ^ 2 > 9.0 then cx, cy = L.x, L.y end
 				if open then
@@ -245,7 +247,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 		local inside = 0
 		for _, P in ipairs(R.list) do if lift_ask("0x692C9A9B3B0DACE6", "i32,h->b", L.id, P.O.ped) == true then inside += 1 end end
 		if inside == #R.list or R.t > 8.0 then
-			lift_say(string.format("%d of %d are in it after %.0f s, up to the roof", inside, #R.list, R.t))
+			if LOGS then lift_say(string.format("%d of %d are in it after %.0f s, up to the roof", inside, #R.list, R.t)) end
 			lift_send(L.roof)
 			next_step("ride")
 		end
@@ -267,7 +269,7 @@ function Squad.lift_tick(step: number): () -- four times a second, from Squad.wa
 				end
 			end
 			if rode + put < #R.list and R.t < 60.0 then return end -- she looks there: a moment later
-			lift_say(string.format("on the roof after %.0f s, it says floor %s: %d rode up, %d were set down out of her sight", R.t, tostring(lift_floor()), rode, put))
+			if LOGS then lift_say(string.format("on the roof after %.0f s, it says floor %s: %d rode up, %d were set down out of her sight", R.t, tostring(lift_floor()), rode, put)) end
 			for _, P in ipairs(R.list) do free(P.O, "came up with the elevator") end
 			L.watch = { list = R.list, t = 0.0 }
 			L.run, L.off = nil, math.max(5.0, tonumber(CFG.zone_big_elevator_again) or 20.0)
@@ -287,7 +289,7 @@ function Squad.lift_after(step: number): ()
 		local x, y, z = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
 		if type(x) == "number" and z > 40.0 and (x - u[1]) ^ 2 + (y - u[2]) ^ 2 < 2.5 and not Squad.in_view(a[1], a[2], a[3], 1.5) and X.unseen(P.O.ped, 0.0) then
 			nat(N.SET_COORDS, P.O.ped, a[1] + (i - 2) * 0.35, a[2] + (i - 2) * -0.35, a[3], false, false, false, 0.0)
-			lift_say("an officer did not get out of it, he stands before the door to the roof now")
+			if LOGS then lift_say("an officer did not get out of it, he stands before the door to the roof now") end
 		end
 	end
 end
@@ -302,7 +304,7 @@ local RIGHT_HAND = { "0x41A551CEC0BD72F7", "h,i32->i32" } -- PED::GET_PED_BONE_I
 local function flash_say(text: string): ()
 	if FL.said < 40 then
 		FL.said += 1
-		log_("flash grenade: " .. text)
+		if LOGS then log_("flash grenade: " .. text) end
 	end
 end
 function Squad.flash_look(step: number): () -- four times a second, from Squad.watch
@@ -364,7 +366,7 @@ function Squad.flash_look(step: number): () -- four times a second, from Squad.w
 	table.insert(Squad.flashes, F)
 	FL.off = math.max(3.0, tonumber(CFG.zone_flash_every) or 12.0)
 	best.flash_wait = math.max(FL.off, tonumber(CFG.zone_flash_again) or 20.0)
-	flash_say(string.format("an officer throws one from %.0f m; bank=%s, he %s", best_d, tostring(best_Z.i), W.t <= 0.0 and "sees her" or string.format("saw her there %.0f s ago", W.t)))
+	if LOGS then flash_say(string.format("an officer throws one from %.0f m; bank=%s, he %s", best_d, tostring(best_Z.i), W.t <= 0.0 and "sees her" or string.format("saw her there %.0f s ago", W.t))) end
 end
 function Squad.flash_fly(dt: number): () -- every frame while one is in the air
 	for i = #Squad.flashes, 1, -1 do
@@ -375,7 +377,7 @@ function Squad.flash_fly(dt: number): () -- every frame while one is in the air
 			if F.e then Props.still(F.e)
 			elseif F.wait > 1.0 then
 				table.remove(Squad.flashes, i)
-				flash_say("the game did not make it")
+				if LOGS then flash_say("the game did not make it") end
 			end
 			if not F.e then continue end
 		end
@@ -390,7 +392,7 @@ function Squad.flash_fly(dt: number): () -- every frame while one is in the air
 			table.remove(Squad.flashes, i)
 			Props.kill(F.e)
 			local ok, err = pcall(ncall, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", F.tx, F.ty, F.tz + 0.15, FL.tag, 1.0, true, false, 0.4) -- FIRE::ADD_EXPLOSION
-			flash_say(ok and "it went off" or "the game refused: " .. tostring(err))
+			if LOGS then flash_say(ok and "it went off" or "the game refused: " .. tostring(err)) end
 		end
 	end
 end
@@ -407,7 +409,7 @@ local gun_way = 3 -- which of the three worked last, or was left over: the next 
 local function gun_say(text: string): ()
 	if gun_lines < 40 then
 		gun_lines += 1
-		log_("gunners: " .. text)
+		if LOGS then log_("gunners: " .. text) end
 	end
 end
 function Squad.gun_reach(): number return math.clamp(tonumber(CFG.zone_big_helicopter_range_feet) or 600.0, 50.0, 3000.0) * 0.3048 end -- metres
@@ -430,7 +432,7 @@ local function gunner_shoots(H: any, O: any, her: any, d: number, x: number, y: 
 	pcall(ncall, "0x389F90D37989AB34", "v3,v3,i32,b,u32,h,b,f32,b->", x + dx * 3.0, y + dy * 3.0, z + dz * 3.0, tx, ty, tz,
 		math.floor(math.clamp(tonumber(CFG.zone_big_helicopter_damage) or 45, 0, 500)), true, w, NOBODY, true, 300.0, false)
 	O.fired = (O.fired or 0) + 1
-	if O.fired <= 3 then gun_say(string.format("shot %d of the mod for him, from %.0f m", O.fired, d)) end
+	if O.fired <= 3 then if LOGS then gun_say(string.format("shot %d of the mod for him, from %.0f m", O.fired, d)) end end
 end
 function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame while the helicopter flies
 	local want = math.clamp(math.floor(tonumber(CFG.zone_big_helicopter_gunners) or 2), 0, 2)
@@ -476,7 +478,7 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		O.look = 0.0
 		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end -- not made again in the same helicopter
 		if O.down or Squad.down(O.ped) then
-			if not O.down then gun_say("one of them is down") end
+			if not O.down then if LOGS then gun_say("one of them is down") end end
 			O.down = true
 			continue
 		end
@@ -488,11 +490,11 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			local ok, sits = pcall(ncall, SEATED[1], SEATED[2], O.ped, H.vehicle, false, false, false)
 			if ok and sits == true then
 				O.seated = true
-				gun_say(string.format("one with an FF-50 sits in the helicopter, seat %d", O.seat))
+				if LOGS then gun_say(string.format("one with an FF-50 sits in the helicopter, seat %d", O.seat)) end
 			else
 				O.seat_n = (O.seat_n or 0) + 1
 				if O.seat_n > 5 then
-					gun_say("no seat for him, he is taken away")
+					if LOGS then gun_say("no seat for him, he is taken away") end
 					Squad.erase(O.ped)
 					table.remove(H.gunners, i)
 					H.gun_fails = 4
@@ -527,7 +529,7 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			if not O.works then
 				O.works = true
 				gun_way = O.way
-				gun_say(O.way == 1 and "he shoots by himself, the game's fighting order works" or O.way == 2 and "he shoots with the order for vehicles" or "he shoots by himself after all")
+				if LOGS then gun_say(O.way == 1 and "he shoots by himself, the game's fighting order works" or O.way == 2 and "he shoots with the order for vehicles" or "he shoots by himself after all") end
 			end
 			O.t = 0.0
 			if O.way == 3 then O.way = 1 end
@@ -536,7 +538,7 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		if O.t >= 8.0 and O.way < 3 and not O.works then
 			O.way, O.t, O.order = O.way + 1, 0.0, 0.0
 			gun_way = math.max(gun_way, O.way)
-			gun_say(O.way == 2 and "he sees her for 8 s and does not shoot: the order for vehicles" or "that does nothing either: the mod shoots for him")
+			if LOGS then gun_say(O.way == 2 and "he sees her for 8 s and does not shoot: the order for vehicles" or "that does nothing either: the mod shoots for him") end
 		elseif O.works and O.t >= 30.0 then
 			O.works, O.t = nil, 0.0
 		end
@@ -665,8 +667,8 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	H.told_t = (H.told_t or 8.0) + dt
 	if H.told_t >= 10.0 and (H.told_n or 0) < 40 then
 		H.told_t, H.told_n = 0.0, (H.told_n or 0) + 1
-		log_(string.format("helicopter follow: %.0f m from her, %.0f m above her (wants %.0f), %s, highest roof on its way %s, %.0f km/h", to_her, hz - z, tz - z,
-			near and "over her way" or "on the way to her", H.roof and string.format("%.0f m above her", H.roof - z) or "not told", math.sqrt(wx * wx + wy * wy) * 3.6))
+		if LOGS then log_(string.format("helicopter follow: %.0f m from her, %.0f m above her (wants %.0f), %s, highest roof on its way %s, %.0f km/h", to_her, hz - z, tz - z,
+			near and "over her way" or "on the way to her", H.roof and string.format("%.0f m above her", H.roof - z) or "not told", math.sqrt(wx * wx + wy * wy) * 3.6)) end
 	end
 end
 -- THE CRUISERS OF THE BIG BANK IN A CHASE (wished by the user): once she is away from it there are at most zone_big_chase_cruisers, and one new car every zone_big_chase_again seconds.
@@ -679,7 +681,7 @@ function Squad.chase_limit(Z: any, her: any, live: number, dt: number): boolean
 	local on = d > (Z.chasing and wide - 20.0 or wide) and (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
 	if on ~= (Z.chasing == true) then
 		Z.chasing, Z.chase_gap = on, 0.0
-		log_(string.format("big bank: %s, %d cars with officers", on and "the chase has left the bank: few cars from now on" or "back at the bank: as many cars as before", live))
+		if LOGS then log_(string.format("big bank: %s, %d cars with officers", on and "the chase has left the bank: few cars from now on" or "back at the bank: as many cars as before", live)) end
 	end
 	Z.chase_gap = (Z.chase_gap or 0.0) + dt
 	if not on then return false end

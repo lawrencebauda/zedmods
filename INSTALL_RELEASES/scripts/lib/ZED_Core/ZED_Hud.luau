@@ -1,52 +1,79 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+-- ============================================================================
+-- ZED_Bank HUD - everything the mod draws on the screen: status lines, badges, messages, drill rings, hacking, countdown, Yasmani's list, helicopter
+-- marker. (Prompts: ZED_CustomPrompt.luau. Labels, borders: ZED_Debug.luau.)
+--
+--   local Hud = require("ZED_Core/ZED_Hud")
+--   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau
+--   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
+--   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
+--   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK); { "a", "b" } = one
+--                                 after the other in the same bubble, typed from the second on
+--   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
+--   Hud.LOOK, Hud.TEXT            layout and words, to edit below
+--   Hud.STATUS.lines / .badges    what stands at the bottom                Hud.HACK            the hacking screen (on, t, done)
+--   Hud.UI                        VISE's ui_kit, nil when it is missing
+-- ZED_DLC.luau calls Hud.gauges / timer / helicopter once at the start. Their ORDER is kept on purpose: the game shows 400 sprites a
+-- frame, what is registered last is dropped first.
+-- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
+-- of parts of this code, changed for ZED_BankHeist.
+-- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
-local Notice = require("ZED_Core/ZED_Notice")
+local Notice = require("ZED_Core/ZED_Notice") -- the words and fonts of every notice
 local Prompts = require("ZED_Core/ZED_Prompts")
-local BubbleFont = require("ZED_Core/ZED_BubbleFont")
+local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Yasmani's speech bubble
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
 local Hud = {} :: any
 
+-- ============================================================================
+-- EDIT HERE: screen text and layout. Save the file and reload the script.
+-- Keep every %d / %s in a line, in the same order (%% shows a % sign).
+-- Positions are on a 1080-high screen; "from_right" is measured from the right edge.
+-- Timer length, red zone length, prices and keys are in ZED_Settings.luau.
+-- ============================================================================
 local LOOK = {
-
+	-- countdown timer
 	timer_from_right = 40,
 	timer_y = 994,
 	timer_size = 54,
 	timer_font = "condensed",
-	timer_color = { 255, 255, 255 },
-	timer_warn_color = { 255, 40, 40 },
-	timer_color_at = 5.0,
-	timer_blink_at = 5.0,
-	timer_blink_speed = 6.0,
-	timer_digit_width = 25,
+	timer_color = { 255, 255, 255 },      -- normal timer color (R, G, B)
+	timer_warn_color = { 255, 40, 40 },   -- warning/red color once time <= timer_color_at (R, G, B)
+	timer_color_at = 5.0,                 -- seconds left to switch timer color to timer_warn_color
+	timer_blink_at = 5.0,                 -- seconds left to start blinking the timer
+	timer_blink_speed = 6.0,              -- blink frequency (cycles per second; higher = faster)
+	timer_digit_width = 25,       -- raise these two if you raise timer_size
 	timer_dot_width = 12,
-	timer_fade_speed = 5,
-
+	timer_fade_speed = 5,         -- while right mouse / LT is held
+	-- "Not enough funds": stands where the game writes "+4 Drill Charges", in the same font and size (measured on a screenshot, 2026-12-30)
 	funds_from_right = 33,
 	funds_y = 459,
-	funds_row = 42,
-	funds_size = 17,
+	funds_row = 42,               -- one line further down while a "+N" message is still there
+	funds_size = 17,              -- height of its capital letters
 	funds_font = "plain",
-	funds_color = { 240, 72, 72, 1 },
-	funds_outline = 1.5,
+	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
+	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
-
+	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
+	-- all of it, he and the bubble, stays within this corner of the screen: it is made smaller until it fits, whatever the words
 	card_max_width = 668,
 	card_max_height = 341,
 	card_man = "ZED_Images/yasmani_drill.png",
-	card_man_shape = 662 / 744,
-	card_man_right = 6,
-	card_man_top = 689,
+	card_man_shape = 662 / 744,   -- width / height of the picture
+	card_man_right = 6,           -- from the right edge
+	card_man_top = 689,           -- his picture goes on below the screen: cut off at the belt
 	card_man_height = 472,
-
-	card_tip_right = 319,
+	-- The bubble is drawn, not a picture: as wide and high as its words need. The tip of its tail stays here, it grows to the left and up.
+	card_tip_right = 319,         -- from the right edge
 	card_tip_y = 791,
-
-	card_text_width = 400,
-	card_text_size = 28.6,
-	card_line = 48,
+	-- letters, line height, space around the words, corners and colours: measured on the message bubble the user sent (2026-12-30)
+	card_text_width = 400,        -- longer lines are broken
+	card_text_size = 28.6,        -- height of its capital letters
+	card_line = 48,               -- from one line to the next
 	card_pad_x = 19,
 	card_pad_y = 30,
 	card_corner = 18,
@@ -56,63 +83,63 @@ local LOOK = {
 	card_back = { 255, 255, 255, 1 },
 	card_border_color = { 212, 212, 220, 1 },
 	card_text_color = { 26, 26, 28, 1 },
-	card_seconds = 8.0,
+	card_seconds = 8.0,           -- at least; longer words stay longer
 	card_fade_in = 0.6,
-	card_fade_out = 0.6,
-	card_pop_after = 0.35,
-	card_pop = 0.42,
-	card_pop_bounce = 1.7,
-	card_type_speed = 26,
-	card_next = 0.22,
-
+	card_fade_out = 0.6,          -- he, the bubble and the words go together
+	card_pop_after = 0.35,        -- the bubble pops up this long after he starts to fade in
+	card_pop = 0.42,              -- how long the pop takes
+	card_pop_bounce = 1.7,        -- how far it swings over: 0 = not at all
+	card_type_speed = 26,         -- a message of several texts: letters a second from the second text on
+	card_next = 0.22,             -- seconds in which the bubble takes the size of the next text
+	-- "1/3 officers" (first bank; only with show_officer_count = true in ZED_Settings.luau), above the countdown and the game's prompts. It does not fade with the right mouse button: that is how she aims.
 	count_from_right = 40,
 	count_y = 940,
-	count_size = 20,
+	count_size = 20,              -- height of its capital letters
 	count_color = { 255, 255, 255, 1 },
-
-	officer_image = "ZED_Images/bounty.png",
-	officer_parent = 0xE793A75A,
-	officer_style = 0xF31D9A7F,
-	officer_icon = 0xD13F4C9C,
-	officer_size = 1.0,
-
+	-- map icon of the officers she has to kill
+	officer_image = "ZED_Images/bounty.png", -- "" = the game's own red person instead (the two lines below)
+	officer_parent = 0xE793A75A,  -- where the picture shows: blip_style_cop_persistent, like the helicopter's icon (0xFA79D23F = safehouse: also in the world)
+	officer_style = 0xF31D9A7F,   -- blip_style_heat_vehicle: dark red
+	officer_icon = 0xD13F4C9C,    -- blip_npc: a person
+	officer_size = 1.0,           -- 1 = the game's size
+	-- Yasmani's list
 	shop_from_right = 48,
-	shop_from_bottom = 108,
+	shop_from_bottom = 108,       -- clear of the game's own prompt (YASMANI and the mouse) below it
 	shop_width = 440,
-	shop_fade_speed = 5,
-	fade_away_least = 0.25,
+	shop_fade_speed = 5,          -- right mouse / LT: 5 = gone in 0.2 s, 10 = in 0.1 s; coming back as well
+	fade_away_least = 0.25,       -- after a short tap it stays gone this long (seconds) before it comes back
 	shop_row_height = 52,
 	shop_back = { 10, 10, 14, 0.86 },
 	shop_row_back = { 255, 255, 255, 0.07 },
-	shop_accent = { 255, 92, 170, 1 },
+	shop_accent = { 255, 92, 170, 1 },    -- hold progress, line under the title, prices
 	shop_text = { 249, 249, 249, 1 },
 	shop_dim = { 176, 178, 188, 1 },
-
-	zone_style = 0x45757068,
+	-- red zone on the map
+	zone_style = 0x45757068,      -- blip_style_wanted_radius
 }
 
 local TEXT = {
-
+	-- Yasmani
 	shop_title = "YASMANI",
 	shop_have = "YOU HAVE %d CHARGES",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
-
+	-- (notices: ZED_Notice.luau)
 	officers = "%d/%d officers",
 	officer_name = "Assigned officer",
-
+	-- Drilling
 	cooldown = "This vault was just robbed. Come back in %d min.",
 	drill_jam_wait = "The drill jammed - wait for it to cool down.",
 	drill_progress = "Drilling %d%%   %s/%s   %s: stop",
 	drill_moved = "Drilling stopped - you moved away.",
 	drill_stopped_long = "Drilling stopped.",
-
+	-- (prompts and key hints: ZED_Prompts.luau)
 	vault_is_open = "",
 	vault_already = "The vault is already open.",
 	only_lucia = "Only Lucia can drill.",
 	no_drill = "You've got no drill.",
 	no_charges = "Drill's out of charge.",
-
+	-- Status rows and map
 	row_cctv = "Cloud CCTV",
 	row_wiped = "Wiped",
 	row_recording = "Recording",
@@ -121,14 +148,14 @@ local TEXT = {
 	zone_name = "Bank Alarm",
 } :: any
 for name, line in Prompts.KEYS do TEXT[name] = line end
-for name, line in Notice.LINES do TEXT[name] = line end
+for name, line in Notice.LINES do TEXT[name] = line end -- the short lines at the right
 
 local UI: any = nil
 do
 	local ok, kit = pcall(require, "ui_kit")
 	if ok and type(kit) == "table" then
 		UI = kit
-
+		-- The kit only knows the menu keys: walking with W made it show Xbox buttons (see Input.device). With every key under one action it knows better.
 		pcall(UI.input.bind, "ZED_Bank_keys", Input.KEY_NAMES, {}, "", "")
 		pcall(UI.input.bind, "extra", { CFG.key_interact }, { CFG.pad_interact }, CFG.key_interact, CFG.pad_interact)
 	end
@@ -197,7 +224,7 @@ if UI then
 			B.wait, B.tries = 1.0, B.tries + 1
 			local ok, key, why = pcall(g.picture_load, "ZED_Images/badges.png", "ZED_Bank_badges_2x2")
 			if ok and type(key) == "string" then B.pic = { key = key, name = "ZED_Bank_badges_2x2" }
-			elseif B.tries == 1 then  end
+			elseif B.tries == 1 then if LOGS then log_("badges picture not loaded: " .. tostring(ok and why or key)) end end
 			return B.pic
 		end
 		UI.hud(function(dt: number)
@@ -261,7 +288,7 @@ function ACQ.say(title: string, sub: string?, warn: boolean?): ()
 end
 
 local function toast(msg: string): ()
-
+	if LOGS then log_(msg) end
 	if UI then
 		ACQ.say("Bank Heist", (string.gsub(msg, "%*%*", "")))
 		ACQ.m.len, ACQ.m.t = 5.0, 5.0
@@ -272,13 +299,14 @@ local function toast(msg: string): ()
 end
 function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): ()
 	if UI then
-
+		if LOGS then log_(plain) end
 		ACQ.say(title, sub, warn)
 	else
 		toast(plain)
 	end
 end
 
+-- a notice of ZED_Notice.luau in the mod's own look
 Notice.draw = function(text: string, warn: boolean, seconds: number, look: any, fade_in: number?, fade_out: number?): ()
 	if UI then
 		ACQ.say("", text, warn)
@@ -288,7 +316,7 @@ Notice.draw = function(text: string, warn: boolean, seconds: number, look: any, 
 		S.toast, S.toast_t = text, seconds
 	end
 end
-
+-- the font of one line: Notice.LOOK, and what the notice itself says
 local function face(which: string): any
 	local base, own = Notice.LOOK[which], ACQ.m.look and ACQ.m.look[which] or {}
 	local function v(k: string, else_: any): any
@@ -316,11 +344,13 @@ local function notice(title: string, text: string): ()
 		S.toast = title .. ": " .. text
 		S.toast_t = 8.0
 	end
-
+	if LOGS then log_(title .. ": " .. text) end
 end
 
+-- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
+-- Several texts, one after the other in the same bubble: Hud.yasmani({ "first", "second", "third" }). The first one pops up, the others are typed.
 local CARD = { t = 0.0, len = 8.0, words = "", pages = {} :: any, man = nil :: any, step = 0 }
-
+-- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
 function Hud.visible(): boolean
 	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
 		local ok, yes = pcall(vise.native.call, name, "->b")
@@ -331,13 +361,13 @@ end
 function Hud.yasmani(words: any): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
-
-	if not UI or CARD.step < 0 then notice("Yasmani", all) return end
+	if LOGS then log_("Yasmani: " .. all) end
+	if not UI or CARD.step < 0 then notice("Yasmani", all) return end -- the pictures did not load: the plain notice
 	CARD.pages, CARD.len = {}, 0.0
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
-
+		-- alone: at least card_seconds. One of several: time to read it, the first one also pops up in it, the last one also fades in it
 		local long = #texts == 1 and math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
 			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop_after + LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
 		CARD.pages[i] = { text = text, from = CARD.len, typing = typing }
@@ -347,7 +377,7 @@ function Hud.yasmani(words: any): ()
 	CARD.words, CARD.ready, CARD.t, CARD.heard, CARD.chime = all, false, CARD.len, false, 0.0
 	Sound.typing(false)
 end
-
+-- the first n bytes of a text, never half a letter
 local function typed(text: string, n: number): string
 	if n >= #text then return text end
 	while n > 0 do
@@ -357,27 +387,29 @@ local function typed(text: string, n: number): string
 	end
 	return string.sub(text, 1, n)
 end
-local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 }
-
-function Hud.paid(): ()
+local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds the game's last "+N" line may still be there
+-- The game's own short message line (VISE's "toast", HUD message type 11), for things she gets. paid = with the phone's notification sound: the only
+-- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
+function Hud.paid(): () -- the payment sound alone
 	local ok, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
-	if not ok or played == false or played == 0 then  end
+	if not ok or played == false or played == 0 then if LOGS then log_("payment sound: not played (" .. tostring(played) .. ")") end end
 end
 function Hud.item(text: string, paid: boolean?): ()
 	local ok, id, why = false, nil, "vise.gameui is missing"
 	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
 	local shown = ok and type(id) == "number"
-
+	if LOGS then log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")")) end
 	if shown then FUNDS.t, FUNDS.item = 0.0, 6.0 else ACQ.say(text) end
 	if paid then Hud.paid() end
 end
 
+-- The red line when she cannot pay, with ZED_Sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.
 function Hud.no_funds(price: string): ()
-
+	if LOGS then log_("not enough funds: " .. price .. " needed") end
 	Sound.error()
 	if not UI then toast(TEXT.no_funds) return end
 	ACQ.m.t = 0
-	if FUNDS.t <= 0 then
+	if FUNDS.t <= 0 then -- pressed again while it stands there: it stays, without blinking
 		FUNDS.shown = 0.0
 		FUNDS.y = LOOK.funds_y + (if FUNDS.item > 0 then LOOK.funds_row else 0)
 	end
@@ -387,9 +419,15 @@ end
 Hud.CARD = CARD
 Hud.LOOK, Hud.TEXT, Hud.UI, Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.toast, Hud.notice = LOOK, TEXT, UI, STATUS, HACK, ACQ, toast, notice
 
+-- MG = the drill mini-game's values (ZED_DLC.luau)
+-- THE GLITCH of the code puzzle in the big bank and of the loading rings (security PC, vault drill): what is drawn through this falls into place by itself. The picture opens from a line in the
+-- middle, bands of it jump sideways, letters are scrambled, red and blue shadows, bits of noise. All of it gets less until the real picture stands still.
+-- q = 0 at the start, 1 at the end, len = how many seconds it takes; backwards for leaving. x0, y0, W, H = the picture. Gives back what is needed of Draw:
+-- width, rect, text; number(i, "42") = a number that still runs, over() = the noise, drawn last; shift, amp, open, rnd for pictures (a ring).
+-- o (all left out = the big puzzle): band = height of the bands, jump = how far they jump, noise = size of the noise, ghosts = red and blue on every text
 function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W: number, H: number, o: any?): any
 	local small = o or {}
-	local tick = math.floor(q * len * 20)
+	local tick = math.floor(q * len * 20) -- a new pattern 20 times a second
 	local function rnd(n: number): number
 		local v = math.sin(n * 12.9898 + tick * 78.233) * 43758.5453
 		return v - math.floor(v)
@@ -407,17 +445,17 @@ function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W
 	local D = { width = Draw.width, shift = shift, amp = amp, open = open, rnd = rnd }
 	function D.rect(x: number, y: number, w: number, h: number, c: any): ()
 		local at = y
-		while at < y + h do
+		while at < y + h do -- cut where the bands meet
 			local to = math.min(y + h, y0 + (math.floor((at - y0) / BAND) + 1) * BAND)
 			local a, b = math.max(at, top), math.min(to, low)
 			if b > a then Draw.rect(x + shift(at + 0.5), a, w, b - a, c) end
 			at = to
 		end
 	end
-	function D.shape(name: string, x: number, y: number, w: number, h: number, c: any): ()
+	function D.shape(name: string, x: number, y: number, w: number, h: number, c: any): () -- the lamps of the wires
 		if y > top and y + h < low then Draw.shape(name, x + shift(y + h / 2), y, w, h, c) end
 	end
-
+	-- the numbers of the lanes: EVERY one of them runs, each stops at a moment of its own (some of them stood still, reported by the user)
 	function D.number(i: number, real: string): (string, number)
 		local stop = 0.55 + 0.4 * ((math.sin(i * 91.7) * 43758.5) % 1)
 		if q >= stop then return real, 0.0 end
@@ -436,7 +474,7 @@ function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W
 		end
 		local s, sx = table.concat(out), x + shift(y)
 		local off = (small.ghosts and 5 or 9) * amp
-		if off > 0.8 and small.ghosts or off > 0.8 and o.size > 27 and (y < y0 + 160 or rnd(x + y) < 0.2) then
+		if off > 0.8 and small.ghosts or off > 0.8 and o.size > 27 and (y < y0 + 160 or rnd(x + y) < 0.2) then -- the headline, the code, some of the numbers
 			local g = table.clone(o)
 			g.color = { 255, 40, 70, 0.65 }
 			Draw.text(s, sx - off, y, g)
@@ -445,7 +483,7 @@ function Hud.glitch(Draw: any, q: number, len: number, x0: number, y0: number, W
 		end
 		Draw.text(s, sx, y, o)
 	end
-
+	-- noise and the bright line, over the picture
 	function D.over(): ()
 		for i = 1, math.floor(16 * amp) do
 			local y = y0 + rnd(i + 200) * H
@@ -496,7 +534,8 @@ if UI then
 			end
 			GRING.wait = GRING.wait - dt
 			if GRING.wait > 0 then return false end
-
+			-- Decode only one texture per HUD frame. The two ring
+			-- atlases previously decoded together and produced a 53 ms hitch.
 			local n = GRING_ASSETS[GRING.load_index]
 			local file = n == "drill" and "ZED_Images/drill.png" or ("ZED_Images/ring_" .. n .. ".png")
 			local ok, key = pcall(g.picture_load, file, "ZED_Bank_ring_" .. n)
@@ -504,20 +543,21 @@ if UI then
 				GRING[n] = { key = key, name = "ZED_Bank_ring_" .. n }
 				GRING.load_index += 1
 				GRING.attempts = 0
-
+				-- One atlas per step (1024x1024 since build .148: a quarter of the memory); short gap keeps the stable look appearing fast
+				-- without decoding two atlases in the same frame.
 				GRING.wait = 0.15
 			else
 				GRING.attempts += 1
 				GRING.wait = 1.0
 				if GRING.attempts >= 5 then
-
+					if LOGS then log_("[ZED_BankHeist] ring texture unavailable after 5 attempts: " .. file) end
 					GRING.load_index += 1
 					GRING.attempts = 0
 				end
 			end
 			return GRING.fill ~= nil and GRING.zone ~= nil
 		end
-
+		-- Shared with the Big One camera-chip loader so the atlases are decoded once.
 		SLOW.GRING, SLOW.ring_ready = GRING, ring_ready
 		local RQ_C, RQ_UV = { 0, 0, 0, 1 }, { 0, 0, 0, 0 }
 		local function rq_cell(pic: any, x: number, y: number, R: number, q: number, anchor: number, n: number, kk: number, a: number, c: any)
@@ -688,7 +728,7 @@ if UI then
 						face = LOOK.funds_font, align = "right", capline = true, color = { 0, 0, 0, 0.85 * a } }
 					local x = Draw.width() - LOOK.funds_from_right
 					local w = LOOK.funds_outline
-					if w > 0 then
+					if w > 0 then -- four black copies around it; more would only use up the 400 sprites a frame
 						for _, d in ipairs({ { -w, -w }, { w, -w }, { -w, w }, { w, w } }) do Draw.text(TEXT.no_funds, x + d[1], FUNDS.y + d[2], o) end
 					end
 					o.color = { c[1], c[2], c[3], (c[4] or 1) * a }
@@ -737,15 +777,15 @@ if UI then
 				end
 			end
 		end)
-
+		-- one layer of the bubble: a round box and the tail at its lower right, both row by row next to each other so nothing overlaps
 		local function bubble(x: number, y: number, w: number, h: number, r: number, tw: number, th: number, c: any): ()
 			Draw.round_rect(x, y, w, h, r, c)
 			r = math.min(r, w / 2, h / 2)
 			local rows = math.max(1, math.floor(th / 1.5 + 0.5))
 			local step = th / rows
 			for i = 1, rows do
-				local down = (i - 0.5) * step
-				local d = down - (th - r)
+				local down = (i - 0.5) * step -- from the top of the tail
+				local d = down - (th - r) -- how far into the round corner this row is
 				local from = x + w - r + (d > 0 and math.sqrt(math.max(0, r * r - d * d)) or r)
 				local to = x + w + tw * (down / th) ^ 2.4
 				Draw.rect(from, y + h - th + (i - 1) * step, to - from, step, c)
@@ -753,13 +793,13 @@ if UI then
 		end
 		local function card(dt: number): ()
 			if CARD.t <= 0 then Sound.typing(false) return end
-			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end
-			if not CARD.man then
+			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end -- a menu, the pause page, a black or loading screen: he waits
+			if not CARD.man then -- read at the first message, in a frame of its own
 				local ok, pic = pcall(Draw.picture, LOOK.card_man)
 				if ok and pic then
 					CARD.man = pic
 				else
-
+					if LOGS then log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead") end
 					CARD.step, CARD.t = -1, 0.0
 					notice("Yasmani", CARD.words)
 				end
@@ -767,10 +807,10 @@ if UI then
 			end
 			local age = CARD.len - CARD.t
 			CARD.t = math.max(0, CARD.t - (dt or 0))
-
+			-- the words, broken into lines; the longest one makes the width of the bubble
 			local cap = LOOK.card_text_size
 			local size = Draw.cap_size and Draw.cap_size(cap, "plain") or cap / 0.7
-			if CARD.font == nil then
+			if CARD.font == nil then -- a frame of its own as well; false = a letter is missing there or no picture: the game's font
 				CARD.font = false
 				local ok, pic = false, nil
 				if BubbleFont.can(CARD.words) then ok, pic = pcall(Draw.picture, BubbleFont.picture) end
@@ -798,7 +838,7 @@ if UI then
 					return lines
 				end
 				for _, page in ipairs(CARD.pages) do
-
+					-- as few lines as possible, then as narrow as that allows: no single word left alone in the last line
 					local lines = broken(page.text, LOOK.card_text_width)
 					local limit = LOOK.card_text_width
 					while limit > 80 do
@@ -811,7 +851,7 @@ if UI then
 				end
 				CARD.ready = true
 			end
-
+			-- which text it is now, and the one before it
 			local gap = LOOK.card_line
 			local page, before = CARD.pages[1], nil
 			for i, one in ipairs(CARD.pages) do
@@ -819,14 +859,15 @@ if UI then
 			end
 			local since, n = age - page.from, #page.lines
 			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing, dt)
-
+			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*. The biggest
+			-- text of the message counts, so he does not change his size from one to the next.
 			local k = 1
 			for _, one in ipairs(CARD.pages) do
 				k = math.min(k,
 					LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + one.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
-					LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(#one.lines, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border))
+					LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(#one.lines, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border)) -- at least two lines: he is not bigger with few words
 			end
-
+			-- he: a soft fade in and out
 			local out = math.clamp(CARD.t / LOOK.card_fade_out, 0, 1)
 			out = out * out * (3 - 2 * out)
 			local a = math.clamp(age / LOOK.card_fade_in, 0, 1)
@@ -834,10 +875,10 @@ if UI then
 			local mh = LOOK.card_man_height * k
 			local mw = mh * LOOK.card_man_shape
 			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right * k - mw, 1080 - (1080 - LOOK.card_man_top) * k, mw, mh, { 255, 255, 255, a })
-
+			-- the bubble: pops out of the tip of its tail with a small swing; at the end it stays as big as it is and fades with him
 			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
 			if p <= 0 then return end
-			if not CARD.heard and age >= (CARD.chime or 0.0) then
+			if not CARD.heard and age >= (CARD.chime or 0.0) then -- the chime belongs to the bubble, not to his fade; refused: asked again for 3 seconds
 				CARD.heard = Sound.message() or age > 3.0
 				CARD.chime = age + 0.5
 			end
@@ -846,7 +887,7 @@ if UI then
 			if grow <= 0.02 then return end
 			grow *= k
 			local wide_now, rows = page.wide, n - 1
-			if before then
+			if before then -- from the size of the text before to its own
 				local m = math.clamp(since / math.max(0.01, LOOK.card_next), 0, 1)
 				m = m * m * (3 - 2 * m)
 				wide_now, rows = before.wide + (page.wide - before.wide) * m, #before.lines - 1 + (n - #before.lines) * m
@@ -855,21 +896,21 @@ if UI then
 			cap, size, gap = cap * k, size * k, gap * k
 			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border * k
 			local x, y = Draw.width() - LOOK.card_tip_right * k - tw - w, 1080 - (1080 - LOOK.card_tip_y) * k - h
-			local seen = math.min(1, p / 0.25)
-			if out < 1 then seen = 1 - math.sqrt(1 - out) end
+			local seen = math.min(1, p / 0.25) -- hardly a fade, the growing is the effect
+			if out < 1 then seen = 1 - math.sqrt(1 - out) end -- two layers on top of each other: together as see-through as he is
 			local function shade(c: any, k: number): any return { c[1], c[2], c[3], (c[4] or 1) * k } end
 			bubble(x - edge, y - edge, w + 2 * edge, h + 2 * edge, r + edge, tw + edge, th + edge, shade(LOOK.card_border_color, seen))
 			bubble(x, y, w, h, r, tw, th, shade(LOOK.card_back, seen))
-
+			-- the words come when there is room for them
 			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * out
 			if ink > 0 then
-				local left = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge
+				local left = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge -- letters typed so far
 				for i, line in ipairs(page.lines) do
 					if left <= 0 then break end
 					local whole = #line
 					line = typed(line, left)
 					left -= whole
-					local lx = x + w / 2 - page.wide * k / 2
+					local lx = x + w / 2 - page.wide * k / 2 -- all lines start at the left, like in a message
 					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
 					if own then
 						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))
@@ -882,7 +923,8 @@ if UI then
 		UI.hud(function(dt: number)
 			local ok, why = pcall(card, dt)
 			if ok then return end
-
+			-- never lose his words, whatever goes wrong
+			if LOGS then log_("Yasmani's card failed: " .. tostring(why)) end
 			CARD.step, CARD.t = -1, 0.0
 			notice("Yasmani", CARD.words)
 		end)
@@ -898,15 +940,16 @@ if UI then
 			Draw.text(text, x + 1.5, y + 1.5, SH_O)
 			Draw.text(text, x, y, o)
 		end
-
+		-- THE LOADING RINGS of the security PC and the vault drill. They come and go with the glitch of the big bank's code puzzle (wished by the user):
+		-- glitch_seconds / glitch_out_seconds in ZED_Settings.luau, 0 = without it.
 		local RINGS = { hack = { t = 0.0, q = 0.0 }, drill = { t = 0.0, q = 0.0 } } :: any
 		local SMALL = { band = 14, jump = 90, noise = 0.45, ghosts = true }
-
+		-- on = it is wanted. Gives back: drawn or not, how far the glitch is (1 = the still picture), its length
 		local function ring_stage(R: any, on: boolean, dt: number): (boolean, number, number)
 			local come = math.clamp(tonumber(CFG.glitch_seconds) or 0.9, 0.0, 5.0)
 			local go = math.clamp(tonumber(CFG.glitch_out_seconds) or 0.5, 0.0, 3.0)
 			if on then
-				if not R.on then R.on, R.t, R.out = true, come * (R.out and R.q or 0.0), nil end
+				if not R.on then R.on, R.t, R.out = true, come * (R.out and R.q or 0.0), nil end -- wanted again while it went: from there back
 				R.t += dt
 				R.q = come > 0 and math.min(1, R.t / come) or 1
 				return true, R.q, come
@@ -918,7 +961,7 @@ if UI then
 			R.q = go > 0 and R.out / go or 1
 			return true, R.q, go
 		end
-
+		-- R.p = 0 to 1, R.fin = the tick, R.step = the words under it, R.code = the running signs
 		local function ring_draw(R: any, q: number, len: number, dt: number): ()
 			R.code_t = (R.code_t or 0.0) - dt
 			if R.code_t <= 0 then
@@ -938,7 +981,7 @@ if UI then
 			local rx, see = cx, 1.0
 			if G then
 				rx += G.shift(cy)
-				see = G.rnd(31) < G.amp * 0.3 and 0.15 or G.open
+				see = G.rnd(31) < G.amp * 0.3 and 0.15 or G.open -- the ring flickers
 			end
 			local function fa(col: any, m: number?): any return { col[1], col[2], col[3], (col[4] or 1) * see * (m or 1) } end
 			if GAUGE.set then
@@ -950,7 +993,7 @@ if UI then
 			if GRING.fill then
 				local r = 60 * D / 104
 				local off = G and 7 * G.amp or 0
-				if off > 0.8 then
+				if off > 0.8 then -- red and blue beside it, as at the big bank
 					ring_arc(GRING.fill, rx - off, cy, r, 0, 1, fa({ 255, 40, 70, 0.5 }))
 					ring_arc(GRING.fill, rx + off, cy, r, 0, 1, fa({ 40, 220, 255, 0.5 }))
 				end
@@ -978,7 +1021,7 @@ if UI then
 			end
 			if G then G.over() end
 		end
-		UI.hud(function(dt: number)
+		UI.hud(function(dt: number) -- the security PC
 			dt = dt or 0
 			local R = RINGS.hack
 			if not (HACK.on or HACK.done > 0 or R.on or R.out) or UI.busy and UI.busy() then return end
@@ -990,7 +1033,7 @@ if UI then
 				R.step = STEPS[math.min(3, math.floor(R.p * 3) + 1)]
 			elseif HACK.done > 0 then
 				R.p, R.fin = 1, true
-			end
+			end -- broken off: it goes as it was
 			local seen, q, len = ring_stage(R, HACK.on or HACK.done > (tonumber(CFG.glitch_out_seconds) or 0.5), dt)
 			if seen then ring_draw(R, q, len, dt) end
 		end)
@@ -1010,7 +1053,7 @@ if UI then
 			m[1], m[2], m[3], m[4] = a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f, 1
 			return m
 		end
-		UI.hud(function(dt: number)
+		UI.hud(function(dt: number) -- the vault drill
 			dt = dt or 0
 			if (SLOW.hold_t or 0) > 0 then SLOW.hold_t = math.max(0, SLOW.hold_t - dt) end
 			local R = RINGS.drill
@@ -1021,7 +1064,7 @@ if UI then
 			local p = math.clamp(S.progress, 0, 1)
 			if active or R.on and p >= 1 then
 				R.p = p
-				if p >= 1 and not R.fin then R.hold = 0.9 end
+				if p >= 1 and not R.fin then R.hold = 0.9 end -- the tick stays for a moment
 				R.fin = p >= 1
 				R.step = SLOW.hold_paused and TEXT.drill_resume or (p < 0.02 and "INITIALIZING DRILL..." or (p < 0.35 and "DEVICE CONNECTED" or
 					(p < 0.75 and "BYPASSING VAULT LOCK" or "DISABLING LOCK MECHANISM")))
@@ -1099,11 +1142,13 @@ if UI then
 end
 end
 
+-- YAS = Yasmani's state, money(n) = "$1,000" (both ZED_DLC.luau)
+-- A countdown with thousandths, 00:00.000, from x to the right: the banks' timer and the breaching charge. o = size, digit, mark (widths), face, color, a, capline
 function Hud.clock_width(o: any): number return 7 * o.digit + 2 * o.mark end
 function Hud.clock(Draw: any, seconds: number, x: number, y: number, o: any): ()
 	local ms, c = math.floor(math.max(0, seconds) * 1000), o.color
 	local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
-
+	-- every character has a fixed cell, so nothing shifts as the digits change
 	for i = 1, #clock do
 		local ch = string.sub(clock, i, i)
 		local w = if ch == ":" or ch == "." then o.mark else o.digit
@@ -1114,7 +1159,9 @@ function Hud.clock(Draw: any, seconds: number, x: number, y: number, o: any): ()
 end
 function Hud.timer(YAS: any, money: any): ()
 if UI then
-
+	-- FADING OUT WHILE SHE LOOKS AT SOMEBODY (right mouse button / LT). Every press plays the whole fade, a short tap as well: out, a moment gone, back in.
+	-- It used to run only as long as the button was down, so a tap broke it off half way and it looked like a blink.
+	-- Returns how visible the thing is (0-1, soft at both ends) and whether it is away.
 	local function look_away(st: any, speed: number, dt: number): (number, boolean)
 		local focus = Input.focus()
 		if focus and not st.focus then st.since = 0.0 end
@@ -1125,29 +1172,14 @@ if UI then
 		return st.v * st.v * (3 - 2 * st.v), away
 	end
 	local clock_away, list_away = {}, {}
-	local count_text = ""
 	UI.hud(function(dt: number)
-		if CFG.show_officer_count ~= true or not SLOW.first_count or (UI.busy and UI.busy()) then return end
-		local n, need = SLOW.first_count()
-		if n then count_text = string.format(TEXT.officers, n, need) end
-		local shown = SLOW.ease("officers", n ~= nil, dt)
-		if shown <= 0 then return end
-		local Draw, c = UI.draw, LOOK.count_color
-		local x, y = Draw.width() - LOOK.count_from_right, LOOK.count_y
-		local o = { size = Draw.cap_size and Draw.cap_size(LOOK.count_size, "plain") or LOOK.count_size / 0.7, face = "plain", align = "right",
-			capline = true, color = { 0, 0, 0, 0.85 * shown } }
-		for _, d in ipairs({ { -1.5, -1.5 }, { 1.5, -1.5 }, { -1.5, 1.5 }, { 1.5, 1.5 } }) do Draw.text(count_text, x + d[1], y + d[2], o) end
-		o.color = { c[1], c[2], c[3], (c[4] or 1) * shown }
-		Draw.text(count_text, x, y, o)
-	end)
-	UI.hud(function(dt: number)
-		if SLOW.bang_screen then pcall(SLOW.bang_screen, UI.draw) end
+		if SLOW.bang_screen then pcall(SLOW.bang_screen, UI.draw) end -- the breaching charge on the vault door: its countdown
 		local T = SLOW.heist
 		if UI.busy and UI.busy() then clock_away, SLOW.fades.timer = {}, 0 return end
 		local shown = SLOW.ease("timer", SLOW.big_clock ~= nil or T.vi ~= nil and (SLOW.timer_near == true or not SLOW.fixed("timer_distance")), dt)
 		if shown <= 0 then clock_away = {} return end
 		local Draw = UI.draw
-
+		-- fade out while right mouse (or LT) is held, clear of the game's prompts
 		local shade = look_away(clock_away, LOOK.timer_fade_speed, dt or 0)
 		if shade <= 0 then return end
 		local rem = math.max(0, SLOW.big_clock or T.left or 0)
@@ -1160,7 +1192,7 @@ if UI then
 		local o = { size = LOOK.timer_size, digit = LOOK.timer_digit_width, mark = LOOK.timer_dot_width, face = LOOK.timer_font, color = col, a = shade * blink_a * shown }
 		Hud.clock(Draw, rem, Draw.width() - LOOK.timer_from_right - Hud.clock_width(o), LOOK.timer_y, o)
 	end)
-
+	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
 	UI.hud(function(dt: number)
 		local open = YAS.list == "packs" and YAS.packs ~= nil
 		if YAS.packs then SLOW.shop_last = YAS.packs end
@@ -1168,7 +1200,7 @@ if UI then
 		if open then shop_shade, away = look_away(list_away, LOOK.shop_fade_speed, dt or 0) else shop_shade = SLOW.shop_shade or 1.0 end
 		SLOW.shop_shade = shop_shade
 		if not open and (SLOW.fades.shop or 0) <= 0 then list_away, SLOW.shop_shade = {}, 1.0 end
-		YAS.looks = away
+		YAS.looks = away -- ZED_Shop.luau: nothing in the list can be bought meanwhile
 		local card = SLOW.ease("shop", open, dt)
 		local f = card * shop_shade
 		local packs = SLOW.shop_last
@@ -1178,19 +1210,19 @@ if UI then
 		local function fa(c: any): any return { c[1], c[2], c[3], (c[4] or 1) * f } end
 		local white, dim, accent = fa(LOOK.shop_text), fa(LOOK.shop_dim), fa(LOOK.shop_accent)
 		local n = math.min(3, #CFG.charge_packs)
-		local breach = #packs > n + 1
+		local breach = #packs > n + 1 -- the breaching charge has the place after the drill charges
 		local rows = if breach then n + 1 else n
 		local w, rh, gap, edge = LOOK.shop_width, LOOK.shop_row_height, 6, 16
 		local head, foot = 66, 58
 		local h = head + rows * rh + (rows - 1) * gap + foot
-		local x = Draw.width() - LOOK.shop_from_right - w + (1 - card) * 24
+		local x = Draw.width() - LOOK.shop_from_right - w + (1 - card) * 24 -- slides in from the right
 		local y = 1080 - LOOK.shop_from_bottom - h
-
+		-- cap = height of the capitals; cy = the middle of the line
 		local function word(text: string, tx: number, cy: number, cap: number, face: string, color: any, align: string?, tracking: number?)
 			local size = Draw.cap_size and Draw.cap_size(cap, face) or cap / 0.7
 			Draw.text(text, tx, cy - cap / 2, { size = size, face = face, color = color, align = align or "left", capline = true, tracking = tracking or 0 })
 		end
-
+		-- a key cap or the controller's button, left edge at bx; returns its width
 		local function button(key: string, icon: string, bx: number, cy: number): number
 			if pad then
 				local bw, bh = 30, 30
@@ -1240,6 +1272,9 @@ if UI then
 end
 end
 
+-- Police helicopter off-screen blip: restored from the known-good Claude build.
+-- Uses the 64-frame sprite atlases; do not rotate the raw arrow PNG or the whole atlas.
+-- The native coordinate blip remains separate and map-only.
 function Hud.helicopter(): ()
 if UI then
 	pcall(function()
@@ -1257,7 +1292,8 @@ if UI then
 		local rotor = nil
 		local arrow = nil
 		local rotor_attempted, arrow_attempted = false, false
-
+		-- zone_entity_exists is private to the deployment module; the HUD must
+			-- validate the vehicle through ZED_BankHeist's own native wrapper instead.
 		local function hud_entity_exists(ent: any): boolean
 			if ent == nil or type(vise.native.handle_valid) ~= "function" then return false end
 			local ok_handle, valid_handle = pcall(vise.native.handle_valid, ent)
@@ -1267,19 +1303,20 @@ if UI then
 		end
 		UI.hud(function(dt: number)
 			if UI.busy and UI.busy() then return end
-
+			-- Decode large HUD atlases on separate frames. Loading both in the
+			-- registration path caused avoidable 50-100 ms Luau startup hitches.
 			if not rotor_attempted then
 				rotor_attempted = true
 				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Images/heli_spin.png")
 				if ok_rotor then rotor = rotor_result end
-				if not rotor then  end
+				if not rotor then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/heli_spin.png") end end
 				return
 			end
 			if not arrow_attempted then
 				arrow_attempted = true
 				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Images/arrow_spin.png")
 				if ok_arrow then arrow = arrow_result end
-				if not arrow then  end
+				if not arrow then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/arrow_spin.png") end end
 				return
 			end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0
@@ -1298,7 +1335,8 @@ if UI then
 						H.mark_alpha = 0.0
 						continue
 					end
-
+					-- Begin fading only at 90% of the 175m range (157.5m);
+					-- reach fully transparent at 175m.
 					local marker_distance = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2 + (hz - pz) ^ 2)
 					local fade_start, fade_end = 157.5, 175.0
 					local range_alpha = 1.0 - math.clamp((marker_distance - fade_start) / (fade_end - fade_start), 0.0, 1.0)
@@ -1310,13 +1348,13 @@ if UI then
 					local fov = nat(CAM_FOV)
 					if not (type(hx) == "number" and type(cx) == "number" and type(pitch) == "number"
 						and type(yaw) == "number" and type(fov) == "number" and fov > 0) then continue end
-
+					-- Camera-space helicopter position: right, up, forward.
 					local dx, dy, dz = hx - cx, hy - cy, hz - cz
 					local sp, cp, sy, cyw = math.sin(pitch), math.cos(pitch), math.sin(yaw), math.cos(yaw)
 					local right = dx * cyw + dy * sy
 					local up = dx * sy * sp - dy * cyw * sp + dz * cp
 					local forward = -dx * sy * cp + dy * cyw * cp + dz * sp
-
+					-- Fade the indicator as the helicopter enters the visible screen area.
 					local view = 1.0
 					if forward > 0.1 then
 						local half = math.tan(math.rad(fov) / 2)
@@ -1326,7 +1364,7 @@ if UI then
 					end
 					local alpha = H.mark_alpha * view
 					if alpha <= 0.01 then continue end
-
+					-- Anything behind the camera is pushed towards the bottom of the screen.
 					local angle = math.atan2(-(up + math.min(forward, 0.0)), right)
 					local x = Draw.width() * (0.5 + EDGE_X * math.cos(angle))
 					local y = Draw.height() * (0.5 + EDGE_Y * math.sin(angle))
@@ -1339,7 +1377,7 @@ if UI then
 						Draw.image(rotor, x - size / 2, y - size / 2, size, size, { 255, 255, 255, alpha }, uv)
 					end
 					if arrow then
-
+						-- The arrow atlas stores 64 pre-rotated frames, clockwise from up.
 						local bearing = (angle + math.pi / 2) % (2 * math.pi)
 						local frame_arrow = math.floor(bearing / (2 * math.pi) * 64 + 0.5) % 64
 						local au, av = ((frame_arrow % 8) * 128 + 2) / 1024, ((frame_arrow // 8) * 128 + 2) / 1024
@@ -1359,5 +1397,6 @@ if UI then
 	end)
 end
 end
+
 
 return Hud

@@ -15,7 +15,9 @@ WHAT = {
   "ZED_Core": "Settings, natives, log and small helpers for every file; the shared table `Core.SLOW`",
   "ZED_Settings": "**The file to edit:** every switch and number, and the door list of the big bank",
   "ZED_Notice": "**Every notice:** words, fonts, seconds, the game's own look or ours",
-  "ZED_ESP": "**Every debug help on the screen:** unit labels, doors, rooms, card finder, bank borders, flight path. Also the door list of the big bank",
+  "ZED_Debug": "**Everything only for testing, may be deleted:** unit labels, doors, rooms, card finder, bank borders, props, debug menu, position editor, testing times (not in INSTALL_RELEASES)",
+  "ZED_Logs": "**Everything that writes to vise.log, may be deleted** (not in INSTALL_RELEASES)",
+  "ZED_DoorList": "the list of all doors of the big bank with their objects",
   "ZED_Animation": "Walking to a spot, blending into and out of animations, props in a hand, full hands",
   "ZED_Focus": "Things of ours in the game's Focus view: the glow and the pulsing rings (the bank cards)",
   "ZED_Prompts": "**The words of every prompt**, the names of the cards, what a key does",
@@ -27,7 +29,6 @@ WHAT = {
   "ZED_Props": "Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here",
   "ZED_SquadMoves": "a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades; damage of their cruisers; the helicopter of the big bank and the two in it",
   "ZED_SpikeStrip": "a police cruiser in front of the player drops a spike strip from its rear",
-  "ZED_PropNames": "names of the game's props, only for the prop ESP (not in INSTALL_RELEASES)",
  },
  "Police, people, alarm": {
   "ZED_DeathSquad": "**All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up",
@@ -60,7 +61,7 @@ WHAT = {
  "The VISE menu": {
   "ZED_Menu": "The mod's pages, changing keys, moving borders, saving that",
   "ZED_MenuMission": "Page: mission", "ZED_MenuInventory": "Page: vault kit", "ZED_MenuAudio": "Page: volumes",
-  "ZED_MenuDebug": "Page: borders on the screen", "ZED_MenuControls": "Page: keys and buttons",
+  "ZED_MenuControls": "Page: keys and buttons",
  },
  "Fallback values (only used when a line is missing in ZED_Settings)": {
   "ZED_Alarms": "Alarm and red zone", "ZED_Drills": "Drill and kit", "ZED_CopDeployments": "Police units and helicopter",

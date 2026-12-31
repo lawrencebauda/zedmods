@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: BREACH - the breaching charge: Yasmani sells it, placing it on the vault door, the countdown, the blast, the loud part after it.
 --   SLOW.bang_tick(...)  every tick        SLOW.bang_draw(...)  the countdown        SLOW.breach_ready() / breach_take()  getting the charge
@@ -8,6 +9,7 @@
 -- ============================================================================
 return function(E: any): ()
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
@@ -42,17 +44,17 @@ function SLOW.breach_ready(quiet: boolean?): ()
 	save_kit()
 	YAS.packs = nil
 	if not quiet then SLOW.yas_after() end
-	log_("breach: Yasmani sells the breaching charge now" .. (if quiet then " (she came before his message)" else ""))
+	if LOGS then log_("breach: Yasmani sells the breaching charge now" .. (if quiet then " (she came before his message)" else "")) end
 end
 function SLOW.breach_soon(way: string?): () -- way = how she did it: "loud" or "banks", for his words
 	local K = KIT :: any
 	if K.big or K.soon or not KIT.drill then
-		log_("breach: no second message now (" .. (K.big and "he already sells the charge" or K.soon and "it is on its way" or "she has no drill") .. ")")
+		if LOGS then log_("breach: no second message now (" .. (K.big and "he already sells the charge" or K.soon and "it is on its way" or "she has no drill") .. ")") end
 		return
 	end
 	K.soon, K.way = true, way
 	save_kit()
-	log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes when she has no stars any more")
+	if LOGS then log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes when she has no stars any more") end
 end
 local WAIT = 3.0 -- so many seconds without a star, then he writes
 SLOW.soon_t, SLOW.soon_n = WAIT, 0.0
@@ -80,7 +82,7 @@ function SLOW.breach_take(): ()
 	SLOW.breach_n = math.max(1, K.order or 0)
 	K.breach, K.order = (K.breach or 0) + (K.order or 0), 0
 	save_kit()
-	log_("breach: charge taken from his counter, she has " .. K.breach)
+	if LOGS then log_("breach: charge taken from his counter, she has " .. K.breach) end
 	if YAS.at_counter then YAS.pick = true else SLOW.breach_taken() end
 end
 function SLOW.breach_taken(): ()
@@ -90,12 +92,12 @@ SLOW.PH = { msg = { 0x7F8BA80D, 0x86F5101F } } :: any
 function SLOW.yas_chat(n: number, words: string): boolean
 	local h = SLOW.PH.msg[n]
 	local ok, set = pcall(vise.native.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", h, TR.t(words))
-	if not (ok and set == true) then log_("phone: his words cannot be put on the message") return false end
+	if not (ok and set == true) then if LOGS then log_("phone: his words cannot be put on the message") end return false end
 	local okg, had = pcall(vise.storage.get, "phone_chat")
 	had = okg and type(had) == "table" and had or {}
 	if had["m" .. n] then return true end
 	local oka, added = pcall(vise.native.call, "VISE::_ADD_TEXT_MESSAGE", "u32->b", h)
-	log_(string.format("phone: message %d into his chat: %s", n, tostring(oka and added)))
+	if LOGS then log_(string.format("phone: message %d into his chat: %s", n, tostring(oka and added))) end
 	if oka and added == true then
 		had["m" .. n] = true
 		pcall(vise.storage.set, "phone_chat", had)
@@ -241,8 +243,8 @@ function SLOW.bang_plate(ped, m: any): any
 		if p.d > deep - 0.05 and (not best or p.far < best.far) then best = p end
 	end
 	LOGN.n = 0
-	log_(string.format("breach: the door felt from left to right (metres): %s; %d flat places, %s", table.concat(row, " "), #flats,
-		best and string.format("the charge goes %.2f m to the right, %.2f m up, %.2f m ahead", best.s, best.up, best.d) or "none: the middle is used"))
+	if LOGS then log_(string.format("breach: the door felt from left to right (metres): %s; %d flat places, %s", table.concat(row, " "), #flats,
+		best and string.format("the charge goes %.2f m to the right, %.2f m up, %.2f m ahead", best.s, best.up, best.d) or "none: the middle is used")) end
 	if not best then return nil end
 	return { x = m.x + fy * best.s + fx * best.d, y = m.y - fx * best.s + fy * best.d, z = m.z + best.up, h = h, s = best.s, hit = true }
 end
@@ -282,8 +284,8 @@ function SLOW.bang_ghost(ped, m: any): ()
 		SLOW.bang_alpha(110)
 	end
 	LOGN.n = 0
-	log_(string.format("breach: door face %s at %.2f, %.2f, %.2f, heading %.2f, preview %s (%s)", p.hit and "found" or "not found", p.x, p.y, p.z, p.h,
-		V.ent and "there" or V.loaded and "did not spawn" or "not loaded", how))
+	if LOGS then log_(string.format("breach: door face %s at %.2f, %.2f, %.2f, heading %.2f, preview %s (%s)", p.hit and "found" or "not found", p.x, p.y, p.z, p.h,
+		V.ent and "there" or V.loaded and "did not spawn" or "not loaded", how)) end
 	if not V.loaded and not V.told then
 		V.told = true
 		SLOW.say_dev(not V.look.own and "dev_charge_game" or "dev_charge_own")
@@ -307,7 +309,7 @@ function SLOW.bang_place(ped, m: any): ()
 		V.t, V.busy, V.safe_t = V.secs, nil, 0.0
 		SLOW.bang_safe(V.ent)
 		LOGN.n = 0
-		log_("breach: charge armed, model " .. (V.ent and "there" or "missing"))
+		if LOGS then log_("breach: charge armed, model " .. (V.ent and "there" or "missing")) end
 		Notice.show("charge_armed")
 		SLOW.place_end()
 	end, function() V.busy = nil end)
@@ -320,7 +322,7 @@ function SLOW.bang_blow(ped): ()
 	NPC.EYE.boom = true
 	local ok, why = pcall(vise.native.call, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", p.x + math.sin(p.h) * 0.1, p.y - math.cos(p.h) * 0.1, p.z, 58, 1.0, true, false, 1.0)
 	LOGN.n = 0
-	log_("breach: explosion " .. (ok and "called" or "failed: " .. tostring(why)))
+	if LOGS then log_("breach: explosion " .. (ok and "called" or "failed: " .. tostring(why))) end
 	if C.alarm_cut then
 		Notice.show("big_vault_silent")
 	else
@@ -345,7 +347,7 @@ function SLOW.bang_loud(ped, dt: number): ()
 	V.loud_t = 1.0
 	local cap, w = tonumber(nat(N.GET_MAX_WANTED)), tonumber(nat(N.GET_WANTED, ped)) or 0
 	LOGN.n = 0
-	log_(string.format("breach: police check: stars %d, highest allowed %s, score %s, asked again %d times", w, tostring(cap), tostring(nat(N.WANTED_SCORE, ped)), V.loud_n))
+	if LOGS then log_(string.format("breach: police check: stars %d, highest allowed %s, score %s, asked again %d times", w, tostring(cap), tostring(nat(N.WANTED_SCORE, ped)), V.loud_n)) end
 	if cap == 0 then
 		V.loud = nil
 		SLOW.say_dev("dev_no_stars")
@@ -379,11 +381,11 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 			nat(N.DOOR_FLAGS, V.id, true, 0x380001, 0, 0)
 			nat(N.DOOR_SET_RATIO, V.id, V.dir, false, 2)
 		end
-		if V.opening == 420 and SLOW.bang_ratio() < 0.04 then V.dir = -1.0 log_("breach: did not move, trying the other way") end
+		if V.opening == 420 and SLOW.bang_ratio() < 0.04 then V.dir = -1.0 if LOGS then log_("breach: did not move, trying the other way") end end
 		if V.opening <= 0 then
 			V.opening = nil
 			LOGN.n = 0
-			log_(string.format("breach: door ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id))))
+			if LOGS then log_(string.format("breach: door ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id)))) end
 		end
 		return
 	end
@@ -395,7 +397,7 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 			nat(N.DOOR_LOCK_STATE, V.id, 1)
 			nat(N.DOOR_FLAGS, V.id, true, 1, 1, 0)
 			LOGN.n = 0
-			log_(string.format("breach: door closed again, ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id))))
+			if LOGS then log_(string.format("breach: door closed again, ratio %.2f, locked %s", SLOW.bang_ratio(), tostring(nat(N.DOOR_IS_LOCKED, V.id)))) end
 		end
 		return
 	end
@@ -430,7 +432,7 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 			V.busy = true
 			local ok, err = pcall(SLOW.bang_ghost, ped, m)
 			V.busy = nil
-			if not ok then log_("breach: preview: " .. tostring(err)) end
+			if not ok then if LOGS then log_("breach: preview: " .. tostring(err)) end end
 			return
 		end
 		local p = V.at

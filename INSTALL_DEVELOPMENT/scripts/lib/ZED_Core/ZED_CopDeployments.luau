@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -56,7 +57,6 @@
 -- As of build .211, kept like this by wish of the owner (2026-12-31): see the top of ZED_DeathSquad.luau and AI_MODDING_CONTEXT.md, "Our police".
 return {
 	zone_patrol_enabled = true,    -- dispatch native cops toward the bank when the alarm trips
-	responding_unit_esp = true, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
 	civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 	civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
 	civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation
@@ -118,8 +118,6 @@ return {
 	zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
 	zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 	zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
-	zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
-	zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
 	zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
 	zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
 	zone_helicopter_marker_fade_start = 250.0, -- begin shrinking the helicopter HUD marker beyond this distance (metres)

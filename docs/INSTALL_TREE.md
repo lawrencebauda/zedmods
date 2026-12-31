@@ -41,7 +41,9 @@ VODKA\                                   (VISE root)
     │   │   ├── ZED_RuntimeAlarms.luau           [repo]
     │   │   ├── ZED_RuntimeDrills.luau           [repo]
     │   │   ├── ZED_DeathSquad.luau              [repo]  REQUIRED our own units: officers, cruisers, helicopter
-    │   │   ├── ZED_ESP.luau                     [repo]  REQUIRED every debug help on the screen
+    │   │   ├── ZED_DoorList.luau                [repo]  REQUIRED the list of all doors of the big bank
+    │   │   ├── ZED_Debug.luau                   [repo]  MAY BE DELETED every ESP, debug menu, testing times (not in INSTALL_RELEASES)
+    │   │   ├── ZED_Logs.luau                    [repo]  MAY BE DELETED writes to vise.log (not in INSTALL_RELEASES)
     │   │   ├── ZED_Notice.luau                  [repo]  REQUIRED every notice, words and fonts
     │   │   ├── ZED_RuntimeMapPlacements.luau    [repo]
     │   │   ├── ZED_MenuAudio / MenuControls / MenuDebug / MenuInventory / MenuMission.luau  [repo]  REQUIRED, the menu pages

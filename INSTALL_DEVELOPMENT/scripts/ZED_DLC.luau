@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -95,6 +96,7 @@ local MOD_VERSION = "1.0.26"
 
 -- THE MOTHER FILE: settings, natives, log and small helpers live in lib/ZED_Core/ZED_Core.luau; every other file requires the same one.
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Animation = require("ZED_Core/ZED_Animation")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
@@ -102,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.229: the public release loads again") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.230: ZED_Debug.luau and ZED_Logs.luau can be deleted, the mod plays the same without them") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -183,25 +185,6 @@ local MAP = { grab = false, page = "main", on = false, sel = 1, fire = nil :: st
 local SCAN_ACC = 0.0
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
-function SLOW.native_audit_tick(dt: number): ()
-	if CFG.native_call_audit ~= true then
-		Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total = 0.0, 0
-		table.clear(Core.NATIVE_AUDIT.by_name)
-		return
-	end
-	Core.NATIVE_AUDIT.elapsed += math.max(0.0, dt or 0.0)
-	if Core.NATIVE_AUDIT.elapsed < 5.0 then return end
-	local elapsed, total = Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total
-	local top = {}
-	for name, count in pairs(Core.NATIVE_AUDIT.by_name) do table.insert(top, { name = name, count = count }) end
-	table.sort(top, function(a, b) return a.count > b.count end)
-	local parts = {}
-	for i = 1, math.min(5, #top) do parts[i] = string.format("%s=%d", top[i].name, top[i].count) end
-	log_(string.format("native audit: %.1fs total=%d top=[%s] (nat wrapper only)", elapsed, total, table.concat(parts, ", ")))
-	Core.NATIVE_AUDIT.elapsed, Core.NATIVE_AUDIT.total = 0.0, 0
-	table.clear(Core.NATIVE_AUDIT.by_name)
-end
-
 -- countdown, bottom right. seen: countdown started. rung: the alarm has gone off (cannot be cut again)
 SLOW.heist = { zones = {} :: { [number]: any }, responses = {} :: { [number]: any }, timers = {} :: { [number]: number }, fires = {} :: { [number]: number }, vi = nil :: number?, left = 0.0, seen = {} :: { [number]: boolean }, rung = {} :: { [number]: boolean },
 	focus = nil :: number?, fire = nil :: number?, t = 0.0, w = 0, pin = 0.0, veil = 0.0 }
@@ -231,15 +214,15 @@ DeathSquad.start()
 -- The countdowns and Yasmani's list BEFORE the ESP: the game shows 400 pictures a frame and drops what comes last. With every ESP on the screen is full, and
 -- the countdown of the big bank was what went missing (reported by the user, build .191).
 Hud.timer(YAS, Shop.money)
-local ESP = require("ZED_Core/ZED_ESP") -- every label, border and dot for testing
-ESP.start()
+CustomPrompt.start(UI, SLOW)
+local ESP = Core.Debug and Core.Debug.start() or nil :: any -- every label, border and dot for testing; nil without lib/ZED_Core/ZED_Debug.luau
 local MapPlacements = require("ZED_Core/ZED_RuntimeMapPlacements")
 MapPlacements()
 local AlarmModule = require("ZED_Core/ZED_RuntimeAlarms")
 AlarmModule({ save_state=function() save_state() end })
 
 Hud.helicopter() -- marker at the edge of the screen
-ESP.overlay(nearest_vault) -- borders, CFG.debug_key
+if ESP then ESP.overlay(nearest_vault) end -- borders, CFG.debug_key
 
 local FREED_ON_LOAD = false
 local shop_line: string? = nil
@@ -247,10 +230,10 @@ local shop_line: string? = nil
 local FAR = { on = false, t = 1.0, r = 75.0 }
 local EMPTY_LINES = {}
 local function quiet_here(x: number, y: number, z: number): boolean
-	if ESP.borders then return false end
+	if ESP and ESP.borders then return false end
 	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
 	if next(NPC.evac) ~= nil or DeathSquad.waiting() then return false end
-	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on or CFG.dev_keys then return false end
+	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or MAP.on then return false end
 	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
 	if next(S.robbed) ~= nil or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
 	if YAS.list ~= nil or YAS.pick or COUNTER.ent ~= nil or HAND.ent ~= nil then return false end
@@ -299,12 +282,12 @@ if UI then
 		-- FAR.on = none of the 8 ZED vaults (nor the shop) is near. The Big One is not one of those vaults, so without
 		-- SLOW.big_ui (set by the Big One adapter) the whole HUD slept there until an alarm or wanted level woke it.
 		-- ESP.awake: away from the banks the ESP menu opened but was never drawn, and no ESP either (reported by the user, vise.log of build .218). Only with debug_esp.
-		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not ESP.awake() and not CustomPrompt.awake() then return end
+		if FAR.on and UI_KEEP <= 0 and SLOW.big_ui ~= true and not (ESP and ESP.awake()) and not CustomPrompt.awake() then return end
 		local ui_started = (type(os) == "table" and type(os.clock) == "function") and os.clock() or nil
 		pcall(UI.tick, dt)
 		if type(ui_started) == "number" and type(os) == "table" and type(os.clock) == "function" then
 			local ui_ms = (os.clock() - ui_started) * 1000.0
-			if ui_ms >= 5.0 then log_(string.format("[ZED_BankHeist] Luau phase hitch: UI.tick %.2fms", ui_ms)) end
+			if ui_ms >= 5.0 then if LOGS then log_(string.format("[ZED_BankHeist] Luau phase hitch: UI.tick %.2fms", ui_ms)) end end
 		end
 	end)
 end
@@ -317,8 +300,8 @@ local BIG = require("ZED_Core/ZED_BigAdapter")()
 
 local perf_frame = 0 -- SLOW.frames when the main tick began
 local function ZED_Bank_perf_clock(): number? -- seconds. It used os.clock, which VISE's scripts do not have: up to build .146 nothing was ever measured
-	if CFG.logging == false then return nil end -- only for the log
-	local t = Core.ms()
+	if not LOGS then return nil end -- only for the log
+	local t = Core.Logs.ms()
 	return t and t / 1000.0
 end
 local function ZED_Bank_perf_report(label: string, started: number?): ()
@@ -329,7 +312,7 @@ local function ZED_Bank_perf_report(label: string, started: number?): ()
 	if (SLOW.frames or 0) - perf_frame > 1 then return end -- it waited (vise.wait, e.g. for a person to load): the game went on, no stutter
 	if ms >= 5.0 and (SLOW.hitches or 0) < 120 then -- not more: it must not fill the log
 		SLOW.hitches = (SLOW.hitches or 0) + 1
-		log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms))
+		if LOGS then log_(string.format("[ZED_BankHeist] Luau phase hitch: %s %.2fms", label, ms)) end
 	end
 end
 
@@ -353,7 +336,7 @@ vise.on_tick(function(dt: number)
 	if type(x) ~= "number" then return end
 	-- a loaded save usually gives the player a new ped: forget what belonged to the old world
 	if SLOW.ped ~= nil and SLOW.ped ~= ped then
-		log_("new player ped (save loaded or character switched): resetting the mod's session state")
+		if LOGS then log_("new player ped (save loaded or character switched): resetting the mod's session state") end
 		if BIG and BIG.ready then pcall(BIG.player_changed, SLOW.ped) end
 		Sound.stop()
 		Sound.alarm_stop()
@@ -380,7 +363,7 @@ vise.on_tick(function(dt: number)
 	local big_perf_phase = ZED_Bank_perf_clock()
 	if BIG and BIG.ready then
 		local ok_big, err_big = pcall(BIG.tick, ped, x, y, z, dt or 0)
-		if not ok_big then log_("[Big One] tick failed: " .. tostring(err_big)) end
+		if not ok_big then if LOGS then log_("[Big One] tick failed: " .. tostring(err_big)) end end
 	end
 	ZED_Bank_perf_report("Sinfrontera Big One", big_perf_phase)
 
@@ -390,7 +373,7 @@ vise.on_tick(function(dt: number)
 		for _, c in ipairs({ DRILL_ENTER, DRILL_EXIT, DRILL_CLIPS[1], DRILL_CLIPS[2], DRILL_CLIPS[3] }) do
 			if nat(N.IS_PLAYING_ANIM, ped, dh, j32(c), 3) == true then
 				nat(N.CLEAR_TASKS, ped, false, false)
-				log_("freed Lucia from a drill clip left over from before the reload")
+				if LOGS then log_("freed Lucia from a drill clip left over from before the reload") end
 				break
 			end
 		end
@@ -406,7 +389,7 @@ vise.on_tick(function(dt: number)
 			CustomPrompt.drop_all()
 			pcall(yas_tick, false, false, false)
 			S.hud_lines, STATUS.lines, STATUS.badges = EMPTY_LINES, EMPTY_LINES, nil
-			ESP.units_empty()
+			if ESP then ESP.units_empty() end
 			UI_KEEP = math.max(UI_KEEP, 1.0)
 		end
 	end
@@ -467,7 +450,7 @@ vise.on_tick(function(dt: number)
 				ANIM_STATE.each, HAND.custom = nil, nil
 				pcall(COUNTER.hold_end) -- also after an error
 				if not (ok and done) then
-					log_("pickup: did not play through (" .. tostring(done) .. ")")
+					if LOGS then log_("pickup: did not play through (" .. tostring(done) .. ")") end
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
@@ -578,10 +561,10 @@ vise.on_tick(function(dt: number)
 			if CFG.pc_wipes_cameras then
 				S.footage_off[vi] = true
 				Notice.show("security_off")
-				log_("recordings: wiped at the security PC, vault " .. vi)
+				if LOGS then log_("recordings: wiped at the security PC, vault " .. vi) end
 			end
 			save_state()
-			log_("alarm disabled at the security PC, vault " .. vi)
+			if LOGS then log_("alarm disabled at the security PC, vault " .. vi) end
 		end
 	elseif at_pc and not SLOW.pc_going() then
 		local key = CFG.pc_wipes_cameras and "pc_all" or "pc_alarm"
@@ -665,7 +648,7 @@ vise.on_tick(function(dt: number)
 							nat(N.SCENARIO, ped, CFG.weld_scenario, -1, true, 0, v.door.h, false)
 						end
 						S.mode = "drilling" -- the minigame begins now, when she kneels there
-						log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing)))
+						if LOGS then log_(string.format("drilling started at vault %d (anim=%s)", vi, tostring(ANIM_STATE.playing))) end
 					end)
 				end
 			end
@@ -682,8 +665,8 @@ vise.on_tick(function(dt: number)
 					ANIM_STATE.drift_n = (ANIM_STATE.drift_n or 0) + 1
 					if ANIM_STATE.drift_n % 60 == 1 then
 						local back = nat(N.GET_ENTITY_HEADING, ped)
-						log_(string.format("lucia heading: drifted %d deg, after reset %s", math.floor(math.deg(d) + 0.5),
-							type(back) == "number" and string.format("%d deg off", math.floor(math.deg(math.abs((back - lh + math.pi) % (2 * math.pi) - math.pi)) + 0.5)) or "?"))
+						if LOGS then log_(string.format("lucia heading: drifted %d deg, after reset %s", math.floor(math.deg(d) + 0.5),
+							type(back) == "number" and string.format("%d deg off", math.floor(math.deg(math.abs((back - lh + math.pi) % (2 * math.pi) - math.pi)) + 0.5)) or "?")) end
 					end
 				end
 			end
@@ -748,7 +731,7 @@ vise.on_tick(function(dt: number)
 					local dh, ch = j32(DRILL_DICT), j32(ANIM_STATE.clip)
 					if nat(N.IS_PLAYING_ANIM, ped, dh, ch, 3) ~= true then
 						nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, ch, { name = "loop", dur = -1, flags = 1 }))
-						log_("drill anim: restarted " .. ANIM_STATE.clip)
+						if LOGS then log_("drill anim: restarted " .. ANIM_STATE.clip) end
 					end
 				end
 			end
@@ -781,13 +764,13 @@ vise.on_tick(function(dt: number)
 		end
 		GUARD.t = GUARD.t + (dt or 0)
 		if want and (not GUARD.on or GUARD.t >= 2.0) then
-			if not GUARD.on then log_("bank alarm: the game's own alarm is held back (alarm cut, countdown running)") end
+			if not GUARD.on then if LOGS then log_("bank alarm: the game's own alarm is held back (alarm cut, countdown running)") end end
 			GUARD.on, GUARD.t, GUARD.n = true, 0.0, GUARD.n + 1
 			pcall(vise.storage.set, "alarm_guard", GUARD.n)
 		elseif not want and GUARD.on then
 			GUARD.on = false
 			pcall(vise.storage.set, "alarm_guard", 0)
-			log_("bank alarm: the game's own alarm can ring again")
+			if LOGS then log_("bank alarm: the game's own alarm can ring again") end
 		end
 	end
 	if S.reported then
@@ -803,7 +786,7 @@ vise.on_tick(function(dt: number)
 			GUARD.hold = false
 			nat(N.SET_MAX_WANTED, GUARD.max)
 		end
-		log_("witness report: protection off, the game decides the wanted level")
+		if LOGS then log_("witness report: protection off, the game decides the wanted level") end
 	end
 	-- how long this character has had no stars; the protection never starts on a wanted player
 	S.calm = nat(N.GET_WANTED, ped) == 0 and (S.calm or 0) + (dt or 0) or 0.0
@@ -819,7 +802,7 @@ vise.on_tick(function(dt: number)
 				S.footage_off[bvi] = true
 				save_state()
 				Notice.show("recordings_gone")
-				log_("recordings: server entity damaged")
+				if LOGS then log_("recordings: server entity damaged") end
 			end
 		end
 		if not S.footage_off[bvi] and nat(N.SHOOTING, ped) == true then
@@ -832,23 +815,23 @@ vise.on_tick(function(dt: number)
 				and dist(hp.x, hp.y, hp.z, sv.hit.x, sv.hit.y, sv.hit.z) <= 1.0 then is_rack = true end
 			if (S.shot_log_t or 0) <= 0 then
 				S.shot_log_t = 1.0
-				log_(string.format("shot in bank: hit model %s at (%s)", tostring(ms),
-					hp and string.format("%.1f, %.1f, %.1f", hp.x, hp.y, hp.z) or "-"))
+				if LOGS then log_(string.format("shot in bank: hit model %s at (%s)", tostring(ms),
+					hp and string.format("%.1f, %.1f, %.1f", hp.x, hp.y, hp.z) or "-")) end
 			end
 			if is_rack then
 				S.footage_off[bvi] = true
 				save_state()
 				Notice.show("recordings_gone")
-				log_("recordings: shot the server rack (" .. tostring(ms) .. ")")
+				if LOGS then log_("recordings: shot the server rack (" .. tostring(ms) .. ")") end
 			end
 		end
 		S.shot_log_t = (S.shot_log_t or 0) - (dt or 0)
 		local w = nat(N.GET_WANTED, ped)
 		local wit = nat(N.WITNESSES, ped) == true
 		if type(w) == "number" and (w ~= S.last_wanted or wit ~= S.last_wit) then
-			log_(string.format("bank: wanted %s -> %d, witnesses active=%s, score=%s, alarm %s",
+			if LOGS then log_(string.format("bank: wanted %s -> %d, witnesses active=%s, score=%s, alarm %s",
 				tostring(S.last_wanted), w, tostring(wit), tostring(nat(N.WANTED_SCORE, ped)),
-				S.alarm_off[bvi] and "cut" or "armed"))
+				S.alarm_off[bvi] and "cut" or "armed")) end
 			S.last_wanted, S.last_wit = w, wit
 		end
 		if S.alarm_off[bvi] and not wit and not S.reported and SLOW.in_box(bv, x, y, z) and CFG.hold_wanted
@@ -857,7 +840,7 @@ vise.on_tick(function(dt: number)
 				local m = nat(N.GET_MAX_WANTED)
 				GUARD.max = (type(m) == "number" and m > 0) and m or 5
 				GUARD.hold = true
-				log_(string.format("bank: wanted cap held at 0 (was %d)", GUARD.max))
+				if LOGS then log_(string.format("bank: wanted cap held at 0 (was %d)", GUARD.max)) end
 			end
 			nat(N.SET_MAX_WANTED, 0)
 			if not SLOW.cap_flag then
@@ -926,7 +909,7 @@ vise.on_tick(function(dt: number)
 	if GUARD.hold and not hold_now then
 		GUARD.hold = false
 		nat(N.SET_MAX_WANTED, GUARD.max)
-		log_(string.format("bank: wanted cap back to %d", GUARD.max))
+		if LOGS then log_(string.format("bank: wanted cap back to %d", GUARD.max)) end
 	end
 	-- left the bank after cutting the alarm, no stars and nobody reporting: the police forget you
 	local jv = S.job and VAULTS[S.job]
@@ -948,7 +931,7 @@ vise.on_tick(function(dt: number)
 		-- wanted: nothing may be cleared, now or after the stars are lost
 		if w > 0 then S.job_wanted = true; SLOW.absolve_wait, SLOW.clean_left, S.job = false, 0, nil end
 		-- Diagnostic all-bank ESP is disabled by default; skip its sync entirely.
-		if CFG.redzone_esp == true then ESP.circles() end
+		if ESP and CFG.redzone_esp == true then ESP.circles() end
 
 		for i in pairs(T.seen) do
 			if not S.alarm_off[i] and not T.rung[i] and not T.timers[i] then T.seen[i] = nil end
@@ -996,8 +979,8 @@ vise.on_tick(function(dt: number)
 				SLOW.first_told(i, x, y) -- the very first bank: its notice about the officers. No other notice that the police come (wished by the user)
 				local Z = T.zones[i]
 				if Z then
-					log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
-						i, Z.x, Z.y, Z.r))
+					if LOGS then log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
+						i, Z.x, Z.y, Z.r)) end
 					-- in the bank zone = in the building or in the circle around it
 					local within_zone = not outside or math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
 					Z.caught = within_zone -- she was in the zone at zero and gets her stars now
@@ -1013,21 +996,21 @@ vise.on_tick(function(dt: number)
 							if GUARD.hold then
 								GUARD.hold = false
 								nat(N.SET_MAX_WANTED, (type(GUARD.max) == "number" and GUARD.max > 0) and GUARD.max or 5)
-								log_("bank alarm: released zero-star wanted cap for vault response")
+								if LOGS then log_("bank alarm: released zero-star wanted cap for vault response") end
 							end
 							nat(N.SET_MAX_WANTED, math.max(5, alarm_wanted))
 							nat(N.SET_WANTED, ped, alarm_wanted)
 							local applied = tonumber(nat(N.GET_WANTED, ped)) or 0
-							log_(string.format("bank alarm: timer expired inside red zone; requested %d wanted stars, game applied %d", alarm_wanted, applied))
+							if LOGS then log_(string.format("bank alarm: timer expired inside red zone; requested %d wanted stars, game applied %d", alarm_wanted, applied)) end
 						end
 					end
 				else
-					log_(string.format("timer expiry: red-zone creation failed for bank %d (red_zone_seconds=%s)",
-						i, tostring(CFG.red_zone_seconds)))
+					if LOGS then log_(string.format("timer expiry: red-zone creation failed for bank %d (red_zone_seconds=%s)",
+						i, tostring(CFG.red_zone_seconds))) end
 				end
 				ring(i)
-				log_(string.format("[ZED_BankHeist] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
-					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil)))
+				if LOGS then log_(string.format("[ZED_BankHeist] heist timer expired: bank=%d location=%s red_zone=%s alarm=triggered",
+					i, outside and "outside" or "inside", tostring(T.zones[i] ~= nil))) end
 				if w == 0 and outside and nat(SLOW.N_IN_VEHICLE, ped, false) == true then
 					T.veil = 30.0
 				end
@@ -1077,7 +1060,7 @@ vise.on_tick(function(dt: number)
 			if zi == 99 then SLOW.big_stars(Z, x, y, w, step) end
 			if Z.retreating then
 				if DeathSquad.leaving(Z, ped, step) then
-					log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi))
+					if LOGS then log_("[ZED_BankHeist] all responding units cleared beyond despawn distance; final cleanup bank=" .. tostring(zi)) end
 					SLOW.zone_clear(zi)
 				end
 			else
@@ -1105,7 +1088,7 @@ vise.on_tick(function(dt: number)
 								nat(SLOW.N_TRIGGER_ALARM, site)
 								-- Alarm activation alone must NOT request wanted-level police response.
 								-- The existing red-zone entry check below is the sole trigger.
-								log_("[ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry")
+								if LOGS then log_("[ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry") end
 								Z.site_alarm_triggered = true
 							end
 						end
@@ -1121,7 +1104,7 @@ vise.on_tick(function(dt: number)
 					if not Z.quiet and (not Z.triggered or w < CFG.wanted_on_alarm) then -- quiet = the big bank with its alarm box cut: no stars
 						Z.triggered = true
 						if w < CFG.wanted_on_alarm then nat(N.SET_WANTED, ped, CFG.wanted_on_alarm) end
-						log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm)))
+						if LOGS then log_(string.format("red zone: she walked in at bank %s, %d stars", tostring(Z.i), math.max(w, CFG.wanted_on_alarm))) end
 						if VAULTS[Z.i] then ring(Z.i, not SLOW.in_bank(VAULTS[Z.i], x, y, z), true) end -- 99 = the big bank, it has its own alarm
 					end
 					SLOW.zone_entered(Z.i)
@@ -1143,10 +1126,10 @@ vise.on_tick(function(dt: number)
 					nat(SLOW.N_TRIGGER_ALARM, site)
 						-- Native alarm is independent of wanted response. The existing
 						-- red-zone entry check is the only place that raises wanted level.
-						log_(string.format("bank alarm: triggered site 0x%08X; wanted response deferred until red-zone entry", site))
+						if LOGS then log_(string.format("bank alarm: triggered site 0x%08X; wanted response deferred until red-zone entry", site)) end
 				else
-					log_(string.format("bank alarm: native site lookup failed for bank %d (result=%s); retrying",
-						i, tostring(site)))
+					if LOGS then log_(string.format("bank alarm: native site lookup failed for bank %d (result=%s); retrying",
+						i, tostring(site))) end
 					T.fires[i] = 0.5 -- retry until bank interior/site streams in
 				end
 			end
@@ -1162,9 +1145,9 @@ vise.on_tick(function(dt: number)
 	-- Do not write to CFG here: VISE exposes configuration as a read-only table.
 	local perf_phase = ZED_Bank_perf_clock()
 	DeathSquad.frame(dt)
-	ESP.frame(dt)
+	if ESP then ESP.frame(dt) end
 	ZED_Bank_perf_report("responding-unit cleanup and ESP sync", perf_phase)
-	SLOW.native_audit_tick(dt)
+	if LOGS then Core.Logs.audit_tick(dt) end
 	SLOW.at = { x = x, y = y, z = z }
 	-- repair: a cap left at 0 (reload or crash while protected) would block every star
 	if SLOW.cap_flag == nil then
@@ -1177,7 +1160,7 @@ vise.on_tick(function(dt: number)
 	end
 	if slow and bv and not hold_now and (SLOW.cap_flag or not SLOW.fixed("wanted_cap")) and nat(N.GET_MAX_WANTED) == 0 then
 		nat(N.SET_MAX_WANTED, 5)
-		log_("bank: wanted cap was stuck at 0 - set back to 5")
+		if LOGS then log_("bank: wanted cap was stuck at 0 - set back to 5") end
 	end
 	S.hud_lines = lines
 	STATUS.lines = lines
@@ -1186,7 +1169,7 @@ vise.on_tick(function(dt: number)
 end)
 
 Vaults.load_vaults()
-SLOW.xyz_load()
+if ESP then SLOW.xyz_load() end -- positions saved with the editor of the debug menu
 State.load_state()
 pcall(vise.storage.set, "alarm_guard", 0)
 Shop.load_kit()
@@ -1240,6 +1223,5 @@ end)
 
 State.watch()
 
-vise.log(string.format("[ZED_BankHeist] ZED_BankHeist v%s loaded (%s build). %d vault(s).%s%s", MOD_VERSION,
-	RELEASE and "public" or "dev", #VAULTS, CFG.mapping_menu and (" " .. CFG.map_key .. ": mapping menu.") or "",
-	CFG.dev_keys and " Ctrl+Numpad7 save door spot, 8 save server spot, 1 save security PC spot, 6 find alarm box, 3 flip swing, 9 forget, 0 reset this bank, + Yasmani counter, - test kit, * reset robbery cooldown." or ""))
+vise.log(string.format("[ZED_BankHeist] ZED_BankHeist v%s loaded (%s build). %d vault(s). ZED_Debug.luau: %s, ZED_Logs.luau: %s", MOD_VERSION, RELEASE and "public" or "dev", #VAULTS,
+	ESP and "there, testing times" or "not there", LOGS and "there" or "not there"))

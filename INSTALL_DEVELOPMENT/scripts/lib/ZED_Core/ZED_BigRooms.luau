@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: ROOMS - which room she is in and who may be there, the badges.
 --   SLOW.room_at(x, y, z) / room_near(x, y, z)  the room, .kind = public, staff, office, security, ...        SLOW.where_text(...)  "17 m, this floor"

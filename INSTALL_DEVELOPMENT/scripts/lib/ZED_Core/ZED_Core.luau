@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank CORE - the mother file. Every other file of the mod can require it and gets the SAME tables (VISE loads a module once per script):
 --
@@ -5,11 +6,12 @@
 --   Core.CFG            all settings: defaults below, then the fallback files (ZED_Alarms, ZED_Drills, ZED_CopDeployments), then ZED_Settings.luau on top
 --   Core.N              the game functions (natives) by name: Core.nat(Core.N.GET_ENTITY_COORDS, ped, true)
 --   Core.nat(entry,...) calls one; a failure is logged and gives nil, it never stops the mod
---   Core.log("text")    writes to vise.log with the mod's name, the same line at most three times
+--   Core.log("text")    writes to vise.log (ZED_Logs.luau), the same line at most three times. Always: if LOGS then log_("text") end   with   local LOGS = Core.LOGS
+--   Core.ESP            the running ZED_Debug.luau, nil without that file
 --   Core.dist(...)      distance of two points          Core.player()  her ped, or nil
 --   Core.SLOW           functions and values the files share (SLOW.heist, SLOW.in_bank, ...)
 --   Core.S              the running robbery (S.mode, S.progress, ...)          Core.VAULTS   the banks, filled by ZED_DLC.luau
---   Core.NATIVE_AUDIT, Core.resolve_names(), Core.names_resolved   for ZED_DLC.luau
+--   Core.resolve_names(), Core.names_resolved   for ZED_DLC.luau
 --
 -- It needs nothing from the other files, so it can always be loaded first. Do not require ZED_DLC.luau or a runtime file here.
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
@@ -29,8 +31,6 @@ end
 -- These bank security personnel are NOT civilians and must be excluded from
 -- civilian evacuation; keep them at the bank in an alerted/armed response state.
 local CFG = {
-	dev_keys = false, -- Ctrl+Numpad set-up keys and Ctrl+arrow drill nudges (for mapping)
-	mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
 	-- POLICE CRUISER PARKING (EDIT THESE)
 	-- notice shown when time runs out while you are outside the bank
 	-- fade for the mod's own screens (seconds; 0 = instant)
@@ -64,7 +64,6 @@ local CFG = {
 	timer_show_radius = 120.0,       -- metres from the bank door where the timer is visible
 	back_key = "BACK",               -- always stops drilling
 	stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
-	redzone_esp = false,           -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 	redzone_banks = {              -- per-bank red zone override: { x = nil, y = nil, z = nil, r = nil } (nil = use bank/orange area default)
 		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 1 / fleeca tequesta
 		{ x = 1704.29, y = 61.10, z = 3.30, r = 20 }, -- Bank 2 / fleeca ocean beach
@@ -76,11 +75,6 @@ local CFG = {
 		{ x = nil, y = nil, z = nil, r = nil }, -- Bank 8 / fleeca vcia
 	},
 	bank_radius = 45.0,            -- only for vaults with no area points: "in the bank" within this distance of the door
-	logging = true,                -- false = nothing but the start lines and mistakes in the settings go to vise.log, see ZED_Settings.luau
-	debug_esp = false,             -- master switch of every debug help on the screen, see ZED_Settings.luau
-	debug_overlay = false,         -- boundary visualization OFF by default; boundary geometry/logic remains active
-	esp_key = "ADD",               -- Numpad +: all debug ESP off / on, only with debug_esp = true
-	debug_key = "F10",             -- shows / hides the boundary debug overlay
 	protect_width = 4.27,          -- VAULT box (green) side to side, metres (14 ft)
 	protect_depth = 5.6,           -- VAULT box front to back, metres (about 18 ft, reaches the back wall)
 	protect_start = -0.1,          -- where the box begins: + is further into the vault, - is behind the door spot
@@ -91,7 +85,6 @@ local CFG = {
 	jason_model = "0xFBF1DAE41545B75D", -- Jason's model key
 	weld_scenario = 0xA3A131C9,    -- kneel_weld_wall scenario (fallback when the drill animation does not play)
 	door_ray_length = 4.0,         -- how far ahead of the door spot to look for the vault door
-	map_key = "F9",                -- opens the mapping menu (F7 is the game's first-person switch)
 	open_step_back = 0.6,          -- before the door swings, Lucia must be this far behind the door spot
 	rot_radians = true,            -- entity rotations are in radians on this game version
 	door_swing_deg = 95.0,         -- how far the door is swung open when set directly (degrees)
@@ -135,7 +128,6 @@ local CFG = {
 	charge_price = 2500,           -- price of one pack of charges
 	charges_per_pack = 2,          -- charges in one pack
 	charge_packs = { { 2, 2500 }, { 4, 4800 }, { 8, 9000 } }, -- Yasmani's list: { charges, price }
-	show_officer_count = false, -- debugging only: "1/3 officers" on the screen
 	first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
 	first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 	first_bank_kills = 3, -- the first bank counts only after this many of the police sent there are dead (the helicopter does not count)
@@ -194,17 +186,29 @@ do
 		for category, block in pairs(settings) do
 			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
 		end
-		if CFG.logging ~= false then pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau loaded") end
 	else
 		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
 	end
 end
 
--- One switch for every debug help on the screen (general.debug_esp). The big bank's own are switched off in ZED_BigAdapter.luau.
-if CFG.debug_esp ~= true then
-	for _, key in ipairs({ "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp", "prop_esp" }) do CFG[key] = false end
+-- TWO FILES THAT MAY BE MISSING (wished by the user, 2027-01-01): without them the mod plays the same and does not lose a moment on testing. INSTALL_RELEASES has neither.
+--   ZED_Logs.luau    everything that writes to vise.log. LOGS = it is there. Every log line stands in "if LOGS then ... end", so without it the line is not even put together
+--   ZED_Debug.luau   every ESP, the debug menu, the switches and the short times for testing. Core.Debug = it is there; ZED_DLC.luau starts it, from then on Core.ESP
+local function optional(name: string): any
+	local ok, file = pcall(require, "ZED_Core/" .. name)
+	if ok and type(file) == "table" then return file.on ~= false and file or nil end
+	local why = string.lower(tostring(file))
+	if not (string.find(why, "missing module", 1, true) or string.find(why, "could not open", 1, true) or string.find(why, "not found", 1, true)) then -- it is there, but has a mistake in it
+		pcall(vise.log, "[ZED_BankHeist] " .. name .. ".luau is left out: " .. tostring(file))
+	end
+	return nil
 end
-pcall(vise.log, "[ZED_BankHeist] debug ESP (debug_esp): " .. (if CFG.debug_esp == true then "ON" else "off") .. ", log (logging): " .. (if CFG.logging ~= false then "ON" else "off"))
+local Logs, Debug = optional("ZED_Logs"), optional("ZED_Debug")
+local LOGS = Logs ~= nil
+if Debug then
+	merge_cfg(Debug.SETTINGS)
+	merge_cfg(Debug.TIMES)
+end
 
 -- Normalize externally edited CFG values once at load. Invalid values fall back
 -- to the shipped defaults; bounded values cannot create unbounded scans/spawns.
@@ -217,7 +221,6 @@ do
 		civilian_evacuation_max_peds = { 64, 1, 64 },
 		zone_patrol_refresh = { 5.0, 1.0, 60.0 }, zone_cruisers_max = { 4, 0, 12 },
 		zone_helicopter_range_multiplier = { 1.0, 0.1, 5.0 },
-		zone_helicopter_path_segments = { 36, 8, 72 },
 		zone_helicopter_sight_range = { 450.0, 25.0, 2000.0 },
 		zone_helicopter_marker_fade_start = { 900.0, 50.0, 4975.0 },
 		zone_despawn_distance = { 450.0, 100.0, 3000.0 },
@@ -230,7 +233,7 @@ do
 		if value == nil or value ~= value or value == math.huge or value == -math.huge then value = rule[1] end
 		value = math.clamp(value, rule[2], rule[3])
 		if key == "wanted_on_alarm" or key == "civilian_evacuation_max_peds"
-			or key == "zone_cruisers_max" or key == "zone_helicopter_path_segments" then value = math.floor(value) end
+			or key == "zone_cruisers_max" then value = math.floor(value) end
 		CFG[key] = value
 	end
 	for _, key in ipairs({ "civilian_evacuation", "civilian_redzone_reentry_block", "zone_patrol_enabled",
@@ -317,71 +320,19 @@ pcall(resolve_names)
 function Core.model_key(hash: any): string
 	return (string.gsub(string.upper(tostring(hash)), "^0X0*", "0X"))
 end
-local LOGGED = {}
-local NATIVE_AUDIT = { elapsed = 0.0, total = 0, by_name = {} :: { [string]: number } }
-local function log_(msg: string): ()
-	if CFG.logging == false then return end
-	local n = (LOGGED[msg] or 0) + 1
-	LOGGED[msg] = n
-	if n > 3 then return end
-	vise.log("[ZED_BankHeist] " .. msg)
-end
-
--- STOPWATCH, only while the log is on (never in INSTALL_RELEASES): a call into the game that takes 4 ms or more is written to vise.log by name, at most
--- 60 of them. Core.ncall is vise.native.call with that; without the log it IS vise.native.call and costs nothing. Core.ms() = milliseconds, or nil.
-local function ms(): number?
-	local perf = (vise :: any).perf
-	if type(perf) ~= "table" or type(perf.now_ms) ~= "function" then return nil end
-	local ok, t = pcall(perf.now_ms)
-	return ok and type(t) == "number" and t or nil
-end
-local ncall = vise.native.call :: any
-if CFG.logging ~= false and ms() ~= nil then
-	local call, now, said = vise.native.call :: any, (vise :: any).perf.now_ms, 0
-	local function after(name: any, t0: number, ok: boolean, ...: any): ...any
-		local took = now() - t0
-		if took >= 4.0 and said < 60 then
-			said += 1
-			log_(string.format("slow call: %.1f ms, %s%s", took, tostring(name), ok and "" or " (failed)"))
-		end
-		if not ok then error((...), 0) end
-		return ...
-	end
-	ncall = function(name: any, ...: any): ...any return after(name, now(), pcall(call, name, ...)) end
-end
-Core.ncall, Core.ms = ncall, ms
+local function log_(msg: string): () if Logs then Logs.write(msg) end end
+local ncall = Logs and Logs.stopwatch(vise.native.call) or vise.native.call :: any -- the stopwatch: calls into the game that take 4 ms or more are logged by name
+Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debug, nil
 
 local function nat(entry, ...)
-	if entry == nil then
-		-- An undefined native entry (N.SOMETHING missing): report who asked, once per call site, instead of erroring.
-		-- Luau: debug.info(level, "sl") gives source + line of each caller (debug.traceback is not exposed here).
-		local frames = {}
-		if debug and debug.info then
-			for level = 2, 6 do
-				local ok_i, src, line = pcall(debug.info, level, "sl")
-				if ok_i and line then frames[#frames + 1] = tostring(src) .. ":" .. tostring(line) end
-			end
-		end
-		local where = #frames > 0 and table.concat(frames, " <- ") or "no debug info"
-		-- No stack here, so say what the call carried: its first arguments often name the caller (a position, a model key).
-		local a1, a2, a3, a4 = ...
-		where = where .. " | args: " .. tostring(a1) .. ", " .. tostring(a2) .. ", " .. tostring(a3) .. ", " .. tostring(a4)
-		local audit: any = NATIVE_AUDIT
-		if not audit.nil_seen then audit.nil_seen = {} end
-		if not audit.nil_seen[where] then
-			audit.nil_seen[where] = true
-			log_("native entry is nil (undefined N.* key); caller: " .. where)
-		end
+	if entry == nil then -- N.SOMETHING is missing
+		if Logs then Logs.missing(...) end
 		return nil
 	end
-	if CFG.native_call_audit == true then
-		local name = tostring(entry[1])
-		NATIVE_AUDIT.total += 1
-		NATIVE_AUDIT.by_name[name] = (NATIVE_AUDIT.by_name[name] or 0) + 1
-	end
+	if LOGS then Logs.count(entry[1]) end
 	local ok, a, b, c = pcall(ncall, entry[1], entry[2], ...)
 	if not ok then
-		log_("native " .. entry[1] .. " failed: " .. tostring(a))
+		if LOGS then log_("native " .. entry[1] .. " failed: " .. tostring(a)) end
 		return nil
 	end
 	return a, b, c
@@ -422,6 +373,6 @@ Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
 
 Core.DRILL_PROP_KEY = "0x608107FCED69F20E" -- the drill as an object
 
-Core.CFG, Core.N, Core.NATIVE_AUDIT = CFG, N, NATIVE_AUDIT
+Core.CFG, Core.N = CFG, N
 Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
 return Core

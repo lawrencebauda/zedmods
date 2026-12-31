@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank CUSTOM PROMPT - the ONE place for every prompt this mod shows itself ("USE SECURITY CARD", "BANK CARD NEEDED", ...).
 -- Other files only access it; none of them has prompt code of its own:
@@ -9,7 +10,7 @@
 --   CustomPrompt.drop("card")                                                                              -- take it away
 --
 -- Who uses it: ZED_DLC.luau (vault prompts, sweep), ZED_BigAdapter.luau (Big One, slots "big_..."), ZED_BigDoors.luau
--- (doors, through the adapter), ZED_ESP.luau (calls draw once per HUD frame).
+-- (doors, through the adapter), ZED_DLC.luau (calls start once; it draws once per HUD frame).
 -- Not here: the game's OWN prompts (USE SNAP GUN, BREAK OPEN, OPEN on the garage switch). The mod does not touch those.
 -- Look and sizes: LOOK below. Switches: prompt_grey and faded_prompt_range in ZED_Settings.luau, the words: ZED_Prompts.luau (of a door: locked_prompt in the settings).
 --
@@ -41,6 +42,7 @@ local slots: { [string]: any } = {}
 CustomPrompt.slots = slots
 local WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Input = require("ZED_Core/ZED_Input")
 local CFG, N, nat, player = Core.CFG, Core.N, Core.nat, Core.player
 local Lib: any = nil
@@ -143,6 +145,18 @@ function CustomPrompt.screen(name: string, key: string, pad: string, text: strin
 	local F = fixed[name] or { a = 0.0, dim = faded and 1.0 or 0.0, press = 0.0 }
 	fixed[name] = F
 	F.key, F.pad, F.text, F.faded, F.left = key, pad, text, faded == true, 0.25
+end
+-- Draws them, once from ZED_DLC.luau. Its place in the order of the HUD callbacks is kept on purpose: what is registered last is dropped first.
+local rest = nil :: any
+function CustomPrompt.after(fn: any): () rest = fn end -- drawn right after the prompts, in what room they leave: the labels of ZED_Debug.luau
+function CustomPrompt.start(UI: any, SLOW: any): ()
+	if not UI then return end
+	UI.hud(function(dt: number)
+		if SLOW.big_puzzle then return end -- a puzzle of the big bank is open: it needs the room (400 pictures on the screen at most)
+		if UI.busy and UI.busy() then return end
+		local ok, spent = pcall(CustomPrompt.draw, UI.draw, dt)
+		if rest then rest(UI.draw, dt, ok, spent) end
+	end)
 end
 function CustomPrompt.awake(): boolean return next(fixed) ~= nil end -- something to draw: away from the banks the drawing sleeps (ZED_DLC.luau)
 
@@ -265,7 +279,7 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
 				local bright = F.key ~= nil and 1.0 or 0.0
 				paint(Draw, F.text, not pad and (F.key or L.key) or nil, px * Draw.width(), py * Draw.height(), F.a, F.press, bright)
-				if F.said ~= F.text and CFG.logging ~= false then
+				if LOGS and F.said ~= F.text then
 					F.said = F.text
 					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,
 						pad and "controller: words only" or "keyboard: with the key box"))

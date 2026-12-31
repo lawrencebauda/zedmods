@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -63,6 +64,7 @@
 -- are driven by the Luau module.
 
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
@@ -112,7 +114,7 @@ return function(): any
 		if ok_set and type(settings) == "table" and type(settings.big_one) == "table" then
 			for key, value in pairs(settings.big_one) do BIG_CFG[key] = value end
 		end
-		if Core.CFG.debug_esp ~= true then BIG_CFG.door_esp, BIG_CFG.card_esp, BIG_CFG.room_esp = false, false, false end -- general.debug_esp, the one switch
+		if Core.Debug then for key, value in pairs(Core.Debug.BIG) do BIG_CFG[key] = value end end -- the labels, only with ZED_Debug.luau
 	end
 	local BIG_S = {
 		mode = "idle",
@@ -140,7 +142,7 @@ return function(): any
 	}) :: any
 
 	local function big_log(message: string): ()
-		Core.log("[Big One] " .. tostring(message))
+		if LOGS then Core.log("[Big One] " .. tostring(message)) end
 	end
 	local function persist_kit(): ()
 		local out = {}
@@ -179,7 +181,7 @@ return function(): any
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
 			local ok, zone = DeathSquad.to_big_bank()
-			if not ok then big_log("ZED deployment handoff failed: " .. tostring(zone)) end
+			if not ok then if LOGS then big_log("ZED deployment handoff failed: " .. tostring(zone)) end end
 		end
 		return a, b, c
 	end
@@ -208,7 +210,7 @@ return function(): any
 		left -= dt
 		ROOT_SLOW.big_clock = left
 		if left <= 0 then
-			big_log("the countdown is over, the alarm rings")
+			if LOGS then big_log("the countdown is over, the alarm rings") end
 			ROOT_SLOW.big_clock = nil
 			NPC.eye_alarm(ped, "the time is up", "", nil)
 		elseif left <= (Core.CFG.timer_sound_at or 10.0) then
@@ -225,7 +227,7 @@ return function(): any
 		-- in the building: a mapped room, just beside one, or any spot the game itself counts as indoors. Only the exact spot in this one frame used to count: on an
 		-- unmapped one the alarm never came, however long she stayed (vise.log, build .193: 3 stars, no alarm of ours)
 		local inside = came and (BIG_SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and ROOT_SLOW.indoors(ped))
-		if came then big_log(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end
+		if came then if LOGS then big_log(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end end
 		if inside then
 			if NPC.CROWD.react and not BIG_SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 			else DeathSquad.big_alarm("the game gave her stars in the bank") end
@@ -239,7 +241,7 @@ return function(): any
 		for _, key in { "ANIM_DICT_LOADED", "ATTACH", "ATTACHED_TO", "CAM_COORD", "CAM_ROT", "CLEAR_TASKS", "CLOSEST_OBJ", "CREATE_OBJECT", "DELETE_OBJECT", "DETACH", "DOOR_FLAGS", "DOOR_FROM_ENTITY", "DOOR_GET_RATIO", "DOOR_IS_LOCKED", "DOOR_LOCK_STATE", "DOOR_SET_RATIO", "ENTITY_EXISTS", "FREEZE", "GET_ENTITY_COORDS", "GET_ENTITY_HEADING", "GET_ENTITY_MODEL", "GET_MAX_WANTED", "GET_SELECTED_WEAPON", "GET_WANTED", "IS_ATTACHED", "IS_MISSION_ENT", "ITEMSET_AT", "ITEMSET_FREE", "ITEMSET_NEW", "ITEMSET_SIZE", "ITEM_ENTITY", "NEAR_POINT", "OFFSET_IN_WORLD", "IS_PLAYING_ANIM", "LOS_PROBE", "MODEL_LOADED", "OBJ_EXISTS", "PED_BONE", "PLAY_SCRIPTED_ANIM", "REQ_ANIM_DICT", "REQ_MODEL", "SET_COLLISION", "SET_COORDS", "SET_CURRENT_WEAPON", "SET_ENTITY_HEADING", "SET_ROT", "SET_VISIBLE", "SET_WANTED", "SHAPE_RESULT", "SHOOTING", "STOP_ANIM_TASK", "WANTED_SCORE" } do
 			if BIG_N[key] == nil then missing[#missing + 1] = key end
 		end
-		if #missing > 0 then big_log("native table audit: undefined N keys: " .. table.concat(missing, ", ")) end
+		if #missing > 0 then if LOGS then big_log("native table audit: undefined N keys: " .. table.concat(missing, ", ")) end end
 	end
 	-- Robbery/reopen state read all over the Big One (card, vault money, breach, mission NPCs): closed =
 	-- the bank is shut after a robbery until the game-clock reopen; at/clean/rewarded/away/wiped are set later.
@@ -257,7 +259,7 @@ return function(): any
 		if not ok and BIG_SLOW.HEIST.err[what] ~= tostring(err) then
 			BIG_SLOW.HEIST.err[what] = tostring(err)
 			BIG_LOGN.n = 0
-			big_log(what .. ": " .. tostring(err))
+			if LOGS then big_log(what .. ": " .. tostring(err)) end
 		end
 		return ok
 	end
@@ -318,7 +320,7 @@ return function(): any
 	function BIG_SLOW.nat_got(amount: number): ()
 		BIG_SLOW.NAT.got = (BIG_SLOW.NAT.got or 0) + amount
 		BIG_SLOW.NAT.t = 0.0
-		big_log(string.format("vault loot accounted: $%d", amount))
+		if LOGS then big_log(string.format("vault loot accounted: $%d", amount)) end
 	end
 	function BIG_SLOW.stack_save(): ()
 		local groups = {}
@@ -443,13 +445,13 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	if not q.at then
 		local m, at, e = SLOW.fill_ray(ped, q, x, y, z)
 		for _, k in ipairs(F.loot) do
-			if k == m then log_("locker: already full, seen " .. k) return true end
+			if k == m then if LOGS then log_("locker: already full, seen " .. k) end return true end
 		end
 		local box = m == F.boxes[1] or m == F.boxes[2]
 		if not at or (m ~= F.wall and not box) then
 			q.tries += 1
 			q.t = 0.5
-			if q.tries >= 8 then log_("locker: view blocked by " .. tostring(m)) return true end
+			if q.tries >= 8 then if LOGS then log_("locker: view blocked by " .. tostring(m)) end return true end
 			return false
 		end
 		for _, s in ipairs(F.spots) do
@@ -459,7 +461,7 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 		local deep = dist(q.x, q.y, q.z, at.x, at.y, at.z)
 		q.at = { x = q.x, y = q.y, z = q.z }
 		q.hole = m == F.wall and deep > 0.08 and deep < 0.8 and { x = at.x, y = at.y, z = at.z } or nil
-		log_(string.format("locker %d: ray hits %s, %.2f m behind the shot", #F.spots, box and "its door" or "the wall", deep))
+		if LOGS then log_(string.format("locker %d: ray hits %s, %.2f m behind the shot", #F.spots, box and "its door" or "the wall", deep)) end
 	end
 	local at = q.at
 	local where = string.format("shot (%.2f, %.2f, %.2f)", q.x, q.y, q.z)
@@ -467,25 +469,25 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	for i = from, math.min(#F.loot, from + 44) do
 		local k = F.loot[i]
 		if nat(N.OBJ_EXISTS, at.x, at.y, at.z, 0.25, k, false) == true then
-			log_("locker: already full, " .. k .. ", " .. where)
+			if LOGS then log_("locker: already full, " .. k .. ", " .. where) end
 			return true
 		end
 	end
 	q.k = from + 45
 	if q.k <= #F.loot then return false end
 	if q.roll == nil then q.roll, q.gems = math.random() < CFG.locker_fill, math.random() < CFG.locker_gems end
-	if #F.made >= CFG.locker_max then log_("locker: enough loot for this vault") return true end
-	if not q.roll then log_("locker: stays empty, " .. where) return true end
+	if #F.made >= CFG.locker_max then if LOGS then log_("locker: enough loot for this vault") end return true end
+	if not q.roll then if LOGS then log_("locker: stays empty, " .. where) end return true end
 	local gems = q.gems
 	local key = gems and F.gems or F.cash
-	if not Props.loaded(key) then log_("locker: model not loaded yet") q.t = 0.5 q.tries += 1 return q.tries >= 8 end
+	if not Props.loaded(key) then if LOGS then log_("locker: model not loaded yet") end q.t = 0.5 q.tries += 1 return q.tries >= 8 end
 	local dx, dy = x - at.x, y - at.y
 	local d = math.max(0.1, math.sqrt(dx * dx + dy * dy))
 	local o = { x = at.x + dx / d * 0.15, y = at.y + dy / d * 0.15, z = at.z + 0.05, key = key, t = 0.3, n = 0 } :: any
 	if q.hole then o.x, o.y, o.z = (at.x + q.hole.x) / 2, (at.y + q.hole.y) / 2, at.z end
 	o.old = SLOW.seen_near(ped, o.x, o.y, o.z, 1.5)
 	local ok = Props.make(key, o.x, o.y, o.z)
-	log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where)
+	if LOGS then log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where) end
 	if ok then F.made[#F.made + 1] = o end
 	return true
 end
@@ -504,15 +506,15 @@ function SLOW.fill_tick(ped, x: number, y: number, z: number, dt: number): ()
 				if not o.ent then
 					o.ent = SLOW.fill_near(o)
 					o.n += 1
-					if not o.ent and o.n >= 5 then o.done = true log_("locker: object not found") end
+					if not o.ent and o.n >= 5 then o.done = true if LOGS then log_("locker: object not found") end end
 				elseif not vise.native.handle_valid(o.ent) or nat(N.ENTITY_EXISTS, o.ent) ~= true then
 					o.ent, o.done = nil, true
-					log_("locker: object taken")
+					if LOGS then log_("locker: object taken") end
 				elseif not o.told then
 					o.told = true
 					SLOW.vm_solid(o.ent)
 					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, o.ent, true)
-					if type(ex) == "number" then log_(string.format("locker: object asked (%.2f, %.2f, %.2f), rests at (%.2f, %.2f, %.2f)", o.x, o.y, o.z, ex, ey, ez)) end
+					if type(ex) == "number" then if LOGS then log_(string.format("locker: object asked (%.2f, %.2f, %.2f), rests at (%.2f, %.2f, %.2f)", o.x, o.y, o.z, ex, ey, ez)) end end
 				end
 			end
 		end
@@ -609,12 +611,12 @@ end
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Core/ZED_BigHeist")
 	if not ok_module or type(module_or_error) ~= "function" then
-		big_log("module load failed: " .. tostring(module_or_error))
+		if LOGS then big_log("module load failed: " .. tostring(module_or_error)) end
 		return { tick = function() end, unload = function() end, ready = false }
 	end
 	local ok_init, init_error = pcall(module_or_error, E_BIG)
 	if not ok_init then
-		big_log("module initialization failed: " .. tostring(init_error))
+		if LOGS then big_log("module initialization failed: " .. tostring(init_error)) end
 		return { tick = function() end, unload = function() end, ready = false }
 	end
 	-- The countdown of the breaching charge: drawn by ZED_Hud.luau together with the other one, before the ESP, so it always gets its pictures.
@@ -628,14 +630,14 @@ end
 			local fine, why = pcall(Focus.draw, Hud.UI.draw, dt or 0.0)
 			if not fine and not said.focus then
 				said.focus = true
-				big_log("screen: focus: " .. tostring(why))
+				if LOGS then big_log("screen: focus: " .. tostring(why)) end
 			end
 			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on } do
 				if on then
 					local ok, err = pcall(BIG_SLOW[name], Hud.UI.draw)
 					if not ok and not said[name] then
 						said[name] = true
-						big_log("screen: " .. name .. ": " .. tostring(err))
+						if LOGS then big_log("screen: " .. name .. ": " .. tostring(err)) end
 					end
 				end
 			end
@@ -644,7 +646,7 @@ end
 	-- Hot reload: progress of the running heist and the door settings go over to the next version.
 	pcall(BIG_SLOW.hot_take, type(Core.CFG) == "table" and Core.CFG.hot_state or nil)
 	pcall(function() (vise :: any).hot.keep(BIG_SLOW.hot_keep) end)
-	big_log("Sinfrontera mission module initialized in isolated state")
+	if LOGS then big_log("Sinfrontera mission module initialized in isolated state") end
 
 
 	-- Big One closure, clean-getaway criminal-profile reward and three-day reset.
@@ -679,7 +681,7 @@ end
 		if ok_dead and is_dead == true then
 			V.away, V.rewarded = nil, true
 			BIG_SLOW.rest_save()
-			big_log("Big One: no getaway, player died")
+			if LOGS then big_log("Big One: no getaway, player died") end
 			return
 		end
 		if (tonumber(Core.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or Core.nat(BIG_N.WITNESSES, ped) == true then return end
@@ -704,7 +706,7 @@ end
 		BIG_SLOW.NAT.got, BIG_SLOW.NAT.base = 0, nil
 		BIG_SLOW.vm_done, BIG_SLOW.vm_took, BIG_SLOW.vm_chk, BIG_SLOW.vm_lost_n = {}, {}, {}, {}
 		BIG_SLOW.rest_save()
-		big_log("Sinfrontera bank reopened: " .. reason)
+		if LOGS then big_log("Sinfrontera bank reopened: " .. reason) end
 		local ped = Core.player()
 		if ped and BIG_SLOW.vm_spots then
 			for _, spot in BIG_SLOW.vm_spots() do
@@ -734,7 +736,7 @@ end
 			V.away, V.rewarded = true, false
 			BIG_SLOW.rest_save()
 			if BIG_SLOW.fill_clear then pcall(BIG_SLOW.fill_clear) end
-			big_log("Big One robbed; bank closed for " .. BIG_CFG.big_closed_days .. " in-game days")
+			if LOGS then big_log("Big One robbed; bank closed for " .. BIG_CFG.big_closed_days .. " in-game days") end
 		end
 		if V.at and now < V.at then BIG_SLOW.rest_end("an older save was loaded") end
 		if V.at and now - V.at >= BIG_CFG.big_closed_days * 1440 and not near then BIG_SLOW.rest_end("the closure period expired") end
@@ -790,7 +792,7 @@ end
 				end
 				if BIG_SLOW.door_seen[index] ~= state then
 					BIG_SLOW.door_seen[index] = state
-					big_log(string.format("mission doors: mark %d (%.1f, %.1f): %s", index, mark.x, mark.y, tostring(state)))
+					if LOGS then big_log(string.format("mission doors: mark %d (%.1f, %.1f): %s", index, mark.x, mark.y, tostring(state))) end
 				end
 			end
 		end
@@ -855,7 +857,7 @@ end
 			if big_world_prompt("charge", 1, at, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
 				big_wp_drop("charge")
 				local ok, err = pcall(BIG_SLOW.breach_take)
-				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
+				if not ok then if LOGS then big_log("breach: taking the charge: " .. tostring(err)) end end
 			end
 		end
 		if NPC.CROWD and NPC.CROWD.react then pcall(NPC.eye_fell, ped, x, y) end
@@ -866,7 +868,7 @@ end
 		end
 		local function run(label: string, fn: any, ...): boolean
 			local ok, err = pcall(fn, ...)
-			if not ok and H.err[label] ~= tostring(err) then H.err[label] = tostring(err) big_log(label .. ": " .. tostring(err)) end
+			if not ok and H.err[label] ~= tostring(err) then H.err[label] = tostring(err) if LOGS then big_log(label .. ": " .. tostring(err)) end end
 			return ok
 		end
 		-- The optional ASI bag bridge and upstream garage helper are intentionally
@@ -946,7 +948,7 @@ end
 		pcall(big_wp_drop, "charge")
 		big_save_state()
 		persist_kit()
-		big_log("mission-owned NPCs, prompts, audio and map marker cleaned up")
+		if LOGS then big_log("mission-owned NPCs, prompts, audio and map marker cleaned up") end
 	end
 	local function player_changed(previous_ped: any?): ()
 		unload(previous_ped)
@@ -981,7 +983,7 @@ end
 		order = function(): ()
 			BIG_KIT.order = (tonumber(BIG_KIT.order) or 0) + 1
 			persist_kit()
-			big_log("breach: a charge was bought, " .. BIG_KIT.order .. " on his counter, she carries " .. tostring(BIG_KIT.breach or 0))
+			if LOGS then big_log("breach: a charge was bought, " .. BIG_KIT.order .. " on his counter, she carries " .. tostring(BIG_KIT.breach or 0)) end
 		end,
 	}
 	return {

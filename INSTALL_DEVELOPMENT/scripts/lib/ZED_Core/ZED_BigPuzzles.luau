@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: PUZZLES - writing the server card (code), cutting the alarm (wires), wiping the cameras (mirrors); three tries each; the key hints below them.
 --   SLOW.code_start / wire_start / mir_start(ped, spot, on_win)        *_tick every tick, *_draw on the HUD        SLOW.try_locked(key)
@@ -13,6 +14,7 @@ local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local Sound = require("ZED_Core/ZED_Sound")
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Hud = require("ZED_Core/ZED_Hud")
 
 return function(E: any): ()
@@ -140,7 +142,7 @@ function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
 			if ok then
 				local fine, err = pcall(start)
 				if fine then return end
-				log_("scene: " .. tostring(err))
+				if LOGS then log_("scene: " .. tostring(err)) end
 				SLOW.place_end()
 			end
 			if fail then fail() end
@@ -233,7 +235,7 @@ end
 function SLOW.try_far(x: number, y: number, z: number): ()
 	for k, e in table.clone(SLOW.TRY) do
 		if dist(x, y, z, e.x, e.y, e.z) > CFG.leave_radius * 2 then
-			if e.n >= 3 then log_("minigame " .. k .. ": unlocked again, you left the bank") end
+			if e.n >= 3 then if LOGS then log_("minigame " .. k .. ": unlocked again, you left the bank") end end
 			SLOW.TRY[k] = nil
 			SLOW.try_save()
 		end
@@ -296,7 +298,7 @@ function SLOW.code_start(ped, at: any, done: any, fail: any?): ()
 	G.walks = Input.move_watch(E.clock)
 	G.posed = SLOW.PLACE.scene ~= nil
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	log_("code game: started, rounds lost so far: " .. G.lost)
+	if LOGS then log_("code game: started, rounds lost so far: " .. G.lost) end
 end
 function SLOW.code_stop(ped): ()
 	local G = SLOW.CODE
@@ -325,7 +327,7 @@ function SLOW.code_press(): ()
 		for i = 1, 4 do if not G.got[i] then return end end
 		G.state, G.t = "win", 2.0
 		LOGN.n = 0
-		log_(string.format("code game: solved with %.0f s left, rounds lost before: %d", G.left, G.lost))
+		if LOGS then log_(string.format("code game: solved with %.0f s left, rounds lost before: %d", G.left, G.lost)) end
 	elseif not k then
 		G.left = math.max(0, G.left - 4)
 		G.bad = 0.4
@@ -337,7 +339,7 @@ function SLOW.code_lost(ped): ()
 	G.lost = SLOW.try_lost(G.at)
 	G.state, G.t = "lost", 2.4
 	LOGN.n = 0
-	log_("code game: round lost, " .. G.lost .. " of 3")
+	if LOGS then log_("code game: round lost, " .. G.lost .. " of 3") end
 	if G.lost < 3 then return end
 	G.alarm = true
 	if G.fail then G.fail() return end
@@ -383,7 +385,7 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local hurt, how = SLOW.was_hurt(ped)
 	if hurt then
 		LOGN.n = 0
-		log_("code game: she was hurt (" .. tostring(how) .. "), closed, she is free again")
+		if LOGS then log_("code game: she was hurt (" .. tostring(how) .. "), closed, she is free again") end
 		if SLOW.PLACE.scene then SLOW.PLACE.scene.blend = 0.12 end
 		SLOW.HURT.ped = nil
 		if not G.on then SLOW.place_end() return end
@@ -406,7 +408,7 @@ function SLOW.code_tick(ped, x: number, y: number, z: number, dt: number): ()
 	-- SHE BREAKS OFF THE ANIMATION: walking away from it, or the pose has ended some other way (pushed over). That ends the puzzle at once, like Backspace.
 	local scene = SLOW.PLACE.scene
 	if not G.outro and (Input.device() ~= "pad" and not SLOW.arrow_down() and G.walks() or scene and scene.state == "over" or G.posed and not scene) then
-		log_("code game: she broke off the animation, closed")
+		if LOGS then log_("code game: she broke off the animation, closed") end
 		SLOW.code_cancel(ped)
 		if not G.on then return end
 		SLOW.place_end() -- she can walk while the picture falls apart
@@ -536,7 +538,7 @@ function SLOW.wire_start(ped, at: any, done: any): ()
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
 	local e = SLOW.try_at(at)
 	G.hits = e.n
-	log_("wire game: started, shocks so far: " .. G.hits)
+	if LOGS then log_("wire game: started, shocks so far: " .. G.hits) end
 end
 function SLOW.wire_stop(ped): ()
 	local G = SLOW.WIRE
@@ -566,7 +568,7 @@ function SLOW.wire_cut(ped): ()
 		if left == 0 then
 			G.state, G.t = "win", 1.6
 			LOGN.n = 0
-			log_("wire game: solved, shocks: " .. G.hits)
+			if LOGS then log_("wire game: solved, shocks: " .. G.hits) end
 			return
 		end
 		for _ = 1, 5 do
@@ -581,7 +583,7 @@ function SLOW.wire_cut(ped): ()
 	if G.hits < 3 then return end
 	G.state, G.t = "lost", 2.4
 	LOGN.n = 0
-	log_("wire game: third shock, the alarm goes off")
+	if LOGS then log_("wire game: third shock, the alarm goes off") end
 	nat(N.SET_WANTED, ped, CFG.wanted_on_alarm)
 	Notice.show("trouble")
 end
@@ -857,7 +859,7 @@ function SLOW.mir_start(ped, at: any, done: any): ()
 	G.lost, G.left = e.n, e.left or G.time
 	G.on, G.at, G.done, G.wait = true, at, done, 0.25
 	nat(N.SET_CURRENT_WEAPON, ped, 0xA2719263, true, 0, false, false, 0)
-	log_("mirror game: started") -- the mirrors are set up later, in mir_tick
+	if LOGS then log_("mirror game: started") end -- the mirrors are set up later, in mir_tick
 end
 function SLOW.mir_stop(ped): ()
 	local G = SLOW.MIR
@@ -883,7 +885,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if G.tries >= 48 then
 				SLOW.mir_fallback()
 				ready = true
-				log_("mirror game: bounded generator used safe fallback")
+				if LOGS then log_("mirror game: bounded generator used safe fallback") end
 				break
 			end
 		end
@@ -891,7 +893,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 			G.sel, G.left, G.state, G.t = G.list[1], G.time, "play", 0.0
 			local pts = SLOW.mir_trace()
 			for _, m in G.list do if pts[2] and m[1] == pts[2][1] and m[2] == pts[2][2] then G.sel = m end end
-			log_("mirror game: puzzle ready after " .. G.tries .. " bounded attempt(s)")
+			if LOGS then log_("mirror game: puzzle ready after " .. G.tries .. " bounded attempt(s)") end
 		end
 		return
 	end
@@ -922,7 +924,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if hit then
 			G.state, G.t = "win", 1.8
 			LOGN.n = 0
-			log_(string.format("mirror game: solved with %.0f s left", G.left))
+			if LOGS then log_(string.format("mirror game: solved with %.0f s left", G.left)) end
 			return
 		end
 	end
@@ -931,7 +933,7 @@ function SLOW.mir_tick(ped, x: number, y: number, z: number, dt: number): ()
 		G.left, G.state, G.t = 0, "lost", 2.2
 		LOGN.n = 0
 		G.lost = SLOW.try_lost(G.at)
-		log_("mirror game: out of time, " .. G.lost .. " of 3")
+		if LOGS then log_("mirror game: out of time, " .. G.lost .. " of 3") end
 	end
 end
 -- Reuse the original ZED circular ring atlas for the camera-chip loading state.
@@ -991,7 +993,7 @@ local function mir_ring_load_one(): ()
 		MIR_LOAD_RING.next += 1
 	else
 		MIR_LOAD_RING.next += 1
-		log_("[ZED_BankHeist] original loading ring texture unavailable: " .. item.file)
+		if LOGS then log_("[ZED_BankHeist] original loading ring texture unavailable: " .. item.file) end
 	end
 end
 function SLOW.mir_draw(Draw: any): ()

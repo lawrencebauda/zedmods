@@ -1,16 +1,81 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
-local Core = require("ZED_Core/ZED_Core")
+-- ============================================================================
+-- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
+-- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
+-- (ZED_BankHeist). Never edit, load or "restore to match" that folder; differences from it are intentional.
+-- Read "reference/BANK HEIST MOD (ORIGINAL)/README.md" and AI_MODDING_CONTEXT.md first.
+-- ============================================================================
+-- ============================================================================
+-- KEROSENE DATABASE REFERENCE (for AIs and modders)
+-- Kerosene (https://github.com/ACDevkit/Kerosene, v0.15.0-alpha, GTA VI build 1.0.2.1) ships plain-text game
+-- databases that can be READ as reference data. Kerosene is NOT a runtime
+-- dependency of this mod; only look values up, then paste them in as constants
+-- and verify them in game (the game, not the list, is the final authority).
+--   https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/
+--   peds.txt              category|model name            (ped models; key = mm3_64 of the lower-case name)
+--   vehicles.txt          category|model name            (all 327 vehicle models)
+--   weapons.txt           0xHASH|name|category|maker|class|caliber (+ variant rows)
+--   items.txt             0xHASH|name|category|group     (inventory/loot items)
+--   objects.txt           category|prop model name       (props seen in game; not exhaustive)
+--   vehicle_parts.txt     S|slot hash|group|name, P|item hash|name, K|model|kit|name|presets
+--   vehicle_model_parts.txt  model|item hashes           (parts each model's kits use)
+--   locations.txt         id|x|y|z|region|district|category|flags|name|area  (map places)
+--   locations_surveyed.txt  id|x|y|z|heading             (hotel/door positions)
+--   locales/en-US.ini     every English display name and key (other locales alongside)
+--   research/*.md         reverse-engineering notes (wanted, heat, vehicles, weapons, bodyguards/POLICE.md ...)
+-- Useful here: Big One props/peds -> objects.txt, peds.txt; loot item hashes -> items.txt; weapon hashes -> weapons.txt.
+-- ============================================================================
+-- ============================================================================
+-- GTA VI + VISE MOD — AI / MODDER CONTEXT (MANDATORY)
+-- This is a GRAND THEFT AUTO VI single-player mod built for VISE (VI Script
+-- Extender). It is NOT a GTA V, GTA Online, or FiveM mod.
+-- Framework: https://github.com/letilav0/VISE
+-- ALWAYS check the latest upstream VISE main branch and current SDK/docs before
+-- relying on VISE APIs. Do not rely on stale releases, cached examples, or memory.
+-- Use GTA VI + current VISE APIs, natives, hashes, signatures, task behavior,
+-- entity handles and runtime semantics only; verify before implementing.
+-- Never import GTA V/FiveM APIs or assumptions. Preserve existing ZED_BankHeist
+-- integrations and flows. Mark unverified behavior honestly.
+-- Latest upstream is a moving target: re-check https://github.com/letilav0/VISE
+-- for every relevant inquiry; do not treat any recorded commit as permanently latest.
+-- ============================================================================
+ 
+-- ============================================================================
+-- GTA VI MOD — AI / MODDER CONTEXT (AUTHORITATIVE)
+-- This project is a GRAND THEFT AUTO VI single-player mod built for VISE.
+-- Target GTA VI APIs, natives, hashes, task behavior, entity handles and VISE
+-- SDK/runtime only. THIS IS NOT A GTA V MOD.
+-- Never import GTA V/FiveM natives, namespaces, hashes, signatures, offsets,
+-- scripting assumptions or documentation as implementation references.
+-- Before changing code, inspect this repository's GTA VI VISE bindings and
+-- existing wrappers, preserve ZED_BankHeist integrations, and verify that any
+-- proposed native/signature is valid for the targeted GTA VI runtime.
+-- Treat GTA V examples as incompatible unless independently verified for GTA VI.
+-- ============================================================================
+-- ZED_BankHeist Big One runtime adapter.
+-- Isolates mission state from the eight-bank robbery/deployment state.
+-- Ported from SIEMIPIER/Bank-Heist-Mod 1.1.0; original credit is retained
+-- in ZED_BigHeist.luau and ZED_BigWords.luau.
+--
+-- The upstream companion bhm-heist.asi is NOT bundled. Whole-stack bag hooks
+-- and its plugin-side bag accounting therefore remain unavailable unless the
+-- user separately installs a compatible companion. Core mission interactions
+-- (cards, roof alarm, server room, elevator, basement breach, NPCs and loot)
+-- are driven by the Luau module.
+
+local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
-local Props = require("ZED_Core/ZED_Props")
+local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
 local Focus = require("ZED_Core/ZED_Focus")
 local Hud = require("ZED_Core/ZED_Hud")
 local Shop = require("ZED_Core/ZED_Shop")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
 local Sound = require("ZED_Core/ZED_Sound")
-local NPC = require("ZED_Core/ZED_NPC")
+local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
 return function(): any
 	local ROOT_SLOW = Core.SLOW
@@ -26,7 +91,7 @@ return function(): any
 		vault_money_loose = 15,
 		vault_music = false,
 		vault_music_volume = 0.6,
-		vault_music_path = "ZED_Sounds/vault_song.wav",
+		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
 		yasmani_words = "Got something for you to pick up at the store.",
 		locker_fill = 0.5,
 		locker_max = 10,
@@ -43,12 +108,13 @@ return function(): any
 			"ZED_Sounds/vault_song_4.wav",
 		},
 	}
-
+	-- Overrides from the single settings file (section big_one); built-in values stay if it is missing.
 	do
 		local ok_set, settings = pcall(require, "ZED_Core/ZED_Settings")
 		if ok_set and type(settings) == "table" and type(settings.big_one) == "table" then
 			for key, value in pairs(settings.big_one) do BIG_CFG[key] = value end
 		end
+		if Core.Debug then for key, value in pairs(Core.Debug.BIG) do BIG_CFG[key] = value end end -- the labels, only with ZED_Debug.luau
 	end
 	local BIG_S = {
 		mode = "idle",
@@ -62,11 +128,12 @@ return function(): any
 	local BIG_MAP = { on = false, page = "main", sel = 1, status = {} }
 	local BIG_YAS = { at_counter = false, pick = false }
 	local BIG_UI_KEEP = { t = 0.0 }
-	local BIG_VAULTS = {}
+	local BIG_VAULTS = {} -- deliberately no alias to ZED's eight vaults
 	local BIG_WP = {}
 	local BIG_KIT = setmetatable({}, {
 		__index = function(_, key)
-
+			-- Reuse the player's existing drill/charge entitlement as read-only
+			-- input. Big One's breach progression is stored in its own key.
 			if key == "drill" or key == "charges" or key == "texted" then
 				return Shop.KIT[key]
 			end
@@ -75,7 +142,7 @@ return function(): any
 	}) :: any
 
 	local function big_log(message: string): ()
-
+		if LOGS then Core.log("[Big One] " .. tostring(message)) end
 	end
 	local function persist_kit(): ()
 		local out = {}
@@ -89,14 +156,16 @@ return function(): any
 	local ok_music, saved_music = pcall(vise.storage.get, "zed_big_music")
 	if ok_music and type(saved_music) == "table" then
 		if type(saved_music.enabled) == "boolean" then BIG_CFG.vault_music = saved_music.enabled end
-		if type(saved_music.path) == "string" and saved_music.path ~= "" then BIG_CFG.vault_music_path = (string.gsub(saved_music.path, "^ZED_Bank_sounds/", "ZED_Sounds/")) end
+		if type(saved_music.path) == "string" and saved_music.path ~= "" then BIG_CFG.vault_music_path = (string.gsub(saved_music.path, "^ZED_Bank_sounds/", "ZED_Sounds/")) end -- the folder was renamed
 	end
 
 	local BIG_N = setmetatable({}, { __index = ROOT_N }) :: any
-
+	-- Exact upstream signatures for the six native entries absent from ZED's table.
 	BIG_N.DOOR_IS_LOCKED = { "0x3ADEA79DDF95AD81", "u64->b" }
 	BIG_N.DOOR_LOCK_STATE = { "0x1DE879FD25AF2169", "u64,i32->" }
-
+	-- Object scan (SLOW.scan_near). These six were never defined, so every scan at the Big One returned nothing: keycards,
+	-- keypads and vault money were created but never "found". Hashes: VISE docs (ITEMSETS::*, MISC::_GET_ENTITY_FROM_ITEM,
+	-- ENTITY::_GET_ENTITIES_NEAR_POINT). Signatures adapted from Bank Heist Mod v1.1.0 by SIEMIPIER.
 	BIG_N.ITEMSET_NEW = { "0xCCDFF9A55E50E9F7", "b->u64" }
 	BIG_N.ITEMSET_FREE = { "0xEFAB646D8ED43960", "u64->" }
 	BIG_N.ITEMSET_SIZE = { "0x539FE756AA0D1C8A", "u64->i32" }
@@ -112,24 +181,25 @@ return function(): any
 		if entry and BIG_N and BIG_N.SET_WANTED and entry[1] == BIG_N.SET_WANTED[1]
 			and wanted and wanted > 0 and type(last_x) == "number" and (last_x + 960) ^ 2 + (last_y + 1240) ^ 2 < 160000 then
 			local ok, zone = DeathSquad.to_big_bank()
-			if not ok then  end
+			if not ok then if LOGS then big_log("ZED deployment handoff failed: " .. tostring(zone)) end end
 		end
 		return a, b, c
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
 	function ROOT_SLOW.big_room_at(x: number, y: number, z: number): any return BIG_SLOW.room_at(x, y, z) end
-
+	-- "in" = in the building (roof and lift included), "out" = a mapped place outside, "none" = no mapped place here
 	function ROOT_SLOW.big_place(x: number, y: number, z: number): string
 		if (x + 960) ^ 2 + (y + 1240) ^ 2 > 6400 then return "out" end
 		local r = BIG_SLOW.room_near(x, y, z)
 		return r == nil and "none" or r.kind == "outside" and "out" or "in"
 	end
-
+	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
+	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
 	function BIG_SLOW.big_clock_set(seconds: number?): ()
 		ROOT_SLOW.big_clock = seconds
 	end
-
+	-- every frame, from ZED_BankState.luau: the Big One's own tick stands still while models load
 	function ROOT_SLOW.big_clock_tick(ped: any, dt: number): ()
 		local left = ROOT_SLOW.big_clock
 		if not left then
@@ -140,7 +210,7 @@ return function(): any
 		left -= dt
 		ROOT_SLOW.big_clock = left
 		if left <= 0 then
-
+			if LOGS then big_log("the countdown is over, the alarm rings") end
 			ROOT_SLOW.big_clock = nil
 			NPC.eye_alarm(ped, "the time is up", "", nil)
 		elseif left <= (Core.CFG.timer_sound_at or 10.0) then
@@ -149,31 +219,35 @@ return function(): any
 			elseif Sound.TIMER.vi == 99 then Sound.timer_stop() end
 		end
 	end
-
+	-- the game's own alarm, without ours: her first stars while she is inside
 	function BIG_SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 		local H = BIG_SLOW.HEIST
 		local w = tonumber(Core.nat(ROOT_N.GET_WANTED, ped)) or 0
 		local came = w > 0 and H.stars == 0
-
+		-- in the building: a mapped room, just beside one, or any spot the game itself counts as indoors. Only the exact spot in this one frame used to count: on an
+		-- unmapped one the alarm never came, however long she stayed (vise.log, build .193: 3 stars, no alarm of ours)
 		local inside = came and (BIG_SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and ROOT_SLOW.indoors(ped))
-		if came then  end
+		if came then if LOGS then big_log(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end end
 		if inside then
 			if NPC.CROWD.react and not BIG_SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 			else DeathSquad.big_alarm("the game gave her stars in the bank") end
 		end
 		H.stars = w
 	end
-
+	-- Startup audit: every N.* key the Big One code uses must resolve (BIG_N falls back to the main script's N).
+	-- A missing one makes nat() return nil and logs "native entry is nil"; this names it instead.
 	do
 		local missing = {}
 		for _, key in { "ANIM_DICT_LOADED", "ATTACH", "ATTACHED_TO", "CAM_COORD", "CAM_ROT", "CLEAR_TASKS", "CLOSEST_OBJ", "CREATE_OBJECT", "DELETE_OBJECT", "DETACH", "DOOR_FLAGS", "DOOR_FROM_ENTITY", "DOOR_GET_RATIO", "DOOR_IS_LOCKED", "DOOR_LOCK_STATE", "DOOR_SET_RATIO", "ENTITY_EXISTS", "FREEZE", "GET_ENTITY_COORDS", "GET_ENTITY_HEADING", "GET_ENTITY_MODEL", "GET_MAX_WANTED", "GET_SELECTED_WEAPON", "GET_WANTED", "IS_ATTACHED", "IS_MISSION_ENT", "ITEMSET_AT", "ITEMSET_FREE", "ITEMSET_NEW", "ITEMSET_SIZE", "ITEM_ENTITY", "NEAR_POINT", "OFFSET_IN_WORLD", "IS_PLAYING_ANIM", "LOS_PROBE", "MODEL_LOADED", "OBJ_EXISTS", "PED_BONE", "PLAY_SCRIPTED_ANIM", "REQ_ANIM_DICT", "REQ_MODEL", "SET_COLLISION", "SET_COORDS", "SET_CURRENT_WEAPON", "SET_ENTITY_HEADING", "SET_ROT", "SET_VISIBLE", "SET_WANTED", "SHAPE_RESULT", "SHOOTING", "STOP_ANIM_TASK", "WANTED_SCORE" } do
 			if BIG_N[key] == nil then missing[#missing + 1] = key end
 		end
-		if #missing > 0 then  end
+		if #missing > 0 then if LOGS then big_log("native table audit: undefined N keys: " .. table.concat(missing, ", ")) end end
 	end
-
+	-- Robbery/reopen state read all over the Big One (card, vault money, breach, mission NPCs): closed =
+	-- the bank is shut after a robbery until the game-clock reopen; at/clean/rewarded/away/wiped are set later.
 	BIG_SLOW.REST = { closed = false, rewarded = false }
-
+	-- Values the vault money and the PC pose need; they were never defined here, so vm_tick stopped with "index nil with
+	-- 'BDC9610CA967B2BB'". Adapted from Bank Heist Mod v1.1.0 by SIEMIPIER.
 	BIG_SLOW.SG_ITEM = { BDC9610CA967B2BB = "7465B636", ["96CBFC2474941578"] = "26A61AB8", CD618C56171950A2 = "59D07DB0" }
 	BIG_SLOW.sg_no, BIG_SLOW.sg_wait = setmetatable({}, { __mode = "k" }) :: any, setmetatable({}, { __mode = "k" }) :: any
 	BIG_SLOW.POSE = BIG_SLOW.POSE or require("ZED_Core/ZED_Animation").CLIPS.work[1]
@@ -185,27 +259,30 @@ return function(): any
 		if not ok and BIG_SLOW.HEIST.err[what] ~= tostring(err) then
 			BIG_SLOW.HEIST.err[what] = tostring(err)
 			BIG_LOGN.n = 0
-
+			if LOGS then big_log(what .. ": " .. tostring(err)) end
 		end
 		return ok
 	end
-
+	-- The original plugin-side bag bridge is an optional ASI integration.
+	-- Do not call the ZED police/deployment loop from this mission namespace.
 	function BIG_SLOW.nat_tick(_dt: number, _x: number, _y: number, _z: number): () end
-
+	-- The garage door (X2) is handled by the door list: button / prompt, see SLOW.door_free, door_blast_tick in the heist lib. The generic
+	-- door-mark scanner is not required; card_tick owns the mission doors.
 	function BIG_SLOW.gar_tick(_ped: any, _x: number, _y: number, _z: number): () end
 	function BIG_SLOW.heist_doors(_x: number, _y: number, _z: number): () end
 
+	-- ours or the game's: one list for the whole mod, see ZED_Props.luau
 	BIG_SLOW.MINE, BIG_SLOW.HID, BIG_SLOW.kill = Core.SLOW.MINE, Core.SLOW.HID, Core.SLOW.kill
 	BIG_SLOW.mine_pack = Core.SLOW.mine_pack
-
+	-- everything that is there already, before we make something: { [entity] = true }
 	function BIG_SLOW.seen_near(ped: any, x: number, y: number, z: number, radius: number): any
 		local t = {}
 		for _, o in ipairs(BIG_SLOW.scan_near(ped, x, y, z, radius, true)) do t[o.e] = true end
 		return t
 	end
-
+	-- all = also a second one of the same model on exactly the same spot
 	function BIG_SLOW.scan_near(ped: any, x: number, y: number, z: number, radius: number, all: boolean?): { any }
-
+		
 		local found, seen = {}, {}
 		for kind = 0, 4 do
 			local set = Core.nat(BIG_N.ITEMSET_NEW, true)
@@ -243,7 +320,7 @@ return function(): any
 	function BIG_SLOW.nat_got(amount: number): ()
 		BIG_SLOW.NAT.got = (BIG_SLOW.NAT.got or 0) + amount
 		BIG_SLOW.NAT.t = 0.0
-
+		if LOGS then big_log(string.format("vault loot accounted: $%d", amount)) end
 	end
 	function BIG_SLOW.stack_save(): ()
 		local groups = {}
@@ -255,6 +332,8 @@ return function(): any
 		pcall(vise.storage.set, "zed_big_stacks", groups)
 	end
 
+
+	-- Ported locker loot system. It only scans the Sinfrontera vault after its breach.
 	do
 		local SLOW, CFG, N = BIG_SLOW, BIG_CFG, BIG_N
 		local nat, dist, log_ = Core.nat, Core.dist, big_log
@@ -366,13 +445,13 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	if not q.at then
 		local m, at, e = SLOW.fill_ray(ped, q, x, y, z)
 		for _, k in ipairs(F.loot) do
-			if k == m then  return true end
+			if k == m then if LOGS then log_("locker: already full, seen " .. k) end return true end
 		end
 		local box = m == F.boxes[1] or m == F.boxes[2]
 		if not at or (m ~= F.wall and not box) then
 			q.tries += 1
 			q.t = 0.5
-			if q.tries >= 8 then  return true end
+			if q.tries >= 8 then if LOGS then log_("locker: view blocked by " .. tostring(m)) end return true end
 			return false
 		end
 		for _, s in ipairs(F.spots) do
@@ -382,7 +461,7 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 		local deep = dist(q.x, q.y, q.z, at.x, at.y, at.z)
 		q.at = { x = q.x, y = q.y, z = q.z }
 		q.hole = m == F.wall and deep > 0.08 and deep < 0.8 and { x = at.x, y = at.y, z = at.z } or nil
-
+		if LOGS then log_(string.format("locker %d: ray hits %s, %.2f m behind the shot", #F.spots, box and "its door" or "the wall", deep)) end
 	end
 	local at = q.at
 	local where = string.format("shot (%.2f, %.2f, %.2f)", q.x, q.y, q.z)
@@ -390,25 +469,25 @@ function SLOW.fill_open(ped, q: any, x: number, y: number, z: number): boolean
 	for i = from, math.min(#F.loot, from + 44) do
 		local k = F.loot[i]
 		if nat(N.OBJ_EXISTS, at.x, at.y, at.z, 0.25, k, false) == true then
-
+			if LOGS then log_("locker: already full, " .. k .. ", " .. where) end
 			return true
 		end
 	end
 	q.k = from + 45
 	if q.k <= #F.loot then return false end
 	if q.roll == nil then q.roll, q.gems = math.random() < CFG.locker_fill, math.random() < CFG.locker_gems end
-	if #F.made >= CFG.locker_max then  return true end
-	if not q.roll then  return true end
+	if #F.made >= CFG.locker_max then if LOGS then log_("locker: enough loot for this vault") end return true end
+	if not q.roll then if LOGS then log_("locker: stays empty, " .. where) end return true end
 	local gems = q.gems
 	local key = gems and F.gems or F.cash
-	if not Props.loaded(key) then  q.t = 0.5 q.tries += 1 return q.tries >= 8 end
+	if not Props.loaded(key) then if LOGS then log_("locker: model not loaded yet") end q.t = 0.5 q.tries += 1 return q.tries >= 8 end
 	local dx, dy = x - at.x, y - at.y
 	local d = math.max(0.1, math.sqrt(dx * dx + dy * dy))
 	local o = { x = at.x + dx / d * 0.15, y = at.y + dy / d * 0.15, z = at.z + 0.05, key = key, t = 0.3, n = 0 } :: any
 	if q.hole then o.x, o.y, o.z = (at.x + q.hole.x) / 2, (at.y + q.hole.y) / 2, at.z end
 	o.old = SLOW.seen_near(ped, o.x, o.y, o.z, 1.5)
 	local ok = Props.make(key, o.x, o.y, o.z)
-
+	if LOGS then log_("locker: " .. (gems and "gems" or "cash") .. " created=" .. tostring(ok) .. ", " .. where) end
 	if ok then F.made[#F.made + 1] = o end
 	return true
 end
@@ -427,20 +506,21 @@ function SLOW.fill_tick(ped, x: number, y: number, z: number, dt: number): ()
 				if not o.ent then
 					o.ent = SLOW.fill_near(o)
 					o.n += 1
-					if not o.ent and o.n >= 5 then o.done = true  end
+					if not o.ent and o.n >= 5 then o.done = true if LOGS then log_("locker: object not found") end end
 				elseif not vise.native.handle_valid(o.ent) or nat(N.ENTITY_EXISTS, o.ent) ~= true then
 					o.ent, o.done = nil, true
-
+					if LOGS then log_("locker: object taken") end
 				elseif not o.told then
 					o.told = true
 					SLOW.vm_solid(o.ent)
 					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, o.ent, true)
-					if type(ex) == "number" then  end
+					if type(ex) == "number" then if LOGS then log_(string.format("locker: object asked (%.2f, %.2f, %.2f), rests at (%.2f, %.2f, %.2f)", o.x, o.y, o.z, ex, ey, ez)) end end
 				end
 			end
 		end
 	end
 end
+
 
 		function SLOW.fill_scan(ped: any, x: number, y: number, z: number, dt: number): ()
 			if SLOW.BANG and SLOW.BANG.blown and not SLOW.REST.closed then
@@ -452,7 +532,7 @@ end
 			end
 		end
 	end
-
+	-- Prompts: lib/ZED_Core/ZED_CustomPrompt.luau, the Big One has its own places there ("big_...").
 	local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 	local function wp_slot(key: string): any
 		return CustomPrompt.slot("big_" .. key)
@@ -492,7 +572,7 @@ end
 	local ok_lang, saved_lang = pcall(vise.storage.get, "zed_big_language")
 	if ok_lang and type(saved_lang) == "string" and table.find(TR.order, saved_lang) then
 		TR.lang = saved_lang
-	end
+	end -- default English; do not invoke natives during script initialization
 
 	local ACQ = {}
 	function ACQ.say(title: string, message: string?, warning: boolean?): ()
@@ -531,42 +611,45 @@ end
 	}
 	local ok_module, module_or_error = pcall(require, "ZED_Core/ZED_BigHeist")
 	if not ok_module or type(module_or_error) ~= "function" then
-
+		if LOGS then big_log("module load failed: " .. tostring(module_or_error)) end
 		return { tick = function() end, unload = function() end, ready = false }
 	end
 	local ok_init, init_error = pcall(module_or_error, E_BIG)
 	if not ok_init then
-
+		if LOGS then big_log("module initialization failed: " .. tostring(init_error)) end
 		return { tick = function() end, unload = function() end, ready = false }
 	end
-
+	-- The countdown of the breaching charge: drawn by ZED_Hud.luau together with the other one, before the ESP, so it always gets its pictures.
 	function ROOT_SLOW.bang_screen(Draw: any): ()
 		if BIG_SLOW.BANG and BIG_SLOW.BANG.t ~= nil then BIG_SLOW.bang_draw(Draw) end
 	end
-
+	-- The puzzles on the screen. One by one and caught: the kit switches a drawing that fails off for good.
 	if Hud.UI then
 		local said = {}
 		pcall(Hud.UI.hud, function(dt: number)
 			local fine, why = pcall(Focus.draw, Hud.UI.draw, dt or 0.0)
 			if not fine and not said.focus then
 				said.focus = true
-
+				if LOGS then big_log("screen: focus: " .. tostring(why)) end
 			end
 			for name, on in { code_draw = BIG_SLOW.CODE.on, wire_draw = BIG_SLOW.WIRE.on, mir_draw = BIG_SLOW.MIR.on } do
 				if on then
 					local ok, err = pcall(BIG_SLOW[name], Hud.UI.draw)
 					if not ok and not said[name] then
 						said[name] = true
-
+						if LOGS then big_log("screen: " .. name .. ": " .. tostring(err)) end
 					end
 				end
 			end
 		end)
 	end
-
+	-- Hot reload: progress of the running heist and the door settings go over to the next version.
 	pcall(BIG_SLOW.hot_take, type(Core.CFG) == "table" and Core.CFG.hot_state or nil)
 	pcall(function() (vise :: any).hot.keep(BIG_SLOW.hot_keep) end)
+	if LOGS then big_log("Sinfrontera mission module initialized in isolated state") end
 
+
+	-- Big One closure, clean-getaway criminal-profile reward and three-day reset.
 	BIG_SLOW.MODS = {}
 	for _, word in { "clock", "unavailable", "decay", "locked", "complete" } do
 		BIG_SLOW.MODS[#BIG_SLOW.MODS + 1] = vise.joaat("blip_modifier_" .. word)
@@ -598,7 +681,7 @@ end
 		if ok_dead and is_dead == true then
 			V.away, V.rewarded = nil, true
 			BIG_SLOW.rest_save()
-
+			if LOGS then big_log("Big One: no getaway, player died") end
 			return
 		end
 		if (tonumber(Core.nat(BIG_N.GET_WANTED, ped)) or 0) > 0 or Core.nat(BIG_N.WITNESSES, ped) == true then return end
@@ -623,7 +706,7 @@ end
 		BIG_SLOW.NAT.got, BIG_SLOW.NAT.base = 0, nil
 		BIG_SLOW.vm_done, BIG_SLOW.vm_took, BIG_SLOW.vm_chk, BIG_SLOW.vm_lost_n = {}, {}, {}, {}
 		BIG_SLOW.rest_save()
-
+		if LOGS then big_log("Sinfrontera bank reopened: " .. reason) end
 		local ped = Core.player()
 		if ped and BIG_SLOW.vm_spots then
 			for _, spot in BIG_SLOW.vm_spots() do
@@ -653,7 +736,7 @@ end
 			V.away, V.rewarded = true, false
 			BIG_SLOW.rest_save()
 			if BIG_SLOW.fill_clear then pcall(BIG_SLOW.fill_clear) end
-
+			if LOGS then big_log("Big One robbed; bank closed for " .. BIG_CFG.big_closed_days .. " in-game days") end
 		end
 		if V.at and now < V.at then BIG_SLOW.rest_end("an older save was loaded") end
 		if V.at and now - V.at >= BIG_CFG.big_closed_days * 1440 and not near then BIG_SLOW.rest_end("the closure period expired") end
@@ -670,9 +753,10 @@ end
 		local near = (x + 960) ^ 2 + (y + 1240) ^ 2 < radius * radius
 		BIG_SLOW.rest_tick(x, y, z, near)
 	end
-
+	-- Generic mission-door locking from the upstream runtime, scoped to Big One marks only.
 	BIG_SLOW.KEEP_SKIP = { ["0x35B017BFD2270403"] = true }
-
+	-- The id of every door stands in ZED_BigData.luau (door_id). Up to build .188 the game was asked for it again and again (OBJECT::_GET_DOOR_FROM_ENTITY) with
+	-- whatever a ray from the mark had hit; asked about something that is no door it reads bad memory, and that ended the game (vise.log of .180 and .188).
 	function BIG_SLOW.heist_doors(px: number, py: number, pz: number): ()
 		BIG_SLOW.door_marks_t = (BIG_SLOW.door_marks_t or 0) - 1
 		if not BIG_SLOW.door_marks or BIG_SLOW.door_marks_t <= 0 then
@@ -708,7 +792,7 @@ end
 				end
 				if BIG_SLOW.door_seen[index] ~= state then
 					BIG_SLOW.door_seen[index] = state
-
+					if LOGS then big_log(string.format("mission doors: mark %d (%.1f, %.1f): %s", index, mark.x, mark.y, tostring(state))) end
 				end
 			end
 		end
@@ -749,53 +833,57 @@ end
 		pcall(BIG_SLOW.nat_tick, dt, x, y, z)
 		if BIG_SLOW.HOT.fresh then pcall(BIG_SLOW.hot_report) end
 		local H = BIG_SLOW.HEIST
-
+		-- far away: a puzzle that was locked after three failed tries can be tried again
 		H.try_t = (H.try_t or 0.0) + dt
 		if H.try_t >= 1.0 then
 			H.try_t = 0.0
 			if next(BIG_SLOW.TRY) ~= nil then pcall(BIG_SLOW.try_far, x, y, z) end
 		end
 		if BIG_SLOW.heist_near(x, y) then H.calm = 8.0 else H.calm = math.max(0.0, H.calm - dt) end
-		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500
+		ROOT_SLOW.big_ui = (x + 960) ^ 2 + (y + 1240) ^ 2 < 22500 -- within 150 m: keep our HUD drawing
 		pcall(BIG_SLOW.mark_tick, dt)
-
+		-- The breaching charge on Yasmani's counter. BEFORE the return below: his shop is more than a kilometre from the bank, further down this never
+		-- ran there and nobody could pick a charge up (up to build .48).
 		local shop = Shop.SHOP
 		if BIG_KIT.soon and BIG_KIT.big ~= true and BIG_KIT.drill and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0 then
-			pcall(BIG_SLOW.breach_ready, true)
+			pcall(BIG_SLOW.breach_ready, true) -- she stands in front of him before his message came: he offers it right away
 		end
 		local waits, desk = (tonumber(BIG_KIT.order) or 0) > 0 and BIG_KIT.drill == true, Shop.PICK_SPOT
 		pcall(Shop.charge_on_desk, waits and dist(x, y, z, desk.x, desk.y, desk.z) <= 40.0, dt)
 		if waits and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 			and Shop.YAS.list == nil and not Shop.YAS.pick then
-
+			-- PICK_SPOT and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
 			local at = { x = desk.x, y = desk.y, z = desk.z, h = desk.h, grey = Prompts.faded("take_charge") }
 			if big_world_prompt("charge", 1, at, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
 				big_wp_drop("charge")
 				local ok, err = pcall(BIG_SLOW.breach_take)
-				if not ok then  end
+				if not ok then if LOGS then big_log("breach: taking the charge: " .. tostring(err)) end end
 			end
 		end
 		if NPC.CROWD and NPC.CROWD.react then pcall(NPC.eye_fell, ped, x, y) end
 		if H.calm <= 0 then
 			ROOT_SLOW.big_puzzle = false
-			BIG_SLOW.CODE.on = false
+			BIG_SLOW.CODE.on = false -- far away: nothing of it goes on, its music neither
 			return
 		end
 		local function run(label: string, fn: any, ...): boolean
 			local ok, err = pcall(fn, ...)
-			if not ok and H.err[label] ~= tostring(err) then H.err[label] = tostring(err)  end
+			if not ok and H.err[label] ~= tostring(err) then H.err[label] = tostring(err) if LOGS then big_log(label .. ": " .. tostring(err)) end end
 			return ok
 		end
-
+		-- The optional ASI bag bridge and upstream garage helper are intentionally
+		-- not called. They are not needed for the core Big One access progression.
 		run("cards", BIG_SLOW.card_tick, ped, x, y, z)
 		run("alarm", BIG_SLOW.alarm_stars, ped, x, y, z)
-
+		-- The main script only clears unused prompts near its own vaults, so at the Big One an old door prompt stayed registered after
+		-- she walked away and kept hiding the game's kick prompt.
 		if BIG_WP.card.id and not BIG_WP.card.want then big_wp_drop("card") end
 		if not run("wire puzzle", BIG_SLOW.wire_tick, ped, x, y, z, dt) then
 			BIG_SLOW.WIRE.on = false
 			BIG_SLOW.place_end()
 		end
-
+		-- Up to build .107 only the wires ran: the code (server card) and the mirrors (recordings) were started, never ran and never ended, and as
+		-- long as one is on card_tick shows no prompt at all. So no server card, and X2 kept its BANK CARD NEEDED.
 		if BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on then pcall(BIG_SLOW.dev_tick) end
 		if not run("code puzzle", BIG_SLOW.code_tick, ped, x, y, z, dt) then
 			BIG_SLOW.CODE.on = false
@@ -805,7 +893,7 @@ end
 			BIG_SLOW.MIR.on = false
 			BIG_SLOW.place_end()
 		end
-
+		-- the debug labels wait meanwhile: with them the screen is over the game's 400 pictures and parts of the puzzle would be missing (log of build .108)
 		ROOT_SLOW.big_puzzle = BIG_SLOW.CODE.on or BIG_SLOW.WIRE.on or BIG_SLOW.MIR.on
 		pcall(BIG_SLOW.reader_lights, x, y, z)
 		run("elevator", BIG_SLOW.lift_tick, ped, x, y, z, dt)
@@ -835,7 +923,7 @@ end
 					if BIG_SLOW.vm_base[spot.id] then pcall(BIG_SLOW.vm_wipe, current_ped, spot) end
 				end
 			end
-			pcall(BIG_SLOW.place_end)
+			pcall(BIG_SLOW.place_end) -- not left standing at a PC
 			pcall(BIG_SLOW.bang_remove, current_ped)
 			for _, pad in BIG_SLOW.cards and BIG_SLOW.cards.pad or {} do
 				pcall(BIG_SLOW.kill, pad.copy)
@@ -844,7 +932,7 @@ end
 			end
 			if BIG_SLOW.LIFT and BIG_SLOW.LIFT.set == false then pcall(BIG_SLOW.lift_floors, true) end
 		end
-
+		-- what of the game's was only out of sight comes back
 		for e in pairs(BIG_SLOW.HID) do
 			if vise.native.handle_valid(e) and Core.nat(BIG_N.ENTITY_EXISTS, e) == true then
 				Props.show(e, true)
@@ -860,7 +948,7 @@ end
 		pcall(big_wp_drop, "charge")
 		big_save_state()
 		persist_kit()
-
+		if LOGS then big_log("mission-owned NPCs, prompts, audio and map marker cleaned up") end
 	end
 	local function player_changed(previous_ped: any?): ()
 		unload(previous_ped)
@@ -868,19 +956,19 @@ end
 		pcall(BIG_SLOW.big_fresh, "player character changed")
 		BIG_SLOW.HEIST.calm = 0.0
 	end
-
+	-- an older save was loaded (ZED_BankState.luau noticed the clock going back): cards, guards, alarm and doors start over
 	Core.SLOW.big_loaded = function(): ()
 		local C = BIG_SLOW.cards
 		if NPC.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (BIG_SLOW.NAT.got or 0) > 0 or BIG_SLOW.BANG.blown then
 			BIG_SLOW.big_fresh("a save was loaded")
 		end
 	end
-
+	-- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
 	Core.SLOW.charge_shop = {
 		sells = function(): boolean return BIG_KIT.big == true end,
-		wanted = function(): boolean return BIG_KIT.big ~= true and BIG_KIT.soon ~= true end,
+		wanted = function(): boolean return BIG_KIT.big ~= true and BIG_KIT.soon ~= true end, -- not earned yet
 		earned = function(way: string?): () if BIG_KIT.big ~= true and BIG_KIT.soon ~= true then BIG_SLOW.breach_soon(way) end end,
-
+		-- she got away from small bank vi: how many different ones by now, and whether this one is new
 		robbed = function(vi: number): (number, boolean)
 			local banks = type(BIG_KIT.banks) == "table" and BIG_KIT.banks or {}
 			local new = banks["b" .. vi] ~= true
@@ -895,7 +983,7 @@ end
 		order = function(): ()
 			BIG_KIT.order = (tonumber(BIG_KIT.order) or 0) + 1
 			persist_kit()
-
+			if LOGS then big_log("breach: a charge was bought, " .. BIG_KIT.order .. " on his counter, she carries " .. tostring(BIG_KIT.breach or 0)) end
 		end,
 	}
 	return {

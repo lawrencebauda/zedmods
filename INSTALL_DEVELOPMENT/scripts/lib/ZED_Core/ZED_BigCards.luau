@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: CARDS AND READERS - the keycards that lie around, picking them up, the keypads and card readers next to the doors, the roof alarm box.
 --   SLOW.cards.have.card1 / card2 / blank      what she carries        SLOW.has_card("card1" | "card2" | "any")
@@ -7,6 +8,7 @@
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
+local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
@@ -77,7 +79,7 @@ end
 function SLOW.big_fresh(why: string): ()
 	local C = SLOW.cards
 	LOGN.n = 0
-	log_("big bank: back to the start, " .. why)
+	if LOGS then log_("big bank: back to the start, " .. why) end
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
@@ -140,7 +142,7 @@ function SLOW.roof_cut(ped, b: any): ()
 			if secs > 0 and not NPC.EYE.alarm then SLOW.big_clock_set(secs) end
 			SLOW.roof_alarm(true)
 			LOGN.n = 0
-			log_("cards: the alarm is cut on the roof")
+			if LOGS then log_("cards: the alarm is cut on the roof") end
 		end)
 	end)
 end
@@ -165,7 +167,7 @@ function SLOW.card_read(): ()
 		end
 		pcall(vise.storage.set, "heist_marks", marks)
 		pcall(vise.storage.set, "heist_fix_levels", true)
-		log_("cards: marks changed to the two levels")
+		if LOGS then log_("cards: marks changed to the two levels") end
 	end
 	C.office, C.box, C.rack, C.charge = nil, nil, nil, nil
 	for _, m in marks do if type(m) == "table" and m.kind == "s6_charge" and type(m.x) == "number" then C.charge = m end end
@@ -215,7 +217,7 @@ function SLOW.card_mix(kind: string): any
 	pcall(vise.storage.set, "card_last", last)
 	SLOW.card_drop(kind)
 	C.swept = {}
-	log_(string.format("cards: %s lies on spot %d of %d", kind, n, #mine))
+	if LOGS then log_(string.format("cards: %s lies on spot %d of %d", kind, n, #mine)) end
 	return mine[n]
 end
 function SLOW.card_sweep(ped, x: number, y: number, z: number): ()
@@ -261,7 +263,7 @@ function SLOW.keypad_find(ped, m: any): any
 				local w, d, h = SLOW.gar_size(k)
 				local link = tostring(SLOW.gar_call("0x3BFBC0CDD9318DB2", "h->u32", e))
 				LOGN.n = 0
-				log_(string.format("keypad search: %s size %.2f x %.2f x %.2f, interaction %s", k, w, d, h, link))
+				if LOGS then log_(string.format("keypad search: %s size %.2f x %.2f x %.2f, interaction %s", k, w, d, h, link)) end
 				if not small and w < 0.4 and d < 0.4 and h < 0.4 and h > 0.05 and link ~= "0" and link ~= "nil" then
 					small = { e = e, x = hp.x, y = hp.y, z = hp.z, m = k, how = "small object with a prompt" }
 				end
@@ -386,7 +388,7 @@ function SLOW.keypad_clean(ped, P: any, keep: any, old: any): ()
 		end
 		if not more then break end
 	end
-	if n > 0 then LOGN.n = 0 log_("reader: " .. n .. " old one(s) removed:" .. tell) end
+	if n > 0 then LOGN.n = 0 if LOGS then log_("reader: " .. n .. " old one(s) removed:" .. tell) end end
 end
 function SLOW.keypad_swap(ped, P: any, open: boolean): string
 	local key = not SLOW.reader_look().own and SLOW.READER.game or open and SLOW.READER.open or SLOW.READER.locked
@@ -497,7 +499,7 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 		else
 			P = SLOW.keypad_find(ped, m)
 			LOGN.n = 0
-			if not P then log_("keypad: none next to " .. SLOW.door_name(id)) return end
+			if not P then if LOGS then log_("keypad: none next to " .. SLOW.door_name(id)) end return end
 			local ex, ey, ez = nat(N.GET_ENTITY_COORDS, P.e, true)
 			P.ox, P.oy, P.oz = tonumber(ex) or P.x, tonumber(ey) or P.y, tonumber(ez) or P.z
 			P.h = tonumber(nat(N.GET_ENTITY_HEADING, P.e)) or 0.0
@@ -507,8 +509,8 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 		end
 		P.door, P.slot = id, slot
 		C.pad[key] = P
-		log_(string.format("keypad: %s next to %s (%s), origin %.2f, %.2f, %.2f heading %.2f, middle %.2f, %.2f, %.2f", P.m, SLOW.door_name(id), P.how,
-			P.ox, P.oy, P.oz, P.h, P.x, P.y, P.z))
+		if LOGS then log_(string.format("keypad: %s next to %s (%s), origin %.2f, %.2f, %.2f heading %.2f, middle %.2f, %.2f, %.2f", P.m, SLOW.door_name(id), P.how,
+			P.ox, P.oy, P.oz, P.h, P.x, P.y, P.z)) end
 	end
 	if near > 20.0 then return end
 	local say
@@ -521,7 +523,7 @@ function SLOW.keypad_side(ped, m: any, near: number, slot: string): ()
 	if say ~= P.say and P.n < 40 then
 		P.say = say
 		LOGN.n = 0
-		log_("keypad at " .. SLOW.door_name(key) .. ": " .. say)
+		if LOGS then log_("keypad at " .. SLOW.door_name(key) .. ": " .. say) end
 	end
 end
 function SLOW.card_spawn(ped, m: any): ()
@@ -541,7 +543,7 @@ function SLOW.card_spawn(ped, m: any): ()
 	if SLOW.CARD_LOOKS[SLOW.card_look(m)].own and (own_skip or not Props.loaded(key)) then
 		SLOW.CARD_OWN_MISSING = true
 		LOGN.n = 0
-		log_("cards: our own model for " .. m.kind .. " did not load, using the game's keycard")
+		if LOGS then log_("cards: our own model for " .. m.kind .. " did not load, using the game's keycard") end
 		C.fall[m.kind] = true
 		key = SLOW.CARD_LOOKS[SLOW.CARD_PLAN_B][1]
 		Props.want(key)
@@ -581,14 +583,14 @@ function SLOW.card_spawn(ped, m: any): ()
 			e = find()
 			if e then break end
 		end
-		if e then LOGN.n = 0 log_(string.format("cards: %s appeared after %d frames", m.kind, waited)) end
+		if e then LOGN.n = 0 if LOGS then log_(string.format("cards: %s appeared after %d frames", m.kind, waited)) end end
 	end
 	if not e then
 		-- Why a card is missing: was the model loaded, did the create call answer 1, and what does the scan see there?
 		local near = SLOW.scan_near(ped, m.x, m.y, m.z, 1.5)
 		LOGN.n = 0
-		log_(string.format("cards: %s not found after create: model %s loaded %s, create answered %s, %d object(s) within 1.5 m", m.kind,
-			key, tostring(loaded_now), tostring(made), #near))
+		if LOGS then log_(string.format("cards: %s not found after create: model %s loaded %s, create answered %s, %d object(s) within 1.5 m", m.kind,
+			key, tostring(loaded_now), tostring(made), #near)) end
 	end
 	if e then
 		C.ent[m.kind], C.old[m.kind] = e, nil
@@ -597,6 +599,6 @@ function SLOW.card_spawn(ped, m: any): ()
 		SLOW.card_pose(m, e)
 	end
 	LOGN.n = 0
-	log_(string.format("cards: %s (%s) at %.2f, %.2f, %.2f: %s, size %.3f x %.3f x %.3f", m.kind, SLOW.CARD_LOOKS[SLOW.card_look(m)][2], m.x, m.y, m.z, e and "there" or "did not spawn", w, d, h))
+	if LOGS then log_(string.format("cards: %s (%s) at %.2f, %.2f, %.2f: %s, size %.3f x %.3f x %.3f", m.kind, SLOW.CARD_LOOKS[SLOW.card_look(m)][2], m.x, m.y, m.z, e and "there" or "did not spawn", w, d, h)) end
 end
 end

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Makes INSTALL_RELEASES/ from INSTALL_DEVELOPMENT/: the same files, with every debug ESP and the log switched off,
-and the times players get (TIMES below; the testing copy has short ones).
-Run it after every change to INSTALL_DEVELOPMENT/ (python3 dev/make_release.py). Never edit INSTALL_RELEASES/ by hand: it is made anew each time."""
+"""Makes INSTALL_RELEASES/ from INSTALL_DEVELOPMENT/: the same files without ZED_Debug.luau (ESP, debug menu, testing times) and ZED_Logs.luau (the log), and the licenses.
+Deleting these two files by hand does the same. Run it after every change (python3 dev/make_release.py), it takes two seconds. Never edit INSTALL_RELEASES/ by hand."""
 import filecmp, pathlib, re, shutil, sys
 
 # the user wants every sound in mono: dev/make_mono.py turns new ones into it
@@ -38,49 +37,66 @@ check_protected.check() # finished parts nobody may change by accident
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = root / "INSTALL_DEVELOPMENT", root / "INSTALL_RELEASES"
 settings = "scripts/lib/ZED_Core/ZED_Settings.luau"
-# switch -> value in the release
-OFF = {key: "false" for key in ("debug_esp", "logging", "dev_keys", "mapping_menu", "native_call_audit", "responding_unit_esp", "show_officer_count",
-                                "zone_helicopter_path_esp", "debug_overlay", "redzone_esp", "xyz_esp", "prop_esp", "door_esp", "card_esp", "room_esp")}
+ONLY_TESTING = ("ZED_Debug.luau", "ZED_Logs.luau")
 
-# the times of the release, as the user wants them in every release (2026-12-30)
+# the times players get, as the user wants them (2026-12-30). They stand in ZED_Settings.luau; the short ones for testing are in ZED_Debug.luau
 TIMES = {"heist_seconds": "80", "red_zone_seconds": "300", "big_heist_seconds": "180", "big_red_zone_seconds": "600"}
+text = (src / settings).read_text(encoding="utf-8")
+for key, value in TIMES.items():
+    if re.findall(rf"(?m)^\s*{key}\s*=\s*([0-9.]+)", text) != [value]:
+        sys.exit(f"{key} is not {value} in {settings}: a testing time belongs into ZED_Debug.luau")
+
+
+# without the two files nothing may be missing: only ZED_Core.luau asks for them, and every log line stands behind "if LOGS then" and does nothing but write
+def check_optional():
+    from obfuscate import TOKEN
+    names = {"log_", "big_log", "wlog", "pad_log", "lift_say", "gun_say", "state_say", "flash_say"}
+    before = {"=", "(", ",", "{", "+", "-", "*", "/", "<", ">", "~", ":", "."} | {"and", "or", "not", "return", "function", "local", "if", "elseif", "while", "until"}
+    # what may be asked while a log line is put together: it only reads or makes text
+    reads = set("""string format tostring tonumber math floor type table concat max min clamp round sqrt upper lower sub deg abs acos atan2 sin cos if and or not then else elseif joaat
+        nat gar_call readf32 door_name name weapon_name dist first_need clock q handle_valid hex16 evac_alone left j32 money stand_back away turn_left areas gait_flag door_words locked_words
+        door_native door_rule door_rings bang_ratio lift_floor lift_doors card_look model_key evac_is_exempt words hard read clip_read officer_current_weapon metres_from_her gear_of
+        heli_altitude vm_need engine""".split())
+    bad = []
+    for p in sorted((src / "scripts").rglob("*.luau")):
+        if p.name in ONLY_TESTING:
+            continue
+        code = p.read_text(encoding="utf-8")
+        T = [m[0] for m in TOKEN.finditer(code) if not m[0].isspace() and not m[0].startswith("--")]
+        if p.name != "ZED_Core.luau" and any(t[1:-1].endswith(("ZED_Debug", "ZED_Logs")) and T[i - 1] in ("(", ",") for i, t in enumerate(T) if t[0] == '"'):
+            bad.append(f"{p.name}: asks for ZED_Debug or ZED_Logs, only ZED_Core.luau may")
+        for i, t in enumerate(T):
+            if not (t in names or t == "say" and p.name == "ZED_SpikeStrip.luau") or i + 1 >= len(T) or T[i + 1] != "(" or i and T[i - 1] in before:
+                continue
+            deep, k = 0, i + 1
+            while True:
+                deep += (T[k] == "(") - (T[k] == ")")
+                if deep == 0:
+                    break
+                k += 1
+            what = "".join(T[i:k + 1])[:110]
+            if T[i - 3:i] != ["if", "LOGS", "then"]:
+                bad.append(f'{p.name}: not behind "if LOGS then": {what}')
+            does = [w for w, after in zip(T[i + 2:k], T[i + 3:k + 1]) if after == "(" and re.match(r"[A-Za-z_]\w*$", w) and w not in reads]
+            if does:
+                bad.append(f"{p.name}: a log line does more than write, take it out of there: {does} in {what}")
+    if bad:
+        sys.exit("the mod would not be the same without the two files:\n  " + "\n  ".join(bad))
+check_optional()
 
 if out.exists():
     shutil.rmtree(out)
 shutil.copytree(src, out)
-path = out / settings
-text = path.read_bytes().decode("utf-8")
-for key, value in OFF.items():
-    text, n = re.subn(rf"(?m)^(\s*{key}\s*=\s*)(true|false)\b", rf"\g<1>{value}", text)
-    if n == 0 and key in ("debug_esp", "logging"):
-        sys.exit(f"{key} is not in {settings}")
-    print(f"{key} = {value}" if n else f"{key}: not in the settings, skipped")
-for key, value in TIMES.items():
-    text, n = re.subn(rf"(?m)^(\s*{key}\s*=\s*)[0-9.]+", rf"\g<1>{value}", text)
-    if n != 1:
-        sys.exit(f"{key} stands {n} times in {settings}")
-    print(f"{key} = {value}")
-path.write_bytes(text.encode("utf-8"))
-
-files = [p.relative_to(src) for p in src.rglob("*") if p.is_file()]
-other = [str(f) for f in files if not filecmp.cmp(src / f, out / f, shallow=False)]
-if other != [str(pathlib.Path(settings))]:
-    sys.exit(f"more than the settings differs: {other}")
-
-# only for the prop ESP, which the release does not have
-(out / "scripts" / "lib" / "ZED_Core" / "ZED_PropNames.luau").unlink()
-
-# the release is published: its scripts cannot be read, and the licenses go with it (wished by the user, 2026-12-31)
-import obfuscate
+for name in ONLY_TESTING:
+    (out / "scripts" / "lib" / "ZED_Core" / name).unlink()
 lic = out / "scripts" / "ZED_Licenses"
 lic.mkdir()
 shutil.copyfile(root / "LICENSE", lic / "LICENSE.txt")
 shutil.copyfile(root / "THIRD-PARTY-NOTICES.md", lic / "THIRD-PARTY-NOTICES.txt")
-# readable since build .229 (the user, 2027-01-01), but without ESP, log and debug menu. OBFUSCATE = True makes it unreadable again
-OBFUSCATE = False
-import strip_debug
-lines, gone = strip_debug.run(out)
-done = obfuscate.run(out) if OBFUSCATE else 0
-import load_check  # does it still load in the game? Stops here if not
-print("loads in the game:", load_check.check(out / "scripts"), "steps of 120000")
-print(f"INSTALL_RELEASES: {len(files)} files; {lines} log lines and {gone} debug settings taken out; {done} scripts obfuscated; licenses added")
+OBFUSCATE = False # readable, as the user wants it since build .229; True = unreadable
+if OBFUSCATE:
+    import obfuscate
+    obfuscate.run(out)
+import load_check # does it still load in the game? Stops here if not
+print("loads in the game: development", load_check.check(src / "scripts"), "and release", load_check.check(out / "scripts"), "steps of 120000")
+print("INSTALL_RELEASES:", sum(p.is_file() for p in out.rglob("*")), "files, without", " and ".join(ONLY_TESTING))

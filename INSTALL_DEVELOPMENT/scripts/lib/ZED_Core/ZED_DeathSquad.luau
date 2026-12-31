@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank DEATH SQUAD - our own police units, all of their code: officers, cruisers, the helicopter, their weapons, the FF-50 marksmen of the big bank,
 -- replacements, map icons, the pursuit, the drive home and the clean-up.
@@ -15,13 +16,14 @@
 --   DeathSquad.down(ped)                    dead, down, knocked out  DeathSquad.is_ours(model) / is_pilot(ped)   one of our models        DeathSquad.waiting()  spawns to clean up
 --
 -- What a zone holds (Core.SLOW.heist.zones[bank], 99 = the big bank): .officers .cruisers .cops .helicopter .spawn_state .marks
--- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_ESP.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_DLC.luau.
+-- Settings: zone_* in ZED_Settings.luau. Name labels: ZED_Debug.luau. The red circle on the map: ZED_RuntimeMapPlacements.luau. Countdown and stars: ZED_DLC.luau.
 -- GTA VI + VISE only (no GTA V / FiveM): read AI_MODDING_CONTEXT.md before changing a native. "reference/BANK HEIST MOD (ORIGINAL)/" is only to compare.
 -- Hashes: Kerosene's lists (https://raw.githubusercontent.com/ACDevkit/Kerosene/main/data/: peds, vehicles, weapons, vehicle_parts .txt), then checked in game.
 -- Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin of parts of this mod, changed for ZED_BankHeist.
 -- ============================================================================
 -- ZED_BankHeist runtime police deployment: responding units, cruisers and patrol helicopter.
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Hud = require("ZED_Core/ZED_Hud")
 local Spikes = require("ZED_Core/ZED_SpikeStrip") -- a cruiser in front of her drops a spike strip
 
@@ -34,7 +36,7 @@ local ncall = Core.ncall -- vise.native.call, with the stopwatch while the log i
 local SLOW = Core.SLOW -- only to read what the bank itself knows: zones, stars, the first robbery
 local UI: any = Hud.UI -- nil without VISE's ui_kit: no labels then
 local Squad = {} :: any
-Squad.esp = { mark = function() end, unmark = function() end } :: any -- ZED_ESP.luau puts itself here: the map marks of the labels
+Squad.esp = { mark = function() end, unmark = function() end } :: any -- ZED_Debug.luau puts itself here: the map marks of the labels
 
 -- VISE v1.2.0 tracked creation: request IDs are NOT entity handles.
 -- _CREATE_RESULT returns the exact 16-byte entity handle once the async spawn is ready.
@@ -298,7 +300,7 @@ function Squad.start(): ()
 		end)
 	end
 
-	log_("death squad: ready")
+	if LOGS then log_("death squad: ready") end
 end
 
 local function tracked_release(req: any): ()
@@ -336,7 +338,7 @@ function Squad.unit_orphans_tick(dt: number): ()
 		local state, ent = tracked_poll(U.req)
 		if state == "ready" then
 			Squad.erase(ent)
-			log_("clean-up: a unit that was still being spawned when its zone ended is deleted")
+			if LOGS then log_("clean-up: a unit that was still being spawned when its zone ended is deleted") end
 		elseif state == "pending" and U.t > 20.0 then
 			tracked_release(U.req)
 			state = "failed"
@@ -399,7 +401,7 @@ local function officer_down(Z: any, O: any, dt: number): boolean
 			if O.up_n >= 2 then
 				O.down, O.down_t, O.up_n, O.phase, O.pursuing, O.board = false, 0.0, 0, "combat", nil, nil
 				Squad.fallen[O.ped] = nil
-				log_(string.format("clean-up: an officer who was down is up again, he goes on; bank=%s", tostring(Z.i)))
+				if LOGS then log_(string.format("clean-up: an officer who was down is up again, he goes on; bank=%s", tostring(Z.i))) end
 				return false
 			end
 		end
@@ -413,7 +415,7 @@ local function officer_down(Z: any, O: any, dt: number): boolean
 	O.down_n = (O.down_n or 0) + 1
 	if O.down_n < 6 and Squad.stunned then return false end
 	O.down, O.down_t, O.phase = true, 0.0, "down"
-	log_(string.format("clean-up: %s is down, no more orders for him (%s); bank=%s", O.partner and "a backup officer" or "an officer", Squad.readings, tostring(Z.i)))
+	if LOGS then log_(string.format("clean-up: %s is down, no more orders for him (%s); bank=%s", O.partner and "a backup officer" or "an officer", Squad.readings, tostring(Z.i))) end
 	return true
 end
 
@@ -472,8 +474,8 @@ local function cruiser_upgrade(vehicle: any): ()
 		table.insert(queued, { name = part[1], item = item })
 	end
 	ARMOR_CHECKS[#ARMOR_CHECKS + 1] = { vehicle = vehicle, t = 0.0, parts = queued }
-	log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; armour parts queued for check",
-		ok_n, total))
+	if LOGS then log_(string.format("[ZED_BankHeist] pursuit cruiser upgraded: %d/%d native tuning calls accepted; armour parts queued for check",
+		ok_n, total)) end
 end
 
 -- The upgrades and the armour parts three times more, 0.6 s apart: the game may not take them while the car is still loading. Whether a part is fitted is NOT
@@ -492,8 +494,8 @@ function armor_checks_tick(dt: number): ()
 			for _, part in ipairs(C.parts) do pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", C.vehicle, part.item, false) end
 			if C.looks >= 3 then
 				local ok1, burst = pcall(ncall, "VEHICLE::GET_VEHICLE_TYRES_CAN_BURST", "h->b", C.vehicle)
-				log_(string.format("[ZED_BankHeist] cruiser check: %d/%d upgrades on again, %d armour parts fitted again, tyres bulletproof: %s", ok_n, total, #C.parts,
-					ok1 and tostring(burst == false) or "not told"))
+				if LOGS then log_(string.format("[ZED_BankHeist] cruiser check: %d/%d upgrades on again, %d armour parts fitted again, tyres bulletproof: %s", ok_n, total, #C.parts,
+					ok1 and tostring(burst == false) or "not told")) end
 				table.remove(ARMOR_CHECKS, i)
 			end
 		end
@@ -514,7 +516,7 @@ local function zone_spawn_fail(Z: any, why: string): ()
 	end
 	Z.spawn_state = nil
 	Z.spawn_cooldown = CFG.zone_patrol_refresh or 6.0
-	log_("tracked bank dispatch failed for bank " .. tostring(Z.i) .. ": " .. why)
+	if LOGS then log_("tracked bank dispatch failed for bank " .. tostring(Z.i) .. ": " .. why) end
 end
 
 -- A PLACE IS ONLY TAKEN while its car is there: on the way to it with somebody of the crew on his feet, or standing within 8 m of it. Up to build .186 the places
@@ -593,8 +595,8 @@ local function zone_find_bank_road_node(Z: any, slot: number, car: any, full: bo
 	end
 	Z.road_search = nil
 	if best_x ~= nil then
-		log_(string.format("unique parking node selected bank=%d slot=%d radius=%.1fm nearest_unit=%.1fm",
-			Z.i, slot, dist(best_x, best_y, best_z, Z.x, Z.y, Z.z), best_separation))
+		if LOGS then log_(string.format("unique parking node selected bank=%d slot=%d radius=%.1fm nearest_unit=%.1fm",
+			Z.i, slot, dist(best_x, best_y, best_z, Z.x, Z.y, Z.z), best_separation)) end
 	end
 	return best_x, best_y, best_z, best_h
 end
@@ -612,7 +614,7 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 		P.route_retry = (P.route_retry or 0) + 1
 		P.route_retry_cooldown = 1.0
 		if P.route_retry == 1 or P.route_retry % 5 == 0 then
-			log_("no vehicle road node found near bank " .. tostring(Z.i) .. "; retrying bank-relative road search")
+			if LOGS then log_("no vehicle road node found near bank " .. tostring(Z.i) .. "; retrying bank-relative road search") end
 		end
 		-- nowhere at all: he goes after her from where he is. Never may one car hold up all the others.
 		if P.route_retry >= 4 then
@@ -624,7 +626,7 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 				end
 			end
 			P.route_started = true
-			log_("no road place for this car, its crew gets out where it is; bank=" .. tostring(Z.i))
+			if LOGS then log_("no road place for this car, its crew gets out where it is; bank=" .. tostring(Z.i)) end
 		end
 		return false
 	end
@@ -648,13 +650,13 @@ local function zone_start_bank_route(Z: any, P: any): boolean
 	Z.dispatch_destinations[P.vehicle] = { x = target_x, y = target_y, z = target_z }
 	Z.last_place = Z.dispatch_destinations[P.vehicle]
 	local bank_distance = dist(target_x, target_y, target_z, Z.x, Z.y, Z.z)
-	log_(string.format("dispatch road node bank=%d slot=%d style=%d node=(%.1f,%.1f,%.1f) bank_dist=%.1fm parking_radius=%.1fm separation=%.1fm heading=%.1f",
+	if LOGS then log_(string.format("dispatch road node bank=%d slot=%d style=%d node=(%.1f,%.1f,%.1f) bank_dist=%.1fm parking_radius=%.1fm separation=%.1fm heading=%.1f",
 		Z.i, slot, CFG.zone_cruiser_driving_style or 786740, target_x, target_y, target_z,
-		bank_distance, CFG.zone_parking_radius or 25.0, CFG.zone_parking_separation or 22.0, target_h or 0.0))
+		bank_distance, CFG.zone_parking_radius or 25.0, CFG.zone_parking_separation or 22.0, target_h or 0.0)) end
 	local ok_task, task_err = pcall(ncall, Squad.N_TASK_VEH_DRIVE[1], Squad.N_TASK_VEH_DRIVE[2],
 		P.driver, P.vehicle, target_x, target_y, target_z, CFG.zone_cruiser_speed or 45.0, 1, P.vehicle_model, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
 	if not ok_task then
-		log_("bank road-node drive task failed: " .. tostring(task_err))
+		if LOGS then log_("bank road-node drive task failed: " .. tostring(task_err)) end
 		P.route_started = false
 		P.route_retry_cooldown = 1.0
 		return false
@@ -688,8 +690,8 @@ local function officer_current_weapon(O: any): number?
 end
 local function wlog(Z: any, O: any, msg: string): ()
 	O.uid = O.uid or (function() OFFICER_UID += 1; return OFFICER_UID end)()
-	log_(string.format("[WEAPON] bank=%s %s#%d phase=%s: %s", tostring(Z and Z.i), O.partner and "backup" or "lead",
-		O.uid, tostring(O.phase), msg))
+	if LOGS then log_(string.format("[WEAPON] bank=%s %s#%d phase=%s: %s", tostring(Z and Z.i), O.partner and "backup" or "lead",
+		O.uid, tostring(O.phase), msg)) end
 end
 -- Removes the officer's whole weapon library: the all-weapons native, every carry class
 -- (long guns 1, handguns 2, melee 3, throwable 4; _REMOVE_PED_WEAPONS_OF_TYPE takes the first
@@ -711,7 +713,7 @@ end
 local function big_unit_new(Z: any, ped: any, marksman: any, extra: any): ()
 	Z.marks[ped] = true
 	if extra then Z.marks_free -= 1 end
-	log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or ""))
+	if LOGS then log_(string.format("big bank: officer with the %s on the way%s", marksman and "Fairview FF-50" or "usual weapon", extra and ", extra or for one who fell" or "")) end
 end
 -- THE LONGER SHE STAYS INSIDE, THE HARDER IT GETS (zone_big_harder, as wished by the user, 2026-12-31). After the big bank's alarm, every zone_big_harder_seconds
 -- that she spends IN the building is one level, four at most. Outside the time stands still, the level stays; a new alarm starts at 0 again.
@@ -762,7 +764,7 @@ function Squad.harder(dt: number): () -- four times a second, from Squad.watch
 			Z.marks_free += 1
 			local again = big_again(Z)
 			for i, t in Z.marks_wait do Z.marks_wait[i] = math.min(t, again) end
-			log_(string.format("big bank: harder, level %d of %d after %.0f s inside: aim %d, the fallen are replaced after %.0f s, one officer more", level, #Squad.HARD, Z.heat, hard(Z).aim, again))
+			if LOGS then log_(string.format("big bank: harder, level %d of %d after %.0f s inside: aim %d, the fallen are replaced after %.0f s, one officer more", level, #Squad.HARD, Z.heat, hard(Z).aim, again)) end
 		end
 	end
 	if Z.level == 0 then return end
@@ -831,8 +833,8 @@ local function stock(Z: any, step: number): ()
 		pool[kind] = ok and type(n) == "number" and n or -1
 	end
 	Z.stock_n = (Z.stock_n or 0) + 1
-	log_(string.format("stock %d: officers %d up, %d down (%d taken away), cars %d (%d taken away), wrecks %d, our objects %d | the game: %d people, %d vehicles, %d objects", Z.stock_n,
-		up, down, Z.tidied or 0, #(Z.cruisers or {}), Z.tidied_cars or 0, #(Z.wrecks or {}), mine, pool[0], pool[1], pool[2]))
+	if LOGS then log_(string.format("stock %d: officers %d up, %d down (%d taken away), cars %d (%d taken away), wrecks %d, our objects %d | the game: %d people, %d vehicles, %d objects", Z.stock_n,
+		up, down, Z.tidied or 0, #(Z.cruisers or {}), Z.tidied_cars or 0, #(Z.wrecks or {}), mine, pool[0], pool[1], pool[2])) end
 end
 -- who fell, whose time is up; returns the places to fill now
 local function big_units_tick(Z: any, step: number): number
@@ -853,7 +855,7 @@ local function big_units_tick(Z: any, step: number): number
 				Z.marks[ped] = nil
 				local again = big_again(Z)
 				table.insert(Z.marks_wait, again)
-				log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again))
+				if LOGS then log_(string.format("big bank: an officer is down, the next one is sent in %.0f s", again)) end
 			end
 		end
 		tidy_up(Z)
@@ -885,7 +887,7 @@ local function marksman_aim(Z: any, step: number): ()
 				if O.aim_n <= 2 or O.aim_was ~= want then
 					O.aim_was = want
 					local ok2, now = pcall(ncall, "PED::GET_PED_ACCURACY", "h->i32", O.ped)
-					wlog(Z, O, string.format("aim: was %s, set to %d (accepted=%s), reads %s", tostring(has), want, tostring(set), ok2 and tostring(now) or "nothing"))
+					if LOGS then wlog(Z, O, string.format("aim: was %s, set to %d (accepted=%s), reads %s", tostring(has), want, tostring(set), ok2 and tostring(now) or "nothing")) end
 				end
 			end
 		end
@@ -914,13 +916,13 @@ local function marksman_range(Z: any, step: number): ()
 				if O.range_n <= 2 then
 					local ok1, sees = pcall(ncall, "PED::_GET_PED_SEEING_RANGE", "h->f32", O.ped)
 					local ok2, class = pcall(ncall, "PED::GET_PED_COMBAT_RANGE", "h->i32", O.ped)
-					wlog(Z, O, string.format("firing range: was %.1f m, set to %.1f m (accepted=%s), reads %s; he sees %s m, combat range class %s", has, want,
-						tostring(set), tostring(read()), ok1 and tostring(sees) or "?", ok2 and tostring(class) or "?"))
+					if LOGS then wlog(Z, O, string.format("firing range: was %.1f m, set to %.1f m (accepted=%s), reads %s; he sees %s m, combat range class %s", has, want,
+						tostring(set), tostring(read()), ok1 and tostring(sees) or "?", ok2 and tostring(class) or "?")) end
 				end
 			elseif not O.range_said then
 				O.range_said = true
-				if not has then wlog(Z, O, "firing range: the game does not tell it, left alone")
-				elseif not O.range_n then wlog(Z, O, string.format("firing range: %.0f m already, left alone", has)) end
+				if not has then if LOGS then wlog(Z, O, "firing range: the game does not tell it, left alone") end
+				elseif not O.range_n then if LOGS then wlog(Z, O, string.format("firing range: %.0f m already, left alone", has)) end end
 			end
 		end
 	end
@@ -1001,7 +1003,7 @@ function Squad.marksman_fire(dt: number): ()
 					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true)
 					local ok2, took = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, ff50, 1)
 					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, ff50, true, 0, false, false, 0)
-					wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he gets another one (given: %s)", tostring(total), tostring(ok2 and took)))
+					if LOGS then wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he gets another one (given: %s)", tostring(total), tostring(ok2 and took))) end
 					continue
 				elseif A.gone >= 2 then
 					local second = tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0
@@ -1010,7 +1012,7 @@ function Squad.marksman_fire(dt: number): ()
 					local ok2, took = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, second, 1)
 					pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, second, true, 0, false, false, 0)
 					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, true, 1, 1.0 -- cop_arm_tick looks half a second later whether he has it
-					wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he switches to %s (given: %s)", tostring(total), weapon_name(second), tostring(ok2 and took)))
+					if LOGS then wlog(Z, O, string.format("his FF-50 is gone (he owned %s rounds), he switches to %s (given: %s)", tostring(total), weapon_name(second), tostring(ok2 and took))) end
 					continue
 				end
 			end
@@ -1020,14 +1022,14 @@ function Squad.marksman_fire(dt: number): ()
 					A.ready_to_go, A.last, A.since = true, total, 0.0 -- the first wait starts now: he may have fired already
 					Squad.ff50_waits = true
 					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
-					wlog(Z, O, string.format("one round at a time: he owns %d", total))
+					if LOGS then wlog(Z, O, string.format("one round at a time: he owns %d", total)) end
 				elseif not A.kind or A.tries >= 4 and A.asked >= 2.0 then
 					-- never an FF-50 that fires as fast as it likes, never an officer without a shot: the weapon all the others carry
 					O.marksman, O.ammo, Squad.ff50[O.ped] = nil, nil, nil
 					O.arm_done, O.arm_given, O.arm_tries, O.arm_t = false, false, 0, 0.0
 					O.arm_stripped, O.arm_stripped2, O.strip_i1, O.strip_i2 = nil, nil, nil, nil -- the FF-50 goes first
 					pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, false)
-					wlog(Z, O, "the game does not give him rounds (kind " .. tostring(A.kind) .. "), he gets the usual weapon")
+					if LOGS then wlog(Z, O, "the game does not give him rounds (kind " .. tostring(A.kind) .. "), he gets the usual weapon") end
 				else
 					if A.asked >= 2.0 then
 						A.asked = 0.0
@@ -1044,9 +1046,9 @@ function Squad.marksman_fire(dt: number): ()
 				if A.n <= 6 or A.since < gap - 0.2 and A.n <= 40 then
 					local x1, y1, z1 = nat(N.GET_ENTITY_COORDS, O.ped, true)
 					local x2, y2, z2 = nat(N.GET_ENTITY_COORDS, player(), true)
-					wlog(Z, O, string.format("shot %d from %.0f ft, %s, he owns %s", A.n,
+					if LOGS then wlog(Z, O, string.format("shot %d from %.0f ft, %s, he owns %s", A.n,
 						type(x1) == "number" and type(x2) == "number" and dist(x1, y1, z1, x2, y2, z2) / 0.3048 or -1,
-						A.n > 1 and string.format("%.1f s after the last", A.since) or "his first", tostring(total)))
+						A.n > 1 and string.format("%.1f s after the last", A.since) or "his first", tostring(total))) end
 				end
 				A.since, A.armed, A.owed = 0.0, false, false
 			end
@@ -1065,7 +1067,7 @@ function Squad.marksman_fire(dt: number): ()
 					A.armed, A.owed = true, false
 					if not A.said_clip then
 						A.said_clip = true
-						wlog(Z, O, string.format("magazine: %d rounds, set to 1, reads %s, he owns %s", loaded, tostring(clip_read(O.ped, guid)), tostring(total)))
+						if LOGS then wlog(Z, O, string.format("magazine: %d rounds, set to 1, reads %s, he owns %s", loaded, tostring(clip_read(O.ped, guid)), tostring(total))) end
 					end
 				elseif loaded == 1 then
 					A.armed = true
@@ -1094,9 +1096,9 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 		O.w_poll = 0.0
 		local cur = officer_current_weapon(O)
 		if cur == nil then
-			if not O.w_unreadable then O.w_unreadable = true; wlog(Z, O, "current weapon unreadable (GET_CURRENT_PED_WEAPON refused)") end
+			if not O.w_unreadable then O.w_unreadable = true; if LOGS then wlog(Z, O, "current weapon unreadable (GET_CURRENT_PED_WEAPON refused)") end end
 		elseif cur ~= O.w_last then
-			wlog(Z, O, string.format("weapon transition: %s -> %s", O.w_last == nil and "(first read)" or weapon_name(O.w_last), weapon_name(cur)))
+			if LOGS then wlog(Z, O, string.format("weapon transition: %s -> %s", O.w_last == nil and "(first read)" or weapon_name(O.w_last), weapon_name(cur))) end
 			O.w_last = cur
 		end
 	end
@@ -1107,8 +1109,8 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if not O.arm_stripped then
 		if O.strip_before == nil then O.strip_before = officer_current_weapon(O) or false end
 		if cop_strip_step(O, 1) then
-			wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted, spread over frames); held before strip: %s",
-				O.strip_ok1 or 0, weapon_name(O.strip_before or nil)))
+			if LOGS then wlog(Z, O, string.format("FULL loadout strip pass 1 (%d native removals accepted, spread over frames); held before strip: %s",
+				O.strip_ok1 or 0, weapon_name(O.strip_before or nil))) end
 			O.arm_stripped, O.arm_t = true, 0.0
 		end
 		return
@@ -1117,8 +1119,8 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if not O.arm_stripped2 and O.arm_t >= 0.4 then
 		if cop_strip_step(O, 2) then
 			O.arm_stripped2 = true
-			wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s",
-				O.strip_ok2 or 0, weapon_name(officer_current_weapon(O))))
+			if LOGS then wlog(Z, O, string.format("FULL loadout strip pass 2 (%d native removals accepted); held now: %s",
+				O.strip_ok2 or 0, weapon_name(officer_current_weapon(O)))) end
 		end
 		return
 	end
@@ -1127,7 +1129,7 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if not O.arm_given then
 		local ok, accepted = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
 		O.arm_given, O.arm_t, O.arm_tries = true, 0.0, (O.arm_tries or 0) + 1
-		wlog(Z, O, string.format("give %s requested (attempt %d, call ok=%s, game accepted=%s)", weapon_name(weapon), O.arm_tries, tostring(ok), tostring(accepted)))
+		if LOGS then wlog(Z, O, string.format("give %s requested (attempt %d, call ok=%s, game accepted=%s)", weapon_name(weapon), O.arm_tries, tostring(ok), tostring(accepted))) end
 		if not ok or accepted == 0 then
 			O.arm_given = false
 			if O.arm_tries >= 3 and O.marksman then O.marksman, O.arm_tries = nil, 0 -- the usual weapon then
@@ -1138,24 +1140,24 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 	if O.arm_t < 1.5 then return end
 	O.arm_t = 0.0
 	local okh, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, weapon, 0, false)
-	wlog(Z, O, string.format("acquisition check: HAS_PED_GOT_WEAPON(%s)=%s", weapon_name(weapon), okh and tostring(has) or "call failed"))
+	if LOGS then wlog(Z, O, string.format("acquisition check: HAS_PED_GOT_WEAPON(%s)=%s", weapon_name(weapon), okh and tostring(has) or "call failed")) end
 	if okh and has == true then
 		if CFG.zone_flash ~= false and not O.has_flash then -- one flash grenade each, before his own weapon goes into his hands
 			local okf, gotf = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, Squad.FLASH, 1)
 			O.has_flash = okf and gotf ~= 0
-			wlog(Z, O, "flash grenade: " .. (O.has_flash and "he has one" or "the game did not give him one"))
+			if LOGS then wlog(Z, O, "flash grenade: " .. (O.has_flash and "he has one" or "the game did not give him one")) end
 		end
 		local oke = pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, weapon, true, 0, false, false, 0)
 		O.arm_done = true
 		if not O.marksman then pcall(ncall, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", O.ped, true) end -- given without spare rounds: with an empty pistol they fought with their fists
 		local rounds = O.marksman and marksman_ammo(O, weapon) or "" -- it gives him his rounds: not inside the log line, the release has none
-		wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), rounds))
+		if LOGS then wlog(Z, O, string.format("armed: %s acquired, equip requested (accepted=%s)%s", weapon_name(weapon), tostring(oke), rounds)) end
 	elseif O.marksman and (O.arm_tries or 0) >= 3 then
 		O.marksman, O.arm_given, O.arm_tries = nil, false, 0 -- never without a weapon: then the one all the others carry
-		wlog(Z, O, "the game did not give him the FF-50, he gets the usual weapon")
+		if LOGS then wlog(Z, O, "the game did not give him the FF-50, he gets the usual weapon") end
 	elseif (O.arm_tries or 0) >= 3 then
 		O.arm_done = true
-		wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them")
+		if LOGS then wlog(Z, O, "weapon swap UNCONFIRMED after 3 attempts; officer keeps whatever the game gave them") end
 	else
 		O.arm_given = false
 	end
@@ -1195,7 +1197,7 @@ function Squad.keep_armed(dt: number): ()
 					pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, weapon, 1)
 				end
 				O.bare_n = (O.bare_n or 0) + 1
-				if O.bare_n <= (O.marksman and 12 or 3) then wlog(Z, O, string.format("bare hands in a fight: %s", ok and has == true and "he draws his " .. weapon_name(weapon) or O.marksman and "his FF-50 is gone" or "he gets a " .. weapon_name(weapon))) end
+				if O.bare_n <= (O.marksman and 12 or 3) then if LOGS then wlog(Z, O, string.format("bare hands in a fight: %s", ok and has == true and "he draws his " .. weapon_name(weapon) or O.marksman and "his FF-50 is gone" or "he gets a " .. weapon_name(weapon))) end end
 			end
 		end
 	end
@@ -1213,8 +1215,8 @@ local function officer_pursue(Z: any, O: any, player_ped: any, why: string, sile
 	end
 	local ok = pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
 	if ok then O.phase, O.patrol_timer, O.clear_t = "combat", 0.0, 0.0 end
-	if not silent then log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
-		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i)) end
+	if not silent then if LOGS then log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
+		O.partner and "backup officer" or "officer", why, tostring(ok), Z.i)) end end
 	return ok
 end
 -- still sitting in his own cruiser?
@@ -1235,7 +1237,7 @@ local function car_stuck(Z: any, O: any, step: number): boolean
 	if metres <= (Z.r or 25.0) + 65.0 and (O.car_still >= 4.0 or O.timer >= 45.0) then
 		pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
 		O.phase, O.timer, O.car_still = "exiting", 0.0, 0.0
-		log_(string.format("cruiser does not get to its parking place, he gets out here, %.0f m from the bank; bank=%d", metres, Z.i))
+		if LOGS then log_(string.format("cruiser does not get to its parking place, he gets out here, %.0f m from the bank; bank=%d", metres, Z.i)) end
 		return true
 	end
 	if O.car_still >= 8.0 and O.phase == "driving" then
@@ -1286,7 +1288,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 				elseif O.phase == "exiting" then
 					if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
 						O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
-						log_(string.format("backup officer on foot after cruiser dismount bank=%d", Z.i))
+						if LOGS then log_(string.format("backup officer on foot after cruiser dismount bank=%d", Z.i)) end
 					elseif O.timer >= 6.0 then
 						pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
 						O.timer = 0.0
@@ -1303,9 +1305,9 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 						O.ped, O.vehicle, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z, O.park_h or 0.0, 1, 2.0, true)
 					if ok_park then
 						O.phase, O.timer = "parking", 0.0
-						log_(string.format("cruiser entering bank-side final park bank=%d target=(%.1f,%.1f,%.1f)", Z.i, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z))
+						if LOGS then log_(string.format("cruiser entering bank-side final park bank=%d target=(%.1f,%.1f,%.1f)", Z.i, O.park_x or O.target_x, O.park_y or O.target_y, O.park_z or O.target_z)) end
 					else
-						log_("final park task failed; officer remains in cruiser: " .. tostring(park_err))
+						if LOGS then log_("final park task failed; officer remains in cruiser: " .. tostring(park_err)) end
 						O.phase, O.timer = "parking_failed", 0.0
 					end
 				end
@@ -1318,11 +1320,11 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 					local ok_leave = pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
 					if ok_leave then
 						O.phase, O.timer = "exiting", 0.0
-						log_(string.format("cruiser parked bank-side; dismount requested bank=%d", Z.i))
+						if LOGS then log_(string.format("cruiser parked bank-side; dismount requested bank=%d", Z.i)) end
 					end
 				elseif O.timer >= 18.0 then
 					O.phase, O.timer = "parking_failed", 0.0
-					log_("final park task timed out; officer remains in cruiser")
+					if LOGS then log_("final park task timed out; officer remains in cruiser") end
 				end
 			elseif O.phase == "parking_failed" then
 				-- Keep the officer in the vehicle instead of abandoning it in traffic.
@@ -1330,7 +1332,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 			elseif O.phase == "exiting" then
 				if nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
 					O.phase, O.timer, O.patrol_timer = "patrol", 0.0, (CFG.zone_foot_patrol_refresh or 24.0)
-					log_(string.format("officer confirmed on foot after cruiser dismount bank=%d", Z.i))
+					if LOGS then log_(string.format("officer confirmed on foot after cruiser dismount bank=%d", Z.i)) end
 				elseif O.timer >= 6.0 then
 					-- Stable retry interval avoids continually resetting the exit animation.
 					pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
@@ -1361,7 +1363,7 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 							O.vehicle_model or 0x4A107770FE63D53A, CFG.zone_cruiser_driving_style or 786740, CFG.zone_cruiser_stop_range or 2.0, -1.0)
 						if ok_back then
 							O.phase, O.timer = "driving", 0.0
-							log_("pursuit over: cruiser drives back to the bank; bank=" .. tostring(Z.i))
+							if LOGS then log_("pursuit over: cruiser drives back to the bank; bank=" .. tostring(Z.i)) end
 						end
 					end
 				elseif O.phase ~= "patrol" or O.patrol_timer >= (CFG.zone_foot_patrol_refresh or 24.0) then
@@ -1395,7 +1397,7 @@ function Squad.left_alone(dt: number): ()
 					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
 					if okf and has ~= true then
 						O.has_flash, O.flash_t, O.flash_n = false, 0.0, (O.flash_n or 0) + 1
-						wlog(Z, O, "flash grenade: he has used it, by himself")
+						if LOGS then wlog(Z, O, "flash grenade: he has used it, by himself") end
 					end
 				elseif O.flash_n and CFG.zone_flash ~= false then -- used: a new one after a while (reported by the user: each threw one and that was it)
 					O.flash_t = (O.flash_t or 0.0) + step
@@ -1404,7 +1406,7 @@ function Squad.left_alone(dt: number): ()
 						O.flash_t = 0.0
 						local okg, got = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", O.ped, Squad.FLASH, 1)
 						O.has_flash = okg and got ~= 0
-						if O.flash_n <= 3 then wlog(Z, O, string.format("flash grenade: a new one, number %d (%s)", O.flash_n + 1, O.has_flash and "he has it" or "the game did not give it")) end
+						if O.flash_n <= 3 then if LOGS then wlog(Z, O, string.format("flash grenade: a new one, number %d (%s)", O.flash_n + 1, O.has_flash and "he has it" or "the game did not give it")) end end
 					end
 				end
 				local ok, fights = pcall(ncall, "PED::IS_PED_IN_COMBAT", "h,h->b", O.ped, her)
@@ -1425,7 +1427,7 @@ function Squad.left_alone(dt: number): ()
 					taken = officer_pursue(Z, O, her, "", true)
 				end
 				if O.idle_n <= 4 then
-					wlog(Z, O, string.format("the game ended his fight and he stands still, %.0f m from her: %s (%s)", metres_from_her(O.ped), how, tostring(taken)))
+					if LOGS then wlog(Z, O, string.format("the game ended his fight and he stands still, %.0f m from her: %s (%s)", metres_from_her(O.ped), how, tostring(taken))) end
 				end
 			end
 		end
@@ -1474,8 +1476,8 @@ function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.w
 				if on then officer_pursue(Z, O, her, "", true) end -- without stars the zone's own patrol takes over
 				if (Z.vault_said or 0) < 12 then
 					Z.vault_said = (Z.vault_said or 0) + 1
-					log_(string.format("vault patrol: %s (%s, after %.0f s, %d places)", not on and "over" or sees and "he sees her, the game's police AI takes over" or "he does not get there, back to the others",
-						string.format("%.0f, %.0f, %.1f", x, y, z), V.t, V.seen))
+					if LOGS then log_(string.format("vault patrol: %s (%s, after %.0f s, %d places)", not on and "over" or sees and "he sees her, the game's police AI takes over" or "he does not get there, back to the others",
+						string.format("%.0f, %.0f, %.1f", x, y, z), V.t, V.seen)) end
 				end
 				continue
 			end
@@ -1506,7 +1508,7 @@ function Squad.vault_patrol(dt: number): () -- four times a second, from Squad.w
 		vault_go(best, 2.0)
 		if (Z.vault_said or 0) < 12 then
 			Z.vault_said = (Z.vault_said or 0) + 1
-			log_(string.format("vault patrol: an officer goes down, %.0f m to go (%d of %d)", best_d, n + 1, want))
+			if LOGS then log_(string.format("vault patrol: an officer goes down, %.0f m to go (%d of %d)", best_d, n + 1, want)) end
 		end
 	end
 end
@@ -1532,13 +1534,13 @@ local function big_hunt(Z: any, player_ped: any, step: number): ()
 		Z.hunt_clear = 0.0
 		if not Z.retreating and Z.hunt ~= true then
 			Z.hunt = true
-			log_("big bank: the hunt is on, our units stay after her until her stars are gone")
+			if LOGS then log_("big bank: the hunt is on, our units stay after her until her stars are gone") end
 		end
 	elseif Z.hunt then
 		Z.hunt_clear = (Z.hunt_clear or 0.0) + step -- the game can drop the stars for a moment
 		if Z.hunt_clear >= (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0) then
 			Z.hunt = false
-			log_("big bank: her stars are gone, the hunt is over")
+			if LOGS then log_("big bank: her stars are gone, the hunt is over") end
 		end
 	end
 	local far = Z.hunt == true and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > FAR * FAR
@@ -1572,7 +1574,7 @@ local function big_hunt(Z: any, player_ped: any, step: number): ()
 			table.remove(Z.cruisers, idx)
 		end
 	end
-	log_(string.format("big bank: %d officer(s) more than %.0f m behind her, others take over near her in %.0f s", n, LEFT, LEFT_AGAIN))
+	if LOGS then log_(string.format("big bank: %d officer(s) more than %.0f m behind her, others take over near her in %.0f s", n, LEFT, LEFT_AGAIN)) end
 end
 -- A road near her for a car that joins the hunt: 110 to 230 m away and out of her view. x, y, z, heading (towards her along the road); nil = none now
 function Squad.road_near_her(Z: any): (number?, number?, number?, number?)
@@ -1683,7 +1685,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			if not rides(O.ped) and (O.down_t >= 10.0 and distance_from_player(O.ped) >= cruiser_threshold or (O.down_t >= 60.0 and unseen(O.ped, 40.0))) then
 				delete_entity(O.ped)
 				table.remove(Z.officers, idx)
-				log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i))
+				if LOGS then log_("clean-up: officer who was down taken away; bank=" .. tostring(Z.i)) end
 			else
 				pending = true
 			end
@@ -1693,7 +1695,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			and (not zone_entity_exists(O.vehicle) or unseen(O.vehicle, 40.0)) then
 			delete_entity(O.ped)
 			table.remove(Z.officers, idx)
-			log_(string.format("clean-up: officer did not get away in %.0f s, taken away out of her sight; bank=%s", Z.home_t, tostring(Z.i)))
+			if LOGS then log_(string.format("clean-up: officer did not get away in %.0f s, taken away out of her sight; bank=%s", Z.home_t, tostring(Z.i))) end
 			continue
 		end
 		local officer_exists = zone_entity_exists(O.ped)
@@ -1727,7 +1729,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				O.retreat_timer, O.retreat_boarding_timer = 0.0, 0.0
 				O.phase = "patrol" -- a new pursuit needs a new hand-over
 				nat(N.CLEAR_TASKS_SOFT, O.ped, true, false) -- also for a backup officer who is already back in his seat
-				log_("pursuit ended; officer resumes withdrawal; bank=" .. tostring(Z.i))
+				if LOGS then log_("pursuit ended; officer resumes withdrawal; bank=" .. tostring(Z.i)) end
 			end
 		end
 		O.pursuing = pursuing
@@ -1741,7 +1743,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 		if not officer_exists or (officer_distance >= cruiser_threshold and cleanup_ready and not pursuing) then
 			delete_entity(O.ped)
 			table.remove(Z.officers, idx)
-			log_(string.format("withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
+			if LOGS then log_(string.format("withdrawing cruiser driver despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i)) end
 		elseif pursuing then
 			pending = true
 			O.retreat_task = true
@@ -1771,7 +1773,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 				local tx, ty, tz = retreat_target(O.ped, 500.0)
 				local w_ok = pcall(ncall, "TASK::TASK_GO_STRAIGHT_TO_COORD", "h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
 				O.retreat_walking = w_ok
-				log_("backup officer withdrawal on foot; bank=" .. tostring(Z.i))
+				if LOGS then log_("backup officer withdrawal on foot; bank=" .. tostring(Z.i)) end
 			end
 			O.retreat_task = true
 		else
@@ -1794,23 +1796,23 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						in_vehicle = true
 						if not O.retreat_seat_fallback_logged then
 							O.retreat_seat_fallback_logged = true
-							log_(string.format("cruiser withdrawal: driver confirmed by native seat check (handle compare failed: vehicle_ok=%s driver_ok=%s); bank=%d",
-								tostring(vehicle_ok), tostring(driver_ok), Z.i))
+							if LOGS then log_(string.format("cruiser withdrawal: driver confirmed by native seat check (handle compare failed: vehicle_ok=%s driver_ok=%s); bank=%d",
+								tostring(vehicle_ok), tostring(driver_ok), Z.i)) end
 						end
 					end
 				end
 				if vehicle_ok and ped_vehicle == O.vehicle and not driver_ok and not O.retreat_driver_check_warning then
 					O.retreat_driver_check_warning = true
-					log_("cruiser withdrawal: driver-seat verification unavailable; holding evacuation until confirmed; bank=" .. tostring(Z.i))
+					if LOGS then log_("cruiser withdrawal: driver-seat verification unavailable; holding evacuation until confirmed; bank=" .. tostring(Z.i)) end
 				elseif driver_ok then
 					O.retreat_driver_check_warning = false
 				end
 				if ped_vehicle == O.vehicle and driver_ok and driver_ped ~= O.ped and not O.retreat_seat_warning then
 					O.retreat_seat_warning = true
-					log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i))
+					if LOGS then log_("cruiser withdrawal: officer is in the tracked cruiser but not the driver seat; bank=" .. tostring(Z.i)) end
 				elseif vehicle_ok and ped_vehicle ~= O.vehicle and not O.retreat_vehicle_warning then
 					O.retreat_vehicle_warning = true
-					log_("cruiser withdrawal: officer is not inside the tracked cruiser; boarding task required; bank=" .. tostring(Z.i))
+					if LOGS then log_("cruiser withdrawal: officer is not inside the tracked cruiser; boarding task required; bank=" .. tostring(Z.i)) end
 				end
 			end
 			if in_vehicle then
@@ -1884,8 +1886,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 							CFG.zone_cruiser_driving_style or 786740, 2.0, -1.0)
 						O.retreat_reverse_t = 3.0
 						O.retreat_stationary_timer = 0.0
-						log_(string.format("cruiser withdrawal: wedged; reversing out (try %d, accepted=%s); bank=%d",
-							O.retreat_reverse_tries, tostring(r_ok and r_res ~= false), Z.i))
+						if LOGS then log_(string.format("cruiser withdrawal: wedged; reversing out (try %d, accepted=%s); bank=%d",
+							O.retreat_reverse_tries, tostring(r_ok and r_res ~= false), Z.i)) end
 					end
 				elseif (not O.retreat_driving and O.retreat_route_retry_cooldown <= 0.0)
 					or stationary or stuck or reached_target then
@@ -1912,13 +1914,13 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					O.retreat_progress_timer = 0.0
 					O.retreat_progress_sample_timer = 0.0
 					O.retreat_last_target_distance = dist(vx, vy, vz, tx, ty, tz)
-					log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
+					if LOGS then log_("cruiser withdrawal route " .. (accepted and "issued" or ("failed: " .. tostring(drive_result)))
 						.. string.format("; bank=%d speed=%.2fm/s stationary=%s stuck=%s engine=%s target=%.1fm",
-							Z.i, actual_speed, tostring(stationary), tostring(stuck), tostring(engine_ok and engine_result ~= false), O.retreat_last_target_distance))
+							Z.i, actual_speed, tostring(stationary), tostring(stuck), tostring(engine_ok and engine_result ~= false), O.retreat_last_target_distance)) end
 				elseif O.retreat_drive_retry >= 5.0 then
 					O.retreat_drive_retry = 0.0
-					log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm target_distance=%.1fm",
-						Z.i, actual_speed, player_distance, target_distance))
+					if LOGS then log_(string.format("cruiser withdrawal movement bank=%d speed=%.2fm/s player_distance=%.1fm target_distance=%.1fm",
+						Z.i, actual_speed, player_distance, target_distance)) end
 				end
 			else
 				O.retreat_driving = false
@@ -1968,9 +1970,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						-- restarted the animation and officers never boarded.
 						if (O.retreat_boarding_attempts or 0) >= 3 and not O.retreat_stall_logged then
 							O.retreat_stall_logged = true
-							log_(string.format("cruiser withdrawal: boarding stalled; vehicle_ok=%s same_vehicle=%s driver_ok=%s task160=%s bank=%d",
+							if LOGS then log_(string.format("cruiser withdrawal: boarding stalled; vehicle_ok=%s same_vehicle=%s driver_ok=%s task160=%s bank=%d",
 								tostring(vehicle_ok), tostring(vehicle_ok and ped_vehicle == O.vehicle),
-								tostring(driver_ok), tostring(O.retreat_boarding), Z.i))
+								tostring(driver_ok), tostring(O.retreat_boarding), Z.i)) end
 						end
 						local first_issue = (O.retreat_boarding_attempts or 0) == 0
 						if first_issue or O.retreat_boarding_timer >= (O.retreat_boarding and 7.0 or 3.0) then
@@ -1980,9 +1982,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 							O.retreat_boarding = enter_ok and enter_result ~= false
 							O.retreat_boarding_timer = 0.0
 							O.retreat_boarding_attempts = (O.retreat_boarding_attempts or 0) + 1
-							log_("cruiser withdrawal boarding "
+							if LOGS then log_("cruiser withdrawal boarding "
 								.. (O.retreat_boarding and "task issued" or ("failed: " .. tostring(enter_result)))
-								.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts))
+								.. string.format("; bank=%d attempt=%d", Z.i, O.retreat_boarding_attempts)) end
 						end
 						-- The native task call returning successfully only means GTA accepted
 						-- the request. It does NOT mean the enter-vehicle task is still
@@ -1996,7 +1998,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 							O.retreat_boarding = enter_task_active == true or O.retreat_boarding_timer < 3.0
 					elseif not O.retreat_task_query_warning then
 						O.retreat_task_query_warning = true
-						log_("cruiser withdrawal: enter-task activity query unavailable; 20s fallback will prevent a stranded officer; bank=" .. tostring(Z.i))
+						if LOGS then log_("cruiser withdrawal: enter-task activity query unavailable; 20s fallback will prevent a stranded officer; bank=" .. tostring(Z.i)) end
 					end
 					-- After 20 seconds, only keep waiting if GTA confirms that the
 					-- boarding task is genuinely active. Never warp or force-seat.
@@ -2008,9 +2010,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 								O.ped, tx, ty, tz, 2.5, -1, 0.0)
 							O.retreat_walking = walk_ok and walk_err ~= false
 							O.retreat_boarding = false
-							log_("officer withdrawal on-foot task "
+							if LOGS then log_("officer withdrawal on-foot task "
 								.. (O.retreat_walking and "issued after inactive boarding task" or ("failed: " .. tostring(walk_err)))
-								.. "; bank=" .. tostring(Z.i))
+								.. "; bank=" .. tostring(Z.i)) end
 						end
 					end
 				else
@@ -2021,8 +2023,8 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 						local walk_ok, walk_err = pcall(ncall, "TASK::TASK_GO_STRAIGHT_TO_COORD",
 							"h,f32,f32,f32,f32,i32,f32->", O.ped, tx, ty, tz, 2.5, -1, 0.0)
 						O.retreat_walking = walk_ok and walk_err ~= false
-						log_("cruiser unavailable; officer on-foot evacuation "
-							.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i))
+						if LOGS then log_("cruiser unavailable; officer on-foot evacuation "
+							.. (O.retreat_walking and "issued" or ("failed: " .. tostring(walk_err))) .. "; bank=" .. tostring(Z.i)) end
 					end
 				end
 			end
@@ -2047,7 +2049,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			or (overdue and not boarding_in_progress and unseen(vehicle, 40.0)) then
 			delete_entity(vehicle)
 			table.remove(Z.cruisers, idx)
-			log_(string.format("withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i))
+			if LOGS then log_(string.format("withdrawing cruiser despawned beyond %.0fm from player; bank=%d", cruiser_threshold, Z.i)) end
 		else
 			pending = true
 		end
@@ -2094,7 +2096,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end
 			Z.helicopter = nil
 			if Z.i == 99 then Z.helicopter_cooldown = Squad.heli_again() end
-			log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i))
+			if LOGS then log_(string.format("withdrawing helicopter despawned beyond %.0fm from player; bank=%d", threshold, Z.i)) end
 		else
 			pending = true
 			-- The end of the red zone does not end a live pursuit: while she is wanted (plus 8 s) everything goes on as in the active zone.
@@ -2119,7 +2121,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 					CFG.zone_helicopter_speed or 20.0, 40.0, -1.0,
 					math.max(80, tonumber(CFG.zone_helicopter_max_height) or 85), -1.0, 16,
 					0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-				log_("police helicopter withdrawing from expired red-zone scene; bank=" .. tostring(Z.i))
+				if LOGS then log_("police helicopter withdrawing from expired red-zone scene; bank=" .. tostring(Z.i)) end
 			end
 		end
 	end
@@ -2273,7 +2275,7 @@ function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz:
 		O.board = { t = 0.0 }
 		if Squad.chase_lines < 80 then
 			Squad.chase_lines += 1
-			log_(string.format("chase: she drives off, %s runs back to his car, %.0f m away; bank %d", seat == 0 and "the second man" or "an officer", math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2), Z.i))
+			if LOGS then log_(string.format("chase: she drives off, %s runs back to his car, %.0f m away; bank %d", seat == 0 and "the second man" or "an officer", math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2), Z.i)) end
 		end
 	end
 end
@@ -2286,7 +2288,7 @@ do
 	local ok, was = pcall(vise.storage.get, "zed_fuse")
 	if ok and type(was) == "table" then
 		for name, v in pairs(was) do
-			if v == "trying" or v == "off" then Squad.FUSE.blown[name] = true was[name] = "off" log_("fuse: the game ended right after \"" .. tostring(name) .. "\" was used for the first time, it stays off") else Squad.FUSE.sure[name] = true end
+			if v == "trying" or v == "off" then Squad.FUSE.blown[name] = true was[name] = "off" if LOGS then log_("fuse: the game ended right after \"" .. tostring(name) .. "\" was used for the first time, it stays off") end else Squad.FUSE.sure[name] = true end
 		end
 		pcall(vise.storage.set, "zed_fuse", was)
 	end
@@ -2349,7 +2351,7 @@ function Squad.radio(Z: any, her: any, hx: number, hy: number, hz: number, dt: n
 			R.busy = (R.busy or 0) + 1
 			if R.busy < 7 then return end
 			R.deaf = true
-			log_("police radio: the game says all the time that the radio is talking, that is not asked any more")
+			if LOGS then log_("police radio: the game says all the time that the radio is talking, that is not asked any more") end
 		else
 			R.busy = 0
 		end
@@ -2386,7 +2388,7 @@ function Squad.radio(Z: any, her: any, hx: number, hy: number, hz: number, dt: n
 	end
 	if R.said < 20 then
 		R.said += 1
-		log_(string.format("police radio: %s, the game says %s", what, ok and tostring(res) or "refused: " .. tostring(res)))
+		if LOGS then log_(string.format("police radio: %s, the game says %s", what, ok and tostring(res) or "refused: " .. tostring(res))) end
 	end
 end
 
@@ -2445,8 +2447,8 @@ function Squad.wheel(Z: any, O: any, G: any, her: any, away: number, v: number, 
 	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
 	if Squad.chase_lines < 80 then
 		Squad.chase_lines += 1
-		log_(string.format("chase: car of bank %d, %.0f m from her: %s%s (accepted=%s; so far chase worked %d, not %d, ram worked %d, not %d)", Z.i, away, want == "ram" and "RAMS HER" or "goes after her",
-			(G.slow or 0.0) >= 4.0 and ", it stood" or "", tostring(ok), Squad.ORDERS.chase.good, Squad.ORDERS.chase.bad, Squad.ORDERS.ram.good, Squad.ORDERS.ram.bad))
+		if LOGS then log_(string.format("chase: car of bank %d, %.0f m from her: %s%s (accepted=%s; so far chase worked %d, not %d, ram worked %d, not %d)", Z.i, away, want == "ram" and "RAMS HER" or "goes after her",
+			(G.slow or 0.0) >= 4.0 and ", it stood" or "", tostring(ok), Squad.ORDERS.chase.good, Squad.ORDERS.chase.bad, Squad.ORDERS.ram.good, Squad.ORDERS.ram.bad)) end
 	end
 	G.order, G.order_t, G.slow, G.counted = want, 0.0, 0.0, false
 end
@@ -2554,7 +2556,7 @@ function Squad.no_throw(Z: any, hers: any, vx: number, vy: number, vz: number, d
 		local up = math.min(vz, math.max(P.z, 0.0) + 1.0 + 10.0 * dt)
 		if q < 1.0 or up < vz then
 			Z.thrown = (Z.thrown or 0) + 1
-			if Z.thrown <= 10 then log_(string.format("chase: her car was about to be thrown (%.0f -> %.0f km/h, %.1f m/s upwards in one frame): held back", was * 3.6, now * 3.6, vz)) end
+			if Z.thrown <= 10 then if LOGS then log_(string.format("chase: her car was about to be thrown (%.0f -> %.0f km/h, %.1f m/s upwards in one frame): held back", was * 3.6, now * 3.6, vz)) end end
 			vx, vy, vz = vx * q, vy * q, up
 			pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", hers, vx, vy, vz)
 		end
@@ -2666,7 +2668,7 @@ function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- tr
 		G.rail, G.rail_v, G.rail_still = at, math.max(3.0, math.sqrt(vx * vx + vy * vy)), 0.0
 		if C.said < 20 then
 			C.said += 1
-			log_(string.format("chase: car of bank %s, %.0f m from her and unseen: on her line now, %.0f km/h", tostring(Z.i), G.away_now or 0.0, G.rail_v * 3.6))
+			if LOGS then log_(string.format("chase: car of bank %s, %.0f m from her and unseen: on her line now, %.0f km/h", tostring(Z.i), G.away_now or 0.0, G.rail_v * 3.6)) end
 		end
 	end
 	-- which piece of the line is it on?
@@ -2797,8 +2799,8 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					G.man, G.order, G.away_now, G.pit, G.lines, G.n, G.far = nil, nil, nil, nil, false, 0, false
 					if zone_entity_exists(car) then
 						pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
-						log_(string.format("chase: a car of bank %s has no driver any more (%s), %.0f km/h: it is left alone", tostring(Z.i), man.down and "he is down" or "HE IS GONE",
-							(tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6))
+						if LOGS then log_(string.format("chase: a car of bank %s has no driver any more (%s), %.0f km/h: it is left alone", tostring(Z.i), man.down and "he is down" or "HE IS GONE",
+							(tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6)) end
 					end
 				end
 				if G.man and G.order and G.away_now and G.away_now < 600.0 and zone_entity_exists(car) then
@@ -2838,8 +2840,8 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 					local fx, fy = nat(FORWARD, hers)
 					local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, hers)) or 0.0
 					local d = type(fx) == "number" and math.atan2(-fx, fy) - R.h or 0.0
-					log_(string.format("chase: %s at her %s (%.1f m behind, %.1f m to the side): 1.5 s later she has turned %.0f degrees, %.0f km/h before, %.0f after", R.kind,
-						R.kind == "push" and "back" or R.side > 0 and "right rear corner" or "left rear corner", -R.along, math.abs(R.side), math.deg(math.abs(math.atan2(math.sin(d), math.cos(d)))), R.v * 3.6, v * 3.6))
+					if LOGS then log_(string.format("chase: %s at her %s (%.1f m behind, %.1f m to the side): 1.5 s later she has turned %.0f degrees, %.0f km/h before, %.0f after", R.kind,
+						R.kind == "push" and "back" or R.side > 0 and "right rear corner" or "left rear corner", -R.along, math.abs(R.side), math.deg(math.abs(math.atan2(math.sin(d), math.cos(d)))), R.v * 3.6, v * 3.6)) end
 				end
 			end
 		end
@@ -2931,9 +2933,9 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 					G.log = 0.0
 					Squad.chase_lines += 1
 					local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0
-					log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, top speed on her line %.0f km/h, driver %s, %s", Z.i, away, Squad.gear_of(G).name, v * 3.6, fast * 3.6, G.slides or 0, (G.rail_top or 0.0) * 3.6,
+					if LOGS then log_(string.format("chase: car of bank %d, %.0f m from her (%s), %.0f km/h, she %.0f km/h, slid %d times, top speed on her line %.0f km/h, driver %s, %s", Z.i, away, Squad.gear_of(G).name, v * 3.6, fast * 3.6, G.slides or 0, (G.rail_top or 0.0) * 3.6,
 						nat({ "0x805BFB3500369134", "h->b" }, O.ped) == false and "INVISIBLE" or "there", -- ENTITY::IS_ENTITY_VISIBLE
-						G.away and (away < G.away and "catching up" or "falling behind") or "first look"))
+						G.away and (away < G.away and "catching up" or "falling behind") or "first look")) end
 					G.away = away
 				end
 			end
@@ -3005,7 +3007,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	if P then
 		P.age = (P.age or 0.0) + math.max(0.0, step or 0.0)
 		if P.age > 60.0 then -- whatever holds it up: the next one must be able to come
-			log_("units: a car was not ready after 60 s, given up; bank=" .. tostring(Z.i))
+			if LOGS then log_("units: a car was not ready after 60 s, given up; bank=" .. tostring(Z.i)) end
 			Z.spawn_state = nil
 			return
 		end
@@ -3019,9 +3021,9 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 					Squad.N_APPLY_VEHICLE_PRESET[1], Squad.N_APPLY_VEHICLE_PRESET[2],
 					P.vehicle, CRUISER_PRESET)
 				if not preset_ok then
-					log_("Buffalo preset application failed: " .. tostring(preset_err))
+					if LOGS then log_("Buffalo preset application failed: " .. tostring(preset_err)) end
 				else
-					log_("Buffalo model spawned; VISE preset 0x1FD2CC6C applied")
+					if LOGS then log_("Buffalo model spawned; VISE preset 0x1FD2CC6C applied") end
 				end
 				-- GTA VI's emergency siren state drives the flashing emergency lights.
 				pcall(ncall, Squad.N_MUTE_SIRENS[1], Squad.N_MUTE_SIRENS[2], P.vehicle, false)
@@ -3043,7 +3045,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				-- VISE async-created peds start hidden; explicitly reveal the officer before and after seating.
 				local ok_visible, visible_err = pcall(ncall,
 					Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], P.driver, true)
-				if not ok_visible then log_("officer visibility call failed: " .. tostring(visible_err)) end
+				if not ok_visible then if LOGS then log_("officer visibility call failed: " .. tostring(visible_err)) end end
 				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], P.driver, P.vehicle, -1)
 				pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], P.driver, true)
 				-- Reassert emergency state after seating the driver; GTA VI keeps it on the vehicle.
@@ -3075,7 +3077,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 					Squad.esp.mark(P.vehicle)
 					Squad.esp.mark(P.driver)
 				end
-				log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending"))
+				if LOGS then log_("VISE tracked cruiser + officer spawned for bank " .. tostring(Z.i) .. "; road route " .. (P.route_started and "started" or "pending")) end
 				if P.route_started and not P.partner_roll then
 					Z.spawn_state = nil
 					Z.spawn_cooldown = (CFG.zone_patrol_refresh or 6.0) * (Z.level and Z.level >= 2 and 0.5 or 1.0)
@@ -3110,7 +3112,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 					table.insert(Z.officers, rec)
 					if leader then leader.partner_rec = rec end
 					if CFG.responding_unit_esp == true and Z.i ~= 99 then Squad.esp.mark(pent) end
-					log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i))
+					if LOGS then log_("cruiser partner officer seated (backup); bank=" .. tostring(Z.i)) end
 				elseif pst == "failed" then
 					P.partner_req, P.partner_done = nil, true
 				end
@@ -3157,7 +3159,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		Z.spawn_cooldown = 0.5 -- all of it is in her view: a moment later
 		if not Z.view_said then
 			Z.view_said = true
-			log_("units: every place is in her view, waiting; bank=" .. tostring(Z.i))
+			if LOGS then log_("units: every place is in her view, waiting; bank=" .. tostring(Z.i)) end
 		end
 		return
 	end
@@ -3185,8 +3187,8 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 		sx = sx, sy = sy, sz = sz, heading = heading,
 		lead_ff50 = lead_ff50, extra = places > 0, hunt = Z.far ~= nil,
 		partner_roll = places >= 2 or places == 0 and math.random() < (tonumber(CFG.zone_partner_chance) or 0.5) }
-	log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f), %s, target=(%.1f,%.1f,%.1f)",
-		Z.i, req, tostring(vehicle_model), sx, sy, sz, tostring(spawn_how), Z.x, Z.y, Z.z))
+	if LOGS then log_(string.format("VISE tracked cruiser request bank=%d id=%d model=%s spawn=(%.1f,%.1f,%.1f), %s, target=(%.1f,%.1f,%.1f)",
+		Z.i, req, tostring(vehicle_model), sx, sy, sz, tostring(spawn_how), Z.x, Z.y, Z.z)) end
 end
 Squad.marksmen_late = zone_spawn_cruiser -- zone_retreat_tick stands above it
 
@@ -3227,7 +3229,7 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 	-- attach that blip to the helicopter with the game's native attachment call.
 	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 	if type(hx) ~= "number" or type(hy) ~= "number" or type(hz) ~= "number" then
-		log_("helicopter blip creation failed: unable to read helicopter coordinates bank=" .. tostring(Z.i))
+		if LOGS then log_("helicopter blip creation failed: unable to read helicopter coordinates bank=" .. tostring(Z.i)) end
 		return false
 	end
 
@@ -3237,7 +3239,7 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 		Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2],
 		police_style, hx, hy, hz)
 	if not ok or type(bid) ~= "number" or bid <= 0 then
-		log_("native helicopter point-blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid))
+		if LOGS then log_("native helicopter point-blip creation failed for bank " .. tostring(Z.i) .. ": " .. tostring(bid)) end
 		return false
 	end
 
@@ -3247,7 +3249,7 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 		local b = buffer.create(4)
 		buffer.writei32(b, 0, bid)
 		pcall(ncall, "MAP::REMOVE_BLIP", "buf->", b)
-		log_("helicopter native blip sprite assignment failed: " .. tostring(icon_err))
+		if LOGS then log_("helicopter native blip sprite assignment failed: " .. tostring(icon_err)) end
 		return false
 	end
 
@@ -3259,12 +3261,12 @@ local function zone_helicopter_blip_create(Z: any, H: any): boolean
 		local b = buffer.create(4)
 		buffer.writei32(b, 0, bid)
 		pcall(ncall, "MAP::REMOVE_BLIP", "buf->", b)
-		log_("native helicopter blip entity attachment failed for bank " .. tostring(Z.i) .. ": " .. tostring(attached))
+		if LOGS then log_("native helicopter blip entity attachment failed for bank " .. tostring(Z.i) .. ": " .. tostring(attached)) end
 		return false
 	end
 
 	H.map_blip = attached
-	log_("GTA VI native helicopter blip created and entity-attached; bank=" .. tostring(Z.i))
+	if LOGS then log_("GTA VI native helicopter blip created and entity-attached; bank=" .. tostring(Z.i)) end
 	return true
 end
 
@@ -3331,7 +3333,7 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 			table.insert(Z.cops, H.pilot) -- goes home with the others
 			H.pilot_out = true
 		end
-		log_("clean-up: the helicopter is down (" .. why .. "), map icon and marker removed; bank=" .. tostring(Z.i))
+		if LOGS then log_("clean-up: the helicopter is down (" .. why .. "), map icon and marker removed; bank=" .. tostring(Z.i)) end
 		-- the wreck is looked after on its own, so the next helicopter does not have to wait until it is gone
 		Z.wrecks = Z.wrecks or {}
 		table.insert(Z.wrecks, H)
@@ -3341,7 +3343,7 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN * math.min(4, Z.helis_lost), true
 		if Z.i == 99 then -- the big bank: always the same time, as often as it takes (wished by the user)
 			Z.helicopter_cooldown = Squad.heli_again()
-			log_(string.format("helicopter: the next one comes in %.0f s; bank=99", Z.helicopter_cooldown))
+			if LOGS then log_(string.format("helicopter: the next one comes in %.0f s; bank=99", Z.helicopter_cooldown)) end
 		end
 		return true
 	end
@@ -3351,7 +3353,7 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		if H.pilot_out then H.pilot = nil end
 		zone_helicopter_delete(H)
 		H.gone = true
-		log_("clean-up: helicopter wreck taken away; bank=" .. tostring(Z.i))
+		if LOGS then log_("clean-up: helicopter wreck taken away; bank=" .. tostring(Z.i)) end
 	end
 	return true
 end
@@ -3367,7 +3369,7 @@ local function zone_helicopter_has_visual(H: any, player_ped: any): boolean
 	H.search_los_log_ticks = (H.search_los_log_ticks or 0) + 1
 	if H.search_los_log_ticks >= 120 then
 		H.search_los_log_ticks = 0
-		log_("helicopter visual confirmed; native wanted-search reporting eligible")
+		if LOGS then log_("helicopter visual confirmed; native wanted-search reporting eligible") end
 	end
 	return true
 end
@@ -3382,7 +3384,7 @@ Squad.N_TASK_HELI_CHASE = { "0xC72F525F537C4E24", "h,h,v3->" }
 local function zone_helicopter_chase_backup(Z: any, H: any, player_ped: any, why: string): boolean
 	H.backup = true
 	local ok, err = pcall(ncall, Squad.N_TASK_HELI_CHASE[1], Squad.N_TASK_HELI_CHASE[2], H.pilot, player_ped, 0.0, 0.0, 35.0)
-	log_(string.format("helicopter: %s, he gets the game's helicopter chase order instead (accepted=%s); bank=%s", why, ok and "true" or tostring(err), tostring(Z.i)))
+	if LOGS then log_(string.format("helicopter: %s, he gets the game's helicopter chase order instead (accepted=%s); bank=%s", why, ok and "true" or tostring(err), tostring(Z.i))) end
 	return ok
 end
 local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: number): boolean
@@ -3391,7 +3393,7 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 		and (wanted > 0 or (tonumber(H.wanted_lost_timer) or 0.0) < 8.0)
 	if pursuing and Z.i == 99 then
 		H.flight_mode, H.target_ped, H.patrol_timer, H.follow_t = "follow", player_ped, 0.0, 99.0
-		log_("helicopter: he is after her, our own flight order; bank=99")
+		if LOGS then log_("helicopter: he is after her, our own flight order; bank=99") end
 		return true
 	end
 	if pursuing then
@@ -3401,7 +3403,7 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 		pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", H.pilot, true)
 		H.flight_mode, H.target_ped, H.patrol_timer, H.backup = "police_ai", player_ped, 0.0, false
 		local ok, taken = pcall(ncall, Squad.N_TASK_POLICE[1], Squad.N_TASK_POLICE[2], H.pilot, false)
-		log_(string.format("helicopter: the pilot is handed to the game's police AI (TASK_POLICE: %s); bank=%s", tostring(taken), tostring(Z.i)))
+		if LOGS then log_(string.format("helicopter: the pilot is handed to the game's police AI (TASK_POLICE: %s); bank=%s", tostring(taken), tostring(Z.i))) end
 		if not ok or taken == false then return zone_helicopter_chase_backup(Z, H, player_ped, "TASK_POLICE was refused") end
 		return true
 	end
@@ -3416,11 +3418,11 @@ local function zone_helicopter_task(Z: any, H: any, player_ped: any, wanted: num
 	local max_height = math.max(20, math.floor(math.max(tonumber(CFG.zone_helicopter_max_height) or 30, Squad.heli_altitude(Z) + 10.0)))
 	local ok, err = pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, null_handle, null_handle, tx, ty, tz, 4, speed, radius, -1.0, max_height, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 	if not ok then
-		log_("Buzzard orbit mission failed for bank " .. tostring(Z.i) .. ": " .. tostring(err))
+		if LOGS then log_("Buzzard orbit mission failed for bank " .. tostring(Z.i) .. ": " .. tostring(err)) end
 		return false
 	end
 	H.flight_mode, H.target_ped, H.patrol_timer = "orbit", nil, 0.0
-	log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), Squad.heli_altitude(Z), max_height))
+	if LOGS then log_(string.format("Buzzard flight mode=orbit bank=%s, patrol height %.0f m, at most %d m", tostring(Z.i), Squad.heli_altitude(Z), max_height)) end
 	return true
 end
 
@@ -3470,9 +3472,9 @@ local function black_scan(): boolean
 	end
 	if BLACK.at <= #BUZZARD_PAINT_ITEMS then return false end
 	for slot, P in pairs(BLACK.slots) do
-		log_(string.format("helicopter paint: slot 0x%08X gets 0x%08X, rgb %d %d %d", slot, P.item, P.c[1], P.c[2], P.c[3]))
+		if LOGS then log_(string.format("helicopter paint: slot 0x%08X gets 0x%08X, rgb %d %d %d", slot, P.item, P.c[1], P.c[2], P.c[3])) end
 	end
-	if BLACK.n == 0 then log_("helicopter paint: the game offers no near-black paint for this model") end
+	if BLACK.n == 0 then if LOGS then log_("helicopter paint: the game offers no near-black paint for this model") end end
 	return true
 end
 -- every tick; looks at the paint once a second for 10 s, then every 5 s
@@ -3497,7 +3499,7 @@ local function zone_helicopter_keep_black(H: any, bank_id: number, dt: number): 
 		if type(livery) == "number" and livery > 0 and livery < 4294967295 and (H.livery_n or 0) < 10 then
 			H.livery_n = (H.livery_n or 0) + 1
 			nat(Squad.N_ITEM_REMOVE, H.vehicle, livery)
-			log_(string.format("helicopter paint: livery 0x%08X taken off; bank=%s", livery, tostring(bank_id)))
+			if LOGS then log_(string.format("helicopter paint: livery 0x%08X taken off; bank=%s", livery, tostring(bank_id))) end
 		end
 	end
 	if H.paint_looks == 3 then
@@ -3506,12 +3508,12 @@ local function zone_helicopter_keep_black(H: any, bank_id: number, dt: number): 
 			local v = nat(Squad.N_SLOT_ITEM, H.vehicle, slot)
 			t[#t + 1] = type(v) == "number" and string.format("0x%08X", v) or tostring(v)
 		end
-		log_("helicopter paint: factory paint / premix slots hold " .. table.concat(t, " ") .. "; bank=" .. tostring(bank_id))
+		if LOGS then log_("helicopter paint: factory paint / premix slots hold " .. table.concat(t, " ") .. "; bank=" .. tostring(bank_id)) end
 	end
 	local state = string.format("%d of %d slots black", fitted, BLACK.n)
 	if state ~= H.paint_state then
 		H.paint_state = state
-		log_(string.format("helicopter paint: %s, %d fitted now (look %d); bank=%s", state, wrong, H.paint_looks, tostring(bank_id)))
+		if LOGS then log_(string.format("helicopter paint: %s, %d fitted now (look %d); bank=%s", state, wrong, H.paint_looks, tostring(bank_id))) end
 	end
 end
 
@@ -3566,7 +3568,7 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 					H.blip_remade = (H.blip_remade or 0) + 1
 					zone_helicopter_blip_remove(H)
 					local made = zone_helicopter_blip_create(Z, H)
-					log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i)))
+					if LOGS then log_(string.format("helicopter map icon was gone, made again: %s (%d); bank=%s", tostring(made), H.blip_remade, tostring(Z.i))) end
 				end
 			end
 		end
@@ -3611,8 +3613,8 @@ function Squad.heli_mark(Z: any, H: any, player_ped: any, step: number): ()
 		-- separate custom HUD cue; do not conflate the two marker systems.
 		if H._marker_los ~= blip_los or H._marker_raw_los ~= clear_los then
 			H._marker_los, H._marker_raw_los = blip_los, clear_los
-			log_(string.format("helicopter marks: sees her now=%s, shown=%s, %.0f m",
-				tostring(clear_los), tostring(blip_los), marker_distance))
+			if LOGS then log_(string.format("helicopter marks: sees her now=%s, shown=%s, %.0f m",
+				tostring(clear_los), tostring(blip_los), marker_distance)) end
 		end
 	end
 end
@@ -3636,7 +3638,7 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 	local away = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
 	if H.watch <= 5.0 and H.watch >= H.watch_log then
 		H.watch_log += 1.0
-		log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i)))
+		if LOGS then log_(string.format("helicopter flight: %s for %.1f s, speed %.1f m/s, %.0f m from her; bank=%s", tostring(H.flight_mode), H.watch, v, away, tostring(Z.i))) end
 	end
 	if H.flight_mode == "follow" then return end
 	if H.flight_mode ~= "orbit" then
@@ -3654,7 +3656,7 @@ local function zone_helicopter_watch(Z: any, H: any, player_ped: any, wanted: nu
 		local mode = H.flight_mode
 		H.flight_mode = nil
 		zone_helicopter_task(Z, H, player_ped, wanted)
-		log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i)))
+		if LOGS then log_(string.format("helicopter flight: it hung still, %s ordered again (%d); bank=%s", tostring(mode), H.again_n, tostring(Z.i))) end
 	end
 end
 
@@ -3690,7 +3692,7 @@ local function native_heli_look(dt: number): ()
 					NATIVE.n = math.min(NATIVE.n + 1, 50)
 					NATIVE.h += (h - NATIVE.h) / NATIVE.n
 					pcall(vise.storage.set, "native_heli_height", { n = NATIVE.n, h = NATIVE.h })
-					log_(string.format("helicopter height: one of the game's own flies %.0f m above the ground (average %.0f m, %d readings)", h, NATIVE.h, NATIVE.n))
+					if LOGS then log_(string.format("helicopter height: one of the game's own flies %.0f m above the ground (average %.0f m, %d readings)", h, NATIVE.h, NATIVE.n)) end
 				end
 			end
 		end
@@ -3711,7 +3713,7 @@ function Squad.room_for_more(what: string): boolean
 	-- places left, not per cent: a normal street already holds 640 to 657 of 700 vehicles (vise.log, build .192). With "90 % full" no unit ever came.
 	local fine = peds < peds_most - 20 and cars < cars_most - 10
 	Squad.spawn_n = (Squad.spawn_n or 0) + 1
-	log_(string.format("spawn %d: %s, the game holds %d of %d people and %d of %d vehicles%s", Squad.spawn_n, what, peds, peds_most, cars, cars_most, fine and "" or ": too full, waiting"))
+	if LOGS then log_(string.format("spawn %d: %s, the game holds %d of %d people and %d of %d vehicles%s", Squad.spawn_n, what, peds, peds_most, cars, cars_most, fine and "" or ": too full, waiting")) end
 	return fine
 end
 -- THE GAME'S OWN POLICE HELICOPTER TAKES OVER (wished by the user): once it is on the scene and after her, ours flies away and is taken away out of her sight, and no
@@ -3739,9 +3741,9 @@ function Squad.game_heli(her: any, dt: number): boolean
 	G.far = (not away or away > reach + 200.0) and G.far + dt or 0.0
 	if not G.on and G.near >= 1.0 then
 		G.on = true
-		log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves (not the one of the big bank)", away or 0.0))
+		if LOGS then log_(string.format("helicopter: the game's own police helicopter is after her, %.0f m away: ours leaves (not the one of the big bank)", away or 0.0)) end
 	elseif G.far >= 10.0 or not wanted and G.on and G.near == 0.0 and G.far > 3.0 then
-		if G.on then log_("helicopter: the game's own police helicopter is gone") end
+		if G.on then if LOGS then log_("helicopter: the game's own police helicopter is gone") end end
 		G.on, G.car, G.far = false, nil, 0.0
 	end
 	if G.car and away or not wanted then return G.on end
@@ -3803,11 +3805,11 @@ function Squad.heli_leaves(Z: any, H: any, her: any, dt: number): boolean
 		local none = string.rep(string.char(0), 16)
 		local ok = pcall(ncall, Squad.N_TASK_HELI_MISSION[1], Squad.N_TASK_HELI_MISSION[2], H.pilot, H.vehicle, none, none, x + dx / l * 900.0, y + dy / l * 900.0, z + 60.0, 4,
 			math.max(45.0, tonumber(CFG.zone_helicopter_speed) or 20.0), 40.0, -1.0, 120, -1.0, 16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-		if H.leave_t <= dt then log_(string.format("helicopter: ours makes room for the game's own and flies away (accepted=%s); bank=%s", tostring(ok), tostring(Z.i))) end
+		if H.leave_t <= dt then if LOGS then log_(string.format("helicopter: ours makes room for the game's own and flies away (accepted=%s); bank=%s", tostring(ok), tostring(Z.i))) end end
 	end
 	local far = metres_from_her(H.vehicle)
 	if far < 600.0 and not (H.leave_t > 5.0 and unseen(H.vehicle, 150.0)) then return false end
-	log_(string.format("helicopter: ours is gone, %.0f m from her; bank=%s", far, tostring(Z.i)))
+	if LOGS then log_(string.format("helicopter: ours is gone, %.0f m from her; bank=%s", far, tostring(Z.i))) end
 	zone_helicopter_delete(H)
 	Z.helicopter, Z.helicopter_cooldown = nil, HELI_AGAIN
 	return true
@@ -3845,13 +3847,13 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			CFG.zone_helicopter_model or "0x964E35F77D2E6F77", sx, sy, sz, toward)
 		if not req_ok or type(req) ~= "number" or req == 0 then
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
-			log_("Buzzard async vehicle spawn request failed for bank " .. tostring(Z.i) .. ": " .. tostring(req))
+			if LOGS then log_("Buzzard async vehicle spawn request failed for bank " .. tostring(Z.i) .. ": " .. tostring(req)) end
 			return
 		end
 		Z.helicopter = { vehicle_req = req, sx = sx, sy = sy, sz = sz, heading = toward,
 				patrol_timer = 0.0, flight_mode = nil, target_ped = nil, suspicion = 0.0, spotted = false,
 				report_cooldown = 0.0, wanted_lost_timer = 0.0 }
-		log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f), %s", sx, sy, sz, tostring(how)))
+		if LOGS then log_("Buzzard async vehicle spawn requested for bank " .. tostring(Z.i) .. " at " .. string.format("(%.1f, %.1f, %.1f), %s", sx, sy, sz, tostring(how))) end
 		return
 	end
 	if H.vehicle then zone_helicopter_keep_black(H, Z.i, math.max(0.0, step or 0.0)) end
@@ -3860,7 +3862,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		if status == "failed" then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
-			log_("Buzzard vehicle model rejected by VISE tracked async spawner for bank " .. tostring(Z.i))
+			if LOGS then log_("Buzzard vehicle model rejected by VISE tracked async spawner for bank " .. tostring(Z.i)) end
 			return
 		elseif status ~= "ready" then return end
 		H.vehicle, H.vehicle_req = entity, nil
@@ -3874,8 +3876,8 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		local rotor_ok, rotor_err = pcall(ncall,
 			Squad.N_SET_HELI_BLADES_FULL_SPEED[1], Squad.N_SET_HELI_BLADES_FULL_SPEED[2], H.vehicle)
 		if not engine_ok or not rotor_ok then
-			log_("Buzzard startup native failed for bank " .. tostring(Z.i)
-				.. ": engine=" .. tostring(engine_err) .. " rotors=" .. tostring(rotor_err))
+			if LOGS then log_("Buzzard startup native failed for bank " .. tostring(Z.i)
+				.. ": engine=" .. tostring(engine_err) .. " rotors=" .. tostring(rotor_err)) end
 		end
 		local pilot_model = PILOT_MODEL
 		local ok, req = pcall(ncall, Squad.N_CREATE_PED_TRACKED[1], Squad.N_CREATE_PED_TRACKED[2],
@@ -3883,7 +3885,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		if not ok or type(req) ~= "number" or req == 0 then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
-			log_("Buzzard pilot async spawn request failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i))
+			if LOGS then log_("Buzzard pilot async spawn request failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i)) end
 			return
 		end
 		H.pilot_req = req
@@ -3894,7 +3896,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		if status == "failed" then
 			zone_helicopter_delete(H); Z.helicopter = nil
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
-			log_("Buzzard pilot creation failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i))
+			if LOGS then log_("Buzzard pilot creation failed (s_m_x_vd_policehelicopter_00) for bank " .. tostring(Z.i)) end
 			return
 		elseif status ~= "ready" then return end
 		H.pilot, H.pilot_req = entity, nil
@@ -3915,7 +3917,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			Z.helicopter_cooldown = CFG.zone_patrol_refresh or 5.0
 			return
 		end
-		log_("native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=" .. tostring(Z.i))
+		if LOGS then log_("native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=" .. tostring(Z.i)) end
 		return
 	end
 	if not zone_entity_exists(H.vehicle) or not zone_entity_exists(H.pilot) then
@@ -3976,16 +3978,16 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			local ok_report, report_err = pcall(ncall, N.REPORT_POLICE_SPOTTED_PLAYER[1], N.REPORT_POLICE_SPOTTED_PLAYER[2], player_ped, incident_slot)
 			if ok_report then
 				H.spotted, H.suspicion, H.report_cooldown, H.wanted_lost_timer = true, threshold, 2.0, 0.0
-				log_(string.format("helicopter recognition complete; reported to the game once; bank=%d", Z.i))
+				if LOGS then log_(string.format("helicopter recognition complete; reported to the game once; bank=%d", Z.i)) end
 			else
 				H.report_cooldown = 1.0
-				log_("helicopter witness report failed: " .. tostring(report_err))
+				if LOGS then log_("helicopter witness report failed: " .. tostring(report_err)) end
 			end
 		end
 	end
 	if not H.spotted and Squad.big_chase(Z, player_ped) then -- the others are after her: it joins them, no circles over the bank first (wished by the user)
 		H.spotted, H.suspicion, H.wanted_lost_timer = true, 0.0, 0.0
-		log_("helicopter: a chase is on, it goes straight there; bank=99")
+		if LOGS then log_("helicopter: a chase is on, it goes straight there; bank=99") end
 	end
 	-- Return to bank orbit only after the wanted state has genuinely cleared
 	-- for the existing 8-second grace period.
@@ -4011,7 +4013,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			local low = H.flight_mode == "orbit" and not H.bumped and (bx - Z.x) ^ 2 + (by - Z.y) ^ 2 <= 65.0 * 65.0
 			if low and nat(Squad.N_COLLIDED, H.vehicle) == true then
 				H.bumped, low = true, false
-				log_("helicopter height: he touched something, back to the game's safe height; bank=" .. tostring(Z.i))
+				if LOGS then log_("helicopter height: he touched something, back to the game's safe height; bank=" .. tostring(Z.i)) end
 			end
 			if low ~= (H.low == true) then
 				H.low = low
@@ -4025,7 +4027,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 		H.height_t = 10.0
 		local h = nat(Squad.N_ABOVE_GROUND, H.vehicle, false)
 		if type(h) == "number" then 
-			log_(string.format("helicopter height: ours flies %.0f m above the ground (%s%s); bank=%s", h, tostring(H.flight_mode), H.low and ", low patrol" or "", tostring(Z.i)))
+			if LOGS then log_(string.format("helicopter height: ours flies %.0f m above the ground (%s%s); bank=%s", h, tostring(H.flight_mode), H.low and ", low patrol" or "", tostring(Z.i))) end
 		end
 	end
 end
@@ -4063,10 +4065,10 @@ function Squad.blips_leave(): () -- every frame, from Squad.watch
 	for id, n in pairs(Squad.going_blips) do
 		if blip_try(id) then
 			Squad.going_blips[id] = nil
-			log_(string.format("map icon %d: gone, asked %d times", id, n + 2))
+			if LOGS then log_(string.format("map icon %d: gone, asked %d times", id, n + 2)) end
 		elseif n >= 1800 then
 			Squad.going_blips[id] = nil
-			log_(string.format("map icon %d: the game does not take it away", id))
+			if LOGS then log_(string.format("map icon %d: the game does not take it away", id)) end
 		elseif n >= 2 and not Squad.blip_there(id) then
 			Squad.going_blips[id] = nil -- it is not on the map any more. Not asked again: the game may give its number to another icon, which would vanish
 		else
@@ -4092,16 +4094,16 @@ local function picture_style(): number?
 	A.tries += 1
 	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_officer", { image = Hud.LOOK.officer_image, frame = "none" }) end)
 	if not ok or type(sprite) ~= "number" or sprite <= 0 then
-		log_("assigned officers: " .. Hud.LOOK.officer_image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")")
+		if LOGS then log_("assigned officers: " .. Hud.LOOK.officer_image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")") end
 		return nil
 	end
 	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_officer", { parent = Hud.LOOK.officer_parent, sprite = sprite, sprite_color = 0xFFFFFF, size = Hud.LOOK.officer_size }) end)
 	if not ok2 or type(style) ~= "number" or style <= 0 then
-		log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")")
+		if LOGS then log_("assigned officers: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")") end
 		return nil
 	end
 	A.style, A.sprite = style, sprite
-	log_("assigned officers: " .. Hud.LOOK.officer_image .. " is their map icon")
+	if LOGS then log_("assigned officers: " .. Hud.LOOK.officer_image .. " is their map icon") end
 	return style
 end
 -- THE HELICOPTER OF THE BIG BANK: the same picture, a little bigger, on the helicopter itself and not on the people in it. Only while it is after her (wished by the user):
@@ -4114,7 +4116,7 @@ function Squad.heli_icon(H: any, her: any, x: number, y: number, z: number, dt: 
 		local okd, dead = pcall(ncall, "ENTITY::IS_ENTITY_DEAD", "h->b", H.pilot)
 		-- (Squad.down waits until the car of a stunned man stands; up here that is too late)
 		H.lost = wrecked(H.vehicle) or not zone_entity_exists(H.pilot) or okd and dead == true or nat(N.INCAPACITATED, H.pilot) == true or Squad.down(H.pilot)
-		if H.lost and H.map_blip then log_("helicopter: down, its map icon is taken away; bank=99") end
+		if H.lost and H.map_blip then if LOGS then log_("helicopter: down, its map icon is taken away; bank=99") end end
 	end
 	local on = not H.lost and not H.down and not H.leaving and H.spotted == true and (tonumber(nat(N.GET_WANTED, her)) or 0) > 0
 	if not on then
@@ -4140,14 +4142,14 @@ function Squad.heli_icon(H: any, her: any, x: number, y: number, z: number, dt: 
 			size = Hud.LOOK.officer_size * math.clamp(tonumber(CFG.zone_big_helicopter_icon_size) or 1.5, 0.5, 4.0) }) end)
 		style = ok and type(made) == "number" and made > 0 and made or false
 		Squad.assigned_look.heli = style
-		if not style then log_("helicopter: no map style with the picture (" .. tostring(if ok then why else made) .. "), the game's own icon") end
+		if not style then if LOGS then log_("helicopter: no map style with the picture (" .. tostring(if ok then why else made) .. "), the game's own icon") end end
 	end
 	if style then
 		local ok, id = pcall(ncall, Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2], style, x, y, z)
 		if ok and type(id) == "number" and id > 0 then
 			H.map_blip, H.icon_own = id, true
 			Squad.going_blips[id] = nil
-			if H.icon_n == 1 then log_("helicopter: it is after her, its map icon " .. id .. " is on; bank=99") end
+			if H.icon_n == 1 then if LOGS then log_("helicopter: it is after her, its map icon " .. id .. " is on; bank=99") end end
 			return
 		end
 	end
@@ -4176,15 +4178,15 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 			B.id = id
 			Squad.going_blips[id] = nil -- the game gives numbers out again
 			blip_name(id)
-			log_("assigned officers: map icon " .. id .. " with the picture, moved along with him")
+			if LOGS then log_("assigned officers: map icon " .. id .. " with the picture, moved along with him") end
 			return
 		end
-		log_("assigned officers: no map icon with the picture: " .. tostring(id))
+		if LOGS then log_("assigned officers: no map icon with the picture: " .. tostring(id)) end
 	end
 	local function make(): number?
 		local ok, id = pcall(ncall, Squad.N_BLIP_ADD_FOR_COORDS[1], Squad.N_BLIP_ADD_FOR_COORDS[2], Hud.LOOK.officer_style, x, y, z)
 		if not ok or type(id) ~= "number" or id <= 0 then
-			log_("assigned officers: no map icon: " .. tostring(id))
+			if LOGS then log_("assigned officers: no map icon: " .. tostring(id)) end
 			return nil
 		end
 		pcall(ncall, Squad.N_SET_BLIP_SPRITE[1], Squad.N_SET_BLIP_SPRITE[2], id, Hud.LOOK.officer_icon, true)
@@ -4201,7 +4203,7 @@ local function assigned_make(ped: any, B: any, tie: boolean): ()
 		end
 	end
 	if B.id then blip_name(B.id) end
-	log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries))
+	if LOGS then log_(string.format("assigned officers: red map icon %s, %s (try %d)", tostring(B.id), if B.tied then "tied to him" else "moved along with him", B.tries)) end
 end
 -- HE IS DOWN, for the icons: dead, knocked out, or so badly hurt that he is dying (PED::IS_PED_FATALLY_INJURED). Whoever or whatever did it does not matter.
 -- The last one only counts for somebody of whom the game did not say it from the start.
@@ -4227,7 +4229,7 @@ function Squad.icons_follow(dt: number): ()
 				Squad.fallen[ped], Squad.ff50[ped] = true, nil
 				if B.id then blip_away(B.id) end
 				Squad.assigned[ped] = nil
-				log_("assigned officers: one is down, his map icon " .. tostring(B.id) .. " is taken away")
+				if LOGS then log_("assigned officers: one is down, his map icon " .. tostring(B.id) .. " is taken away") end
 				continue
 			end
 		end
@@ -4240,7 +4242,7 @@ function Squad.icons_follow(dt: number): ()
 			B.t = 0.0
 			if (not B.id or not blip_there(B.id)) and (B.tries < 4 or Squad.ff50[ped]) then -- an FF-50: as often as it takes
 				if Squad.ff50[ped] then B.tries = math.min(B.tries, 2) end
-				if B.id then log_("assigned officers: the game took map icon " .. B.id .. " away") end
+				if B.id then if LOGS then log_("assigned officers: the game took map icon " .. B.id .. " away") end end
 				assigned_make(ped, B, false)
 			end
 		end
@@ -4272,7 +4274,7 @@ local function recognize(): ()
 				for _, O in ipairs(Z.officers or {}) do
 					if O.ped and not Squad.seen[O.ped] and sees(O.ped) then
 						Squad.seen[O.ped] = true
-						log_(string.format("assigned officers: %s has recognized her, his map icon is on; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i)))
+						if LOGS then log_(string.format("assigned officers: %s has recognized her, his map icon is on; bank=%s", O.partner and "a backup officer" or "an officer", tostring(Z.i))) end
 					end
 				end
 			end
@@ -4296,7 +4298,7 @@ function Squad.icons(): ()
 			local her = player()
 			if Z.road_car or her and nat(SLOW.N_IN_VEHICLE, her, false) == true then
 				Z.all_icons = true
-				log_("assigned officers: she is in a car, everybody of the big bank has his map icon now; bank=" .. tostring(k))
+				if LOGS then log_("assigned officers: she is in a car, everybody of the big bank has his map icon now; bank=" .. tostring(k)) end
 			end
 		end
 		if Z and Z.all_icons then
@@ -4358,7 +4360,7 @@ end
 -- ===== what the other files call =====
 local function guarded(what: string, f: any, Z: any, ped: any, step: number): any
 	local ok, out = pcall(f, Z, ped, step)
-	if not ok then log_(what .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(out)) end
+	if not ok then if LOGS then log_(what .. " dispatch failed for bank " .. tostring(Z and Z.i) .. ": " .. tostring(out)) end end
 	return ok and out
 end
 function Squad.update(Z: any, ped: any, step: number): ()
@@ -4433,7 +4435,7 @@ function Squad.watch(dt: number): ()
 		local step = Squad.ff50_t
 		Squad.ff50_t = 0.0
 		local ok, err = pcall(Squad.marksman_fire, step)
-		if not ok then log_("FF-50: " .. tostring(err)) end
+		if not ok then if LOGS then log_("FF-50: " .. tostring(err)) end end
 	end
 	Squad.bare_look = (Squad.bare_look or 0.0) + dt
 	if Squad.bare_look >= 0.25 then
@@ -4441,33 +4443,33 @@ function Squad.watch(dt: number): ()
 		Squad.bare_look = 0.0
 		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
 			local ok, err = pcall(Squad.keep_armed, step)
-			if not ok then log_("weapons: " .. tostring(err)) end
+			if not ok then if LOGS then log_("weapons: " .. tostring(err)) end end
 			ok, err = pcall(Squad.harder, step)
-			if not ok then log_("harder: " .. tostring(err)) end
+			if not ok then if LOGS then log_("harder: " .. tostring(err)) end end
 			ok, err = pcall(Squad.left_alone, step)
-			if not ok then log_("officers: " .. tostring(err)) end
+			if not ok then if LOGS then log_("officers: " .. tostring(err)) end end
 			ok, err = pcall(Squad.vault_patrol, step)
-			if not ok then log_("vault patrol: " .. tostring(err)) end
+			if not ok then if LOGS then log_("vault patrol: " .. tostring(err)) end end
 			ok, err = pcall(Squad.lift_tick, step)
-			if not ok then log_("elevator: " .. tostring(err)) end
+			if not ok then if LOGS then log_("elevator: " .. tostring(err)) end end
 			ok, err = pcall(Squad.flash_look, step)
-			if not ok then log_("flash grenade: " .. tostring(err)) end
+			if not ok then if LOGS then log_("flash grenade: " .. tostring(err)) end end
 			ok, err = pcall(Squad.lift_after, step)
-			if not ok then log_("elevator: " .. tostring(err)) end
+			if not ok then if LOGS then log_("elevator: " .. tostring(err)) end end
 		end
 	end
 	local ok_pit, why_pit = pcall(Squad.pit_tick, dt)
-	if not ok_pit then log_("PIT: " .. tostring(why_pit)) end
+	if not ok_pit then if LOGS then log_("PIT: " .. tostring(why_pit)) end end
 	local hers = nil
 	if #Spikes.down > 0 then
 		local ok_car, car = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", player(), false)
 		if ok_car and nat(SLOW.N_IN_VEHICLE, player(), false) == true then hers = car end
 	end
 	local ok_sp, why_sp = pcall(Spikes.tick, hers, dt)
-	if not ok_sp then log_("spikes: " .. tostring(why_sp)) end
+	if not ok_sp then if LOGS then log_("spikes: " .. tostring(why_sp)) end end
 	if #Squad.flashes > 0 then
 		local ok_fl, why_fl = pcall(Squad.flash_fly, dt)
-		if not ok_fl then log_("flash grenade: " .. tostring(why_fl)) end
+		if not ok_fl then if LOGS then log_("flash grenade: " .. tostring(why_fl)) end end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
 	if next(Squad.assigned) ~= nil then Squad.icons_follow(dt) end
@@ -4491,10 +4493,10 @@ function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm 
 		if quiet == true and not zone.quiet and not there then zone.armed, zone.triggered = true, false end -- whoever is in it gets the stars at the next look, the others when they walk in
 		if not there and not zone.helicopter then -- its helicopter comes later than the cars (wished by the user)
 			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
-			log_(string.format("helicopter: comes in %.0f s; bank=99", zone.helicopter_cooldown))
+			if LOGS then log_(string.format("helicopter: comes in %.0f s; bank=99", zone.helicopter_cooldown)) end
 		end
 	end
-	log_("[Big One] alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or there and "the units are still after her" or "our units are sent"))
+	if LOGS then log_("[Big One] alarm (" .. why .. "): " .. (not ok and "the units could not be sent: " .. tostring(zone) or there and "the units are still after her" or "our units are sent")) end
 end
 
 -- [END PROTECTED: our police]

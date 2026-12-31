@@ -1,4 +1,12 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+-- ============================================================================
+-- ZED_Bank BIG ONE: ROOMS - which room she is in and who may be there, the badges.
+--   SLOW.room_at(x, y, z) / room_near(x, y, z)  the room, .kind = public, staff, office, security, ...        SLOW.where_text(...)  "17 m, this floor"
+-- Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod). GTA VI + VISE only, see AI_MODDING_CONTEXT.md.
+-- A part of the Big One: only ZED_BigHeist.luau loads it, with E = what the adapter hands over. SLOW, CFG and N are the Big One's OWN
+-- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
+-- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
+-- ============================================================================
 return function(E: any): ()
 local CFG = E.CFG
 local KIT = E.KIT
@@ -60,7 +68,7 @@ function SLOW.room_near(x: number, y: number, z: number): any
 	end
 	return best
 end
-
+-- how far, and which floor
 function SLOW.where_text(x: number, y: number, z: number, m: any): string
 	local up = m.z - z
 	return string.format("%d m, %s", math.floor(math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) + 0.5), up > 2.6 and "upstairs" or up < -2.6 and "downstairs" or "this floor")

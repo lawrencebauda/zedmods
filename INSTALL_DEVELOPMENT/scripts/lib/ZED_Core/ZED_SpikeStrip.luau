@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank SPIKE STRIP - our own: a police cruiser gets in front of her and drops a spike strip from its rear (asked for by the user, 2026-12-31).
 -- The game has no such thing for its police; what is the game's: the strip itself (a prop), the tyres and how a car drives without them.
@@ -18,6 +19,7 @@
 -- Adapted for GTA VI + VISE only (no GTA V / FiveM); read AI_MODDING_CONTEXT.md before changing a native.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted there
 local Sound = require("ZED_Core/ZED_Sound")
 local Input = require("ZED_Core/ZED_Input")
@@ -54,7 +56,7 @@ local said = 0
 local function say(text: string): ()
 	if said < 150 then
 		said += 1
-		log_("spikes: " .. text)
+		if LOGS then log_("spikes: " .. text) end
 	end
 end
 
@@ -67,7 +69,7 @@ local function model(dt: number): any
 		M = { key = ok and type(key) == "string" and key or nil, t = 0.0 }
 		if not M.key or not Props.can_make() then
 			M.bad = true
-			say("not possible with this VISE")
+			if LOGS then say("not possible with this VISE") end
 			return nil
 		end
 		Props.want(M.key)
@@ -76,7 +78,7 @@ local function model(dt: number): any
 	if not Props.loaded(M.key) then
 		if M.t > 20.0 then
 			M.bad = true
-			say("the game does not load " .. Spikes.MODEL .. ", no spike strips")
+			if LOGS then say("the game does not load " .. Spikes.MODEL .. ", no spike strips") end
 		end
 		return nil
 	end
@@ -86,7 +88,7 @@ local function model(dt: number): any
 	local w, d = x1 - x0, y1 - y0
 	if math.max(w, d) < 0.2 or math.max(w, d) > 12.0 then
 		M.bad = true
-		say(string.format("%s has no usable size (%.2f x %.2f m)", Spikes.MODEL, w, d))
+		if LOGS then say(string.format("%s has no usable size (%.2f x %.2f m)", Spikes.MODEL, w, d)) end
 		return nil
 	end
 	M.turned = d > w -- its long side is its y axis: it is turned a quarter
@@ -94,7 +96,7 @@ local function model(dt: number): any
 	M.n = math.clamp(math.ceil(Spikes.WIDE / M.len - 0.15), 1, 3)
 	M.mx, M.my, M.low = (x0 + x1) / 2, (y0 + y1) / 2, z0
 	M.ok = true
-	say(string.format("%s is %.2f x %.2f m, %d side by side", Spikes.MODEL, w, d, M.n))
+	if LOGS then say(string.format("%s is %.2f x %.2f m, %d side by side", Spikes.MODEL, w, d, M.n)) end
 	return M
 end
 
@@ -141,7 +143,7 @@ local function make(L: any, dt: number): boolean
 	if not all and L.wait > 2.0 then
 		local no = 0
 		for _, P in ipairs(L.spots) do if P.no then no += 1 end end
-		say(string.format("%d of %d pieces are there, %d refused by the game", #L.parts, m.n, no))
+		if LOGS then say(string.format("%d of %d pieces are there, %d refused by the game", #L.parts, m.n, no)) end
 		if #L.parts > 0 then -- better a short one than none
 			L.half = #L.parts * m.len / 2
 			return true
@@ -186,8 +188,8 @@ local function put(L: any, q: number): ()
 			G.done = true
 			if not G.found then nat(ON_GROUND, e, false, false) end -- no road found: the game puts it down itself
 			local _, _, now = nat(N.GET_ENTITY_COORDS, e, true)
-			say(string.format("piece %d lies at %.2f %.2f %.2f, the road there is at %s, the car's middle was at %.2f, \"height above ground\" %.2f", i, x, y, tonumber(now) or z,
-				G.found and string.format("%.2f", G.z) or "not found", L.car_z, L.up))
+			if LOGS then say(string.format("piece %d lies at %.2f %.2f %.2f, the road there is at %s, the car's middle was at %.2f, \"height above ground\" %.2f", i, x, y, tonumber(now) or z,
+				G.found and string.format("%.2f", G.z) or "not found", L.car_z, L.up)) end
 		end
 	end
 end
@@ -266,7 +268,7 @@ function Spikes.stop(Z: any, car: any, why: string): ()
 	if J.peel and J.peel.car == car then J.peel = nil end
 	if J.guard and J.guard.car == car then J.guard = nil end
 	if J.car == car then
-		say("he gives it up: " .. why)
+		if LOGS then say("he gives it up: " .. why) end
 		J.off = 3.0
 		shut(J)
 	end
@@ -354,15 +356,15 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		J.by = (side >= 0.0 and 1.0 or -1.0) * (J.flip and -1.0 or 1.0) -- the last one did not get past on that side: the other one
 		J.v, J.s = math.max(v, 3.0), 0.0
 		J.good = math.random() * 100.0 < math.clamp(tonumber(CFG.zone_spikes_accuracy) or 80.0, 0.0, 100.0)
-		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip, it has %d left, he aims %s", math.abs(along), along < 0 and "behind" or "in front of",
-			Spikes.left(car, CFG.zone_spikes_ammo), J.good and "well" or "badly"))
+		if LOGS then say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip, it has %d left, he aims %s", math.abs(along), along < 0 and "behind" or "in front of",
+			Spikes.left(car, CFG.zone_spikes_ammo), J.good and "well" or "badly")) end
 	end
 	J.t += dt
 	J.along = along
 	J.lost = fits and 0.0 or (J.lost or 0.0) + dt -- a short moment (a bump, a corner, she brakes) does not end it
 	if J.t > 14.0 or J.lost > 1.5 then -- it did not work out: another one tries it soon
-		say(string.format("he did not make it: %s after %.1f s, %.0f m %s her, %.1f m to the side, %.1f m higher, he %.0f and she %.0f km/h, %.0f degrees apart, strip %s", fits and "too long" or "lost her", J.t,
-			math.abs(along), along < 0 and "behind" or "in front of", side, z - H.z, v * 3.6, H.v * 3.6, math.deg(math.acos(math.clamp(same, -1.0, 1.0))), M and M.ok and "ready" or "not loaded"))
+		if LOGS then say(string.format("he did not make it: %s after %.1f s, %.0f m %s her, %.1f m to the side, %.1f m higher, he %.0f and she %.0f km/h, %.0f degrees apart, strip %s", fits and "too long" or "lost her", J.t,
+			math.abs(along), along < 0 and "behind" or "in front of", side, z - H.z, v * 3.6, H.v * 3.6, math.deg(math.acos(math.clamp(same, -1.0, 1.0))), M and M.ok and "ready" or "not loaded")) end
 		J.off, J.flip = 3.0, not J.flip
 		shut(J)
 		return false
@@ -381,8 +383,8 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	if m and along >= need and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
 		if drop(car, m) then
 			spent(car)
-			say(string.format("a cruiser drops them %.0f m in front of her, %.1f m to the side (%s), she %.0f km/h, %.1f m of road, it has %d left", along, side, J.good and "in her way" or "badly aimed", H.v * 3.6,
-				m.n * m.len, Spikes.left(car, CFG.zone_spikes_ammo)))
+			if LOGS then say(string.format("a cruiser drops them %.0f m in front of her, %.1f m to the side (%s), she %.0f km/h, %.1f m of road, it has %d left", along, side, J.good and "in her way" or "badly aimed", H.v * 3.6,
+				m.n * m.len, Spikes.left(car, CFG.zone_spikes_ammo))) end
 			if tactics then J.peel = { car = car, t = 1.6, v = J.v, s = J.s, side = side + J.by * 4.0 } end
 		end
 		J.off = math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
@@ -443,7 +445,7 @@ local function wheels(L: any, car: any, hers: boolean): ()
 		L.hit_t = 0.0
 		local whose = hers and "her" or "a car's"
 		if nat(CAN_BURST, car) == false then
-			if not C.proof then say(whose .. " tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end
+			if not C.proof then if LOGS then say(whose .. " tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
 			C.proof = true
 		else
 			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
@@ -465,7 +467,7 @@ local function check(L: any, dt: number): ()
 			pcall(vise.native.call, BURST[1], BURST[2], C.car, C.tyre, more[1], more[2])
 		else
 			table.remove(L.check, i)
-			say(string.format("%s tyre %d was over them: %s (try %d)", C.whose, C.tyre, flat and "flat" or "NOT flat", C.n))
+			if LOGS then say(string.format("%s tyre %d was over them: %s (try %d)", C.whose, C.tyre, flat and "flat" or "NOT flat", C.n)) end
 		end
 	end
 end
@@ -534,7 +536,7 @@ local function player_tick(dt: number): ()
 		L.mine = true
 		spent(P.car)
 		P.off = math.max(1.0, tonumber(CFG.spikes_key_again) or 5.0)
-		say(string.format("she drops them behind her cruiser, %.1f m of road", L.half * 2))
+		if LOGS then say(string.format("she drops them behind her cruiser, %.1f m of road", L.half * 2)) end
 	end
 end
 function Spikes.tick(her: any, dt: number): ()
@@ -543,7 +545,7 @@ function Spikes.tick(her: any, dt: number): ()
 		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then
 			J.off = 5.0
 			shut(J)
-			say("he gave it up: the chase order ended, or he was far behind")
+			if LOGS then say("he gave it up: the chase order ended, or he was far behind") end
 		end
 		if (J.stamp or 0) < (SLOW.frames or 0) - 3600 then Spikes.going[Z] = nil end
 	end
@@ -552,7 +554,7 @@ function Spikes.tick(her: any, dt: number): ()
 		if not L.ready then
 			if L.failed then
 				Spikes.fails += 1
-				say("the game did not make the strip")
+				if LOGS then say("the game did not make the strip") end
 				kill(L.parts)
 				table.remove(Spikes.down, i)
 				continue
@@ -563,7 +565,7 @@ function Spikes.tick(her: any, dt: number): ()
 				continue
 			end
 			L.ready = true
-			if L.mine then say(string.format("hers is there after %.2f s, %d cars near it so far", L.made_t, L.seen or 0)) end
+			if L.mine then if LOGS then say(string.format("hers is there after %.2f s, %d cars near it so far", L.made_t, L.seen or 0)) end end
 			Spikes.fails = 0
 			put(L, 0.0)
 			for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen, and heard

@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: LOOT - the money and gems in the vault: placing the stacks, taking them, what is gone, what comes back.
 --   SLOW.vm_tick(...)  the piles on the tables        SLOW.stack_tick()  whole stacks taken        SLOW.hide_tick(...)  objects of the game that are in the way
@@ -7,6 +8,7 @@
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
+local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
 local Input = require("ZED_Core/ZED_Input")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 return function(E: any): ()
@@ -42,12 +44,12 @@ function SLOW.vm_taken(g: any, o: any): () -- a bundle is gone from its pile: wa
 		if not SLOW.vm_way_ok then
 			SLOW.vm_way_ok = true
 			LOGN.n = 0
-			log_("vault money: the top bundle was taken, " .. Props.TAKE[SLOW.vm_way][1])
+			if LOGS then log_("vault money: the top bundle was taken, " .. Props.TAKE[SLOW.vm_way][1]) end
 		end
 		return
 	end
 	LOGN.n = 0
-	log_(string.format("vault money: bundle %d was taken from under others, %s does not help%s", (o.layer or 0) + 1, Props.TAKE[SLOW.vm_way][1], SLOW.vm_way < #Props.TAKE and ", the other one from now on" or ""))
+	if LOGS then log_(string.format("vault money: bundle %d was taken from under others, %s does not help%s", (o.layer or 0) + 1, Props.TAKE[SLOW.vm_way][1], SLOW.vm_way < #Props.TAKE and ", the other one from now on" or "")) end
 	for _, h in SLOW.sg do for _, q in ipairs(h) do if q ~= o then SLOW.vm_block(q, false) end end end
 	SLOW.vm_way, SLOW.vm_way_ok = SLOW.vm_way + 1, nil
 end
@@ -96,19 +98,19 @@ function SLOW.stack_tick(): ()
 			local d = rest()
 			took()
 			SLOW.nat_got(n * 4000)
-			log_(string.format("whole stacks: %d pieces banked, %d removed here; %d stacks left", n, d, #SLOW.sg))
+			if LOGS then log_(string.format("whole stacks: %d pieces banked, %d removed here; %d stacks left", n, d, #SLOW.sg)) end
 		elseif lost and lost.x and dist(px, py, pz, lost.x, lost.y, lost.z) > 3.5 then
 			local d = rest()
 			if f.spot then SLOW.vm_lost[f.spot] = true end
 			LOGN.n = 0
-			log_(string.format("vault money: a stack of table %s went by itself (%d pieces were left), it comes back", tostring(f.spot), d))
+			if LOGS then log_(string.format("vault money: a stack of table %s went by itself (%d pieces were left), it comes back", tostring(f.spot), d)) end
 		else
 			SLOW.sg_wait[g] = (SLOW.sg_wait[g] or 0) + 1
 			waits = true
 			if SLOW.sg_wait[g] >= 12 then
 				SLOW.sg_wait[g] = nil
 				LOGN.n = 0
-				log_(string.format("whole stacks: %d piece(s) gone, nothing banked for this stack: %d stay", #g - #left, #left))
+				if LOGS then log_(string.format("whole stacks: %d piece(s) gone, nothing banked for this stack: %d stay", #g - #left, #left)) end
 				if #left == 0 then rest() took()
 				else
 					local free = g.free
@@ -147,7 +149,7 @@ function SLOW.vm_release(g: any, why: string): ()
 		if not SLOW.vm_enough then
 			SLOW.vm_enough = true
 			LOGN.n = 0
-			log_("vault money: enough loose bundles, the other piles stay stacked and can be taken there")
+			if LOGS then log_("vault money: enough loose bundles, the other piles stay stacked and can be taken there") end
 		end
 		return
 	end
@@ -162,7 +164,7 @@ function SLOW.vm_release(g: any, why: string): ()
 	SLOW.vm_freed = (SLOW.vm_freed or 0) + 1
 	if SLOW.vm_freed <= 12 then
 		LOGN.n = 0
-		log_(string.format("vault money: pile %d of table %s belongs to the game's physics now, %d bundles (%s)", (g[1] and g[1].pile or 0) + 1, tostring(g[1] and g[1].spot), n, why))
+		if LOGS then log_(string.format("vault money: pile %d of table %s belongs to the game's physics now, %d bundles (%s)", (g[1] and g[1].pile or 0) + 1, tostring(g[1] and g[1].spot), n, why)) end
 	end
 end
 function SLOW.vm_physics(ped, x: number, y: number, z: number, dt: number): ()
@@ -216,7 +218,7 @@ function SLOW.vm_dims(): (number, number, number, number)
 	local ok = w > 0.03 and w < 0.5 and d > 0.03 and d < 0.5 and h > 0.01 and h < 0.2 and math.abs(low) < 0.2
 	if not SLOW.vm_told then
 		SLOW.vm_told = true
-		log_(string.format("vault money: piece size %.3f x %.3f x %.3f, lowest %.3f%s", w, d, h, low, ok and "" or " - not usable, using guesses"))
+		if LOGS then log_(string.format("vault money: piece size %.3f x %.3f x %.3f, lowest %.3f%s", w, d, h, low, ok and "" or " - not usable, using guesses")) end
 	end
 	if not ok then return 0.16, 0.10, 0.04, 0.0 end
 	return w, d, h, low
@@ -385,7 +387,7 @@ function SLOW.vm_put(ped, s: any): number
 		end
 		if base then break end
 	end
-	if not base then log_("vault money: the holder did not spawn at table " .. s.id) return 0 end
+	if not base then if LOGS then log_("vault money: the holder did not spawn at table " .. s.id) end return 0 end
 	SLOW.vm_base[s.id], SLOW.vm_old[s.id] = base, nil
 	SLOW.MINE[base] = true
 	Props.hold(base, true)
@@ -440,7 +442,7 @@ function SLOW.vm_put(ped, s: any): number
 	SLOW.stack_save()
 	SLOW.vm_chk[s.id] = { try = SLOW.vm_chk[s.id] and SLOW.vm_chk[s.id].try or 0, built = true, need = need }
 	LOGN.n = 0
-	log_(string.format("vault money: table %d: %d of %d pieces ($%d), %d rounds, %d old and %d late pieces removed", s.id, total, need, total * 4000, tries, wiped, extra))
+	if LOGS then log_(string.format("vault money: table %d: %d of %d pieces ($%d), %d rounds, %d old and %d late pieces removed", s.id, total, need, total * 4000, tries, wiped, extra)) end
 	return total
 end
 function SLOW.vm_check(ped, s: any): ()
@@ -465,8 +467,8 @@ function SLOW.vm_check(ped, s: any): ()
 	end
 	if c.built then gone += math.max(0, c.need - all) end
 	LOGN.n = 0
-	log_(string.format("vault money: check table %d: %d pieces, %d gone, %d loose, %d out of place, holder %s", s.id, all, gone, loose, off,
-		base and nat(N.ENTITY_EXISTS, base) == true and "ok" or "missing"))
+	if LOGS then log_(string.format("vault money: check table %d: %d pieces, %d gone, %d loose, %d out of place, holder %s", s.id, all, gone, loose, off,
+		base and nat(N.ENTITY_EXISTS, base) == true and "ok" or "missing")) end
 	if gone + loose + off == 0 or c.try >= 3 then SLOW.vm_chk[s.id] = nil return end
 	c.try += 1
 	if c.try == 1 and gone + loose == 0 then
@@ -492,7 +494,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	if not SLOW.vm_clean then
 		local okt, last = pcall(vise.storage.get, "vm_trail")
 		LOGN.n = 0
-		if okt and last ~= nil then log_("vault money: the last session ended at " .. tostring(last)) end
+		if okt and last ~= nil then if LOGS then log_("vault money: the last session ended at " .. tostring(last)) end end
 	end
 	if not SLOW.vm_clean then
 		SLOW.vm_clean = true
@@ -508,7 +510,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		end
 		SLOW.vm_busy = false
 		LOGN.n = 0
-		if n > 0 then log_(string.format("vault money: %d objects from before the reload removed", n)) end
+		if n > 0 then if LOGS then log_(string.format("vault money: %d objects from before the reload removed", n)) end end
 		return
 	end
 	SLOW.vm_done = SLOW.vm_done or {}
@@ -521,7 +523,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 				SLOW.stack_save()
 				SLOW.vm_busy = false
 				SLOW.vm_done[s.id], SLOW.vm_chk[s.id] = nil, nil
-				if not ok then log_("vault money: " .. tostring(err)) end
+				if not ok then if LOGS then log_("vault money: " .. tostring(err)) end end
 				return
 			end
 		end
@@ -533,7 +535,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 			SLOW.vm_busy = true
 			local ok, err = pcall(SLOW.vm_check, ped, s)
 			SLOW.vm_busy = false
-			if not ok then SLOW.vm_chk[s.id] = nil log_("vault money: " .. tostring(err)) end
+			if not ok then SLOW.vm_chk[s.id] = nil if LOGS then log_("vault money: " .. tostring(err)) end end
 		end
 	end
 	for id in SLOW.vm_lost do
@@ -563,7 +565,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 			SLOW.vm_busy = false
 			SLOW.vm_done[s.id], SLOW.vm_chk[s.id] = nil, nil
 			LOGN.n = 0
-			log_(string.format("vault money: table %d put away (other floor), $%d left on it", s.id, SLOW.vm_need(s) * 4000))
+			if LOGS then log_(string.format("vault money: table %d put away (other floor), $%d left on it", s.id, SLOW.vm_need(s) * 4000)) end
 			live = 0
 			for _, g in SLOW.sg or {} do live += #g end
 		end
@@ -575,7 +577,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		if SLOW.vm_full ~= live then
 			SLOW.vm_full = live
 			LOGN.n = 0
-			log_(string.format("vault money: table %d waits, %d pieces are out (limit %d)", best.id, live, SLOW.VM_MAX))
+			if LOGS then log_(string.format("vault money: table %d waits, %d pieces are out (limit %d)", best.id, live, SLOW.VM_MAX)) end
 		end
 		return
 	end
@@ -585,7 +587,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		if SLOW.vm_tight ~= live then
 			SLOW.vm_tight = live
 			LOGN.n = 0
-			log_(string.format("vault money: table %d waits, the game has %d of %d places for objects free", best.id, room, all or 0))
+			if LOGS then log_(string.format("vault money: table %d waits, the game has %d of %d places for objects free", best.id, room, all or 0)) end
 		end
 		return
 	end
@@ -593,6 +595,6 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	SLOW.vm_done[best.id], SLOW.vm_busy = true, true
 	local ok, err = pcall(SLOW.vm_put, ped, best)
 	SLOW.vm_busy = false
-	if not ok then log_("vault money: " .. tostring(err)) end
+	if not ok then if LOGS then log_("vault money: " .. tostring(err)) end end
 end
 end

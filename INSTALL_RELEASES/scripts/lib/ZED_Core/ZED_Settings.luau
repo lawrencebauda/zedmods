@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -64,8 +65,6 @@ return {
 	-- Developer tools and global behaviour. Leave off for normal play.
 	-- ========================================================================
 	general = {
-		mapping_menu = false, -- F9 mapping menu (add or fix a vault yourself). Set true to turn it on
-		map_key = "F9", -- opens the mapping menu (F7 is the game's first-person switch)
 		flow_animations = true, -- no pause between her last step and an animation (cards, PC, roof alarm, breaching charge, drill at Yasmani's); false = she stops first, as before
 		pause_in_missions = true, -- during a game (story) mission the mod stays out of the way; a robbery already running goes on
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
@@ -294,7 +293,7 @@ return {
 		pc_wipes_cameras = true, -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
 		pc_radius = 1.2, -- how close to the security PC you must be to cut the alarm there
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
-		heist_seconds = 80, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
+		heist_seconds = 80, -- (the testing time: ZED_Debug.luau) countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
 		bank_radius = 45.0, -- only for vaults with no area points: "in the bank" within this distance of the door
@@ -305,7 +304,7 @@ return {
 	-- Lifetime, warning blink and the bank-by-bank zone geometry.
 	-- ========================================================================
 	red_zone = {
-		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
+		red_zone_seconds = 300, -- (the testing time: ZED_Debug.luau) AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
@@ -531,7 +530,7 @@ return {
 		card_focus_ring_alpha = 0.17, -- how strong these rings are, 0 to 1 (0.15 = like the game's own)
 		door_relock_seconds = 1.0, -- a rammed door (rammable = true) starts to close after this long; it is locked the moment it is shut (0 = at once)
 		-- ----------------------------------------------------------------------------------------------------------
-		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is only for finding it.
+		-- DOORS of the Big One. One line per door; the name (D1, X1 ...) is what the ESP and the log show.
 		-- ORDER: D = heist doors, X = the other doors; both floor by floor from the basement up, neighbours next to each other.
 		--   locked    true  = the door is kept locked and opens only the ways switched on below
 		--             false = the door is always open, the three switches below do nothing
@@ -557,7 +556,7 @@ return {
 		--            card, snap gun, kick  -> all three true
 		-- id = the game's own number for that one door: do not change it. x, y, z, h = the spot and direction in front of the door,
 		-- for reference only. For doors you add from the scan (X1, X2 ...) x, y, z = the middle of the door, and they are used. D18 and D19 share one spot.
-		--   modded    false = the mod leaves the door exactly as the game has it (all X doors start like this)
+		--   modded    false = the mod leaves the door exactly as the game has it, the ESP only shows it (all X doors start like this)
 		--             true  = the mod controls the door with the switches on its line. Works on D and X doors; a D door with false drops out of the heist
 		-- PROMPTS: USE SNAP GUN (with its mini-game) and BREAK OPEN are the game's own; snap_gun = true asks the game for them on that door. The mod
 		-- adds only the card (TAP / USE) and "... NEEDED" where the game offers nothing.

@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -65,6 +66,7 @@
 -- ============================================================================
 -- ZED_BankHeist alarm transition and dispatch trigger.
 local Core = require("ZED_Core/ZED_Core") -- the mother file: settings, natives, log, helpers
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Sound = require("ZED_Core/ZED_Sound")
 local NPC = require("ZED_Core/ZED_NPC") -- customers, staff, guards, witnesses
 
@@ -84,7 +86,7 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 	-- restart the discovery window, or rescan/reissue the initial evacuation.
 	-- A new robbery clears NPC.evac separately when its state is initialized.
 	NPC.evacuate(vi)
-	log_("bank alarm: vault " .. vi)
+	if LOGS then log_("bank alarm: vault " .. vi) end
 	if not quiet then -- quiet: no bank_zone.wav
 		local rv = VAULTS[vi]
 		if rv and rv.door then

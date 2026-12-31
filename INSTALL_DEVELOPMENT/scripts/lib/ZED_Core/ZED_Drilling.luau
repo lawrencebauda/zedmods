@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank DRILLING - the drill on the vault door: placing it, the shaking, the mini-game with the two rings, stopping, the finished vault.
 --
@@ -14,6 +15,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Notice = require("ZED_Core/ZED_Notice")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Input = require("ZED_Core/ZED_Input")
@@ -68,7 +70,7 @@ local function apply_drill_rot(h, ped_heading: number): ()
 			end
 			if ROT_DEG ~= nil then
 				pcall(vise.storage.set, "rot_unit", ROT_DEG and "deg" or "rad")
-				log_("drill rotation unit: " .. (ROT_DEG and "degrees" or "radians"))
+				if LOGS then log_("drill rotation unit: " .. (ROT_DEG and "degrees" or "radians")) end
 			end
 		end
 	end
@@ -126,7 +128,7 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 		local near, ahead, side = Drilling.nearest(ped, spot)
 		if ahead > -0.5 and ahead < 0.2 and math.abs(side) < Drilling.SIDE then stay = 0.7 end -- at the door already: she does not walk
 		spot = near
-		log_(string.format("drill: %.2f m to go to the door, %.2f m to the right: %s", ahead, side, stay and "she stays there" or "she walks up"))
+		if LOGS then log_(string.format("drill: %.2f m to go to the door, %.2f m to the right: %s", ahead, side, stay and "she stays there" or "she walks up")) end
 	end
 	Drilling.going = true
 	nat(N.REQ_ANIM_DICT, j32(DRILL_DICT)) -- loaded while she walks, or she would wait for it at the door
@@ -135,22 +137,22 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 		face = { x = spot.x - math.sin(spot.h) * 50.0, y = spot.y + math.cos(spot.h) * 50.0, z = spot.z },
 		done = function(ok: boolean, info: any)
 			if ok then
-				log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found"))
+				if LOGS then log_(string.format("drill: she stands at the door, %.2f m from the exact spot, surface %s", info.gap or 0.0, spot.surface and string.format("%.2f m from the vault's spot", spot.surface) or "not found")) end
 				if CFG.enter_anim or not CFG.drill_anim then Animation.settle(ped, spot, Drilling.clock, 0.3)
 				else
 					ANIM_STATE.kneel_h = spot.h
 					local to, ahead = Drilling.nearest(ped, spot)
 					if not stay and not info.flow and math.abs(ahead) > 0.08 then Animation.settle(ped, to, Drilling.clock, 0.4) end
-					if info.flow then log_(string.format("drill: out of the walk into the kneeling after %.1f s, %.2f m before the spot, %.0f degrees to turn", info.walked, ahead, info.turn)) end
+					if info.flow then if LOGS then log_(string.format("drill: out of the walk into the kneeling after %.1f s, %.2f m before the spot, %.0f degrees to turn", info.walked, ahead, info.turn)) end end
 				end
 				local fine, err = pcall(start)
-				if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
+				if not fine then if LOGS then log_("drill: " .. tostring(err)) end Drilling.scene_end() end
 			else
 				Drilling.at = nil
 				local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 				if not info.cancelled and type(x) == "number" and (x - spot.x) ^ 2 + (y - spot.y) ^ 2 < 2.25 then
 					-- something is in her way (a chair ...), but she is close: eased onto the spot, or she could never drill here
-					log_("drill: she did not get to the spot by herself, eased there")
+					if LOGS then log_("drill: she did not get to the spot by herself, eased there") end
 					local hands = Animation.hands(ped)
 					hands:holster()
 					Animation.settle(ped, spot, Drilling.clock, 0.7)
@@ -164,7 +166,7 @@ function Drilling.scene(ped: any, v: any, start: any): () -- start() runs when s
 						end)
 					end }
 					local fine, err = pcall(start)
-					if not fine then log_("drill: " .. tostring(err)) Drilling.scene_end() end
+					if not fine then if LOGS then log_("drill: " .. tostring(err)) end Drilling.scene_end() end
 				end
 			end
 			Drilling.going = false
@@ -180,7 +182,7 @@ end
 local function spawn_drill_prop(ped): ()
 	if not CFG.drill_prop then return end
 	if not Props.can_make() then
-		log_("drill prop: VISE::_CREATE_OBJECT not available (VISE older than 0.5.2)")
+		if LOGS then log_("drill prop: VISE::_CREATE_OBJECT not available (VISE older than 0.5.2)") end
 		return
 	end
 	do
@@ -198,7 +200,7 @@ local function spawn_drill_prop(ped): ()
 				if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
 					nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1, over = not CFG.enter_anim and -1.0 or nil }))
 				end
-				log_(string.format("kneel: sideways correction %.2f m", -lat))
+				if LOGS then log_(string.format("kneel: sideways correction %.2f m", -lat)) end
 			end
 		end
 	end
@@ -222,16 +224,16 @@ local function spawn_drill_prop(ped): ()
 					if ANIM_STATE.playing and ANIM_STATE.clip ~= "" then
 						nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(j32(DRILL_DICT), j32(ANIM_STATE.clip), { name = "loop", dur = -1, flags = 1, over = not CFG.enter_anim and -1.0 or nil }))
 					end
-					log_(string.format("kneel: moved from %.2f to %.2f m", d, CFG.kneel_dist))
+					if LOGS then log_(string.format("kneel: moved from %.2f to %.2f m", d, CFG.kneel_dist)) end
 				end
 				px, py = px + math.cos(Drilling.anchor.h) * CFG.drill_side, py + math.sin(Drilling.anchor.h) * CFG.drill_side
-				log_(string.format("drill prop: surface %.2f m ahead", d))
+				if LOGS then log_(string.format("drill prop: surface %.2f m ahead", d)) end
 			end
 		end
 	end
 	local old = SLOW.closest_old(px, py, pz, 0.3, DRILL_PROP_KEY)
 	if not Props.make(DRILL_PROP_KEY, px, py, pz) then
-		log_("drill prop: spawn request refused")
+		if LOGS then log_("drill prop: spawn request refused") end
 		return
 	end
 	for _ = 1, 180 do
@@ -243,14 +245,14 @@ local function spawn_drill_prop(ped): ()
 			apply_drill_rot(h, Drilling.anchor.h)
 			Props.solid(h, false)
 			nat(N.PLAY_SCRIPTED_ANIM, h, anim_params(j32(DRILL_DICT), j32(DRILL_PROP_CLIP), { name = "loop", dur = -1, flags = 1 }))
-			log_(string.format("drill prop: placed at (%.2f, %.2f, %.2f)", px, py, pz))
+			if LOGS then log_(string.format("drill prop: placed at (%.2f, %.2f, %.2f)", px, py, pz)) end
 			for _ = 1, 10 do vise.wait(0) end
-			log_("drill prop: own clip playing=" .. tostring(nat(N.IS_PLAYING_ANIM, h, j32(DRILL_DICT), j32(DRILL_PROP_CLIP), 3)))
+			if LOGS then log_("drill prop: own clip playing=" .. tostring(nat(N.IS_PLAYING_ANIM, h, j32(DRILL_DICT), j32(DRILL_PROP_CLIP), 3))) end
 			PROP.fresh = true
 			return
 		end
 	end
-	log_("drill prop: spawned object not found")
+	if LOGS then log_("drill prop: spawned object not found") end
 end
 -- [END PROTECTED: place at the door and drill]
 
@@ -361,7 +363,7 @@ local function mg_tick(dt: number): string
 			MG.jam = CFG.mg_jam_seconds
 			MG.jammed_now = true
 			S.progress = math.max(0, S.progress - 0.10)
-			if not (UI and CFG.native_gauges) then Notice.show("drill_jammed") else log_("the drill jammed") end
+			if not (UI and CFG.native_gauges) then Notice.show("drill_jammed") else if LOGS then log_("the drill jammed") end end
 		end
 	end
 	return string.format(TEXT.drill_progress, math.floor(S.progress * 100),
@@ -411,7 +413,7 @@ local function open_vault(ped, vi: number): ()
 	Shop.save_kit()
 	SLOW.cooldown[tostring(vi)] = CFG.robbery_cooldown_seconds
 	pcall(vise.storage.set, "cooldown", SLOW.cooldown)
-	log_("vault " .. vi .. " is open") -- no notice, as wished (2026-12-31)
+	if LOGS then log_("vault " .. vi .. " is open") end -- no notice, as wished (2026-12-31)
 	S.robbed[vi] = true
 	SLOW.first_start(vi) -- the very first bank: it counts (and is saved) only after timer, officers and getaway, see ZED_BankState.luau
 	S.pending_open = vi

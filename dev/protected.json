@@ -1,19 +1,19 @@
 {
  "walking up to it": {
   "file": "ZED_Animation.luau",
-  "sha256": "701901a9aeee37974fa1b11bce9113ae1c9a557cba5180fe662b3079371209e2"
+  "sha256": "c88b921c4436acacc849de4e40c3e299bd5df18ba918da3581fd531551430b67"
  },
  "fallback numbers of our police": {
   "file": "ZED_CopDeployments.luau",
-  "sha256": "df680ea3fab92c529365f6f6637d151996caf7b2e80199bd37013c176fe8a395"
+  "sha256": "c6dde563525f59234c6d5f3cfc711dec385d3a6213946e289c7d4c16cc24d376"
  },
  "our police": {
   "file": "ZED_DeathSquad.luau",
-  "sha256": "5a0b6a8142a967b47be9e4d5a032b97c68cc81c1e3b089d191113ef31dd010a3"
+  "sha256": "3a2f1efa5aad93ac863256c0e264812e57a946112cb562be9cb6fb64bad07ecf"
  },
  "place at the door and drill": {
   "file": "ZED_Drilling.luau",
-  "sha256": "9ea67f7cd32b01effbbffbaa1dae9f3e2b4b129b3a0e42d7575b764d4a626251"
+  "sha256": "7dfbb97d480aad3a87495ee5282d7eb96023f8824081fd82da8d8ea42282d979"
  },
  "standing up": {
   "file": "ZED_Drilling.luau",
@@ -21,7 +21,7 @@
  },
  "kneeling and drilling clips": {
   "file": "ZED_RuntimeDrills.luau",
-  "sha256": "4bed31f64099b82c4d9626c057ed6bf11def094694ffd28edf7948c44857b0f4"
+  "sha256": "ae4a7a06f25817f43cd41668221faf09fab60dd315edb9fb6a45944ceee89a87"
  },
  "numbers of the drilling animation": {
   "file": "ZED_Settings.luau",
@@ -29,7 +29,7 @@
  },
  "numbers of our police": {
   "file": "ZED_Settings.luau",
-  "sha256": "cae8f5378c23295a8988547e00df61ce135fb66427aece930b9ccea3f742c860"
+  "sha256": "a5cd33727e6be8d61b94938c100397907483588fd1478d54bbb7a9a4ac143d82"
  },
  "numbers of the helicopter": {
   "file": "ZED_Settings.luau",

@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- REFERENCE-ONLY WARNING (for AIs and modders): "reference/BANK HEIST MOD (ORIGINAL)/" is an untouched copy of
 -- Bank Heist Mod v1.1.0 by SIEMIPIER, kept ONLY to compare against. This repository builds a CUSTOM version
@@ -64,12 +65,13 @@ local PARTS = {
 	require("ZED_Core/ZED_BigCards"),
 	require("ZED_Core/ZED_BigPuzzles"),
 	require("ZED_Core/ZED_BigDoors"),
-	require("ZED_Core/ZED_ESP").big_one,
+	require("ZED_Core/ZED_DoorList").big_one, -- and the labels of ZED_Debug.luau, if it is there
 	require("ZED_Core/ZED_BigRooms"),
 	require("ZED_Core/ZED_NPC").big_one,
 	require("ZED_Core/ZED_BigBreach"),
 }
 
+local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
 return function(E: any): ()
 local Notice = require("ZED_Core/ZED_Notice")
 local ACQ = E.ACQ
@@ -134,8 +136,8 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 			SLOW.lift_save()
 			L.set = nil
 			LOGN.n = 0
-			log_(string.format("elevator: 0x%08X, got in at %.2f, %.2f, %.2f on floor %s, vault is floor %d, roof is floor %d, car at %s", id % 4294967296, x, y, z,
-				tostring(f), L.vault, L.roof, L.cx and string.format("%.2f, %.2f, %.2f", L.cx, L.cy, L.cz) or "?"))
+			if LOGS then log_(string.format("elevator: 0x%08X, got in at %.2f, %.2f, %.2f on floor %s, vault is floor %d, roof is floor %d, car at %s", id % 4294967296, x, y, z,
+				tostring(f), L.vault, L.roof, L.cx and string.format("%.2f, %.2f, %.2f", L.cx, L.cy, L.cz) or "?")) end
 		end
 		L.inside = inside
 		-- the notice about the card: once per visit. A new visit = she was out on the street for 10 s (as wished by the user)
@@ -161,7 +163,7 @@ SLOW.SONG = { id = "0x2CBB0CADF6E3B17B", t = 0 } :: any
 -- name = a notice of ZED_Notice.luau; in the release only in the log
 function SLOW.say_dev(name: string, ...: any): ()
 	if RELEASE then
-		log_(Notice.words(name, ...))
+		if LOGS then log_(Notice.words(name, ...)) end
 	else
 		Notice.show(name, ...)
 	end
@@ -183,7 +185,7 @@ function SLOW.song_play(x: number, y: number, z: number): boolean
 		if ok and type(v) == "number" and v ~= 0 then SLOW.SONG.voice = v break end
 	end
 	LOGN.n = 0
-	log_("vault song: " .. (SLOW.SONG.voice and ("playing " .. path) or ("not played (check custom file path: " .. path .. ")")))
+	if LOGS then log_("vault song: " .. (SLOW.SONG.voice and ("playing " .. path) or ("not played (check custom file path: " .. path .. ")"))) end
 	return SLOW.SONG.voice ~= nil
 end
 function SLOW.song_there(): boolean
@@ -243,7 +245,7 @@ function SLOW.mark_drop(): ()
 		pcall(vise.native.call, "0xB8555AB50D3C3625", "buf->", b)
 		local left = SLOW.mark_there(M.id)
 		LOGN.n = 0
-		log_("map: the bank's marker " .. (left and "could not be removed" or "removed"))
+		if LOGS then log_("map: the bank's marker " .. (left and "could not be removed" or "removed")) end
 		if left then return end
 		M.id = nil
 		pcall(vise.storage.set, "big_mark", { look = M.look })
@@ -288,13 +290,13 @@ function SLOW.mark_tick(dt: number): ()
 	LOGN.n = 0
 	if not id then
 		M.t = 60.0
-		log_("map: no marker for the big bank")
+		if LOGS then log_("map: no marker for the big bank") end
 		return
 	end
 	M.id = id
 	pcall(vise.native.call, "0xDDBB343E2839E45E", "i32,u32->", id, M.name)
 	pcall(vise.storage.set, "big_mark", { look = M.look, id = id })
-	log_(string.format("map: the big bank is marked, look %s, number %d, box %s", M.look, id, tostring(M.vol)))
+	if LOGS then log_(string.format("map: the big bank is marked, look %s, number %d, box %s", M.look, id, tostring(M.vol))) end
 end
 SLOW.NAT = { t = 0.0, lit = 0x1FB50A82, desc = vise.joaat("bhm_big_card"), pick = nil } :: any
 SLOW.NAT.banks = { 0xC55CCA6C, 0x07B6E194, 0xF11A988D, 0x7E8E1A62, 0x9DAAA2F6, 0x22C7CE5A, 0x6F955EDD, 0x2B180578, 0x0C2F516B, 0xB23735CD, 0x1566072A, 0xE9F95DF9, 0x4E0EF11D, 0x1DCAC6D7, 0xA1EAC464, 0x03AA7058, 0x2B79E9B6, 0xED362A35, 0xA973392D, 0x9B0E2588 }

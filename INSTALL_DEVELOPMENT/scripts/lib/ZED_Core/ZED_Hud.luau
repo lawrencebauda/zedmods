@@ -1,6 +1,7 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank HUD - everything the mod draws on the screen: status lines, badges, messages, drill rings, hacking, countdown, Yasmani's list, helicopter
--- marker. (Prompts: ZED_CustomPrompt.luau. Labels, borders: ZED_ESP.luau.)
+-- marker. (Prompts: ZED_CustomPrompt.luau. Labels, borders: ZED_Debug.luau.)
 --
 --   local Hud = require("ZED_Core/ZED_Hud")
 --   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau
@@ -18,6 +19,7 @@
 -- of parts of this code, changed for ZED_BankHeist.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Notice = require("ZED_Core/ZED_Notice") -- the words and fonts of every notice
@@ -222,7 +224,7 @@ if UI then
 			B.wait, B.tries = 1.0, B.tries + 1
 			local ok, key, why = pcall(g.picture_load, "ZED_Images/badges.png", "ZED_Bank_badges_2x2")
 			if ok and type(key) == "string" then B.pic = { key = key, name = "ZED_Bank_badges_2x2" }
-			elseif B.tries == 1 then log_("badges picture not loaded: " .. tostring(ok and why or key)) end
+			elseif B.tries == 1 then if LOGS then log_("badges picture not loaded: " .. tostring(ok and why or key)) end end
 			return B.pic
 		end
 		UI.hud(function(dt: number)
@@ -286,7 +288,7 @@ function ACQ.say(title: string, sub: string?, warn: boolean?): ()
 end
 
 local function toast(msg: string): ()
-	log_(msg)
+	if LOGS then log_(msg) end
 	if UI then
 		ACQ.say("Bank Heist", (string.gsub(msg, "%*%*", "")))
 		ACQ.m.len, ACQ.m.t = 5.0, 5.0
@@ -297,7 +299,7 @@ local function toast(msg: string): ()
 end
 function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): ()
 	if UI then
-		log_(plain)
+		if LOGS then log_(plain) end
 		ACQ.say(title, sub, warn)
 	else
 		toast(plain)
@@ -342,7 +344,7 @@ local function notice(title: string, text: string): ()
 		S.toast = title .. ": " .. text
 		S.toast_t = 8.0
 	end
-	log_(title .. ": " .. text)
+	if LOGS then log_(title .. ": " .. text) end
 end
 
 -- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
@@ -359,7 +361,7 @@ end
 function Hud.yasmani(words: any): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
-	log_("Yasmani: " .. all)
+	if LOGS then log_("Yasmani: " .. all) end
 	if not UI or CARD.step < 0 then notice("Yasmani", all) return end -- the pictures did not load: the plain notice
 	CARD.pages, CARD.len = {}, 0.0
 	for i, text in ipairs(texts) do
@@ -390,20 +392,20 @@ local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 } -- item = seconds th
 -- phone sounds VISE can play are that one, the ring and the hang-up; BuckMe's own has no known name.
 function Hud.paid(): () -- the payment sound alone
 	local ok, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
-	if not ok or played == false or played == 0 then log_("payment sound: not played (" .. tostring(played) .. ")") end
+	if not ok or played == false or played == 0 then if LOGS then log_("payment sound: not played (" .. tostring(played) .. ")") end end
 end
 function Hud.item(text: string, paid: boolean?): ()
 	local ok, id, why = false, nil, "vise.gameui is missing"
 	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
 	local shown = ok and type(id) == "number"
-	log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")"))
+	if LOGS then log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")")) end
 	if shown then FUNDS.t, FUNDS.item = 0.0, 6.0 else ACQ.say(text) end
 	if paid then Hud.paid() end
 end
 
 -- The red line when she cannot pay, with ZED_Sounds/ERROR.wav. Drawn here with the game's font in the place of its "+N" line: its own message line has no proven way to turn red.
 function Hud.no_funds(price: string): ()
-	log_("not enough funds: " .. price .. " needed")
+	if LOGS then log_("not enough funds: " .. price .. " needed") end
 	Sound.error()
 	if not UI then toast(TEXT.no_funds) return end
 	ACQ.m.t = 0
@@ -548,7 +550,7 @@ if UI then
 				GRING.attempts += 1
 				GRING.wait = 1.0
 				if GRING.attempts >= 5 then
-					log_("[ZED_BankHeist] ring texture unavailable after 5 attempts: " .. file)
+					if LOGS then log_("[ZED_BankHeist] ring texture unavailable after 5 attempts: " .. file) end
 					GRING.load_index += 1
 					GRING.attempts = 0
 				end
@@ -797,7 +799,7 @@ if UI then
 				if ok and pic then
 					CARD.man = pic
 				else
-					log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead")
+					if LOGS then log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead") end
 					CARD.step, CARD.t = -1, 0.0
 					notice("Yasmani", CARD.words)
 				end
@@ -922,7 +924,7 @@ if UI then
 			local ok, why = pcall(card, dt)
 			if ok then return end
 			-- never lose his words, whatever goes wrong
-			log_("Yasmani's card failed: " .. tostring(why))
+			if LOGS then log_("Yasmani's card failed: " .. tostring(why)) end
 			CARD.step, CARD.t = -1, 0.0
 			notice("Yasmani", CARD.words)
 		end)
@@ -1170,21 +1172,6 @@ if UI then
 		return st.v * st.v * (3 - 2 * st.v), away
 	end
 	local clock_away, list_away = {}, {}
-	local count_text = ""
-	UI.hud(function(dt: number)
-		if CFG.show_officer_count ~= true or not SLOW.first_count or (UI.busy and UI.busy()) then return end
-		local n, need = SLOW.first_count()
-		if n then count_text = string.format(TEXT.officers, n, need) end
-		local shown = SLOW.ease("officers", n ~= nil, dt)
-		if shown <= 0 then return end
-		local Draw, c = UI.draw, LOOK.count_color
-		local x, y = Draw.width() - LOOK.count_from_right, LOOK.count_y
-		local o = { size = Draw.cap_size and Draw.cap_size(LOOK.count_size, "plain") or LOOK.count_size / 0.7, face = "plain", align = "right",
-			capline = true, color = { 0, 0, 0, 0.85 * shown } }
-		for _, d in ipairs({ { -1.5, -1.5 }, { 1.5, -1.5 }, { -1.5, 1.5 }, { 1.5, 1.5 } }) do Draw.text(count_text, x + d[1], y + d[2], o) end
-		o.color = { c[1], c[2], c[3], (c[4] or 1) * shown }
-		Draw.text(count_text, x, y, o)
-	end)
 	UI.hud(function(dt: number)
 		if SLOW.bang_screen then pcall(SLOW.bang_screen, UI.draw) end -- the breaching charge on the vault door: its countdown
 		local T = SLOW.heist
@@ -1322,14 +1309,14 @@ if UI then
 				rotor_attempted = true
 				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Images/heli_spin.png")
 				if ok_rotor then rotor = rotor_result end
-				if not rotor then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/heli_spin.png") end
+				if not rotor then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/heli_spin.png") end end
 				return
 			end
 			if not arrow_attempted then
 				arrow_attempted = true
 				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Images/arrow_spin.png")
 				if ok_arrow then arrow = arrow_result end
-				if not arrow then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/arrow_spin.png") end
+				if not arrow then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/arrow_spin.png") end end
 				return
 			end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0

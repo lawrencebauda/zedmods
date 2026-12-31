@@ -111,7 +111,7 @@ def run(folder):
             if r.returncode or not made.exists():
                 sys.exit(f"{path.name}: darklua: {r.stdout}{r.stderr}")
             text = hide(made.read_text(encoding="utf-8"), path.name)
-            path.write_text(HEAD + text, encoding="utf-8", newline="\n")
+            path.write_text((HEAD if not text.startswith("--[[ ZED_BankHeist (c)") else "") + text, encoding="utf-8", newline="\n")
             if path.stat().st_size > 256 * 1024:
                 sys.exit(f"{path.name}: over 256 KiB, VISE would not load it")
             done += 1

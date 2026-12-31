@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.230**: it plays the same, only the testing parts were moved.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -41,9 +41,18 @@ Open PowerShell in the folder with the ZIP and run `Get-FileHash INSTALL_RELEASE
    | Folder | For | Countdown, small banks | Red zone, small banks |
    | :--- | :--- | :--- | :--- |
    | **`INSTALL_RELEASES`** (the ZIP above) | Playing, without any testing tools | 80 seconds | 5 minutes |
-   | **`INSTALL_DEVELOPMENT`** | Testing, with labels on the screen and a log | 13 seconds | 1 minute |
+   | **`INSTALL_DEVELOPMENT`** | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
 
    The Big One is the same in both: 3 minutes and 10 minutes.
+
+   **Turn the testing version into the playing version:** delete these two files in `scripts/lib/ZED_Core/`. The mod plays the same without them, and testing costs no performance any more.
+
+   | File | What goes with it |
+   | :--- | :--- |
+   | `ZED_Debug.luau` | Every ESP and label, the debug menu, the position editor, the short testing times |
+   | `ZED_Logs.luau` | Everything the mod writes to `vise.log`, except its two start lines |
+
+   Rather keep a file but switch it off? Set `Debug.on = false` or `Logs.on = false` at the top of it.
 
 **Start over from zero?** Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
 
@@ -264,9 +273,9 @@ If one of these matters to you, the original is the better choice:
 ## Making a release
 1. Change only `INSTALL_DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Run `python3 dev/make_release.py`. It makes `INSTALL_RELEASES/` anew:
-   - puts in the times for players
-   - takes out the ESP, the log lines, the debug menu, the debug settings and our notes (`dev/strip_debug.py`)
-   - loads the result with the real Luau and stops if VISE would refuse it (`dev/load_check.py`: VISE allows 120,000 steps, build .229 needs 18,851)
+   - copies everything except `ZED_Debug.luau` and `ZED_Logs.luau`, and adds the licenses
+   - stops if the mod would not be the same without these two files
+   - loads both versions with the real Luau and stops if VISE would refuse one (`dev/load_check.py`: VISE allows 120,000 steps, the release needs about 19,000)
 3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 

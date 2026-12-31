@@ -1,22 +1,15 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+-- ============================================================================
+-- ZED_Bank DOOR LIST - every door of the big bank with its place and its object. The doors themselves (ZED_BigDoors.luau) need it, and the labels in ZED_Debug.luau show it.
+--   DoorList.DOORS            .all, .by[door id] = { id, name, kind, m = mark, e = object, model, lo, hi, mid }
+--   DoorList.doors_build()    makes the list, once          DoorList.door_bind(rec, object, model)   remembers the object of a door
+--   DoorList.big_one(E)       loaded once by ZED_BigHeist.luau
+-- GTA VI + VISE only (no GTA V / FiveM). Parts adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod).
+-- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
-local Hud = require("ZED_Core/ZED_Hud")
-local SLOW, UI = Core.SLOW, Hud.UI :: any
 local DoorList = {} :: any
-function DoorList.start(): ()
-	if not UI then return end
-	pcall(function()
-		local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
-		UI.hud(function(dt: number)
-			if SLOW.big_puzzle then return end
-			if (UI.busy and UI.busy()) then return end
-			pcall(CustomPrompt.draw, UI.draw, dt)
-		end)
-	end)
-end
 function DoorList.big_one(E: any): ()
-local CFG, LOGN, N, SLOW = E.CFG, E.LOGN, E.N, E.SLOW
-local dist, log_, nat = E.dist, E.log_, E.nat
+local CFG, SLOW = E.CFG, E.SLOW
 DoorList.DOORS = { list = {}, all = nil, by = {}, models = {}, kind = 0, wait = 0, extra = 0, passes = 0 } :: any
 function DoorList.doors_build(): ()
 	local D = DoorList.DOORS
@@ -54,13 +47,14 @@ function DoorList.doors_build(): ()
 			break
 		end
 	end
-
+	-- modded = false: the door stays the way the game has it, the DoorList only shows it
 	for _, d in (type(CFG.doors) == "table" and CFG.doors or {}) do
 		if type(d) == "table" and not SLOW.door_modded(d) and type(d.id) == "string" and not D.by[d.id] and type(d.x) == "number" and type(d.y) == "number" and type(d.z) == "number" then
 			add(d.id, type(d.name) == "string" and d.name or "X", { x = d.x, y = d.y, z = d.z, h = tonumber(d.h) or 0.0, center = true }, "game")
 		end
 	end
 end
+-- Remembers the object of a door and where the middle of its model is.
 function DoorList.door_bind(rec: any, e: any, model: string): ()
 	if rec.e ~= e then
 		rec.e, rec.model = e, model
@@ -72,7 +66,7 @@ function DoorList.door_bind(rec: any, e: any, model: string): ()
 				(buffer.readf32(lo, 8) + buffer.readf32(hi, 8)) / 2 }
 		end
 	end
-
 end
+if Core.ESP then Core.ESP.big_one(E) end -- the labels, only with ZED_Debug.luau
 end
 return DoorList

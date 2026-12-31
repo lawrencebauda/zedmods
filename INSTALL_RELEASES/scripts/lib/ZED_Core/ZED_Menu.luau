@@ -1,5 +1,18 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+-- ============================================================================
+-- ZED_Bank MENU - the mod's pages in the VISE menu, changing keys and buttons, moving bank borders, and saving all of that.
+--
+--   require("ZED_Core/ZED_Menu")                  once; it adds to the shared table Core.SLOW:
+--   SLOW.menu_tick(dt)                        every tick: the menu, a key being changed
+--   SLOW.save_settings()                      keys, volumes, overlay, story check
+--   SLOW.xyz_load()                           moved borders and sizes, after the banks are loaded
+--   SLOW.DEF                                  the keys of the settings file, before anything was changed in the menu
+-- The pages: ZED_MenuMission / Inventory / Audio / Debug / Controls.luau, each gives function(page).
+-- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md. Bank Heist Mod by SIEMIPIER (https://github.com/SIEMIPIER/Bank-Heist-Mod) is the origin
+-- of parts of this code, changed for ZED_BankHeist.
+-- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Notice = require("ZED_Core/ZED_Notice")
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
@@ -49,7 +62,8 @@ function SLOW.load_keys(keys: any): ()
 		end
 	end
 end
-
+-- the sounds of the code puzzle in the big bank, each with a row of its own in the menu (ZED_MenuAudio.luau). A change in the menu is kept; a new number in
+-- ZED_Settings.luau wins over it.
 SLOW.VOLUMES = {
 	{ id = "hacking_sound_volume", name = "Code minigame music" },
 	{ id = "hacking_move_volume", name = "Code minigame movement" },
@@ -72,7 +86,8 @@ function SLOW.save_settings(): ()
 	for k, def in SLOW.DEF do
 		if CFG[k] ~= def then keys[k] = { v = CFG[k], file = def } end
 	end
-	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys, volumes = SLOW.vols_changed() })
+	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys, volumes = SLOW.vols_changed(),
+		debug_overlay = Core.ESP ~= nil and Core.ESP.borders == true })
 end
 function SLOW.vol_label(): string
 	local v = CFG.drill_sound_volume
@@ -111,6 +126,7 @@ do
 			local page = bridge:add_menu("bank_heist_mod", "ZED_BankHeist", "ZED_BankHeist settings are separated by category.")
 			SLOW.bridge, SLOW.page = bridge, page
 
+			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
 			local mission = bridge:add_menu("ZED_Bank_cat_mission", "ZED_BankHeist: Mission", "Story progression and mission access.")
 			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "ZED_BankHeist: Inventory", "Vault equipment and supplies.")
 			local audio = bridge:add_menu("ZED_Bank_cat_audio", "ZED_BankHeist: Audio", "Sound volume controls.")
@@ -125,11 +141,12 @@ do
 			AudioMenu(audio)
 			ControlsMenu(controls)
 
+			if Core.ESP then Core.ESP.menu(bridge) end -- the debug page and the position editor
 			bridge:sync(true)
 		end)
 		if not okb then
 			SLOW.bridge, SLOW.page = nil, nil
-
+			if LOGS then log_("settings menu not available: " .. tostring(err)) end
 		end
 	end
 end
@@ -168,7 +185,7 @@ function SLOW.capture_tick(dt: number): ()
 		SLOW.cap, SLOW.rebind = nil, true
 		SLOW.relabel()
 		SLOW.save_settings()
-
+		if LOGS then log_("settings: " .. c.slot.name .. " = " .. found) end
 		Notice.show("key_changed", c.slot.name, found)
 	end
 end
@@ -195,7 +212,8 @@ function SLOW.pad_log(): ()
 		return ok and tostring(v) or "?"
 	end
 	SLOW.pad_seen = okc and c == true
-
+	if LOGS then log_(string.format("controller: connected=%s backend=%s type=%s name=%s", tostring(okc and c), q(inp.pad_backend),
+		q(inp.pad_type), q(inp.pad_name))) end
 end
 pcall(SLOW.pad_log)
 

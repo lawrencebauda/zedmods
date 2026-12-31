@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank NPC - how everybody in the banks behaves: customers, tellers, office workers, guards, witnesses. All of it is in this file, the others call it.
 -- NOT here: our police units, they have their own (ZED_DeathSquad.luau).
@@ -24,6 +25,7 @@
 -- (https://github.com/SIEMIPIER/Bank-Heist-Mod).
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
@@ -92,7 +94,7 @@ function NPC.guard_gun(G: any, name: string): ()
 		if G.holds ~= w then
 			G.holds = w
 			G.holds_n = (G.holds_n or 0) + 1
-			if G.holds_n <= 2 then log_(string.format("guards: %s has weapon 0x%08X in his hands", name, w)) end
+			if G.holds_n <= 2 then if LOGS then log_(string.format("guards: %s has weapon 0x%08X in his hands", name, w)) end end
 		end
 		G.bare = 0.0
 		return
@@ -108,7 +110,7 @@ function NPC.guard_gun(G: any, name: string): ()
 		G.given = (G.given or 0) + 1
 		local okg, took = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", G.e, gun, 1)
 		pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", G.e, true)
-		log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(okg and took)))
+		if LOGS then log_(string.format("guards: %s has nothing in his hands, he gets a pistol (given: %s)", name, tostring(okg and took))) end
 	end
 end
 -- A GUARD AFTER THE ALARM, the same in all banks: the game's own AI (as wished by the user, 2026-12-31). Four orders, each given once and all of them the game's:
@@ -122,7 +124,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	local R = NPC.GUARD
 	if K.calm and K.blind then
 		if G.mode ~= "post" then
-			if G.mode then log_("guards: " .. K.name .. ": it is over, back to his post") end
+			if G.mode then if LOGS then log_("guards: " .. K.name .. ": it is over, back to his post") end end
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, false)
 			if G.firm then -- he may be startled again
 				G.firm = nil
@@ -168,8 +170,8 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		end
 		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0) -- 16: how VISE itself does it (npc_director.luau). With 0 the order was taken and he stood 2 m in front of her, 16 times
 		G.told_n = (G.told_n or 0) + 1
-		if G.told_n <= 5 then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
-			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(fled), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end
+		if G.told_n <= 5 then if LOGS then log_(okc and string.format("guards: %s sees her at %.0f m, the game's police AI takes over%s", K.name, dist(ex, ey, ez, x, y, z),
+			G.told_n > 1 and string.format(" (order %d, he flees: %s, his weapon 0x%08X)", G.told_n, tostring(fled), G.holds or 0) or "") or "guards: fighting order failed: " .. tostring(why)) end end
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end
@@ -180,7 +182,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	if G.mode ~= "looks" and G.last then
 		G.mode = "looks"
 		local oki, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", G.e, G.last.x, G.last.y, G.last.z, 0, 0) -- TASK::TASK_INVESTIGATE
-		log_(string.format("guards: %s goes and looks, %.0f m (TASK_INVESTIGATE: %s)", K.name, dist(ex, ey, ez, G.last.x, G.last.y, G.last.z), oki and "accepted" or tostring(why)))
+		if LOGS then log_(string.format("guards: %s goes and looks, %.0f m (TASK_INVESTIGATE: %s)", K.name, dist(ex, ey, ez, G.last.x, G.last.y, G.last.z), oki and "accepted" or tostring(why))) end
 	end
 end
 
@@ -355,7 +357,7 @@ local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
 	for _ in pairs(NPC.guards) do n += 1 end
 	NPC.guards[guard] = { e = guard, bank = bank_index, home = { x = x, y = y, z = z, h = h }, name = "guard " .. n .. " of bank " .. bank_index, look = 0.3,
 		last = v.door and { x = v.door.x, y = v.door.y, z = v.door.z } or nil }
-	log_("guards: " .. NPC.guards[guard].name .. " heard the alarm")
+	if LOGS then log_("guards: " .. NPC.guards[guard].name .. " heard the alarm") end
 end
 function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: number, dt: number): ()
 	if next(NPC.guards) == nil then
@@ -385,7 +387,7 @@ function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: numbe
 			NPC.guards[guard] = nil
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", guard, false)
 			Animation.act(guard, { settle = true, scenario = "stand_guard_unarmed", spot = G.way <= 45.0 and G.home or nil })
-			log_("guards: " .. G.name .. " is back at his post")
+			if LOGS then log_("guards: " .. G.name .. " is back at his post") end
 		end
 	end
 end
@@ -415,14 +417,14 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 		inside = (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
 	end
 	-- Diagnostic (rate-limited by log_): what the discovery probes actually find.
-	if CFG.logging ~= false then log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
+	if LOGS then log_(string.format("civilian evacuation probe: bank=%d model=%s teller=%s guard=%s inside=%s",
 		bank_index, Core.model_key(nat(N.GET_ENTITY_MODEL, ped)), tostring(teller), tostring(evac_is_exempt(ped)), tostring(inside))) end
 	if not inside then return end
 	if evac_on_floor(ped) then return end -- looked at again at the next scan: when he got up by himself he leaves like the others
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if CFG.civilian_evacuation ~= true or E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	local state = { check = 0.0, teller = teller, duck = teller and math.random() < NPC.DUCK }
-	if teller then log_("civilian evacuation: bank teller " .. (if state.duck then "ducks" else "flees") .. "; bank=" .. tostring(bank_index)) end
+	if teller then if LOGS then log_("civilian evacuation: bank teller " .. (if state.duck then "ducks" else "flees") .. "; bank=" .. tostring(bank_index)) end end
 	evac_begin(ped, state)
 	E.peds[ped] = state
 	E.count += 1
@@ -567,7 +569,7 @@ function NPC.evacuate(bank_index: number): ()
 		scan_turn = false,
 		zone_scan_index = 1,
 	}
-	log_("civilian evacuation started for bank " .. tostring(bank_index) .. " (bank guards alerted, not evacuated)")
+	if LOGS then log_("civilian evacuation started for bank " .. tostring(bank_index) .. " (bank guards alerted, not evacuated)") end
 	evac_scan_bank(bank_index)
 end
 
@@ -585,14 +587,14 @@ function NPC.evac_scan_pool(bank_index: number): boolean
 	local ok_count, count = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
 	if not ok_count or type(count) ~= "number" then
 		NPC.evac_pool_ok = false
-		log_("civilian evacuation: ped pool natives unavailable (" .. tostring(count) .. "); using proximity probes instead")
+		if LOGS then log_("civilian evacuation: ped pool natives unavailable (" .. tostring(count) .. "); using proximity probes instead") end
 		return false
 	end
 	count = math.floor(count)
 	if count <= 0 then return true end
 	if NPC.evac_pool_ok == nil then
 		NPC.evac_pool_ok = true
-		log_(string.format("civilian evacuation: scanning the live ped pool (%d peds) instead of probing", count))
+		if LOGS then log_(string.format("civilian evacuation: scanning the live ped pool (%d peds) instead of probing", count)) end
 	end
 	local cx, cy = SLOW.center(v, "bank")
 	local radius = math.max(40.0, (SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index] and SLOW.heist.zones[bank_index].r or 0.0) + 15.0)
@@ -634,7 +636,7 @@ function NPC.evac_tick(dt: number): ()
 					end
 				end
 				NPC.evac[bank_index] = nil
-				log_(string.format("clean-up: evacuation of bank %s is over, %d people go back to normal, left alone: %s", tostring(bank_index), left, evac_alone()))
+				if LOGS then log_(string.format("clean-up: evacuation of bank %s is over, %d people go back to normal, left alone: %s", tostring(bank_index), left, evac_alone())) end
 				table.clear(NPC.evac_fallen)
 				continue
 			end
@@ -650,8 +652,8 @@ function NPC.evac_tick(dt: number): ()
 					E.window_logged = true
 					local guards = 0
 					for _ in pairs(NPC.guards) do guards += 1 end
-					log_(string.format("civilian evacuation: initial discovery window closed bank=%d civilians=%d guards_alerted=%d ped_pool=%d left alone=%s",
-						bank_index, E.count, guards, E.pool_seen or 0, evac_alone()))
+					if LOGS then log_(string.format("civilian evacuation: initial discovery window closed bank=%d civilians=%d guards_alerted=%d ped_pool=%d left alone=%s",
+						bank_index, E.count, guards, E.pool_seen or 0, evac_alone())) end
 				end
 				if NPC.evac_scan_pool(bank_index) then
 					-- Ped-pool sweep covered the whole bank + red zone this pass; no probes needed.
@@ -805,22 +807,22 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 		W = NPC.case_new(cx, cy, stars)
 		W.vi = vi
 		NPC.witness = W
-		log_("witness: somebody saw her at bank " .. vi .. " and is about to report it; the bank alarm can ring now")
+		if LOGS then log_("witness: somebody saw her at bank " .. vi .. " and is about to report it; the bank alarm can ring now") end
 	end
 	local what = NPC.case_tick(W, ped, seen, stars, dt)
 	if what == "through" then
 		-- ring the bank's alarm, the game's own try may have been held back a moment ago
 		W.reported = true
 		T.fires[vi] = T.fires[vi] or 1.2
-		log_(string.format("witness: the report got through (%d stars), the bank alarm rings", stars))
+		if LOGS then log_(string.format("witness: the report got through (%d stars), the bank alarm rings", stars)) end
 	elseif what == "stopped" then
 		NPC.witness = nil
 		S.reported = false
-		log_(string.format("witness: stopped before the report (%d down); the bank alarm stays silent", W.down))
+		if LOGS then log_(string.format("witness: stopped before the report (%d down); the bank alarm stays silent", W.down)) end
 		return false
 	elseif what == "nobody" then
 		NPC.witness = nil
-		log_("witness: nobody reported her; the bank alarm stays silent")
+		if LOGS then log_("witness: nobody reported her; the bank alarm stays silent") end
 		return false
 	end
 	return true
@@ -988,7 +990,7 @@ function NPC.sit_pose(n: any, L: any): ()
 		vise.wait(0)
 	end
 	LOGN.n = 0
-	if nat(N.ANIM_DICT_LOADED, dh) ~= true then log_("people: " .. NPC.name(n) .. ": the sitting pose did not load") return end
+	if nat(N.ANIM_DICT_LOADED, dh) ~= true then if LOGS then log_("people: " .. NPC.name(n) .. ": the sitting pose did not load") end return end
 	L.dh, L.ch = dh, ch
 	local ways = { "clip, held", "clip, free", "clip, whole body", "scenario" }
 	local first = NPC.SIT.way or 1
@@ -1030,8 +1032,8 @@ function NPC.sit_pose(n: any, L: any): ()
 		local _, _, z1 = nat(N.GET_ENTITY_COORDS, L.e, true)
 		local low = h1 ~= nil and h1 < (L.stand or 0.65) - 0.15
 		LOGN.n = 0
-		log_(string.format("people: %s (%s), sitting by %s: playing %s, then %s; head %.2f before, %.2f after, body moved %.2f: %s", NPC.name(n), woman and "woman" or "man",
-			ways[w], tostring(on1), tostring(on2), h0 or -9, h1 or -9, (tonumber(z1) or n.z) - n.z, low and "sits" or h1 == nil and on2 and "sits, as far as I can tell" or "does not sit"))
+		if LOGS then log_(string.format("people: %s (%s), sitting by %s: playing %s, then %s; head %.2f before, %.2f after, body moved %.2f: %s", NPC.name(n), woman and "woman" or "man",
+			ways[w], tostring(on1), tostring(on2), h0 or -9, h1 or -9, (tonumber(z1) or n.z) - n.z, low and "sits" or h1 == nil and on2 and "sits, as far as I can tell" or "does not sit")) end
 		if low or (h1 == nil and on2) then
 			NPC.SIT.way = w
 			L.sit = w < 4
@@ -1096,8 +1098,8 @@ function NPC.spawn(ped, n: any): ()
 	pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", key)
 	if L.e then SLOW.MINE[L.e], L.old = true, nil end
 	LOGN.n = 0
-	log_(string.format("people: %s (%s) at %.2f, %.2f, %.2f: %s", NPC.name(n), name, n.x, n.y, n.z,
-		L.e and "there" or not loaded and "the look did not load" or "did not spawn, answer " .. why))
+	if LOGS then log_(string.format("people: %s (%s) at %.2f, %.2f, %.2f: %s", NPC.name(n), name, n.x, n.y, n.z,
+		L.e and "there" or not loaded and "the look did not load" or "did not spawn, answer " .. why)) end
 	if L.e and P.live[n] ~= L then
 		SLOW.kill(L.e, true)
 		return
@@ -1136,7 +1138,7 @@ function NPC.walk(n: any, L: any, dt: number): ()
 	if not L.go then
 		L.off = true
 		Animation.act(L.e, { order = function(e: any)
-			if not NPC.go(e, q.x, q.y, q.z, 1.0) then log_("people: walking order failed") end
+			if not NPC.go(e, q.x, q.y, q.z, 1.0) then if LOGS then log_("people: walking order failed") end end
 		end })
 		return
 	end
@@ -1144,7 +1146,7 @@ function NPC.walk(n: any, L: any, dt: number): ()
 	local there = math.sqrt((ex - q.x) ^ 2 + (ey - q.y) ^ 2) < 1.0
 	if there or L.go > 45.0 or (L.go > 6.0 and L.go < 6.5 and math.sqrt((ex - L.sx) ^ 2 + (ey - L.sy) ^ 2) < 0.4) then
 		LOGN.n = 0
-		if L.said == nil or not there then L.said = true log_(string.format("people: %s %s point %d after %.0f s", NPC.name(n), there and "reached" or "did not get to", L.i, L.go)) end
+		if L.said == nil or not there then L.said = true if LOGS then log_(string.format("people: %s %s point %d after %.0f s", NPC.name(n), there and "reached" or "did not get to", L.i, L.go)) end end
 		if not there and not L.told then L.told = true SLOW.say_dev("dev_no_way", NPC.name(n), L.i) end
 		L.i, L.go, L.wait = L.i % (#route + 1) + 1, nil, there and 3.0 or 1.0
 		if there and n.kind ~= "patrol" and n.kind ~= "guard" then
@@ -1177,7 +1179,7 @@ function NPC.speak(who: any, context: number): any
 	buffer.writeu32(req, 0x44, 0x00010101)
 	local ok, res = pcall(vise.native.call, "0xD72BDB9D71FB0122", "h,buf->b", L.e, req)
 	NPC.VOICE.n = (NPC.VOICE.n or 0) + 1
-	if NPC.VOICE.n <= 6 then LOGN.n = 0 log_(string.format("people: %s speaks (context 0x%08X): call %s, answer %s", NPC.name(who), context, tostring(ok), tostring(res))) end
+	if NPC.VOICE.n <= 6 then LOGN.n = 0 if LOGS then log_(string.format("people: %s speaks (context 0x%08X): call %s, answer %s", NPC.name(who), context, tostring(ok), tostring(res))) end end
 	return ok and res == true
 end
 -- TALKING TO PEOPLE is left to the game (Greet / Provoke, its own answers, faces and gestures): no lines, subtitles or orders from the mod.
@@ -1201,10 +1203,10 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 		L.asked = true
 		T.told += 1
 		LOGN.n = 0
-		log_(string.format("people: %s: the game lets her talk to him: %s, voice: %s, speech off: %s", NPC.name(best),
+		if LOGS then log_(string.format("people: %s: the game lets her talk to him: %s, voice: %s, speech off: %s", NPC.name(best),
 			tostring(SLOW.gar_call("0xFD2A24DE2B008690", "h->b", L.e)), -- _GET_IS_PED_ALLOWED_TO_INTERACT
 			tostring(SLOW.gar_call("0xAB0564C417F0A05F", "h->u64", L.e)), -- GET_AMBIENT_VOICE_NAME_HASH, zero = no voice
-			tostring(SLOW.gar_call("0x95D3C0006CD3D2F6", "h->b", L.e)))) -- IS_AMBIENT_SPEECH_DISABLED
+			tostring(SLOW.gar_call("0x95D3C0006CD3D2F6", "h->b", L.e)))) end -- IS_AMBIENT_SPEECH_DISABLED
 	end
 	local how = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true and "greeting" -- GET_IS_PED_RESPONDING_TO_POSITIVE_INTERACTION
 		or SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true and "provocation" or nil -- ..._NEGATIVE_INTERACTION
@@ -1212,7 +1214,7 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 	if how and (L.resp ~= how or (line ~= 0 and L.line ~= line)) then
 		T.told += 1
 		LOGN.n = 0
-		log_(string.format("people: %s responds to her %s (game), says 0x%08X", NPC.name(best), how, line))
+		if LOGS then log_(string.format("people: %s responds to her %s (game), says 0x%08X", NPC.name(best), how, line)) end
 		L.line = line
 	end
 	L.resp = how
@@ -1229,7 +1231,7 @@ function NPC.eye_reset(why: string): ()
 	E.alarm, E.who, E.count, E.dead, E.grace, E.seen_t, E.shot = nil, nil, 0, {}, nil, 0.0, 0.0
 	E.case, E.last, E.stir = nil, nil, nil
 	LOGN.n = 0
-	log_("eyes: back to normal, " .. why)
+	if LOGS then log_("eyes: back to normal, " .. why) end
 end
 -- MAY SHE BE HERE? Restricted is only what is mapped as restricted, on its own floor. Up to build .191 every place that is not on the map counted as restricted
 -- unless it lay as high as the lobby, and a staff room reached 2.8 m above its floor: stairs between two floors and the moving elevator were "restricted"
@@ -1268,7 +1270,7 @@ function NPC.rise_step(n: any, L: any, way: number): ()
 				return NPC.rise_step(n, L, way + 1)
 			end
 			LOGN.n = 0
-			log_(string.format("people: %s %s", NPC.name(n), out and "is out of the chair, way " .. way or "did not get away from the chair"))
+			if LOGS then log_(string.format("people: %s %s", NPC.name(n), out and "is out of the chair, way " .. way or "did not get away from the chair")) end
 			L.risen = true
 		end })
 end
@@ -1284,7 +1286,7 @@ function NPC.rise(n: any, L: any, why: string): boolean
 		end
 	end
 	LOGN.n = 0
-	log_("people: " .. NPC.name(n) .. " gets up from the chair (" .. why .. ")")
+	if LOGS then log_("people: " .. NPC.name(n) .. " gets up from the chair (" .. why .. ")") end
 	NPC.rise_step(n, L, 1)
 	return true
 end
@@ -1359,7 +1361,7 @@ function NPC.apart(ped: any, step: number): ()
 			local x, y = a.x + math.cos(w) * r, a.y + math.sin(w) * r
 			if free(x, y, a.z, a) and SLOW.room_at(x, y, a.z) == room and SLOW.ray(L.e, a.x, a.y, a.z, x + math.cos(w) * 0.3, y + math.sin(w) * 0.3, a.z) == nil then
 				a.x, a.y = x, y
-				if L.moved == 1 then log_("people: " .. NPC.name(a.n) .. " ducks in somebody else's place, goes a step aside") end
+				if L.moved == 1 then if LOGS then log_("people: " .. NPC.name(a.n) .. " ducks in somebody else's place, goes a step aside") end end
 				Animation.act(L.e, { wait = 0.6, pace = 2.0, spot = { x = x, y = y, z = a.z }, order = function(e: any)
 					pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
 				end })
@@ -1388,7 +1390,7 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 			local set = pcall(vise.native.call, "PED::SET_PED_ACCURACY", "h,i32->", L.e, aim)
 			if not L.aim_said then
 				L.aim_said = true
-				log_(string.format("guards: aim of %s: was %s, set to %d (accepted=%s)", NPC.name(n), tostring(has), aim, tostring(set)))
+				if LOGS then log_(string.format("guards: aim of %s: was %s, set to %d (accepted=%s)", NPC.name(n), tostring(has), aim, tostring(set))) end
 			end
 		end
 	end
@@ -1404,9 +1406,9 @@ function NPC.bank_alarm(): ()
 	if type(site) == "number" and site > 0 and site < 4294967295 then
 		C.native_alarm = true
 		nat({ "0x458EBEB961382E0A", "u32->" }, site)
-		log_("Big One: the game's own bank alarm triggered, site " .. tostring(site))
+		if LOGS then log_("Big One: the game's own bank alarm triggered, site " .. tostring(site)) end
 	else
-		log_("Big One: no robbery site found for the game's own alarm (" .. tostring(site) .. ")")
+		if LOGS then log_("Big One: no robbery site found for the game's own alarm (" .. tostring(site) .. ")") end
 	end
 end
 function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
@@ -1420,7 +1422,7 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	if E.alarm then return end
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
-	log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and NPC.name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED))))
+	if LOGS then log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and NPC.name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED)))) end
 	Notice.show("trouble") -- the game's own notice, the same as at the small banks; the reason stands in the log above
 	if not cut then NPC.bank_alarm() end
 	if not cut then
@@ -1457,7 +1459,7 @@ function NPC.eye_quiet(ped): boolean
 	local quiet = sil or NPC.EYE_STUN[w] == true
 	if NPC.EYE.said ~= w then
 		NPC.EYE.said = w
-		log_(string.format("eyes: she shoots, weapon 0x%08X, silenced: %s, counts as %s", tonumber(w) or 0, tostring(sil), quiet and "quiet" or "loud"))
+		if LOGS then log_(string.format("eyes: she shoots, weapon 0x%08X, silenced: %s, counts as %s", tonumber(w) or 0, tostring(sil), quiet and "quiet" or "loud")) end
 	end
 	return quiet
 end
@@ -1530,7 +1532,7 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 		L.busy, L.go, L.off = true, nil, nil
 		Animation.free(L.e)
 		NPC.let_go(L.e)
-		log_("eyes: " .. NPC.name(n) .. " has his eyes on her")
+		if LOGS then log_("eyes: " .. NPC.name(n) .. " has his eyes on her") end
 	end
 	G.t = if sees then 0.0 else G.t + step
 	if G.t >= NPC.WATCH then
@@ -1586,13 +1588,13 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not E.alarm and (E.case or witness and home) then
 		if not E.case then
 			E.case = NPC.case_new(-960.0, -1240.0, stars)
-			log_("eyes: the game has a witness who is about to report her")
+			if LOGS then log_("eyes: the game has a witness who is about to report her") end
 		end
 		local what = NPC.case_tick(E.case, ped, witness, stars, step)
 		if what == "through" then
 			NPC.eye_alarm(ped, "reported by a witness", "", nil)
 		elseif what == "stopped" or what == "nobody" then
-			log_(what == "stopped" and string.format("eyes: the witness was stopped (%d down), the alarm stays silent", E.case.down) or "eyes: nobody reported her, the alarm stays silent")
+			if LOGS then log_(what == "stopped" and string.format("eyes: the witness was stopped (%d down), the alarm stays silent", E.case.down) or "eyes: nobody reported her, the alarm stays silent") end
 			E.case = nil
 		end
 	end
@@ -1613,7 +1615,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.busy, L.sit = true, nil
 			Animation.free(L.e)
 			LOGN.n = 0
-			log_("eyes: " .. NPC.name(n) .. " is dead")
+			if LOGS then log_("eyes: " .. NPC.name(n) .. " is dead") end
 			if E.who == n then E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0 end
 			continue
 		end
@@ -1664,7 +1666,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if guard then NPC.eye_guard(ped, n, L, eyes, x, y, z, ex, ey, ez, step) end
 		if boom and d < 30.0 and not L.fear then
 			L.fear = NPC.BLAST + (guard and 0.0 or 1.0)
-			log_(string.format("eyes: %s heard the blast, alarm in %.1f s", NPC.name(n), L.fear))
+			if LOGS then log_(string.format("eyes: %s heard the blast, alarm in %.1f s", NPC.name(n), L.fear)) end
 		end
 		if L.fear then
 			L.fear -= step
@@ -1699,18 +1701,18 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		NPC.eye_say(seen, E.count > 1)
 		NPC.SIGN.wait = nil -- she finds out right now what the second notice says
 		LOGN.n = 0
-		log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", NPC.name(seen), kind, E.count, E.grace))
+		if LOGS then log_(string.format("eyes: %s warns her (%s), warning %d, %.1f s", NPC.name(seen), kind, E.count, E.grace)) end
 	elseif E.who then
 		if free then
 			E.away += step
-			if E.away > 2.0 then log_("eyes: she left in time") NPC.eye_back() end
+			if E.away > 2.0 then if LOGS then log_("eyes: she left in time") end NPC.eye_back() end
 		elseif seen then
 			E.away = 0.0
 			E.grace -= step
 			if E.grace <= 0 then NPC.eye_alarm(ped, "trespassing in: " .. kind, "You did not leave", E.who) end
 		else
 			E.away += step * 0.25
-			if E.away > 2.5 then log_("eyes: lost sight of her") NPC.eye_back() end
+			if E.away > 2.5 then if LOGS then log_("eyes: lost sight of her") end NPC.eye_back() end
 		end
 	else E.seen_t = math.max(0, E.seen_t - step) end
 end
@@ -1743,7 +1745,7 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	for i, o in order do rank[o.n] = i end
 	local okr, room = pcall(vise.native.call, "0x356EA71DCEC88712", "->i32")
 	local full = okr and type(room) == "number" and room > 0 and room < 12
-	if okr and room ~= P.room and (P.room == nil or full ~= P.full) then LOGN.n = 0 log_("people: free places in the game: " .. tostring(room)) end
+	if okr and room ~= P.room and (P.room == nil or full ~= P.full) then LOGN.n = 0 if LOGS then log_("people: free places in the game: " .. tostring(room)) end end
 	P.room, P.full = room, full
 	for _, o in order do
 		local n = o.n

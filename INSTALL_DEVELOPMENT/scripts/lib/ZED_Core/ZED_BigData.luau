@@ -1,3 +1,4 @@
+--[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
 -- ZED_Bank BIG ONE: PLACES - where everything is in the big bank: doors, readers, cards, people, rooms, lift, garage door.
 --   SLOW.BUILT.heist_marks / heist_npcs / heist_rooms / heist_seats ...      SLOW.heist_data("heist_marks") gives a list to use
