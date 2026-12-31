@@ -4,10 +4,13 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
+> **This is the private workshop of the mod.** Players get it from the public page: **[ZED_BankHeist](https://github.com/lawrencebauda/ZED_BankHeist)**, file
+> `INSTALL_RELEASES.zip` on its [releases page](https://github.com/lawrencebauda/ZED_BankHeist/releases/latest). Newest build: **.229**.
+
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
 [Install](#install) · [How to play](#how-to-play) · [Police](#police) · [Controls](#controls) · [Settings](#settings) ·
-[Compared with the original](#compared-with-the-bank-heist-mod-by-siemipier) · [Files](#files) · [Credit](#credit)
+[Compared with the original](#compared-with-the-bank-heist-mod-by-siemipier) · [Making a release](#making-a-release) · [Files](#files) · [Credit](#credit)
 
 ## Install
 You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
@@ -15,10 +18,12 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 1. Download this repo as a ZIP and open it.
 2. Pick **one** folder. Both are the same mod:
 
-   | Folder | For | Alarm countdown | Red zone |
+   | Folder | For | Countdown, small banks | Red zone, small banks |
    | :--- | :--- | :--- | :--- |
-   | **`INSTALL_RELEASES`** | Playing | 80 seconds | 5 minutes |
+   | **`INSTALL_RELEASES`** | Playing, without any testing tools | 80 seconds | 5 minutes |
    | **`INSTALL_DEVELOPMENT`** | Testing, with labels on the screen and a log | 13 seconds | 1 minute |
+
+   The Big One is the same in both: 3 minutes and 10 minutes.
 
 3. Drag **what is inside it** (`scripts` and `plugins`) into your VISE folder, the one with `vise.ini`, and choose **Replace**.
 4. Start the game.
@@ -41,7 +46,7 @@ Keep `scripts/.data/ZED_Bank.json`, that is your progress.
 ## How to play
 
 ### 1. Get the drill
-About 20 seconds after you start playing, Yasmani writes to you. Take the drill from his desk. It comes with 2 charges, and every vault costs one.
+You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character he writes to you. Take the drill from his desk. It comes with 2 charges, and every vault costs one.
 
 | Yasmani sells | Price |
 | :--- | :--- |
@@ -72,7 +77,7 @@ When the alarm rings, customers run and tellers run or duck. Guards who see you 
 The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge from Yasmani.
 
 1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
-2. **Cut the alarm** on the roof. That gives you 5 minutes. Then the alarm rings anyway, without siren and stars, but guards and our officers come after you.
+2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still in the red zone.
 3. Find the **blank card** and turn it into a **server card** at the PC.
 4. **Wipe the recordings** in the server room.
 5. Place the charge on the vault door, run, take the money and get away.
@@ -82,11 +87,19 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - For everything else only a real witness of the game counts, as at the small banks. Stop them and the alarm stays silent.
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm. One door has its own **BREACH** prompt.
 - With any bank card the garage door is unlocked. It stays shut until you use its switch.
+- Blowing the last door before the vault open sets off the alarm at once.
+- Its red zone stays for 10 minutes, and your stars stay as long as you are within 300 metres of it.
 - Afterwards the bank stays closed for 3 game days.
 
 ## Police
+Our own units are called the **Tactical Response Unit** (TRU) in the public README; the code calls them DQ or death squad.
+
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
-- **At a bank:** up to 4 fast, bulletproof cruisers with tactical officers, and a black helicopter.
+- **At a bank:** up to 4 fast cruisers with tactical officers, and a black helicopter.
+- **Cruisers:** bullets don't stop them, but crashes damage their engine until it dies. One that ends up on its roof is out of it, and its officers go on on foot.
+- **In a chase** they ram you, spin you out (PIT) and drop spike strips in front of you. They catch up out of your sight, but you can escape: no help beyond 300 metres, and only 15 seconds at a time.
+- **On foot** they throw flash grenades at where they see you, or have just seen you.
+- **Steal one of their cruisers** and press **B** to deploy its spike strips, 3 per car.
 - **They never appear in front of you,** only where your camera isn't looking.
 - **When your stars are gone,** they walk back to their cars and drive away.
 
@@ -96,8 +109,11 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - Every officer who falls or is knocked out is replaced after 60 seconds, later after 12. If you outrun them, others join in near you.
 - **Locked doors don't stop them.** Officers, and the bank's guards after the alarm, open them and walk through. You can slip in behind them.
 - **Two officers patrol the basement** around the vault as long as they don't see you.
+- **On the roof** you are not safe: after 10 seconds they come up with the elevator.
+- **Its helicopter** comes 15 seconds after the alarm with two snipers, follows you in a chase, and comes back 2 minutes after you shot it down. Its icon shows only while it is after you.
+- **In a chase away from the bank** no new cruiser comes while 6 are after you, and only one every 30 seconds. Back at the bank it is as before.
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
-- The other officers show on your minimap only while they are **inside the bank**.
+- The other officers show on your minimap while they are **inside the bank**, and all of them as soon as you are in a car.
 
 ## Controls
 | Action | Keyboard | Controller |
@@ -105,6 +121,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 | Yasmani's desk, security PC | E | Y |
 | Drill (hold) | F | Y |
 | Stop drilling | X, Backspace, or move | B |
+| Deploy a spike strip (in a stolen TRU cruiser) | B | set `pad_spikes` |
 | Yasmani's list (hold) | 1, 2, 3, 4, Backspace to leave | A, X, Y, RB, B |
 | Puzzle: find the code | Arrow keys, Enter, Backspace to leave | D-pad, A, B |
 | Puzzles: wires, mirrors | W A S D, Enter, Backspace to leave | D-pad, A, B |
@@ -123,13 +140,18 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
 | `heist_seconds` | 80 | Seconds until the alarm after you used the PC |
-| `big_heist_seconds` | 300 | The same at the Big One, after you cut the alarm on the roof |
-| `red_zone_seconds` | 300 | How long the red zone stays |
+| `big_heist_seconds` | 180 | The same at the Big One, after you cut the alarm on the roof |
+| `red_zone_seconds` / `big_red_zone_seconds` | 300 / 600 | How long the red zone stays: small banks / Big One |
 | `drill_seconds` | 15 | How long a vault takes |
 | `drill_minigame` | false | true = drill with a minigame |
 | `robbery_cooldown_seconds` | 300 | Until you can rob the same vault again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
+| `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much cruisers take, and how much a crash costs them |
+| `zone_pit`, `zone_spikes`, `zone_flash` | true | They spin you out, drop spike strips, throw flash grenades |
+| `zone_big_chase_cruisers` / `zone_big_chase_again` | 6 / 30 | Big One: most cruisers in a chase, and seconds until a new one |
+| `zone_big_helicopter_gunners` / `zone_big_helicopter_again` | 2 / 120 | Big One: snipers in the helicopter, and seconds until the next one |
+| `zone_big_elevator` | true | Big One: they come up to the roof |
 | `zone_big_hunt` | true | Big One: officers stay after you until your stars are gone |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_big_extra` | 4 | Big One: extra officers |
@@ -155,7 +177,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 ### Buying the gear
 | | Bank Heist Mod | ZED_BankHeist |
 | :--- | :--- | :--- |
-| **When Yasmani writes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you start playing, no mission needed |
+| **When Yasmani writes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you first move, no mission needed |
 | **How he writes** | A phone banner or a notice | His picture with a speech bubble, a chime and typed texts |
 | **Taking the drill** | Prompt at the counter | She walks to the desk, takes a real drill and puts it in her bag. You can cancel by moving |
 | **Paying** | Bank account first, then cash | Cash first, BuckMe pays the rest |
@@ -179,9 +201,10 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | | Bank Heist Mod | ZED_BankHeist |
 | :--- | :--- | :--- |
 | **Who comes** | The game's own police, because of your stars | That, **and** units of our own sent to the bank |
-| **Cruisers** | None of its own | Up to 4 per bank, faster, bulletproof, half of them with a second officer |
+| **Cruisers** | None of its own | Up to 4 per bank, more at the Big One. Faster, bullets don't stop them but crashes do, half of them with a second officer |
+| **In a chase** | As the game does it | They ram, spin you out and drop spike strips. You can steal a cruiser and use its strips |
 | **Officers** | None of its own | Tactical units with a Kalinga .50 who search the bank on foot |
-| **Helicopter** | None of its own | A black one over the bank, and another when you shoot it down |
+| **Helicopter** | None of its own | A black one over the bank, and another when you shoot it down. At the Big One it carries two snipers and follows you |
 | **Finding you** | As the game does it | Ours do not cheat: somebody has to see you first |
 | **Map icons** | None | Officers who are after you, and the helicopter while it sees you |
 | **Snipers at the Big One** | None | At most three officers with an FF-50, one shot every 2 seconds, and you can take their rifle |
@@ -193,7 +216,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 
 | | Bank Heist Mod | ZED_BankHeist |
 | :--- | :--- | :--- |
-| **After the alarm** | 3 stars and the guards | 4 stars, the guards, a red zone, our cruisers, officers and helicopter |
+| **After the alarm** | 3 stars and the guards | 4 stars, the guards, a red zone of 10 minutes, our cruisers, officers and helicopter |
 | **Doors** | Locked doors open with the cards. No settings for single doors | 102 doors you can set one by one: card, Snap Gun, kick, ram, alarm |
 | **Guards** | Warn you, then attack | Warn you, attack when they see you, look where they lost you, and go back to their posts |
 | **What people say** | Written lines as subtitles | The game's own voices, and the game's own notices |
@@ -207,7 +230,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | **Notices** | Its own cards and texts | The game's own notices, all in one file |
 | **Status badges** | On, at the top right | Off, can be switched on |
 | **Settings** | In the script, and many in VISE's menu | One settings file that works as soon as you save it, a few in the menu |
-| **Installing** | Installer | Copy one folder |
+| **Installing** | Installer | Copy two folders |
 | **For testing** | A mapping menu | A second folder with labels, map icons and a log. Numpad + opens a menu for them |
 | **Files** | 3 scripts | About 40 small ones, sorted by topic |
 
@@ -219,16 +242,29 @@ If one of these matters to you, the original is the better choice:
 - Every text in English, German, French and Spanish. Ours translates mostly the Big One
 - An installer, a short guide in the game, and a menu entry to let Jason drill
 
+## Making a release
+1. Change only `INSTALL_DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
+2. Run `python3 dev/make_release.py`. It makes `INSTALL_RELEASES/` anew:
+   - puts in the times for players
+   - takes out the ESP, the log lines, the debug menu, the debug settings and our notes (`dev/strip_debug.py`)
+   - loads the result with the real Luau and stops if VISE would refuse it (`dev/load_check.py`: VISE allows 120,000 steps, build .229 needs 18,851)
+3. Copy `INSTALL_RELEASES/`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `docs/README_RELEASE.md` (as `README.md`) to the public repo.
+4. On its releases page, attach `INSTALL_RELEASES.zip` and paste `docs/RELEASE_NOTES.md`. The SHA-256 in both texts must be the one of that ZIP.
+
+The release has been readable since build .229. `OBFUSCATE = True` in `dev/make_release.py` hides the code again.
+**The public builds .221 and .228 never started:** unscrambling their texts took more steps than VISE allows.
+
 ## Files
 | Folder | What |
 | :--- | :--- |
 | `INSTALL_RELEASES/` | The mod for playing. Made by `dev/make_release.py`, never edited by hand |
 | `INSTALL_DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `extras/cards/` | Optional key card models for the Big One |
-| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`) |
+| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the public README (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `dev/` | Tools and the source of the two plugins |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log and the game's crash logs to the repo each time the game closes (Windows) |
 | `reference/` | The original mod v1.1.0, only to compare |
+| `backups/` | An old copy from before the merge |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?

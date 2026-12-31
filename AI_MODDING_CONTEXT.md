@@ -131,7 +131,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - Hands that are not free: `Animation.hands` (weapon away and back by the game), and with bags `Animation.OVER_CARRY` in the flags of the clip. `Animation.carried(ped)` says how many things are carried: 2 with two bags, 0 with a weapon (vise.log 2026-12-30, build .106).
 - Taking a prop off a table: two props. `Animation.hidden_prop` makes the second one beforehand, it hangs invisible in the hand in its final hold; when the hand is there, show it and hide the one on the table in the same frame (`take()` in `ZED_Shop.luau`).
 - A prop that goes into a hand or changes its hold: `ZED_Animation.luau` (`Animation.hand`), never a plain re-attach, it flips within one frame.
-- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (debug ESPs and log off, code obfuscated), only when the owner asks for a release.
+- Edit only `INSTALL_DEVELOPMENT/`. `INSTALL_RELEASES/` is made anew by `python3 dev/make_release.py` (ESP, log lines, debug menu and notes taken out by `dev/strip_debug.py`, readable since build .229; `dev/load_check.py` stops a release VISE would refuse: 120000 steps while loading), only when the owner asks for a release.
 - VISE watches at most 64 modules per script for hot reload; with VISE's own libraries the mod is at 60.
 
 ## Drilling at the eight small banks: finished, keep it
