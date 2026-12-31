@@ -1075,6 +1075,20 @@ end
 end
 
 -- YAS = Yasmani's state, money(n) = "$1,000" (both ZED_DLC.luau)
+-- A countdown with thousandths, 00:00.000, from x to the right: the banks' timer and the breaching charge. o = size, digit, mark (widths), face, color, a, capline
+function Hud.clock_width(o: any): number return 7 * o.digit + 2 * o.mark end
+function Hud.clock(Draw: any, seconds: number, x: number, y: number, o: any): ()
+	local ms, c = math.floor(math.max(0, seconds) * 1000), o.color
+	local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
+	-- every character has a fixed cell, so nothing shifts as the digits change
+	for i = 1, #clock do
+		local ch = string.sub(clock, i, i)
+		local w = if ch == ":" or ch == "." then o.mark else o.digit
+		Draw.text(ch, x + w / 2 + 2, y + 2, { size = o.size, face = o.face, capline = o.capline, color = { 0, 0, 0, 0.8 * o.a }, align = "center" })
+		Draw.text(ch, x + w / 2, y, { size = o.size, face = o.face, capline = o.capline, color = { c[1], c[2], c[3], o.a }, align = "center" })
+		x += w
+	end
+end
 function Hud.timer(YAS: any, money: any): ()
 if UI then
 	-- FADING OUT WHILE SHE LOOKS AT SOMEBODY (right mouse button / LT). Every press plays the whole fade, a short tap as well: out, a moment gone, back in.
@@ -1115,26 +1129,14 @@ if UI then
 		local shade = look_away(clock_away, LOOK.timer_fade_speed, dt or 0)
 		if shade <= 0 then return end
 		local rem = math.max(0, SLOW.big_clock or T.left or 0)
-		local ms = math.floor(rem * 1000)
-		local clock = string.format("%02d:%02d.%03d", ms // 60000, ms // 1000 % 60, ms % 1000)
-		-- every character has a fixed cell, so nothing shifts as the digits change
-		local size, digit, mark = LOOK.timer_size, LOOK.timer_digit_width, LOOK.timer_dot_width
-		local x = Draw.width() - LOOK.timer_from_right - (7 * digit + 2 * mark)
-		local y = LOOK.timer_y
 		local col = (LOOK.timer_color_at and rem <= LOOK.timer_color_at) and LOOK.timer_warn_color or LOOK.timer_color
 		local blink_a = 1.0
 		if LOOK.timer_blink_at and rem <= LOOK.timer_blink_at then
 			local spd = LOOK.timer_blink_speed or 6.0
 			blink_a = (math.sin(rem * spd * math.pi * 2) >= 0) and 1.0 or 0.15
 		end
-		local a = shade * blink_a * shown
-		for i = 1, #clock do
-			local ch = string.sub(clock, i, i)
-			local w = if ch == ":" or ch == "." then mark else digit
-			Draw.text(ch, x + w / 2 + 2, y + 2, { size = size, face = LOOK.timer_font, color = { 0, 0, 0, 0.8 * a }, align = "center" })
-			Draw.text(ch, x + w / 2, y, { size = size, face = LOOK.timer_font, color = { col[1], col[2], col[3], a }, align = "center" })
-			x += w
-		end
+		local o = { size = LOOK.timer_size, digit = LOOK.timer_digit_width, mark = LOOK.timer_dot_width, face = LOOK.timer_font, color = col, a = shade * blink_a * shown }
+		Hud.clock(Draw, rem, Draw.width() - LOOK.timer_from_right - Hud.clock_width(o), LOOK.timer_y, o)
 	end)
 	-- Yasmani's list: a dark card at the lower right, one bar per offer (key, what, price); holding the key fills the bar
 	UI.hud(function(dt: number)

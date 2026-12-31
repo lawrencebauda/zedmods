@@ -379,6 +379,7 @@ function SLOW.bang_draw(Draw: any): ()
 	Draw.rect(mid - 110, 120, 220, 92, { 10, 12, 20, 0.8 })
 	Draw.rect(mid - 110, 120, math.floor(220 * math.clamp(t / SLOW.BANG.secs, 0, 1)), 4, { 226, 58, 52, 1 })
 	Draw.text(TR.t("GET AWAY"), mid, 138, { size = 13 / 0.7, face = "condensed", capline = true, color = { 240, 244, 248, 1 }, align = "center" })
-	Draw.text(tostring(math.max(0, math.ceil(t))), mid, 164, { size = 34 / 0.7, face = "heavy", capline = true, color = { 226, 58, 52, 1 }, align = "center" })
+	local o = { size = 34 / 0.7, digit = 23, mark = 11, face = "condensed", color = { 226, 58, 52 }, a = 1.0, capline = true }
+	Hud.clock(Draw, t, mid - Hud.clock_width(o) / 2, 164, o)
 end
 end

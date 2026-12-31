@@ -683,12 +683,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			LOGN.n = 0
 			log_("cards: at the PC that writes the server card, " .. say)
 		end
-		if not C.have.blank and (C.told_blank or 0) <= SLOW.FR.n then -- once a minute: what is missing and where it lies
+		-- what is missing and where it lies: by itself once a minute, and every time she presses the faded prompt
+		local asks = not C.have.blank and CustomPrompt.faded_pressed("card", Notice.now)
+		if not C.have.blank and (asks or (C.told_blank or 0) <= SLOW.FR.n) then
 			C.told_blank = SLOW.FR.n + 3600
 			for _, m in C.list do
 				if SLOW.CARD_KIND[m.kind] == "blank" then
 					local w = SLOW.where_text(x, y, z, m)
-					Notice.show("blank_needed", w)
+					Notice.again("blank_needed", w)
+					break
 				end
 			end
 		end

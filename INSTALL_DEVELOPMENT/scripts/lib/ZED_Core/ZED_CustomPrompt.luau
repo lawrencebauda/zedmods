@@ -116,6 +116,20 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 	return ok and pressed == true and spot.grey ~= true
 end
 
+-- She presses the button of a FADED prompt: true once per press, at most every CustomPrompt.PRESS_GAP seconds, so holding or hammering it does nothing.
+-- Only looks at keyboard and pad (VISE), no call into the game. Call it every tick while the prompt is there.
+-- now = Notice.now, seconds.
+CustomPrompt.PRESS_GAP = 1.5
+function CustomPrompt.faded_pressed(name: string, now: number): boolean
+	local P = CustomPrompt.slot(name)
+	local down = Input.key_name(CustomPrompt.LOOK.key) or Input.pad_down("Y")
+	local new = down and P.was_down == false -- held already when the prompt came = no press
+	P.was_down = down
+	if not new or now < (P.press_next or 0.0) or not (P.fade and (P.fade.a or 0.0) > 0.3) then return false end
+	P.press_next = now + CustomPrompt.PRESS_GAP
+	return true
+end
+
 -- KEYS OR CONTROLLER? pad_connected() is true without a pad as well (log 2026-12-30: "GameInput Controller", generic, while she plays with the
 -- keyboard), and key presses can reach the game as pad input. So keys win; a pad counts only after a second without any key.
 local HAND = { pad = false, quiet = 0 }

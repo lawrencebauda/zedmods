@@ -394,10 +394,8 @@ return {
 		zone_big_ff50_range_feet = 350.0, -- BIG BANK only: feet from which an officer with the FF-50 shoots at most (350 ft = 107 m); 0 = the game decides
 		zone_big_ff50_shot_seconds = 2.0, -- BIG BANK only: officers with the FF-50 have ONE round per reload; at least this many seconds between two shots; 0 = full magazines
 		zone_big_again = 60.0, -- BIG BANK only: seconds until ANY officer who fell is replaced, each one for himself, as long as you have stars
-		zone_flash = true, -- ALL BANKS: every officer of ours carries one flash grenade and throws it at you; false = none
-		zone_flash_seconds = 12, -- at least this long between two of them
+		zone_flash = true, -- ALL BANKS: every officer of ours has one flash grenade in his pocket; using it is up to the game's own AI; false = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
-		zone_big_push_seconds = 15, -- BIG BANK only: you stay inside this long while they are after you = our officers go in and search it for you; 0 = they never do
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
 	},
 
@@ -437,8 +435,8 @@ return {
 		big_heist_seconds = 60, -- countdown after you cut the alarm on the roof (0 = off): at zero the alarm rings anyway, without siren and stars, but guards and our officers come
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
 		-- the next three count for the guards of ALL banks
-		guard_sight_range = 45.0, -- metres: after the alarm a guard attacks within this distance, when he sees you or you are in the bank or the red zone
-		guard_lost_seconds = 12.0, -- out of sight this long = the guard gives up the fight and checks where you were last seen (same as the police elsewhere)
+		guard_sight_range = 45.0, -- metres: beyond this distance a guard is not sent after you, even when he sees you (whether he does is the game's own answer)
+		guard_lost_seconds = 12.0, -- the game has ended his fight this long ago = he goes and looks where he saw you last
 		guard_calm_seconds = 8.0, -- red zone over and stars gone this long = guards walk back to their posts (same as the police elsewhere)
 		snap_gun_instant = false, -- false = snap_gun = true means the GAME's snap gun with its mini-game; true = where the game has none, the mod opens the door at once
 		card_esp = true, -- gold marker, distance and floor of the cards you still need (security card, blank card) and of the computer that writes the blank one

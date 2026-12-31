@@ -186,9 +186,6 @@ return function(): any
 	end
 	local BIG_SLOW = setmetatable({}, { __index = ROOT_SLOW }) :: any
 	BIG_SLOW.HEIST = { err = {}, calm = 0.0 }
-	-- for our officers when they go in (Squad.push in ZED_DeathSquad.luau)
-	function ROOT_SLOW.big_room_at(x: number, y: number, z: number): any return BIG_SLOW.room_at(x, y, z) end
-	function ROOT_SLOW.big_room_list(): any return BIG_SLOW.room_load() end
 	-- THE COUNTDOWN after the alarm box on the roof is cut (big_heist_seconds), like after the security PC of a small bank: at zero the alarm rings anyway,
 	-- without siren and stars. ROOT_SLOW.big_clock = seconds left, nil = none; it ends with any alarm and when the bank starts over.
 	function BIG_SLOW.big_clock_set(seconds: number?): ()

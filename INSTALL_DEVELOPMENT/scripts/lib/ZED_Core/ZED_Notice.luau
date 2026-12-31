@@ -145,6 +145,11 @@ function Notice.tick(dt: number): () -- every frame, from ZED_BankState.luau
 	Notice.now += dt
 	if #later > 0 and Notice.now >= last.ends + 0.3 then Notice.show(table.remove(later, 1) :: string) end
 end
+-- the same notice once more, also when it still stands there (she asked for it with a button)
+function Notice.again(name: string, ...: any): ()
+	shown_at[name] = nil
+	Notice.show(name, ...)
+end
 function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
 	if not e then log_("notice: there is no notice called " .. tostring(name)) return end

@@ -966,6 +966,8 @@ local function cop_arm_tick(Z: any, O: any, dt: number): ()
 end
 
 -- FLASH GRENADES (zone_flash, as wished by the user 2026-12-31): the game's own, 0x82ACE2D4 (Kerosene, data/weapons.txt), one for each officer.
+-- Using it is the game's own business: builds .169 ordered a throw (_TASK_FORCE_SHOOT_AT_COORD_WHILE_AIMING), nobody threw (vise.log, 5 of 5) and he stood still
+-- for three seconds. Squad.left_alone writes it to the log when one is gone from somebody's pocket.
 Squad.FLASH = 0x82ACE2D4
 
 -- NOBODY FIGHTS WITH HIS FISTS (reported by the user): an officer on foot who is after her and has had nothing in his hands for a moment is told to
@@ -980,7 +982,7 @@ function Squad.keep_armed(dt: number): ()
 		for _, Z in pairs(list) do
 			for _, O in ipairs(Z.officers or {}) do
 				-- the ones with the FF-50 have it in their hands as soon as they stand next to their car, whatever they do
-				if not O.arm_done or O.down or O.flash or O.phase ~= "combat" and not O.marksman or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
+				if not O.arm_done or O.down or O.phase ~= "combat" and not O.marksman or not zone_entity_exists(O.ped) or not EMPTY[officer_current_weapon(O) or 1]
 					or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true or nat(IS_RAGDOLL, O.ped) == true or Squad.down(O.ped) then
 					O.bare_t = 0.0
 					continue
@@ -1009,6 +1011,10 @@ local function officer_pursue(Z: any, O: any, player_ped: any, why: string, sile
 	pcall(ncall, "PED::SET_PED_ALERTNESS", "h,i32->", O.ped, 3)
 	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
 	pcall(ncall, "PED::SET_PED_MOVE_RATE_OVERRIDE", "h,f32->", O.ped, 1.0)
+	if not O.nature then -- two of the game's own combat settings, once: he may charge, and goes forward when there is no cover (VISE: eCombatAttributes)
+		O.nature = true
+		for _, a in { 16, 96 } do pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, a, true) end -- CanCharge, SwitchToAdvanceIfCantFindCover
+	end
 	local ok = pcall(ncall, Squad.N_TASK_COMBAT_PED[1], Squad.N_TASK_COMBAT_PED[2], O.ped, player_ped, 0, 0, 0, 0)
 	if ok then O.phase, O.patrol_timer, O.clear_t = "combat", 0.0, 0.0 end
 	if not silent then log_(string.format("pursuit: %s handed to the game's police AI (%s, accepted=%s); bank=%d",
@@ -1174,201 +1180,47 @@ local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	end
 end
 
--- THE PUSH, big bank only (zone_big_push_seconds, as wished by the user 2026-12-31): she stays inside the bank, so the officers go in and get her.
---   who     everybody on foot and after her, except the ones with the FF-50 and every fourth: they keep the exits. The first three go in together
---           (or whoever is there after 10 s), the others follow
---   how     he runs to where she was LAST SEEN, by an officer or a guard (Z.seen_at, they tell each other). Seeing her he fights, with the game's
---           police AI. Not there: they split up and search room after room, the nearest first. Nobody knows more than what was seen
---   end     she is out of the bank for 5 s: the game's police AI has them again; her stars are gone: as always
--- O.push = { mode = "go" / "search" / "fight", ... }. Four times a second from Squad.watch, one officer is looked at twice a second.
-local function push_go(O: any, x: number, y: number, z: number): ()
-	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
-	pcall(ncall, "0x8705C177A43BB734", "h,v3,f32,h,b,u32,f32->", O.ped, x, y, z, 2.0, string.rep("\0", 16), false, 0, -1.0) -- TASK::TASK_GO_TO_COORD_ANY_MEANS
-end
--- the middle of every room, the nearest to where she was seen first; another floor counts more
-local function push_rooms(at: any): any
-	local list = {}
-	for _, r in SLOW.big_room_list() do
-		if r.kind ~= "outside" and #r.pts >= 3 then
-			local x, y = 0.0, 0.0
-			for _, p in r.pts do x += p.x y += p.y end
-			x, y = x / #r.pts, y / #r.pts
-			list[#list + 1] = { x = x, y = y, z = r.z, d = math.sqrt((x - at.x) ^ 2 + (y - at.y) ^ 2) + 4.0 * math.abs(r.z - at.z) }
-		end
-	end
-	table.sort(list, function(a, b) return a.d < b.d end)
-	return list
-end
-function Squad.push(dt: number): ()
-	local Z, her = SLOW.heist.zones[99], player()
-	local wait = tonumber(CFG.zone_big_push_seconds) or 15.0
-	if not Z or not her or wait <= 0 or not SLOW.big_room_at or SLOW.paused or CFG.zone_player_engage == false then return end
-	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
-	if type(x) ~= "number" then return end
-	local stars = stars_for(Z, her)
-	local room = stars > 0 and SLOW.big_room_at(x, y, z) or nil
-	if room and room.kind ~= "outside" then
-		Z.camp, Z.camp_out = (Z.camp or 0.0) + dt, 0.0
-	else
-		Z.camp_out = (Z.camp_out or 0.0) + dt
-		if Z.camp_out >= 5.0 or stars <= 0 then Z.camp = 0.0 end
-	end
-	if (Z.camp or 0.0) < wait then
-		if Z.push_on then
-			Z.push_on, Z.push_t = nil, nil
-			log_("big bank: the push is over, " .. (stars > 0 and "she is out of the bank" or "her stars are gone"))
-			for _, O in ipairs(Z.officers or {}) do
-				local fights = O.push and O.push.mode == "fight"
-				if O.push and not fights and stars > 0 and not O.down and zone_entity_exists(O.ped) then officer_pursue(Z, O, her, "she is out of the bank", true) end
-				O.push = nil
-			end
-		end
-		return
-	end
-	Z.seen_at = Z.seen_at or { x = x, y = y, z = z } -- the alarm told them where
-	local ready = {}
-	for _, O in ipairs(Z.officers or {}) do
-		if O.phase == "combat" and not O.down and not O.marksman and zone_entity_exists(O.ped) and nat(SLOW.N_IN_VEHICLE, O.ped, false) ~= true then
-			if not O.push_n then
-				Z.push_n = (Z.push_n or 0) + 1
-				O.push_n = Z.push_n
-			end
-			if O.push_n % 4 ~= 0 then ready[#ready + 1] = O end
-		end
-	end
-	if not Z.push_on then
-		Z.push_t = #ready > 0 and (Z.push_t or 0.0) + dt or 0.0
-		if #ready < 3 and Z.push_t < 10.0 then return end
-		Z.push_on = true
-		log_(string.format("big bank: she stays inside, %d officer(s) go in after her", #ready))
-	end
-	for _, O in ready do
-		O.push_look = (O.push_look or 0.0) + dt
-		if O.push_look < 0.5 or O.flash then continue end -- O.flash: he is throwing
-		local step = O.push_look
-		O.push_look = 0.0
-		local ex, ey, ez = nat(N.GET_ENTITY_COORDS, O.ped, true)
-		if type(ex) ~= "number" or nat({ "0xA7E3A4AAB81B1688", "h->b" }, O.ped) == true then continue end -- falling
-		local P = O.push
-		if not P then
-			P = { mode = "new", t = 0.0, still = 0.0, turn = O.push_n }
-			O.push = P
-			pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 16, true) -- CanCharge (VISE: ped-flags-anims-tasks-1.0.2.1.md)
-		end
-		P.t += step
-		P.still = P.x and (ex - P.x) ^ 2 + (ey - P.y) ^ 2 + (ez - P.z) ^ 2 < 0.09 and P.still + step or 0.0
-		P.x, P.y, P.z = ex, ey, ez
-		if dist(ex, ey, ez, x, y, z) < 45.0 and cached_los(O, O.ped, her) then
-			Z.seen_at = { x = x, y = y, z = z }
-			P.lost = 0.0
-			if P.mode ~= "fight" then
-				P.mode = "fight"
-				officer_pursue(Z, O, her, "", true)
-				if not P.said then
-					P.said = true
-					log_(string.format("big bank: an officer has found her, %.0f m", dist(ex, ey, ez, x, y, z)))
-				end
-			end
-			continue
-		end
-		if P.mode == "fight" then
-			P.lost = (P.lost or 0.0) + step
-			if P.lost < 3.0 then continue end -- the game's own AI looks for her around the corner first
-		end
-		local at = Z.seen_at
-		if P.at ~= at and (P.at == nil or P.mode ~= "go" or dist(P.at.x, P.at.y, P.at.z, at.x, at.y, at.z) > 4.0) then
-			P.at, P.mode, P.t, P.still, P.tries = at, "go", 0.0, 0.0, 0
-			push_go(O, at.x, at.y, at.z)
-		elseif P.mode == "fight" then
-			P.mode, P.t, P.still, P.tries = "go", 0.0, 0.0, 0
-			push_go(O, P.at.x, P.at.y, P.at.z)
-		elseif P.mode == "go" then
-			if dist(ex, ey, ez, P.at.x, P.at.y, P.at.z) < 3.5 or P.t > 40.0 or P.still >= 4.0 and P.tries >= 1 then
-				P.mode, P.to = "search", nil
-			elseif P.still >= 4.0 then
-				P.tries, P.still = P.tries + 1, 0.0
-				push_go(O, P.at.x, P.at.y, P.at.z)
-			end
-		end
-		if P.mode == "search" and (not P.to or dist(ex, ey, ez, P.to.x, P.to.y, P.to.z) < 3.0 or P.t > 25.0 or P.still >= 4.0) then
-			if Z.rooms_at ~= at then Z.rooms, Z.rooms_at = push_rooms(at), at end
-			if #Z.rooms > 0 then
-				P.to = Z.rooms[(P.turn - 1) % #Z.rooms + 1]
-				P.turn += math.max(1, #ready) -- each has rooms of his own
-				P.t, P.still = 0.0, 0.0
-				push_go(O, P.to.x, P.to.y, P.to.z)
-			end
-		end
-	end
-end
-
--- HOW THEY USE THEIR FLASH GRENADE. One officer at a time, every zone_flash_seconds at most: on foot, after her, he sees her or saw her in the last three
--- seconds, 7 to 25 m away and on her floor. He throws at where he saw her last. The ones with the FF-50 keep theirs, their rifle stays in their hands.
---   1. the grenade into his hand   2. TASK::_TASK_FORCE_SHOOT_AT_COORD_WHILE_AIMING (VISE: signature found in the game, nobody has tried it with a grenade)
---   3. the grenade has left his inventory = thrown, everything else is the game's. Not thrown after 2.5 s: the game's own flash explosion (tag 53, his) goes
---      off at that place instead, so it works either way; vise.log says which of the two it was   4. his own weapon back, and on after her
-local function flash_end(Z: any, O: any, her: any): ()
-	O.flash = nil
-	pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, tonumber(CFG.zone_cop_weapon_hash) or 0x29EB8AE0, true, 0, false, false, 0)
-	if O.phase == "combat" then officer_pursue(Z, O, her, "", true) end
-	if O.push then O.push.mode, O.push.lost = "fight", 0.0 end
-end
-local function flash_step(Z: any, O: any, her: any, dt: number): ()
-	local F = O.flash
-	F.t += dt
-	if O.down or not zone_entity_exists(O.ped) or Squad.down(O.ped) then O.flash = nil return end
-	if nat({ "0xA7E3A4AAB81B1688", "h->b" }, O.ped) == true or O.phase ~= "combat" then flash_end(Z, O, her) return end -- hit, or called off: he keeps it
-	if not F.asked then
-		if F.t >= 0.5 then
-			F.asked = true
-			F.ok = pcall(ncall, "0xF3B516B4BECDC0B1", "h,v3,i32,i32,b->", O.ped, F.x, F.y, F.z, 2000, 0, false)
-		end
-		return
-	end
-	local ok, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
-	if ok and has ~= true then
-		if not F.thrown then
-			O.has_flash, F.thrown = false, F.t
-			wlog(Z, O, string.format("flash grenade: THROWN by himself after %.1f s", F.t))
-		elseif F.t - F.thrown >= 0.5 then
-			flash_end(Z, O, her)
-		end
-	elseif F.t >= 3.0 then
-		O.has_flash = false
-		local okx = pcall(ncall, "0x9B2B2FE927B56E85", "h,v3,i32,f32,b,b,f32->", O.ped, F.x, F.y, F.z - 0.7, 53, 1.0, true, false, 1.0) -- FIRE::ADD_OWNED_EXPLOSION
-		wlog(Z, O, string.format("flash grenade: he did not throw it (order accepted=%s), it goes off by the mod (accepted=%s)", tostring(F.ok), tostring(okx)))
-		pcall(ncall, "WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", O.ped, 4, 0) -- 4 = throwables
-		flash_end(Z, O, her)
-	end
-end
-function Squad.flash_tick(dt: number): ()
-	if CFG.zone_flash == false or SLOW.paused then return end
-	local her = player()
+-- NOBODY STANDS AROUND: how he fights, searches and goes in is the game's own police AI alone, nothing here steers him (wished by the user, 2026-12-31;
+-- build .167 sent them from room to room, and they stood still at locked doors). Only when the GAME has ended his fight, he stands still for eight seconds
+-- and she still has stars, he gets back to work: the first time as a policeman of the game (TASK::TASK_POLICE), the next time with the fighting order.
+function Squad.left_alone(dt: number): ()
+	Squad.alone_t = (Squad.alone_t or 0.0) + dt
+	if Squad.alone_t < 1.0 or SLOW.paused then return end
+	local step, her = Squad.alone_t, player()
+	Squad.alone_t = 0.0
 	if not her then return end
-	Squad.flash_wait, Squad.flash_clock = math.max(0.0, (Squad.flash_wait or 0.0) - dt), (Squad.flash_clock or 0.0) + dt
-	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
-	if type(x) ~= "number" then return end
-	local on_foot = nat(SLOW.N_IN_VEHICLE, her, false) ~= true
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
 			local stars = nil
 			for _, O in ipairs(Z.officers or {}) do
-				if O.flash then
-					flash_step(Z, O, her, dt)
-				elseif Squad.flash_wait <= 0.0 and on_foot and O.has_flash and O.arm_done and O.phase == "combat" and not O.marksman and not O.down and zone_entity_exists(O.ped) then
-					stars = stars or stars_for(Z, her)
-					if stars <= 0 then break end
-					local ex, ey, ez = nat(N.GET_ENTITY_COORDS, O.ped, true)
-					if type(ex) ~= "number" or math.abs(ez - z) > 2.5 or dist(ex, ey, ez, x, y, z) > 40.0 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
-					if cached_los(O, O.ped, her) then O.saw = { x = x, y = y, z = z, t = Squad.flash_clock } end
-					local at = O.saw
-					local metres = at and dist(ex, ey, ez, at.x, at.y, at.z) or 0.0
-					if at and Squad.flash_clock - at.t <= 3.0 and metres >= 7.0 and metres <= 25.0 then
-						Squad.flash_wait = math.max(3.5, tonumber(CFG.zone_flash_seconds) or 12.0)
-						O.flash = { t = 0.0, x = at.x, y = at.y, z = at.z }
-						pcall(ncall, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", O.ped, Squad.FLASH, true, 0, false, false, 0)
-						wlog(Z, O, string.format("flash grenade: in his hand, %.0f m to where he saw her", metres))
+				if O.phase ~= "combat" or O.down or not zone_entity_exists(O.ped) then continue end
+				stars = stars or stars_for(Z, her)
+				if O.has_flash then
+					local okf, has = pcall(ncall, "WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", O.ped, Squad.FLASH, 0, false)
+					if okf and has ~= true then
+						O.has_flash = false
+						wlog(Z, O, "flash grenade: he has used it, by himself")
 					end
+				end
+				local ok, fights = pcall(ncall, "PED::IS_PED_IN_COMBAT", "h,h->b", O.ped, her)
+				local ok2, speed = pcall(ncall, SLOW.N_GET_ENTITY_SPEED[1], SLOW.N_GET_ENTITY_SPEED[2], O.ped)
+				if stars <= 0 or not ok or fights == true or not ok2 or type(speed) ~= "number" or speed > 0.3 or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+					O.idle_t = 0.0
+					continue
+				end
+				O.idle_t = (O.idle_t or 0.0) + step
+				if O.idle_t < 8.0 then continue end
+				O.idle_t, O.idle_n = 0.0, (O.idle_n or 0) + 1
+				local how = O.idle_n % 2 == 1 and "TASK_POLICE" or "TASK_COMBAT_PED"
+				local taken = nil
+				if how == "TASK_POLICE" then
+					local okp, answer = pcall(ncall, Squad.N_TASK_POLICE[1], Squad.N_TASK_POLICE[2], O.ped, false)
+					taken = okp and answer
+				else
+					taken = officer_pursue(Z, O, her, "", true)
+				end
+				if O.idle_n <= 4 then
+					wlog(Z, O, string.format("the game ended his fight and he stands still, %.0f m from her: %s (%s)", metres_from_her(O.ped), how, tostring(taken)))
 				end
 			end
 		end
@@ -3293,10 +3145,8 @@ function Squad.watch(dt: number): ()
 		if next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil then
 			local ok, err = pcall(Squad.keep_armed, step)
 			if not ok then log_("weapons: " .. tostring(err)) end
-			ok, err = pcall(Squad.push, step)
-			if not ok then log_("push: " .. tostring(err)) end
-			ok, err = pcall(Squad.flash_tick, step)
-			if not ok then log_("flash grenades: " .. tostring(err)) end
+			ok, err = pcall(Squad.left_alone, step)
+			if not ok then log_("officers: " .. tostring(err)) end
 		end
 	end
 	if next(Squad.going_blips) ~= nil then Squad.blips_leave() end
