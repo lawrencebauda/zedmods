@@ -12,9 +12,10 @@ zone_cruiser_upgrade=true,zone_cruiser_power_pct=60,zone_driver_skill=true,
 zone_driver_boldness=1,zone_driver_corners=1,zone_driver_grip=1,zone_far_corners
 =2.2,zone_far_speed=300,zone_cruiser_catch_up=true,zone_cruiser_pull=1,
 zone_back_to_car=true,zone_ramming=true,zone_pit=true,zone_pit_force=1,
-zone_radio_calls=true,zone_radio_seconds=16,zone_despawn_distance=450,
-zone_leave_timeout=120,zone_cruiser_despawn_distance=175,zone_helicopter_enabled
-=true,zone_helicopter_model=_ZS[1],
+zone_spikes=true,zone_spikes_first=12,zone_spikes_again=25,zone_radio_calls=true
+,zone_radio_seconds=16,zone_despawn_distance=450,zone_leave_timeout=120,
+zone_cruiser_despawn_distance=175,zone_helicopter_enabled=true,
+zone_helicopter_relief=true,zone_helicopter_model=_ZS[1],
 zone_helicopter_range_multiplier=1,zone_helicopter_spawn_radius=90,
 zone_helicopter_spawn_altitude=30,zone_helicopter_speed=20,
 zone_helicopter_orbit_radius=48,zone_helicopter_altitude=18,

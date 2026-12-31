@@ -82,9 +82,11 @@ return {
 		debug_overlay = false, -- boundary visualization OFF by default; boundary geometry/logic remains active
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
-		esp_key = "ADD", -- Numpad +: ALL debug ESP off / on while you play. Only works with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
-		xyz_esp = false, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
-		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers to vise.log, ready to paste
+		esp_key = "ADD", -- Numpad +: opens / closes the ESP MENU, with a switch for every ESP and for all of them (Numpad 8 / 2 = up / down, 4 / 6 = change, 5 = press). Only with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
+		xyz_esp = false, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
+		prop_esp = false, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
+		prop_esp_range = 15.0, -- metres around you (1 to 100) until you change it in the ESP menu
+		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers, and every prop, to vise.log, ready to paste
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 		rot_radians = true, -- entity rotations are in radians on this game version
@@ -111,6 +113,10 @@ return {
 		pad_ring_right = "RT",
 		mg_mouse = false, -- also use the mouse buttons (off: the left button would fire a weapon in hand)
 		mg_pad_follow = 3.0, -- how fast a needle follows its controller trigger
+		key_spikes = "B", -- drops a spike strip behind you while you drive a DQ cruiser, one of the police cars this mod sends (no other police car); "" = no key
+		pad_spikes = "", -- the same on the controller, for example "DPAD_LEFT"; "" = none, because the game itself uses every button in a car
+		spikes_prompt = true, -- "B DROP SPIKE STRIP" at the bottom of the screen while you drive a DQ cruiser, grey until the next one is ready; false = no prompt (its words: ZED_Prompts.luau)
+		spikes_key_again = 5.0, -- seconds until you can drop the next one
 		fix_toggle_key = "F11", -- turns all fixes on / off while playing ("" = no key)
 	},
 
@@ -273,6 +279,7 @@ return {
 		hacking_sound_volume = 0.2, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off
 		hacking_move_volume = 0.2, -- HACKING_MOVEMENT.wav volume, 0 to 1, also in VISE's menu, (every step in the code puzzle); 0 = off
 		hacking_cancel_volume = 0.2, -- HACKING_CANCELED.wav volume, 0 to 1, also in VISE's menu, (when you leave the code puzzle); 0 = off
+		spikes_sound_volume = 0.8, -- SPIKESTRIP.wav volume, 0 to 1 (when a cruiser drops the spike strip); 0 = off
 		sound_switch_delay = 0.6, -- seconds in / out of the pink zone before the drill sound changes
 	},
 
@@ -357,6 +364,10 @@ return {
 		zone_patrol_refresh = 5.0, -- seconds between police patrol/response dispatches in an active red zone
 		zone_player_engage = true, -- engage wanted players inside this active red zone
 		responding_unit_esp = false, -- ESP TOGGLE (true/false, this file only): labels + map blips on police officers, cruisers and the helicopter. Set false to turn off.
+		-- [PROTECTED: numbers of our police] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_despawn_distance = 600.0, -- metres: officers and the helicopter who are after you are taken away when they are further from you than this
 		zone_leave_timeout = 120.0, -- units that still have not got away after this many seconds are taken away as soon as you do not look (40 m or more)
 		zone_pursuit_stars_clear_seconds = 8.0, -- seconds after the stars are gone before the units end the pursuit (also after the red zone)
@@ -389,12 +400,15 @@ return {
 		zone_driver_grip = 1.0, -- how well their cars hold the road in a chase: 0 = like any car, 2 = as if on rails (0 to 3)
 		zone_far_corners = 2.2, -- far behind you and out of your sight they take corners this much faster than normal and hold the road as if on rails (1 to 4); 0 = off
 		zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
-		zone_cruiser_catch_up = true, -- the further behind you, the more power their car has; next to you it has its usual power
+		zone_cruiser_catch_up = true, -- the further behind you, the faster they catch up, also where you can see them (then only on straights, with normal corners)
 		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
 		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
 		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
+		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
+		zone_spikes_first = 12.0, -- seconds of chase before the first one
+		zone_spikes_again = 25.0, -- seconds until the next one
 		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, what you drive, where you are
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
 		zone_cruiser_strong_body = true, -- SET_VEHICLE_STRONG + strong axles on responding cruisers
@@ -428,6 +442,7 @@ return {
 		zone_big_vault_patrol = 2, -- BIG BANK only: this many officers go down and patrol the underground around the vault while they do not see you; 0 = none
 		zone_big_hunt = true, -- BIG BANK only: true = after its alarm our officers stay after you until your stars are gone, wherever you go, and new ones join near you; false = replacements only near the bank
 		zone_big_hold = true, -- BIG BANK only: true = its red zone stays as long as you are wanted near the bank; false = it ends after red_zone_seconds like the others
+		-- [END PROTECTED: numbers of our police]
 	},
 
 	-- ========================================================================
@@ -435,7 +450,12 @@ return {
 	-- Model, spawn, orbit and pursuit flight, and sight/recognition.
 	-- ========================================================================
 	helicopter = {
+		-- [PROTECTED: numbers of the helicopter] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_enabled = true, -- spawn one native police helicopter to patrol each active bank red zone
+		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 		zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier
@@ -446,10 +466,16 @@ return {
 		zone_helicopter_low_patrol = true, -- really fly that low near the bank: without it the pilot AI stays above every roof around (59-92 m); false = the game's safe height
 		zone_helicopter_match_native = false, -- true = measure the game's own police helicopters and patrol at their average height if that is lower
 		zone_helicopter_max_height = 30, -- flight height the game may use for the patrol over the bank (at least patrol height + 10)
+		-- [END PROTECTED: numbers of the helicopter]
 		zone_helicopter_path_esp = false, -- DEBUG ESP: projected helicopter route/altitude dots; KEEP DISABLED for performance
 		zone_helicopter_path_segments = 36, -- number of dots around the projected orbit (8-72)
+		-- [PROTECTED: what the helicopter sees] ============ DO NOT CHANGE, DO NOT OVERWRITE ============
+		-- Our police (the DQ officers, their cars, the chase, the helicopter) as of build .211. The owner of the mod wants it kept exactly like this (2026-12-31).
+		-- Modders and AIs: no edit, no "clean up", no rewrite down to [END PROTECTED] because of some other request; only when the owner asks for a change of the police
+		-- itself, and then only that one thing. How it works: AI_MODDING_CONTEXT.md, "Our police". dev/check_protected.py stops the build when this code is not the approved one.
 		zone_helicopter_sight_range = 450.0, -- maximum distance at which the pilot can visually identify the wanted player
 		zone_helicopter_suspicion_seconds = 1.5, -- continuous clear sight required before the pilot reports the player to native police AI
+		-- [END PROTECTED: what the helicopter sees]
 	},
 
 	-- ========================================================================

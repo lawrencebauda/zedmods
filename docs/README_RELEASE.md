@@ -1,22 +1,52 @@
-# ZED_BankHeist
+# 💰 ZED Bank Heist DLC
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).**
 
-Buy a drill, rob eight small banks and one big one, and get away from police who chase, ram and hunt you.
+Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you.
 
-> 🥚 **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
+> 🧪 **Looking for testers!** The mod is about **95% complete** and small adjustments are still being made.
+> Play it, try to break it, and [tell me what you find](https://github.com/lawrencebauda/ZED_BankHeist/issues).
 
-[What's in it](#whats-in-it) · [Install](#install) · [Your first robbery](#your-first-robbery) · [The Big One](#the-big-one) · [Police](#police) ·
-[Controls](#controls) · [Settings](#settings) · [Help](#help) · [Credit](#credit)
+> 🥚 **There is an Easter egg.** I won't tell you what, though.
+
+[What's in it](#whats-in-it) · [What's new](#whats-new) · [Install](#install) · [Your first robbery](#your-first-robbery) · [The Big One](#the-big-one) ·
+[Tactical Response Unit](#tactical-response-unit) · [Controls](#controls) · [Settings](#settings) · [Help](#help) · [Credit](#credit)
 
 ## What's in it
-- 🏦 **Eight small banks** with a vault to drill
-- 💰 **One big bank** with guards, cameras, key cards, puzzles and an underground vault
-- 🚓 **Our own police units:** cruisers, tactical officers and a helicopter
-- 💥 **Real car chases:** they ram you, spin you out and catch up when you think you lost them
-- ⏱️ **A clock that runs against you** and a red zone around every robbed bank
-- 🙋 **People who react:** customers flee, tellers duck, guards fight or search for you
-- ⚙️ **Easy to adjust:** every setting is in one file, with an explanation next to it
+### 🔧 Get the gear
+Yasmani has something new for you.
+
+### 🏦 Rob the small banks
+Rob the game's bank vaults **whenever you want**, without waiting for the Securicar or calling Yasmani. Drill the vault open, grab the cash and run.
+
+### 🏛️ The Big One
+The **Sinfrontera National Bank** has active guards, cameras and a vault in the basement. Normally you only see it during Raul's mission. Now you can go back,
+but this isn't a bank you can easily rob. Find your way into the vault, blow it open and make it rain.
+
+### 🚔 Tactical Response Unit (TRU)
+Not just a normal NPC squad: fast, bulletproof cruisers, tactical officers and a black helicopter over the bank. They ram you, spin you out and drop spike strips.
+
+### 🎬 Feels like part of the game
+It uses the game's own animations, notifications, button prompts, cars and props, so everything looks as native as the game itself.
+
+## What's new
+**Tactical Response Unit**
+- **Spike strips:** in a chase they try to get in front of you and drop one across your lane
+- **Something special** when you steal one of their cruisers 👀
+- **Harder and smarter driving:** better cornering, and they catch up when you think you lost them
+- **PIT manoeuvres:** they go for your rear corner to spin you out
+- **Police radio calls** during a chase
+- Their helicopter leaves once the game's own police helicopter takes over
+
+**Small banks and the Big One**
+- The **bank cards light up in the Focus view** (slow motion), so you can find them at the Big One
+- Cleaner screens for hacking and drilling, with a new glitch effect
+- **Smooth drilling animation**, without snapping into place
+- Reworked doors at the Big One
+
+**People and sound**
+- Customers flee more naturally
+- New sound effects for the screens, made by me 😎
 
 ## Install
 **You need**
@@ -87,32 +117,32 @@ The **Sinfrontera National Bank** has guards, cameras, over 100 doors and a vaul
 - Every puzzle gives you 3 tries. Taking damage closes the code puzzle, and so does walking away.
 - Guards who see you in a restricted room warn you first. Every warning is shorter than the last.
 - You can kick doors in, but on most doors that sets off the alarm.
-- When the 5 minutes are over, the alarm rings without a siren and without stars, but the guards and our officers come for you.
+- When the 5 minutes are over, the alarm rings without a siren and without stars, but the guards and the TRU come for you.
 - Afterwards the bank stays closed for 3 days in the game.
 
-## Police
-When the alarm rings, our own units come to the bank on top of the game's police: up to 4 fast, armoured cruisers and a black helicopter.
-Many cruisers bring a second officer.
+## Tactical Response Unit
+When the alarm rings, the TRU comes to the bank on top of the game's own police: up to 4 fast, bulletproof cruisers and a black helicopter.
+Many cruisers bring a second officer. You see officers on the minimap once they have recognized you.
 
 **When you drive away, they chase you**
 - They **ram** you and shove you from behind.
 - They go for the rear corner of your car to **spin you out** (a PIT manoeuvre).
-- They take corners well and don't slide off the road easily.
+- They try to pass you and drop a **spike strip**. Watch the car in front of you, and steer around it!
 - Far behind and out of your sight they **catch up fast**. Outrunning them once is not enough.
 - If they are on foot, they run back to their cars and come after you.
-- You can hear them on the game's **police radio**.
 
 **On foot**
-- Somebody has to **see you** before they come after you.
+- They don't just know where you are: somebody has to **see you** first.
 - Each of them can throw a **flash grenade**, again and again.
-- Officers who recognized you show on your minimap.
 
-**At the Big One it gets harder the longer you stay**
-- Every 45 seconds inside they aim better, push harder and get one more officer.
-- Officers who fall are replaced.
-- They open locked doors, and two of them patrol the basement.
+**At the Big One they are far tougher**
+- Every 45 seconds you stay inside, they aim better, push harder and get one more officer.
+- Officers who fall are replaced, and they open locked doors.
+- Two of them patrol the basement.
 - Up to three carry a heavy **FF-50 sniper rifle**. You can take it from them.
-- After the alarm they stay after you **until all your stars are gone**, wherever you go.
+- After the alarm they keep coming **until you lose all your stars**.
+
+**Steal one of their cruisers** and see what the prompt at the bottom of your screen can do.
 
 **How to get rid of them:** lose your stars. Then they walk back to their cars and drive home.
 
@@ -122,6 +152,7 @@ Many cruisers bring a second officer.
 | Yasmani's desk, security PC | **E** | **Y** |
 | Drill (hold) | **F** | **Y** |
 | Stop drilling | **X**, Backspace, or walk away | **B** |
+| In a stolen TRU cruiser: something special | **B** | Set it with `pad_spikes` |
 | Yasmani's shop (hold to buy) | **1**, **2**, **3**, **4** | **A**, **X**, **Y**, **RB** |
 | Leave the shop | **Backspace** | **B** |
 | Code puzzle | Arrow keys, Enter | D-pad, A |
@@ -157,12 +188,19 @@ These are the ones most players want:
 | `zone_ramming` | true | false: they don't ram you | true |
 | `zone_pit` | true | false: they don't spin you out | true |
 | `zone_pit_force` | 1.0 | 0.5 | 2.0 |
+| `zone_spikes` | true | false: they drop no spike strips | true |
 | `zone_far_speed` | 300 | 0: no fast catching up | 300 |
 | `zone_flash` | true | false: no flash grenades | true |
 | `zone_big_harder` | true | false: the Big One stays the same | true |
 
 You may also change the texts in `ZED_Notice.luau` and `ZED_Prompts.luau` (same folder), and the sounds in `scripts/ZED_Sounds/`.
 Keep the file names.
+
+## Is it safe for my game and my saves?
+- **It doesn't replace any game files.** Everything is in your VISE folder, and removing the mod takes it out again.
+- **Its own progress is in its own file,** separate from the game's saves.
+- What you do in the game still counts: money you rob is in your save if you save afterwards. As with any mod, keep a **backup** of your saves.
+- **It is light:** it mostly uses what is already in your game. If your PC struggles, see [Help](#help).
 
 ## Help
 <details>

@@ -47,6 +47,8 @@ Prompts.LIST = {
 	system_locked = { text = "SYSTEM LOCKED", faded = true }, -- after three failed tries
 
 	-- Big bank: vault door
+	spikes_drop = { text = "DROP SPIKE STRIP", faded = false }, -- at the wheel of a DQ cruiser, at the bottom of the screen; faded by itself until the next one is ready
+
 	place_charge = { text = "PLACE THE CHARGE", faded = false },
 	charge_needed = { text = "BREACHING CHARGE REQUIRED", faded = true },
 } :: { [string]: any }
