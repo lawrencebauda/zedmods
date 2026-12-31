@@ -125,7 +125,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_big_hunt` | true | Big One: officers stay after you until your stars are gone |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |
 | `zone_big_extra` | 4 | Big One: extra officers |
-| `zone_big_ff50_chance` / `_max` | 0.35 / 3 | Big One: chance of an FF-50, and how many at once |
+| `zone_big_ff50_chance` / `_max` | 0.45 / 3 | Big One: chance of an FF-50, and how many at once |
 | `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
 
 ## Compared with the Bank Heist Mod by SIEMIPIER
