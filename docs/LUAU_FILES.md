@@ -30,13 +30,14 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
-| `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, Vaults |
+| `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, SpikeStrip, Vaults |
+| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | Props | - | DeathSquad |
 
 ## Police, people, alarm
 
 | File | What it does | Calls | Through Core.SLOW | Called by |
 |---|---|---|---|---|
-| `ZED_DeathSquad` | **All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up | Hud | - | BankState, BigAdapter, DLC, ESP, NPC, RuntimeMapPlacements |
+| `ZED_DeathSquad` | **All of our own units:** officers, cruisers, helicopter, weapons, FF-50, replacements, map icons, pursuit, clean-up | Hud, SpikeStrip | - | BankState, BigAdapter, DLC, ESP, NPC, RuntimeMapPlacements |
 | `ZED_RuntimeMapPlacements` | The red zones: making, blinking, ending them, the circle on the map | DeathSquad, ESP, Hud | BankState, DLC | DLC |
 | `ZED_RuntimeAlarms` | Sets off the alarm of a small bank | NPC, Sound | BankState, DLC, RuntimeMapPlacements | DLC |
 | `ZED_NPC` | **How everybody in the banks behaves:** customers, tellers, office workers, guards, witnesses, in the small banks and the big one | Animation, DeathSquad, Notice, Props, npc_director | BankState, BigAdapter, BigData, BigHeist, BigLoot, BigPuzzles, BigRooms, Vaults | BankState, BigAdapter, BigBreach, BigCards, BigDoors, BigHeist, DLC, ESP, RuntimeAlarms |
