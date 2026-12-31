@@ -83,8 +83,7 @@ return {
 		prompt_grey = "auto", -- prompts you cannot use yet ("... NEEDED") look faded like the game's own; "off" = they look normal
 		faded_prompt_range = 1.5, -- metres: closer than this the faded prompt shows, a step further away it is gone (more than 2 has little effect)
 		esp_key = "ADD", -- Numpad +: ALL debug ESP off / on while you play. Only works with debug_esp = true, so not in INSTALL_RELEASES. Other names: "SUBTRACT", "F9", "K"
-		xyz_esp = false, -- DEBUG ESP: true = already on at the start: x, y, z of you, of what you point at, and of the nearest border corners and prompts
-		xyz_key = "SUBTRACT", -- Numpad -: shows / hides it while you play (only with debug_esp = true). The door and officer labels wait meanwhile
+		xyz_esp = false, -- DEBUG ESP: x, y, z of you, of what you point at, and of the nearest border corners and prompts. Numpad + (esp_key) switches it with all the others; not in INSTALL_RELEASES
 		xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers to vise.log, ready to paste
 		debug_key = "F10", -- shows / hides the boundary debug overlay
 		redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.

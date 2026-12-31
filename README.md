@@ -78,7 +78,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 5. Place the charge on the vault door, run, take the money and get away.
 
 - Each of the three puzzles gives you 3 tries. Taking damage closes the card puzzle.
-- In restricted rooms guards warn you before they call it in, with less time at every warning.
+- In restricted rooms every guard who sees you turns to you. One walks up and warns you before he calls it in, with less time at every warning.
 - For everything else only a real witness of the game counts, as at the small banks. Stop them and the alarm stays silent.
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm.
 - Afterwards the bank stays closed for 3 game days.
@@ -106,7 +106,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 | Puzzles | W A S D, Enter, Backspace to leave | D-pad, A, B |
 | Big One: language / vault music / next song | F10 / F11 / F12 | |
 | Testing version: all labels off and on | Numpad + | |
-| Testing version: x, y, z of borders and prompts / write them to the log | Numpad - / Numpad * | |
+| Testing version: write the x, y, z numbers to the log | Numpad * | |
 
 Vault music is off and no song is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 

@@ -725,7 +725,7 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			if d < bd then best, bd, bn = m, d, n end
 		end
 	end
-	if not best then return end
+	if not best then C.at_door = nil return end
 	SLOW.door_object(ped, best, x, y)
 	local q = C.pos[best.door_id]
 	local fx, fy = -math.sin(best.h or 0), math.cos(best.h or 0)
@@ -758,7 +758,15 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
 	SLOW.door_offered(best) -- only writes to vise.log
 	local native = SLOW.door_native(best.door_id)
-	if native and not (card and (pad or not gun)) then return end
+	-- a snap gun in her pocket only counts where the door takes one: on D22 and D2 (snap_gun = false) she had the card and saw no prompt at all because of it
+	local picks = gun and rule.snap_gun ~= false
+	if C.at_door ~= best.door_id then -- what is offered here, once per visit, for vise.log
+		C.at_door = best.door_id
+		LOGN.n = 0
+		log_(string.format("doors: at %s, side %d: card %s, snap gun %s (allowed: %s), the game offers something: %s, reader on this side: %s", SLOW.door_name(best.door_id), side,
+			tostring(card), tostring(gun), tostring(rule.snap_gun ~= false), tostring(native), tostring(pad ~= nil)))
+	end
+	if native and not (card and (pad or not picks)) then return end
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
 	-- anchor points of the settings list: prompt_at, handle, reader, reader2

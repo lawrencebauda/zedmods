@@ -6,7 +6,7 @@
 --   ESP.start()                  once, in ZED_DLC.luau: draws labels, doors, rooms, cards       ESP.overlay(nearest_vault)   once: borders (F10)
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
 --   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off (esp_key, Numpad +)
---   ESP.xyz                      true = numbers of her place, her aim, the nearest corners and prompts (xyz_key, Numpad -); xyz_save_key writes them to vise.log
+--   (xyz_esp)                    numbers of her place, her aim, the nearest corners and prompts, always on for development; xyz_save_key writes them to vise.log
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
 --   ESP.borders                  true = the borders of the small banks are shown
 --   ESP.big_one(E)               the big bank's part, loaded once by ZED_BigHeist.luau. Then:
@@ -232,7 +232,7 @@ end
 -- INSTALL_DEVELOPMENT; in INSTALL_RELEASES the key does nothing. Off means the switches themselves are false: nothing is searched or drawn meanwhile.
 -- What comes back is what was on before. After a restart everything is as the settings say.
 ESP.hidden = false
-local SWITCHES = { "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "redzone_esp" }
+local SWITCHES = { "xyz_esp", "responding_unit_esp", "show_officer_count", "zone_helicopter_path_esp", "redzone_esp" }
 local BIG_SWITCHES = { "door_esp", "card_esp", "room_esp" }
 local before = {} :: { [string]: any }
 local function turn(cfg: any, names: { string }, on: boolean): ()
@@ -274,11 +274,12 @@ function ESP.start(): ()
 				-- Big One door ESP: same projection + UI.text path as the unit labels below. The list comes from ESP.doors_fill;
 				-- switches live in settings big_one (door_esp, ...).
 				local DD = ESP.DOORS
-				if not ESP.xyz and SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
+				if SLOW.big_ui == true and DD and DD.on and DD.list and #DD.list > 0 then
 					local bx, by = buffer.create(4), buffer.create(4)
 					-- The game drops UI sprites past 400 a frame (one per letter, shared by every script): spend at most this many here.
 					local left = #ESP.items > 0 and 150 or 230
 					if ESP.ROOMS and ESP.ROOMS.on then left = #ESP.items > 0 and 60 or 90 end -- leaves room for the boundary dots
+					if CFG.xyz_esp == true then left = math.min(left, 60) end -- the xyz numbers need room as well
 					if okf then left = math.max(30, left - spent) end
 					local function put(text: string, sx: number, sy: number, colour: any): boolean
 						local cost = #string.gsub(text, " ", "")
@@ -342,7 +343,7 @@ function ESP.start(): ()
 						local budget = #ESP.items > 0 and 45 or 80
 						local okd, drawn = pcall(function() return (Draw :: any).count() end)
 						if okd and type(drawn) == "number" then budget = math.clamp(250 - drawn, 0, budget) end
-						if ESP.xyz then budget = math.min(budget, 45) end
+						if CFG.xyz_esp == true then budget = math.min(budget, 45) end
 						for _, d in RE.list do -- nearest first
 							if budget <= 0 then break end
 							local u, v = spot(d.x, d.y, d.z)
@@ -379,7 +380,7 @@ function ESP.start(): ()
 							{ size = 17, face = "condensed", align = "center", capline = true, color = COL[RE.here or "outside"] or COL.outside }) end
 					end
 				end
-				if ESP.xyz or CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
+				if CFG.responding_unit_esp ~= true and CFG.zone_helicopter_path_esp ~= true then return end
 				for _, item in ipairs(ESP.items) do
 					local x, y = item.x * Draw.width(), item.y * Draw.height()
 					local colour = if item.colour == 1 then { 115, 255, 155, 1 } else { 100, 205, 255, 1 }
@@ -402,12 +403,14 @@ function ESP.start(): ()
 end
 
 -- ===== 2b. XYZ: numbers for moving borders and prompts (as wished by the user, 2026-12-31) =====
--- xyz_key (Numpad -) shows it, xyz_save_key (Numpad *) writes the same numbers to vise.log, ready to paste. On the screen: where she stands, what the middle of the
--- screen points at, and the nearest corners, places and prompts with their names. The door and unit labels wait meanwhile (400 letters on the screen at most).
+-- Always on in INSTALL_DEVELOPMENT (xyz_esp), off and on together with all the others by esp_key (Numpad +); never in INSTALL_RELEASES. xyz_save_key
+-- (Numpad *) writes the same numbers to vise.log, ready to paste. On the screen: where she stands, what the middle of the
+-- screen points at, and the nearest corners, places and prompts with their names. It takes what the other labels leave of the 400 letters a frame, the nearest first.
 --   "B3 PC"            bank 3 of ZED_Vaults.luau, its place "pc" (door, cancel, pc, leave, bank, box)      "B3 AREA 5" = corner 5 of its outline
 --   "STAFF #2 CORNER 3"  room 2 of SLOW.BUILT.heist_rooms in ZED_BigData.luau, corner 3
 --   "\"USE SECURITY CARD\""  a prompt that is there now; a door's: handle / reader in the door list of ZED_Settings.luau
-ESP.xyz, ESP.points, ESP.aim = CFG.xyz_esp == true, {}, nil :: any
+ESP.points, ESP.aim = {}, nil :: any
+local function xyz_on(): boolean return CFG.debug_esp == true and CFG.xyz_esp == true and not ESP.hidden and SLOW.at ~= nil end
 local function fresh_points(near: any, x: number, y: number, z: number): ()
 	local list = {}
 	local function add(name: string, px: any, py: any, pz: any, code: string, reach: number?): ()
@@ -471,12 +474,7 @@ local xyz_tick: any = nil -- run in the tick of ESP.overlay
 local function xyz_start(near: any): ()
 	local wait = 0.0
 	xyz_tick = function(dt: number)
-		if CFG.debug_esp ~= true then return end
-		if SLOW.key_just(CFG.xyz_key) then
-			ESP.xyz = not ESP.xyz
-			log_("xyz ESP " .. (ESP.xyz and "on" or "off"))
-		end
-		if not ESP.xyz or ESP.hidden or not SLOW.at or not vise.native.available() then return end
+		if not xyz_on() or not vise.native.available() then return end
 		wait -= dt or 0.0
 		if wait <= 0 then
 			wait = 0.2
@@ -488,10 +486,12 @@ local function xyz_start(near: any): ()
 	if not UI then return end
 	UI.hud(function(_dt: number)
 		local at = SLOW.at
-		if not ESP.xyz or ESP.hidden or CFG.debug_esp ~= true or SLOW.big_puzzle or not at then return end
+		if not xyz_on() or SLOW.big_puzzle or (UI.busy and UI.busy()) then return end
 		local Draw = UI.draw
+		local okc, used = pcall(function() return (Draw :: any).count() end)
+		local left = math.clamp(345 - (okc and type(used) == "number" and used or 150), 60, 170) -- letters
 		local size = Draw.cap_size and Draw.cap_size(13, "condensed") or 19
-		local function text(s: string, x: number, y: number, c: any, align: string): () Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
+		local function text(s: string, x: number, y: number, c: any, align: string): () left -= #string.gsub(s, " ", "") Draw.text(s, x, y, { size = size, face = "condensed", capline = true, align = align, color = c }) end
 		local WHITE, GOLD, CYAN = { 255, 255, 255, 1 }, { 255, 205, 60, 1 }, { 90, 220, 255, 1 }
 		text(string.format("YOU %.2f %.2f %.2f H %.2f", at.x, at.y, at.z, tonumber(nat(N.GET_ENTITY_HEADING, SLOW.ped)) or 0.0), 30, 520, WHITE, "left")
 		if ESP.aim then
@@ -500,7 +500,7 @@ local function xyz_start(near: any): ()
 		end
 		local bx, by, shown = buffer.create(4), buffer.create(4), 0
 		for _, p in ipairs(ESP.points) do
-			if shown >= 5 then break end
+			if shown >= 5 or left < #p.name + 22 then break end
 			local ok, vis = pcall(vise.native.call, TO_SCREEN[1], TO_SCREEN[2], p.x, p.y, p.z, bx, by)
 			local u, w = buffer.readf32(bx, 0), buffer.readf32(by, 0)
 			if ok and vis == true and u > 0 and u < 1 and w > 0 and w < 1 then

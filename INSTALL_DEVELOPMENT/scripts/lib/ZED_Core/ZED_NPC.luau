@@ -1253,6 +1253,7 @@ function NPC.eye_order(ped, n: any, L: any): ()
 		return
 	end
 	local calm = L.calm
+	L.guards = nil
 	L.busy, L.sit, L.order_t = true, nil, 6.0
 	Animation.free(L.e)
 	if guard then
@@ -1345,6 +1346,7 @@ function NPC.eye_back(): ()
 	E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0
 	local L = n and NPC.CROWD.live[n]
 	if L and not E.dead[n] then
+		L.guards = nil
 		L.busy, L.go, L.off = nil, nil, nil
 		if not (NPC.CROWD.walk and n.route and #n.route > 0) and not n.chair and NPC.ok(L.e) then NPC.back(n, L) end
 		if L.up and NPC.ok(L.e) then -- he got up for her: keep watch next to the chair in the game's own guard stance
@@ -1419,6 +1421,48 @@ function NPC.eye_sign(free: boolean, loud: boolean, step: number): ()
 		end
 	end
 end
+-- GUARDS IN A RESTRICTED ROOM PROTECT IT (reported by the user: the penthouse security took no notice of her. They have no voice, so their warning was silent,
+-- and nobody else did anything). Every guard who sees her there stops what he does and turns to her; the one who warns her walks up to her as well. They stay on her
+-- until she has been out of their sight, or in an allowed room, for WATCH seconds, then they go back. The alarm takes over as before when she does not leave.
+NPC.WATCH = 3.0
+function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number, z: number, ex: number, ey: number, ez: number, step: number): ()
+	if L.rise or L.sit or NPC.falls(L.e) then return end
+	local G = L.guards
+	if not G then
+		if not sees then return end
+		if L.busy then return end
+		G = { t = 0.0, turn = 0.0, go = 0.0 }
+		L.guards = G
+		L.busy, L.go, L.off = true, nil, nil
+		Animation.free(L.e)
+		NPC.let_go(L.e)
+		log_("eyes: " .. NPC.name(n) .. " has his eyes on her")
+	end
+	G.t = if sees then 0.0 else G.t + step
+	if G.t >= NPC.WATCH then
+		L.guards, L.busy = nil, nil
+		if NPC.EYE.who == n then L.busy = true return end -- he still warns her: NPC.eye_back sends him home
+		if not (NPC.CROWD.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
+		return
+	end
+	if not sees then return end
+	G.turn -= step
+	G.go -= step
+	local dx, dy = x - ex, y - ey
+	local d = math.sqrt(dx * dx + dy * dy)
+	if NPC.EYE.who == n and d > 3.5 then
+		if G.go <= 0 then -- up to two metres in front of her
+			G.go, G.turn = 1.5, 1.5
+			NPC.go(L.e, x - dx / d * 2.0, y - dy / d * 2.0, z, 1.0)
+		end
+	elseif G.turn <= 0 then
+		G.turn = 1.0
+		local h = tonumber(nat(N.GET_ENTITY_HEADING, L.e)) or 0.0
+		if d > 0.3 and (dx * -math.sin(h) + dy * math.cos(h)) / d < 0.9 then
+			pcall(vise.native.call, "TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", L.e, ped, 2000, 0.0, 0.0, 0.0)
+		end
+	end
+end
 function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local E, P = NPC.EYE, NPC.CROWD
 	if not P.react or not P.show then return end
@@ -1461,7 +1505,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	-- the game's own people run by themselves when they are scared: nobody orders them back to work meanwhile
 	if shot or witness or E.case then E.stir = 15.0 elseif E.stir then E.stir = E.stir > step and E.stir - step or nil end
 	local free, kind = NPC.eye_zone(x, y, z)
-	local seen = nil
+	local seen, seen_d = nil :: any, 0.0
 	local hot = stars > 0 or SLOW.BANG.loud ~= nil
 	E.clear = stars > 0 and 0.0 or (E.clear or 0) + step -- how long the stars are gone
 	if not SLOW.REST.closed then NPC.eye_sign(free, hot or E.alarm ~= nil, step) end
@@ -1518,10 +1562,12 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.scared, L.busy = nil, nil
 			if not (P.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
 		end
-		if not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped) then
-			if seen == nil or guard then seen = n end
+		local eyes = not free and not L.scared and (guard or n.kind == "office") and d < 18.0 and NPC.sees(L.e, ped)
+		if eyes then
+			if seen == nil or guard and (NPC.EYE_GUARD[seen.kind] ~= true or d < seen_d) then seen, seen_d = n, d end -- the nearest guard warns her
 			if guard and L.sit then NPC.rise(n, L, "sees her") end
 		end
+		if guard then NPC.eye_guard(ped, n, L, eyes, x, y, z, ex, ey, ez, step) end
 		if boom and d < 30.0 and not L.fear then
 			L.fear = NPC.BLAST + (guard and 0.0 or 1.0)
 			log_(string.format("eyes: %s heard the blast, alarm in %.1f s", NPC.name(n), L.fear))
