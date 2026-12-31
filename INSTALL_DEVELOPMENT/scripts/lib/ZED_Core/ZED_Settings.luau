@@ -273,6 +273,7 @@ return {
 		hacking_sound_volume = 0.2, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off
 		hacking_move_volume = 0.2, -- HACKING_MOVEMENT.wav volume, 0 to 1, also in VISE's menu, (every step in the code puzzle); 0 = off
 		hacking_cancel_volume = 0.2, -- HACKING_CANCELED.wav volume, 0 to 1, also in VISE's menu, (when you leave the code puzzle); 0 = off
+		spikes_sound_volume = 0.8, -- SPIKESTRIP.wav volume, 0 to 1 (when a cruiser drops the spike strip); 0 = off
 		sound_switch_delay = 0.6, -- seconds in / out of the pink zone before the drill sound changes
 	},
 

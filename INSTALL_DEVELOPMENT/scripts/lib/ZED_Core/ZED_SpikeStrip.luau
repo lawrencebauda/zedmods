@@ -7,18 +7,19 @@
 --   Spikes.tick(her_car, dt)                 every frame: the strips on the road, her tyres, the clean-up
 --   Spikes.down                              the strips that lie on the road
 --
--- HOW IT GOES:  carries   the strip hangs at the rear of the cruiser and cannot be seen
---               passes    beside her until it is in front, then into her lane
---               drops     only far enough ahead that she can still steer around it (0.9 s, at least 16 m). Now it can be seen: it falls and unfolds across the lane
+-- HOW IT GOES:  passes    a cruiser drives beside her until it is in front, then into her lane
+--               drops     only far enough ahead that she can still steer around it (0.9 s, at least 16 m). Only now the strip is made, no car carries one
+--                         (wished by the user, it costs nothing until then). Hidden until all of it is there, some frames later: it falls and unfolds across the lane
 --               hits      every wheel of hers that rolls over it loses its tyre, no other one. Police tyres are run-flat, the cruisers behind her do not care
 -- Settings: zone_spikes* in ZED_Settings.luau. vise.log: lines with "spikes:".
 -- Adapted for GTA VI + VISE only (no GTA V / FiveM); read AI_MODDING_CONTEXT.md before changing a native.
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted there
+local Sound = require("ZED_Core/ZED_Sound")
 local CFG, N, nat, log_, SLOW = Core.CFG, Core.N, Core.nat, Core.log, Core.SLOW
 
-local Spikes = { down = {} :: { any }, going = {} :: { any } } :: any
+local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0 } :: any
 
 Spikes.MODEL = "prop_am_ld_stinger_01a" -- Kerosene's list of the props in the game (data/objects.txt)
 Spikes.WIDE = 4.6 -- metres of road it covers: as many pieces side by side as that takes, three at most
@@ -88,28 +89,28 @@ local function kill(list: any): ()
 	table.clear(list)
 end
 
--- CARRIES: one piece after the other is made and hung at the rear, not to be seen
-local function carry(J: any, car: any, m: any, dt: number): ()
-	if #J.parts >= m.n then return end
-	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
-	if type(x) ~= "number" then return end
-	if not J.asked then
-		J.old = Props.before(x, y, z, 80.0, m.key)
-		for _, e in ipairs(J.parts) do J.old[e] = true end
-		J.asked, J.wait = Props.make(m.key, x, y, z - 6.0), 0.0 -- under the road, so nobody sees it in the few frames until it is hidden
-		if not J.asked then J.failed = true end
-		return
+-- the pieces of a strip that has just been dropped: made all at once, under the road, so nobody sees them before they are hidden. true = all there
+local function make(L: any, dt: number): boolean
+	local m = L.m
+	if not L.old then
+		L.old, L.wait = Props.before(L.x, L.y, L.z, 60.0, m.key), 0.0
+		for i = 1, m.n do
+			local off = (i - (m.n + 1) / 2) * m.len
+			if not Props.make(m.key, L.x + L.ax * off, L.y + L.ay * off, L.z - 6.0) then L.failed = true end
+		end
+		return false
 	end
-	J.wait += dt
-	local e = Props.new(x, y, z, 80.0, m.key, J.old)
-	if e then
+	L.wait += dt
+	while #L.parts < m.n do
+		local e = Props.new(L.x, L.y, L.z, 60.0, m.key, L.old)
+		if not e then break end
+		L.old[e] = true
 		Props.ghost(e)
-		Props.attach(e, car, 0, 0.0, -2.2, 0.0, 0.0, 0.0, 0.0)
-		J.parts[#J.parts + 1] = e
-		J.asked = false
-	elseif J.wait > 3.0 then
-		J.failed = true
+		L.parts[#L.parts + 1] = e
 	end
+	if #L.parts >= m.n then return true end
+	if L.wait > 1.5 then L.failed = true end
+	return false
 end
 
 -- a piece where it belongs: q = 0 folded up behind the car, 1 = lies across the lane
@@ -128,7 +129,7 @@ local function put(L: any, q: number): ()
 end
 
 -- DROPS it from the rear of the car
-local function drop(J: any, car: any, m: any, H: any, along: number): boolean
+local function drop(car: any, m: any, H: any, along: number): boolean
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	local up = nat(ABOVE_GROUND, car, false)
@@ -137,17 +138,10 @@ local function drop(J: any, car: any, m: any, H: any, along: number): boolean
 	local h = math.atan2(-fx, fy) -- the way its nose points
 	pitch = math.clamp(tonumber(pitch) or 0.0, -0.4, 0.4)
 	up = math.clamp(tonumber(up) or 0.5, 0.0, 1.5)
-	local L = { parts = J.parts, m = m, t = 0.0, pitch = pitch, h = h, x = x - fx * 2.7, y = y - fy * 2.7, z = z - up - 2.7 * math.tan(pitch), was = {}, hit = 0 } :: any
+	local L = { parts = {}, m = m, t = 0.0, pitch = pitch, h = h, x = x - fx * 2.7, y = y - fy * 2.7, z = z - up - 2.7 * math.tan(pitch), was = {}, hit = 0 } :: any
 	L.fx, L.fy = -math.sin(h), math.cos(h) -- along the road
 	L.ax, L.ay = math.cos(h), math.sin(h) -- across it
-	L.half = #L.parts * m.len / 2
-	J.parts = {}
-	for _, e in ipairs(L.parts) do
-		Props.detach(e, false, false)
-		Props.still(e)
-	end
-	put(L, 0.0)
-	for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen
+	L.half = m.n * m.len / 2
 	table.insert(Spikes.down, L)
 	say(string.format("a cruiser drops them %.0f m in front of her, she %.0f km/h, %.1f m of road", along, H.v * 3.6, L.half * 2))
 	return true
@@ -158,7 +152,7 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	if CFG.zone_spikes == false then return false end
 	local J = Z.spikes
 	if not J then
-		J = { off = tonumber(CFG.zone_spikes_first) or 12.0, parts = {}, bend = 99.0 }
+		J = { off = tonumber(CFG.zone_spikes_first) or 12.0 }
 		Z.spikes = J
 	end
 	Spikes.going[Z] = J
@@ -170,15 +164,10 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		J.fx, J.fy = H.fx, H.fy
 		J.straight = turn < 0.25 and (J.straight or 0.0) + dt or 0.0
 	end
-	local m = model(dt)
-	if not m or J.failed then
-		if J.failed and not J.told then J.told = true say("the game did not make the strip, no more tries here") end
-		return false
-	end
+	if M and M.bad or Spikes.fails >= 3 then return false end
 	if J.car and J.car ~= car then
 		if there(J.car) then return false end
 		J.car = nil
-		kill(J.parts)
 	end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
@@ -190,19 +179,18 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	local fits = H.v >= 12.0 and fx * H.fx + fy * H.fy > 0.8 and math.abs(z - H.z) < 3.0 and math.abs(side) < 10.0 and along > -30.0 and along < 45.0
 	if not J.car then
 		if J.off > 0.0 or J.straight < 1.0 or not fits or v < H.v - 10.0 or G.pit or nat(ALL_WHEELS, car) ~= true then return false end
-		J.car, J.t, J.asked, J.by = car, 0.0, false, side >= 0.0 and 1.0 or -1.0
-		say(string.format("a cruiser %.0f m %s her has them on board and wants to get in front", math.abs(along), along < 0 and "behind" or "in front of"))
+		J.car, J.t, J.by = car, 0.0, side >= 0.0 and 1.0 or -1.0
+		say(string.format("a cruiser %.0f m %s her wants to get in front of her to drop a spike strip", math.abs(along), along < 0 and "behind" or "in front of"))
 	end
 	J.t += dt
-	if J.t > 9.0 or not fits then -- it did not work out: another one tries it soon. The strip stays with nobody
+	if J.t > 9.0 or not fits then -- it did not work out: another one tries it soon
 		J.car, J.off = nil, 5.0
-		kill(J.parts)
 		return false
 	end
-	carry(J, car, m, dt)
+	local m = model(dt) -- the first time the game loads it while the cruiser is on its way
 	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
-	if along >= need and math.abs(side) < 1.8 and #J.parts >= m.n and J.straight > 0.3 then
-		drop(J, car, m, H, along)
+	if m and along >= need and math.abs(side) < 1.8 and J.straight > 0.3 then
+		drop(car, m, H, along)
 		J.car, J.off = nil, math.max(5.0, tonumber(CFG.zone_spikes_again) or 25.0)
 		return true
 	end
@@ -248,14 +236,25 @@ local function wheels(L: any, her: any): ()
 end
 function Spikes.tick(her: any, dt: number): ()
 	for Z, J in pairs(Spikes.going) do -- a job whose zone or car is gone, or that nobody goes on with
-		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 or J.car == nil and #J.parts > 0 then
-			J.car, J.off = nil, 5.0
-			kill(J.parts)
-		end
+		if J.car and (J.stamp or 0) < (SLOW.frames or 0) - 30 then J.car, J.off = nil, 5.0 end
 		if (J.stamp or 0) < (SLOW.frames or 0) - 3600 then Spikes.going[Z] = nil end
 	end
 	for i = #Spikes.down, 1, -1 do
 		local L = Spikes.down[i]
+		if not L.ready then
+			if L.failed then
+				Spikes.fails += 1
+				say("the game did not make the strip")
+				kill(L.parts)
+				table.remove(Spikes.down, i)
+				continue
+			end
+			if not make(L, dt) then continue end
+			L.ready = true
+			put(L, 0.0)
+			for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen, and heard
+			Sound.spikes(L.x, L.y, L.z)
+		end
 		L.t += dt
 		if L.t < 0.35 + dt then put(L, math.clamp(L.t / 0.35, 0.0, 1.0)) end
 		if L.hit_t then L.hit_t += dt end

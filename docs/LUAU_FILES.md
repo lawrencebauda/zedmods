@@ -27,11 +27,11 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Prompts` | **The words of every prompt**, the names of the cards, what a key does | - | - | BigAdapter, BigBreach, BigCards, BigDoors, BigPuzzles, DLC, Hud |
 | `ZED_CustomPrompt` | How a prompt is shown, also the greyed ones; its words are in `ZED_Prompts` | Input, prompt_helpers | - | BankState, BigAdapter, BigDoors, DLC, ESP |
 | `ZED_Input` | Keyboard and controller | - | - | Animation, BankState, BigAdapter, BigDoors, BigLoot, BigPuzzles, CustomPrompt, DLC, Drilling, Hud, Menu, Shop |
-| `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms |
+| `ZED_Sound` | Every sound of the bank robberies | - | - | BankState, BigAdapter, BigPuzzles, DLC, Drilling, Hud, MenuAudio, RuntimeAlarms, SpikeStrip |
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, SpikeStrip, Vaults |
-| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | Props | - | DeathSquad |
+| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | Props, Sound | - | DeathSquad |
 
 ## Police, people, alarm
 

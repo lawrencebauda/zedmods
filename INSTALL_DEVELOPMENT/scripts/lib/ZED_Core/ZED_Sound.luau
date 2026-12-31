@@ -7,6 +7,7 @@
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
 --   Sound.puzzle(on, dt)      music of the code puzzle, HACKING.wav over and over (every frame)       Sound.puzzle_move() / puzzle_cancel()
+--   Sound.spikes(x, y, z)     the spike strip drops from a cruiser (SPIKESTRIP.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
 -- Volumes and switches: drill_sound, *_volume in ZED_Settings.luau. The vault music of the Big One is in ZED_BigHeist.luau.
@@ -234,6 +235,14 @@ function Sound.puzzle_cancel(): ()
 end
 
 local ALARM_SND = { id = nil :: any }
+-- THE SPIKE STRIP lands on the road: heard from there. It is 16 to 32 m in front of her, so it only gets quieter from 30 m on
+function Sound.spikes(x: number, y: number, z: number): ()
+	local vol = math.clamp(tonumber(CFG.spikes_sound_volume) or 0.8, 0.0, 1.0)
+	if vol <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return end
+	Sound.listener()
+	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/SPIKESTRIP.wav", x, y, z, { near = 30, far = 120, volume = vol })
+	if ok and audio_has_handle(id) then audio_probe_add("ZED_Sounds/SPIKESTRIP.wav", id) else log_("sound failed: ZED_Sounds/SPIKESTRIP.wav (" .. tostring(id) .. ")") end
+end
 function Sound.alarm_stop(): ()
 	audio_stop_handle(ALARM_SND.id)
 	ALARM_SND.id = nil
