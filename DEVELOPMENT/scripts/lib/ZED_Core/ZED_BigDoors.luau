@@ -942,6 +942,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
 				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
 			end
+			local h2 = r.handle2 -- the prompt on its other side may hang beside the door
+			if type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then d = math.min(d, math.sqrt((x - h2[1]) ^ 2 + (y - h2[2]) ^ 2)) end
 			if r.prompt and m.center then d = d * 0.6 end -- a garage door is wide: 3 m from its middle still count
 			if d < bd then best, bd, bn = m, d, n end
 		end
@@ -979,7 +981,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	-- The game's own prompts are on this door: nothing from us there. Only a card is still tapped, at the reader next to the door.
 	if LOGS then SLOW.door_offered(best) end -- only writes to vise.log
 	local own = rule.breach_prompt == true and rule.kick ~= false
-	local native = not own and SLOW.door_native(best.door_id) -- there the game offers its kick without words
+	-- a door that takes neither snap gun nor kick nor ramming is sealed: the game has no prompt there, even if it still calls the door breachable (D22 since build .243)
+	local sealed = rule.snap_gun == false and rule.kick == false and not SLOW.door_rams(rule)
+	local native = not own and not sealed and SLOW.door_native(best.door_id) -- own: there the game offers its kick without words
 	-- a snap gun in her pocket only counts where the door takes one: on D22 and D2 (snap_gun = false) she had the card and saw no prompt at all because of it
 	local picks = gun and rule.snap_gun ~= false
 	if C.at_door ~= best.door_id then -- what is offered here, once per visit, for vise.log
@@ -992,14 +996,20 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if native and not (card and (pad or not picks)) then return end
 	local lx, ly = 0.0, 0.0
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
-	-- anchor points of the settings list: prompt_at, handle, reader, reader2
+	-- anchor points of the settings list: prompt_at, handle, handle2, reader, reader2
 	local at, given = rule.prompt_at, nil
+	local bare = pad == nil -- no reader on this side
 	if at == "handle" then given = rule.handle
 	elseif at == "reader" and not pad then given = rule.reader end
 	if at == "door" or at == "handle" then pad = nil end
 	if pad and type(rule[pad.slot]) == "table" and pad.door == best.door_id then
 		local g = rule[pad.slot]
 		if tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then pad = { x = g[1], y = g[2], z = g[3], h = pad.h, slot = pad.slot, door = pad.door } end
+	end
+	local h2, rd = rule.handle2, rule.reader
+	if bare and at ~= "door" and type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then
+		-- with a reader in the list: only on the other side of the wall, also in the moment before the reader is there
+		if type(rd) ~= "table" or not (tonumber(rd[1]) and tonumber(rd[2])) or ((h2[1] - rd[1]) * fx + (h2[2] - rd[2]) * fy >= 0 and 1 or -1) == side then given = h2 end
 	end
 	if not pad and rule.own_prompt == true then given = rule.handle end -- where the game would have it
 	if type(given) ~= "table" or not (tonumber(given[1]) and tonumber(given[2]) and tonumber(given[3])) then given = nil end

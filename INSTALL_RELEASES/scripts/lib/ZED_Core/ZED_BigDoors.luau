@@ -893,6 +893,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 				local k = C.pad[SLOW.pad_key(m.door_id, sl)]
 				if k then d = math.min(d, math.sqrt((x - k.x) ^ 2 + (y - k.y) ^ 2)) end
 			end
+			local h2 = r.handle2
+			if type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then d = math.min(d, math.sqrt((x - h2[1]) ^ 2 + (y - h2[2]) ^ 2)) end
 			if r.prompt and m.center then d = d * 0.6 end
 			if d < bd then best, bd, bn = m, d, n end
 		end
@@ -930,7 +932,9 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 
 	if LOGS then SLOW.door_offered(best) end
 	local own = rule.breach_prompt == true and rule.kick ~= false
-	local native = not own and SLOW.door_native(best.door_id)
+
+	local sealed = rule.snap_gun == false and rule.kick == false and not SLOW.door_rams(rule)
+	local native = not own and not sealed and SLOW.door_native(best.door_id)
 
 	local picks = gun and rule.snap_gun ~= false
 	if C.at_door ~= best.door_id then
@@ -945,12 +949,18 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 	if pad then lx, ly = math.sin(pad.h), -math.cos(pad.h) end
 
 	local at, given = rule.prompt_at, nil
+	local bare = pad == nil
 	if at == "handle" then given = rule.handle
 	elseif at == "reader" and not pad then given = rule.reader end
 	if at == "door" or at == "handle" then pad = nil end
 	if pad and type(rule[pad.slot]) == "table" and pad.door == best.door_id then
 		local g = rule[pad.slot]
 		if tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then pad = { x = g[1], y = g[2], z = g[3], h = pad.h, slot = pad.slot, door = pad.door } end
+	end
+	local h2, rd = rule.handle2, rule.reader
+	if bare and at ~= "door" and type(h2) == "table" and tonumber(h2[1]) and tonumber(h2[2]) then
+
+		if type(rd) ~= "table" or not (tonumber(rd[1]) and tonumber(rd[2])) or ((h2[1] - rd[1]) * fx + (h2[2] - rd[2]) * fy >= 0 and 1 or -1) == side then given = h2 end
 	end
 	if not pad and rule.own_prompt == true then given = rule.handle end
 	if type(given) ~= "table" or not (tonumber(given[1]) and tonumber(given[2]) and tonumber(given[3])) then given = nil end
