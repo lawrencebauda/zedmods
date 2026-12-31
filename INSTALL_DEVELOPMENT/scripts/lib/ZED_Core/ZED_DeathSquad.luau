@@ -2176,11 +2176,166 @@ function Squad.back_to_car(Z: any, O: any, her: any, hx: number, hy: number, hz:
 end
 Squad.chase_lines = 0
 Squad.regear = {} :: any
+-- A FUSE for calls of the game that nobody has tried in a mod yet. Before the very first use its name is written into the storage, three seconds later it is taken out
+-- again. Still there at the next start = the game ended with it: never called again. Squad.fused(name) = may it be called?
+Squad.FUSE = { blown = {} :: any, sure = {} :: any, open = {} :: any }
+do
+	local ok, was = pcall(vise.storage.get, "zed_fuse")
+	if ok and type(was) == "table" then
+		for name, v in pairs(was) do
+			if v == "trying" or v == "off" then Squad.FUSE.blown[name] = true was[name] = "off" log_("fuse: the game ended right after \"" .. tostring(name) .. "\" was used for the first time, it stays off") else Squad.FUSE.sure[name] = true end
+		end
+		pcall(vise.storage.set, "zed_fuse", was)
+	end
+end
+local function fuse_save(): ()
+	local out = {}
+	for name in pairs(Squad.FUSE.blown) do out[name] = "off" end
+	for name in pairs(Squad.FUSE.sure) do out[name] = "fine" end
+	for name in pairs(Squad.FUSE.open) do out[name] = "trying" end
+	pcall(vise.storage.set, "zed_fuse", out)
+end
+function Squad.fused(name: string): boolean
+	local F = Squad.FUSE
+	if F.blown[name] then return false end
+	if not F.sure[name] and not F.open[name] then
+		F.open[name] = 0.0
+		fuse_save()
+	end
+	return true
+end
+function Squad.fuse_tick(dt: number): ()
+	local F, new = Squad.FUSE, false
+	for name, t in pairs(F.open) do
+		F.open[name] = t + dt
+		if t + dt >= 3.0 then F.open[name], F.sure[name], new = nil, true, true end
+	end
+	if new then fuse_save() end
+end
+
+-- does one of ours, or the helicopter, see her?
+function Squad.in_sight(Z: any, her: any, hx: number, hy: number, hz: number): boolean
+	local H = Z.helicopter
+	if H ~= nil and H.spotted == true and not H.down then return true end
+	for _, O in ipairs(Z.officers or {}) do
+		if not O.down and zone_entity_exists(O.ped) then
+			local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
+			local d = type(x) == "number" and dist(x, y, z, hx, hy, hz) or 999.0
+			if d < 25.0 or d < 160.0 and nat(N.HAS_CLEAR_LOS, O.ped, her, true, true) == true then return true end
+		end
+	end
+	return false
+end
+
+-- POLICE RADIO (wished by the user): the game's own radio voice, no sound of ours. AUDIO::_QUEUE_LAW_REPORT_...: what she looks like, what she drives, where she is.
+-- One call at a time, never into another one (also not into the game's own), only while one of our officers is after her and somebody sees her.
+-- UNVERIFIED IN GAME when written (names and signatures: VISE, ViceHook), so each has a fuse and its answer stands in vise.log.
+Squad.RADIO = { t = 0.0, n = 0, said = 0 }
+function Squad.radio(Z: any, her: any, hx: number, hy: number, hz: number, dt: number): ()
+	local R = Squad.RADIO
+	R.t = R.t - dt
+	if CFG.zone_radio_calls == false or R.t > 0.0 then return end
+	local after = false
+	for _, O in ipairs(Z.officers or {}) do after = after or not O.down and (O.phase == "combat" or O.pursuing == true) and zone_entity_exists(O.ped) end
+	R.t = 2.0 -- looked again soon
+	if not after or not Squad.in_sight(Z, her, hx, hy, hz) then return end
+	local ok_busy, busy = pcall(ncall, "0x3228AB1245B77A2D", "->b") -- is the radio talking?
+	if ok_busy and busy == true then return end
+	local car = nil :: any
+	if nat(SLOW.N_IN_VEHICLE, her, false) == true then
+		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", her, false)
+		if ok and zone_entity_exists(v) then car = v end
+	end
+	-- a car nobody has reported yet comes first; then where she is and what she looks like take turns
+	local what = car and R.car ~= car and "vehicle" or R.n % 2 == 0 and "location" or car and R.n % 4 == 1 and "vehicle" or "suspect"
+	if not Squad.fused("radio " .. what) then R.n += 1 return end
+	local ok, res
+	if what == "vehicle" then
+		R.car = car
+		ok, res = pcall(ncall, "0x3020D780C1CFFDD7", "h,h->b", her, car) -- _QUEUE_LAW_REPORT_SUSPECT_VEHICLE
+	elseif what == "location" then
+		ok, res = pcall(ncall, "0x6BB578E4FC89D874", "v3->b", hx, hy, hz) -- _QUEUE_LAW_REPORT_LOCATION
+	else
+		ok, res = pcall(ncall, "0x30378601D0006082", "h,b->b", her, true) -- _QUEUE_LAW_REPORT_PED
+	end
+	R.n += 1
+	R.t = math.max(8.0, tonumber(CFG.zone_radio_seconds) or 16.0) + (R.n % 3) * 2.0
+	if R.said < 20 then
+		R.said += 1
+		log_(string.format("police radio: %s, the game says %s", what, ok and tostring(res) or "refused: " .. tostring(res)))
+	end
+end
+
+-- THE CHASE (wished by the user: very aggressive, ramming). In the log of build .205 they stood at 0 to 4 km/h, 40 to 120 m behind her, while she did 36 to 53: TASK_COMBAT_PED
+-- lets a driver stop, get out and shoot. So as long as she drives and somebody has her in sight, the man at the wheel gets the game's own orders for it:
+--   chase  TASK_VEHICLE_CHASE, further away than RAM_AT                         ram  TASK_VEHICLE_MISSION_PED_TARGET with mission 2 (ram), closer than that
+-- and nobody gets out (combat attribute LeaveVehicles). She stops, gets out or is out of everybody's sight: back to the game's police AI (search, get out, shoot).
+-- They do not cheat: one of ours or the helicopter has to see her, the others hear it over the radio, for LOST seconds.
+-- UNVERIFIED IN GAME when written: the number of the ram mission is that of GTA V. So each order is watched: a car that does not move with it gets the other one, and an
+-- order that never worked in four tries is not used any more. vise.log says all of it.
+Squad.RAM_AT, Squad.LOST = 32.0, 12.0
+Squad.ORDERS = { chase = { good = 0, bad = 0 }, ram = { good = 0, bad = 0 } }
+Squad.N_CHASE = { "TASK::TASK_VEHICLE_CHASE", "h,h,i32->" }
+Squad.N_RAM = { "TASK::TASK_VEHICLE_MISSION_PED_TARGET", "h,h,h,i32,f32,u32,f32,f32,b->" }
+function Squad.order_works(name: string): boolean
+	local W = Squad.ORDERS[name]
+	return (W.good > 0 or W.bad < 4) and not Squad.FUSE.blown["order " .. name]
+end
+-- G = what is known about the car, away = metres to her, v = its speed
+function Squad.wheel(Z: any, O: any, G: any, her: any, away: number, v: number, dt: number): ()
+	G.order_t = (G.order_t or 0.0) + dt
+	if G.order and G.order_t >= 2.0 then -- does it do what it was told?
+		G.slow = v < 2.5 and away > 10.0 and (G.slow or 0.0) + dt or 0.0
+		if v >= 6.0 and not G.counted then G.counted = true Squad.ORDERS[G.order].good += 1 end
+	end
+	local want = away < Squad.RAM_AT and "ram" or "chase"
+	if G.order == "ram" and away < Squad.RAM_AT + 14.0 and G.order_t < 8.0 then want = "ram" end -- not to and fro at the edge
+	if G.order == "chase" and G.order_t < 2.0 then want = "chase" end
+	if G.order and (G.slow or 0.0) >= 4.0 then -- it stands: the other order
+		if not G.counted then Squad.ORDERS[G.order].bad += 1 end
+		want = G.order == "ram" and "chase" or "ram"
+		G.stuck = (G.stuck or 0) + 1
+	end
+	if not Squad.order_works(want) then want = want == "ram" and "chase" or "ram" end
+	if not Squad.order_works(want) then -- neither does anything in this game version: as before
+		if G.order then G.order = nil officer_pursue(Z, O, her, "the chase orders do nothing here") end
+		return
+	end
+	if want == G.order and (G.slow or 0.0) < 4.0 then return end
+	local ok
+	Squad.fused("order " .. want)
+	if want == "ram" then
+		ok = pcall(ncall, Squad.N_RAM[1], Squad.N_RAM[2], O.ped, O.vehicle, her, 2, 70.0, 786740, 0.0, 0.0, true)
+	else
+		ok = pcall(ncall, Squad.N_CHASE[1], Squad.N_CHASE[2], O.ped, her, 0)
+		pcall(ncall, "TASK::SET_TASK_VEHICLE_CHASE_IDEAL_PURSUIT_DISTANCE", "h,f32->", O.ped, 0.0) -- right behind her
+	end
+	if not ok then Squad.ORDERS[want].bad += 4 end
+	pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", O.ped, true)
+	if Squad.chase_lines < 80 then
+		Squad.chase_lines += 1
+		log_(string.format("chase: car of bank %d, %.0f m from her: %s%s (accepted=%s; so far chase worked %d, not %d, ram worked %d, not %d)", Z.i, away, want == "ram" and "RAMS HER" or "goes after her",
+			(G.slow or 0.0) >= 4.0 and ", it stood" or "", tostring(ok), Squad.ORDERS.chase.good, Squad.ORDERS.chase.bad, Squad.ORDERS.ram.good, Squad.ORDERS.ram.bad))
+	end
+	G.order, G.order_t, G.slow, G.counted = want, 0.0, 0.0, false
+end
+-- she drives and one of ours has her in sight
+function Squad.on_the_road(Z: any, her: any, fast: number, wanted: boolean, hx: any, hy: any, hz: any, dt: number): boolean
+	Z.moves_t = fast > 3.0 and 0.0 or (Z.moves_t or 99.0) + dt -- a moment at a crossing is not the end of it
+	if not wanted or CFG.zone_ramming == false or type(hx) ~= "number" or Z.moves_t > 4.0 or nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
+		Z.seen_t = 99.0
+		return false
+	end
+	Z.seen_t = (Z.seen_t or 99.0) + dt
+	if Squad.in_sight(Z, her, hx, hy, hz) then Z.seen_t = 0.0 end
+	return Z.seen_t < Squad.LOST
+end
 function Squad.drive_tick(Z: any, her: any, step: number): ()
 	Z.drive_t = (Z.drive_t or 0.0) + step
 	if Z.drive_t < 1.0 then return end
 	local dt = Z.drive_t
 	Z.drive_t = 0.0
+	Squad.fuse_tick(dt)
 	if CFG.zone_driver_skill == false then return end
 	local hx, hy, hz, fast, wanted = nil :: any, nil :: any, nil :: any, 0.0, false
 	if her and zone_entity_exists(her) then
@@ -2189,13 +2344,25 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 		wanted = stars_for(Z, her) > 0
 	end
 	local seen = {}
+	if wanted and type(hx) == "number" then Squad.radio(Z, her, hx, hy, hz, dt) end
+	local road = hx ~= nil and Squad.on_the_road(Z, her, fast, wanted, hx, hy, hz, dt)
 	for _, O in ipairs(Z.officers or {}) do
 		if not O.down and zone_entity_exists(O.ped) then
+			if O.stays ~= road then
+				O.stays = road
+				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 75, not road) -- LeaveVehicles
+			end
 			if not O.drives then
 				O.drives = true
 				pcall(ncall, "PED::SET_DRIVER_ABILITY", "h,f32->", O.ped, 1.0)
 				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 115, true) -- UseVehicle: the game's police AI may use cars in a fight
 				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 135, false) -- DisableVehiclePursuit
+				pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 61, true) -- DoDrivebys
+				if CFG.zone_ramming ~= false then
+					pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 116, true) -- UseVehicleAttack: the car is a weapon
+					pcall(ncall, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", O.ped, 146, false) -- DisableRamDuringVehicleChase
+					pcall(ncall, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, 56, 1.0) -- TimeBetweenAggressiveMovesDuringVehicleChase
+				end
 				pcall(ncall, "PED::SET_DRIVER_AGGRESSIVENESS", "h,f32->", O.ped, math.clamp(tonumber(CFG.zone_driver_boldness) or 1.0, 0.0, 1.0))
 			end
 			local car = O.vehicle
@@ -2220,6 +2387,14 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 					G.n = n
 					pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0))
 					pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, g.torque * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0))
+				end
+				-- who sits at the wheel: the first man, or the second when the first is down
+				local lead = O.leader
+				if after and road and not O.board and (not O.partner or not lead or lead.down) then
+					Squad.wheel(Z, O, G, her, away, tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0, dt)
+				elseif G.order then
+					G.order, G.slow = nil, 0.0
+					if after and not O.board then officer_pursue(Z, O, her, road and "back to the game's AI" or "she stopped or is out of sight") end
 				end
 				pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.1, 1.0, g.corner * math.clamp(tonumber(CFG.zone_driver_corners) or 1.0, 0.5, 1.5))
 				G.log += dt
