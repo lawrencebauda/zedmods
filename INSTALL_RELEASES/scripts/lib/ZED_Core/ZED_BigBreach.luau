@@ -387,8 +387,9 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if MAP.on or SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on or not V.closed then return end
 	if math.abs(z - m.z) > 1.5 or math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2) > 1.5 then return end
 	local fx, fy = -math.sin(m.h or 0), math.cos(m.h or 0)
-	if world_prompt("bang", 1, { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0 }, 0.0, 0.25,
-		Prompts.get(have and "place_charge" or "charge_needed"), 1 / 60) and have then
+	local key = have and "place_charge" or "charge_needed"
+	if world_prompt("bang", 1, { x = m.x + fx * 0.55, y = m.y + fy * 0.55, z = m.z, h = 0.0, grey = Prompts.faded(key) }, 0.0, 0.25,
+		Prompts.get(key), 1 / 60) and have then
 		wp_drop("bang")
 		SLOW.bang_place(ped, m)
 	end

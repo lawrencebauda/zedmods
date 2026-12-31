@@ -2,6 +2,10 @@
 -- ZED_Bank PROMPTS - the words of every prompt of the mod stand here. Change a text here, save the file and reload the script.
 --
 --   %s and %d in a text are filled in by the mod (a card, a key, a number): keep them, in the same order. %% shows a % sign.
+--   One prompt:   name = { text = "THE WORDS", faded = false },
+--     faded = true    a grey prompt that only tells her something: pressing it does nothing (the same look as the game's own prompts that cannot be used)
+--     faded = false   a normal prompt that can be pressed. Setting one of these to true switches off what it does
+--     Some normal ones turn grey by themselves for a while: TAKE THE VAULT KIT while she carries two bags.
 --   Up to 60 letters. How a prompt looks (faded, sizes, key box): ZED_CustomPrompt.luau. Notices: ZED_Notice.luau.
 --
 --   Two prompts stand with their door in the door list of ZED_Settings.luau, so every door can have its own words:
@@ -9,6 +13,7 @@
 --   USE SNAP GUN, BREAK OPEN and the prompts of ordinary doors are the game's own and cannot be changed here.
 --
 --   In another file:   local Prompts = require("ZED_Core/ZED_Prompts")      Prompts.get("place_charge")      Prompts.get("card_use", Prompts.CARDS.card1)
+--                           grey = Prompts.faded("place_charge")   for CustomPrompt.show, and no key does anything then
 -- GTA VI + VISE only (no GTA V / FiveM); see AI_MODDING_CONTEXT.md.
 -- ============================================================================
 local Prompts = {} :: any
@@ -16,34 +21,34 @@ local Prompts = {} :: any
 -- ===== EDIT HERE: the prompts in the world =====
 Prompts.LIST = {
 	-- Yasmani's desk
-	take_kit = "TAKE THE VAULT KIT",
-	take_charge = "TAKE BREACHING CHARGE",
-	buy_charges = "BUY DRILL CHARGES",
+	take_kit = { text = "TAKE THE VAULT KIT", faded = false },
+	take_charge = { text = "TAKE BREACHING CHARGE", faded = false },
+	buy_charges = { text = "BUY DRILL CHARGES", faded = false },
 
 	-- Small banks: security PC and vault
-	pc_all = "DISABLE ALARM AND CAMERAS", -- pc_wipes_cameras = true in ZED_Settings.luau
-	pc_alarm = "DISABLE THE VAULT ALARM", -- pc_wipes_cameras = false
-	drill = "START DRILL",
-	drill_one = "START DRILL (%d CHARGE)", -- with one charge left
-	drill_many = "START DRILL (%d CHARGES)",
+	pc_all = { text = "DISABLE ALARM AND CAMERAS", faded = false }, -- pc_wipes_cameras = true in ZED_Settings.luau
+	pc_alarm = { text = "DISABLE THE VAULT ALARM", faded = false }, -- pc_wipes_cameras = false
+	drill = { text = "START DRILL", faded = false },
+	drill_one = { text = "START DRILL (%d CHARGE)", faded = false }, -- with one charge left
+	drill_many = { text = "START DRILL (%d CHARGES)", faded = false },
 
 	-- Big bank: cards and doors (%s = the name of the card, below)
-	card_take = "TAKE %s",
-	card_tap = "TAP %s", -- at a card reader
-	card_use = "USE %s", -- at a door without one
-	card_needed = "%s NEEDED", -- faded
+	card_take = { text = "TAKE %s", faded = false },
+	card_tap = { text = "TAP %s", faded = false }, -- at a card reader
+	card_use = { text = "USE %s", faded = false }, -- at a door without one
+	card_needed = { text = "%s NEEDED", faded = true },
 
 	-- Big bank: alarm box on the roof, security PC, camera rack
-	cut_alarm = "CUT THE ALARM",
-	write_card = "WRITE THE SERVER CARD",
-	blank_needed = "BLANK CARD NEEDED", -- faded; pressing it shows the notice blank_needed
-	wipe_recordings = "WIPE THE RECORDINGS",
-	system_locked = "SYSTEM LOCKED", -- faded, after three failed tries
+	cut_alarm = { text = "CUT THE ALARM", faded = false },
+	write_card = { text = "WRITE THE SERVER CARD", faded = false },
+	blank_needed = { text = "BLANK CARD NEEDED", faded = true }, -- pressing it does nothing but show the notice blank_needed
+	wipe_recordings = { text = "WIPE THE RECORDINGS", faded = false },
+	system_locked = { text = "SYSTEM LOCKED", faded = true }, -- after three failed tries
 
 	-- Big bank: vault door
-	place_charge = "PLACE THE CHARGE",
-	charge_needed = "BREACHING CHARGE NEEDED",
-} :: { [string]: string }
+	place_charge = { text = "PLACE THE CHARGE", faded = false },
+	charge_needed = { text = "BREACHING CHARGE NEEDED", faded = true },
+} :: { [string]: any }
 
 -- ===== EDIT HERE: the names of the cards =====
 Prompts.CARDS = {
@@ -82,9 +87,19 @@ Prompts.KEYS = {
 } :: { [string]: string }
 
 -- ===== nothing to edit from here on =====
+local function entry(name: string): (string?, boolean)
+	local e = Prompts.LIST[name]
+	if type(e) == "string" then return e, false end -- the way they were written up to build .179
+	if type(e) == "table" and type(e.text) == "string" then return e.text, e.faded == true end
+	return nil, false
+end
+function Prompts.faded(name: string): boolean
+	local _, faded = entry(name)
+	return faded
+end
 function Prompts.get(name: string, ...: any): string
-	local text = Prompts.LIST[name]
-	if type(text) ~= "string" then return string.upper(name) end
+	local text = entry(name)
+	if not text then return string.upper(name) end
 	if select("#", ...) == 0 then return text end
 	local ok, line = pcall(string.format, text, ...)
 	return ok and line or text -- a %s too many after an edit: the words as they stand

@@ -100,7 +100,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-30.179: guards protect restricted rooms, card prompt on D22, xyz ESP always on for development") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2026-12-30.180: every prompt has faded = true / false in ZED_Prompts.luau") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -404,7 +404,7 @@ vise.on_tick(function(dt: number)
 			end
 			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
 			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
-				YAS.full = COUNTER.hands_full(ped, dt or 0) -- two bags: greyed out, cannot be used
+				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit") -- two bags: greyed out, cannot be used
 				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
 					Prompts.get("take_kit"), dt or 0)
 				if YAS.full then
@@ -414,14 +414,15 @@ vise.on_tick(function(dt: number)
 			-- a breaching charge on his counter: first its own prompt (ZED_BigAdapter.luau), both would listen to the same key
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
 			if near_shop and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
-				world_prompt("buy", 1, PICK_SPOT, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0)
-				if Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_open_list() end
+				local off = Prompts.faded("buy_charges")
+				world_prompt("buy", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = off }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0)
+				if not off and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5) then yas_open_list() end
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
 				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
 			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
-			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here)
+			yas_tick(near_shop, at_spot, not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
 			if YAS.pick then
 				YAS.pick = false
 				wp_drop("kit")
@@ -548,11 +549,13 @@ vise.on_tick(function(dt: number)
 			log_("alarm disabled at the security PC, vault " .. vi)
 		end
 	elseif at_pc then
-		local pressed = world_prompt("pc", vi, v.pc, 0, v.pc.auto and 1.0 or 0.3, Prompts.get(CFG.pc_wipes_cameras and "pc_all" or "pc_alarm"), dt or 0)
+		local key = CFG.pc_wipes_cameras and "pc_all" or "pc_alarm"
+		local off = Prompts.faded(key)
+		local pressed = world_prompt("pc", vi, off and { x = v.pc.x, y = v.pc.y, z = v.pc.z, h = v.pc.h, grey = true } or v.pc, 0, v.pc.auto and 1.0 or 0.3, Prompts.get(key), dt or 0)
 		if pressed then
 			HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
 			Sound.hack(v.pc.x, v.pc.y, v.pc.z)
-		elseif not WP.pc.id then
+		elseif not WP.pc.id and not off then
 			if (Input.key_name(CFG.key_interact) or Input.pad_down(CFG.pad_interact)) then
 				HACK.on, HACK.t, HACK.done = true, 0.0, 0.0
 				Sound.hack(v.pc.x, v.pc.y, v.pc.z)
@@ -587,12 +590,13 @@ vise.on_tick(function(dt: number)
 					SLOW.ptext = if CFG.kit_required then Prompts.get(KIT.charges == 1 and "drill_one" or "drill_many", KIT.charges) else Prompts.get("drill")
 				end
 				local ptext = SLOW.ptext
-				local ppressed = drill_prompt(vi, v.door, ptext, dt or 0)
-				if not DRILL_P.id then
+				local off = Prompts.faded(not CFG.kit_required and "drill" or KIT.charges == 1 and "drill_one" or "drill_many")
+				local ppressed = drill_prompt(vi, off and { x = v.door.x, y = v.door.y, z = v.door.z, h = v.door.h, grey = true } or v.door, ptext, dt or 0)
+				if not DRILL_P.id and not off then
 					lines[#lines + 1] = string.format(TEXT.hint_drill, Input.btn(CFG.key_drill, CFG.pad_drill))
 						.. (CFG.kit_required and string.format("  [%d charge%s]", KIT.charges, KIT.charges == 1 and "" or "s") or "")
 				end
-				if (ppressed or Input.key_name(CFG.key_drill) or SLOW.pad_val(CFG.pad_drill) > 0.5) then
+				if not off and (ppressed or Input.key_name(CFG.key_drill) or SLOW.pad_val(CFG.pad_drill) > 0.5) then
 					if v.auto_door then
 						v.door = { x = x, y = y, z = z, h = nat(N.GET_ENTITY_HEADING, ped) or 0.0 }
 						v.auto_door = nil

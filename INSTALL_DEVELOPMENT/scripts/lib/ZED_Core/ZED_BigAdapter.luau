@@ -879,7 +879,8 @@ end
 		if waits and type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 			and Shop.YAS.list == nil and not Shop.YAS.pick then
 			-- PICK_SPOT and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
-			if big_world_prompt("charge", 1, desk, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
+			local at = { x = desk.x, y = desk.y, z = desk.z, h = desk.h, grey = Prompts.faded("take_charge") }
+			if big_world_prompt("charge", 1, at, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
 				big_wp_drop("charge")
 				local ok, err = pcall(BIG_SLOW.breach_take)
 				if not ok then big_log("breach: taking the charge: " .. tostring(err)) end
