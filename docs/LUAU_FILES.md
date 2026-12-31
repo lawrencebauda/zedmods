@@ -31,8 +31,8 @@ All of them are in `scripts/lib/ZED_Core/`, only `ZED_DLC.luau` is in `scripts/`
 | `ZED_Hud` | What is drawn on the screen: status, badges, drill rings, countdown, Yasmani's bubble, helicopter marker | BubbleFont, Input, Notice, Prompts, Sound, ui_kit | BankState, DLC | BankState, BigAdapter, BigBreach, BigPuzzles, DLC, DeathSquad, Drilling, ESP, Menu, MenuControls, MenuDebug, MenuInventory, RuntimeMapPlacements, Shop, Vaults |
 | `ZED_BubbleFont` | The letters of Yasmani's speech bubble (made by `dev/make_bubble_font.py`) | - | - | Hud |
 | `ZED_Props` | Every object of the mod (drill, charge, vault money, cards, readers): made, moved and deleted only here | - | - | Animation, BigAdapter, BigBreach, BigCards, BigData, BigLoot, DLC, Drilling, ESP, NPC, Shop, SpikeStrip, SquadMoves, Vaults |
-| `ZED_SquadMoves` | a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades | Props | - | DeathSquad |
-| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | CustomPrompt, Input, Prompts, Props, Sound | - | DeathSquad |
+| `ZED_SquadMoves` | a part of ZED_DeathSquad: officers take the elevator to the roof of the big bank, throw flash grenades; damage of their cruisers | Props, SpikeStrip | - | DeathSquad |
+| `ZED_SpikeStrip` | a police cruiser in front of the player drops a spike strip from its rear | CustomPrompt, Input, Prompts, Props, Sound | - | DeathSquad, SquadMoves |
 | `ZED_PropNames` | names of the game's props, only for the prop ESP (not in INSTALL_RELEASES) | - | - | ESP |
 
 ## Police, people, alarm

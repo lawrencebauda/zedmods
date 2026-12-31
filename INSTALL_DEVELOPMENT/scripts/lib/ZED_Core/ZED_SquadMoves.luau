@@ -1,7 +1,8 @@
 -- ============================================================================
--- ZED_Bank SQUAD MOVES - what our officers do on foot besides the game's own police AI:
+-- ZED_Bank SQUAD MOVES - what our officers do besides the game's own police AI:
 --   Squad.lift_tick     she camps on the roof of the big bank: they come up with the elevator
 --   Squad.flash_look, flash_fly   they throw flash grenades at where she is, or where they have just seen her
+--   Squad.car_state     the condition of their cars: strength, damaged engine, hits, on its roof
 --
 -- A part of ZED_DeathSquad.luau (that file is near the 256 KB a script file may have): only that one loads it, and calls these from Squad.watch.
 -- Settings: zone_big_elevator*, zone_flash* in ZED_Settings.luau. vise.log: lines with "elevator:" and "flash grenade:".
@@ -9,9 +10,100 @@
 -- ============================================================================
 local Core = require("ZED_Core/ZED_Core")
 local Props = require("ZED_Core/ZED_Props")
+local Spikes = require("ZED_Core/ZED_SpikeStrip")
 local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
 
 return function(Squad: any, X: any): ()
+
+-- THE CONDITION OF A CRUISER (asked for by the user, build .223), every frame for each car in a chase:
+--   G.hit   seconds left after a hit: its speed fell more in one frame than brakes can do. Up to build .222 the car was given its speed again in every frame, so it went through
+--           traffic as if it weighed endlessly much and everything flew away. Now nothing of ours moves it for cruiser_hit_pause seconds: the game's physics has it
+--   G.air   seconds its wheels have been off the road: then nothing moves it either (one on its roof still raced along in front of her)
+--   G.eng   its engine, 0 to 1. The game's own engine health, and a body that is badly bent damages the engine too. Below 0.6 it loses power and all help, more and more;
+--           at cruiser_engine_fails_at it stops for good.     strength_cruiser: 2 = half the damage, 0.5 = double
+--   G.over  done for: engine dead, or on its roof / side for four seconds. The officers get out and go on on foot
+local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
+local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" } -- VEHICLE::GET_VEHICLE_ENGINE_HEALTH, _BODY_HEALTH: 0 to 1 in this game, not 0 to 1000
+local SET_ENGINE = "0x74B9AB107423A466" -- VEHICLE::SET_VEHICLE_ENGINE_HEALTH, 0 to 1
+local BENDS = "0x900563B76B45FEF7" -- VEHICLE::_SET_VEHICLE_DEFORMATION_SCALE
+local states = 0
+local function state_say(text: string): ()
+	if states < 40 then
+		states += 1
+		log_("cruiser: " .. text)
+	end
+end
+function Squad.engine(G: any): number -- how much of its power is left, 0 to 1
+	if CFG.cruiser_damaged_engine == false then return 1.0 end
+	return math.clamp(((G.eng or 1.0) - 0.1) / 0.5, 0.0, 1.0)
+end
+local function damage(Z: any, car: any, G: any): () -- three times a second
+	local e, b = tonumber(nat(ENGINE, car)), tonumber(nat(BODY, car))
+	if not e or e > 1.01 then return end
+	b = b and b <= 1.01 and b or 1.0
+	local strong = math.clamp(tonumber(CFG.strength_cruiser) or 1.0, 0.1, 20.0)
+	if not G.eng then
+		G.eng, G.game_e, G.game_b = math.max(e, 0.0), e, b
+		pcall(ncall, BENDS, "h,f32->", car, math.clamp(1.0 / strong, 0.05, 3.0))
+		pcall(ncall, "0x58E3D977B71B3EC8", "h,b->", car, true) -- VEHICLE::SET_VEHICLE_ENGINE_CAN_DEGRADE
+	end
+	-- what it has lost since the last look, by its strength. A bent body counts half
+	local lost = (math.max(0.0, G.game_e - e) + math.max(0.0, G.game_b - b) * 0.5) / strong
+	G.game_e, G.game_b = e, b
+	if lost <= 0.0005 then return end
+	local was = G.eng
+	G.eng = math.max(0.0, G.eng - lost)
+	if math.abs(G.eng - e) > 0.01 then -- the game shows it: smoke, a stuttering engine
+		pcall(ncall, SET_ENGINE, "h,f32->", car, G.eng)
+		G.game_e = tonumber(nat(ENGINE, car)) or G.eng
+	end
+	if CFG.cruiser_damaged_engine == false then return end
+	if was >= 0.6 and G.eng < 0.6 then state_say(string.format("engine damaged (%.2f, body %.2f): it loses power; bank=%s", G.eng, b, tostring(Z.i))) end
+	if math.abs(Squad.engine(G) - (G.eng_set or 1.0)) > 0.05 then
+		G.eng_set = Squad.engine(G)
+		Squad.set_gear(car, G)
+	end
+end
+local function done_for(Z: any, car: any, G: any, why: string): ()
+	G.over, G.pit, G.lines, G.rail, G.far, G.help = true, nil, false, nil, false, false
+	Spikes.stop(Z, car, why)
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+	state_say(string.format("%s, its officers get out; bank=%s", why, tostring(Z.i)))
+end
+function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
+	G.hit, G.air = math.max(0.0, (G.hit or 0.0) - dt), G.air or 0.0
+	if G.over then return end
+	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(vx) == "number" then
+		local v = math.sqrt(vx * vx + vy * vy)
+		if G.was_v and G.was_v - v > 2.5 + 30.0 * dt then
+			if G.hit <= 0.0 then G.hits = (G.hits or 0) + 1 end
+			G.hit = math.clamp(tonumber(CFG.cruiser_hit_pause) or 1.0, 0.0, 5.0)
+		end
+		G.was_v = v
+	end
+	G.air = nat(ALL_WHEELS, car) == true and 0.0 or G.air + dt
+	if G.air > 4.0 and (G.was_v or 0.0) < 4.0 then return done_for(Z, car, G, "on its roof or its side") end
+	G.look_t = (G.look_t or 0.0) - dt
+	if G.look_t > 0.0 then return end
+	G.look_t = 0.33
+	damage(Z, car, G)
+	if CFG.cruiser_damaged_engine ~= false and (G.eng or 1.0) <= math.clamp(tonumber(CFG.cruiser_engine_fails_at) or 0.15, 0.0, 0.9) then
+		pcall(ncall, SET_ENGINE, "h,f32->", car, 0.0)
+		pcall(ncall, Squad.N_SET_VEHICLE_ENGINE_ON[1], Squad.N_SET_VEHICLE_ENGINE_ON[2], car, false, true, true)
+		pcall(ncall, "VEHICLE::SET_VEHICLE_UNDRIVEABLE", "h,b->", car, true)
+		done_for(Z, car, G, "engine dead")
+	end
+end
+function Squad.get_out(Z: any, O: any, her: any): () -- once a second for somebody whose car is done for
+	if O.out_for == O.vehicle then return end
+	if nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+		if (Squad.car_speed(O.ped) or 0.0) < 3.0 then pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0) end
+		return
+	end
+	O.out_for, O.board = O.vehicle, nil
+	if her and O.phase == "combat" then X.pursue(Z, O, her, "his car is done for") end
+end
 
 -- SHE CAMPS ON THE ROOF of the big bank (wished by the user): they come up with the elevator. After zone_big_elevator_seconds up there, up to zone_big_elevator_officers who
 -- do not see her run to the elevator in the lobby, wait for it, get in, ride up and go after her from there; then the next ones.

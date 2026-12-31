@@ -394,6 +394,10 @@ return {
 		zone_parking_separation = 15.0, -- minimum metres between cruiser parking nodes so units do not share an endpoint
 		zone_arrival_radius = 10.0, -- dismount only when cruiser is within this many metres of its assigned parking node
 		zone_cruiser_upgrade = true, -- pursuit-grade cruisers: tougher body, bulletproof run-flat tyres, more power
+		strength_cruiser = 1.0, -- how much their cruisers take: 2 = half the damage, 0.5 = double, 1 = as the game has it (0.1 to 20)
+		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
+		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
+		cruiser_hit_pause = 1.0, -- seconds after a cruiser has hit something in which it gets no help at all, only the game's physics (0 to 5)
 		zone_cruiser_power_pct = 60.0, -- MODIFY_VEHICLE_TOP_SPEED percent: extra engine torque / shorter gearing (0-100)
 		zone_driver_skill = true, -- ALL BANKS: our officers drive as well as the game lets anybody drive; false = like any driver
 		zone_driver_boldness = 1.0, -- 0 = careful to 1 = takes every gap
@@ -412,6 +416,7 @@ return {
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
 		zone_pit = true, -- cars close behind you go for a rear corner of your car and spin you (PIT), or shove you from behind
 		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
+		pit_maneuver_boost = 1.0, -- how hard they speed up to get level with your car for it: 0 = no extra, 2 = double (0 to 4)
 		zone_pit_hit_speed = 12.0, -- how much faster than you, in km/h, a cruiser may be when it hits you (2 to 60)
 		zone_pit_no_throw = true, -- your car is not thrown through the air when they hit it; false = whatever the game makes of it
 		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
