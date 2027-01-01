@@ -19,7 +19,9 @@ Yasmani's shop is story-gated. You must reach the required story progression bef
 
 This folder is the current player build: **2027-01-01.253**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
 
-**You do not need to compile anything.** Use the contents of INSTALL_RELEASES, not the development files and not GitHub's automatically generated source-code archive as a replacement for the player package.
+**You do not need to compile anything.** Use only the contents of INSTALL_RELEASES, not the development files.
+
+**Downloading build 253 right now:** the old RELEASE page still has build 229, and a standalone build 253 ZIP has not been attached to a release yet. Until the new ZIP is published, open the repository's green **Code** menu, choose **Download ZIP**, extract the repository, and use only the INSTALL_RELEASES folder inside it. Copy that folder's scripts and plugins contents into the matching VISE folders. Do not install the repository root or DEVELOPMENT.
 
 1. **Install VISE first**, if you have not already. Get it from [github.com/letilav0/VISE](https://github.com/letilav0/VISE) and follow its installation steps. ZED_BankHeist cannot run without it.
 2. **Find your VISE folder.** It is the folder with vise.ini and the scripts and plugins folders next to your VISE-enabled launcher's executable.
@@ -118,7 +120,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Officers who are wounded or incapacitated are handled more carefully instead of continuing to receive inappropriate movement orders.
 - The Big One response escalates when you stay at the bank. Officers push in rather than allowing you to remain safely camped outside or inside indefinitely.
 - Cruisers can recover after crashes and continue pursuing you.
-- At the eight small banks, reaching **5 stars** can bring another cruiser every **30 seconds**, provided you have not already escaped the first chase.
+- At the eight small banks, reaching **5 stars** can bring another cruiser every **30 seconds**, provided you have not already escaped the first chase. Since build 252, this follow-up group is capped at **3 active cruisers**; another one is sent only when one of those three is no longer active.
 - From **160 km/h**, fast vehicles can receive catch-up support from as far as **500 metres** behind you, with shorter recovery breaks.
 - Staring at a cruiser holds it back for only **2 seconds**. Briefly looking away and back does not repeatedly restart that delay.
 - Spike strips are now placed closer to your vehicle: approximately **7–20 metres ahead**, depending on speed and the configured minimum and maximum distances.
@@ -130,11 +132,13 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 251 pursuit refinements
-- Police catch-up behavior is better suited to high-speed vehicles.
-- Small-bank five-star reinforcements follow a defined 30-second interval.
-- The cruiser stare-delay behavior is limited so it cannot be abused to hold a unit back indefinitely.
-- Spike-strip placement is based on your speed with a minimum and maximum distance.
+### Build 251–253 pursuit and gameplay refinements
+- Build 251 improved police support against very fast vehicles, with catch-up support from as far as **500 metres** when you are travelling at **160 km/h or faster**.
+- Build 251 brought the spike-strip drop point closer: approximately **7–20 metres ahead**, adjusted according to your speed.
+- Build 251 limited how long staring at a cruiser can hold it back to **2 seconds**.
+- Build 252 capped the small-bank five-star follow-up response at **3 active cruisers**. A replacement is sent only when one of those units is no longer active.
+- Build 253 fixed spatial audio positioning. The security-PC, countdown, alarm, and success sounds now follow the player's current location instead of remaining tied to the place where the previous vault was drilled.
+- Build 253 improved drive-by support: spike strips can be used while your partner is driving and you are shooting from the passenger seat. If you are riding in a stolen TRU cruiser, you can also deploy that cruiser's spike strips from the passenger seat.
 
 ## Controls
 
