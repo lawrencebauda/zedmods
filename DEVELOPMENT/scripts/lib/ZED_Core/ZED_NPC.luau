@@ -942,7 +942,10 @@ NPC.SAVED = {
 		{ slot = "0x4B4F3E06", item = 0xE19C2C7E, name = "piece, not removable", own = true },
 	},
 	-- his car: the owner's own Thrax, written down by the vehicle logger (vise.log of build .269). parts = { slot, part, what it is }; fit one with VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE ("h,u32,b->": car, part, false)
-	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79, parts = {
+	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79,
+		-- the factory versions of this car (Kerosene, data/vehicle_parts.txt): a paint the game refuses on its own comes with one of them
+		presets = { 0xFE87BF74, 0x8DF61C55, 0x46D282BF, 0xA9F344B2, 0xF030C1EE, 0x01EB6563, 0xB9880468, 0x632A1649, 0x75E93BC7, 0x87BEDF72, 0x98470086 }, parts = {
+		{ 0x5FBD8E4D, 0x9AF48061, "Rims: SOB Deep Multispokes" }, -- from the owner's pictures of Kerosene's mod shop, build .273
 		{ 0x1324C9DA, 0x05F7B77F, "Engine" },
 		{ 0x03BC4FB4, 0x20D4DD0A, "Transmission" },
 		{ 0xE6DE018F, 0x5AAC579B, "Suspension" },
@@ -2051,7 +2054,7 @@ function NPC.renzu_drop(why: string): ()
 	if there(Z.car) then DeathSquad.erase(Z.car) end
 	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
-	Z.spot, Z.dress, Z.work = nil, nil, nil
+	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
 function NPC.renzu_safe(): ()
@@ -2196,7 +2199,10 @@ end
 -- every slot of the mod shops (Kerosene, data/vehicle_parts.txt) but the rims and the plate. What is empty on the owner's car is emptied on his as well: the new car brings parts of its own, a red
 -- paint and a big wing among them (reported by the owner, build .271). In Kerosene's order (vehsaved.cpp): out with the strange ones, his own parts, the paint last; then it is looked at again, as
 -- one part can bring or take others, five times at most.
+-- The first line: paint1_specular to paint5_specular, the sheen of each paint, and the slot VISE found beside the first paint. No mod shop list has them: the new car kept its red or grey sheen in there
+-- over the owner's black paint (build .271 and .272).
 local CAR_SLOTS = [[
+ACE68306 7F520968 05271C29 68DBE4F2 69D2023B 32A87BF6
 1324C9DA 3A25339A 03BC4FB4 E6DE018F CF237743 FB1F80FF 76694229 C496B855 9C0E774C 473253EA DA2AA669 BA5DEDEE 8A4A3454 46E7A30F 235E97C9 3BE36A74 21637767 895FE9CB 3850B474 8A9ADBB6 53964537
 6D5207FA 845694EE 2B3E2378 EFF9F698 70CC453C 011A656D F58F0E57 39D5E253 C603838C 8CBB1281 AFF34718 5B3D6626 3E67C803 22102152 F75A745A 96C92330 2709D15C 45331854 7C20A488 6132676B 53C722E4
 3DB98196 8B99C9BC E2CC7268 79259AC6 5DABD1FE D2BA6A19 90C4FF07 113E14BB 17937B6A 892F1B11 40665BB5 BCBDA116 1E262ED5 07BE9004 9A861297 607F6345 E3BFB1AC 69916BD7 814A6407 E2F7859B DDB76582
@@ -2208,6 +2214,7 @@ EF9F3DC2 BC96A7E5 87C4912B F6A0EA1C EE6777A4 7057084C 661831AD 8D608FF1 1C9DD6FE
 4C41A65E 172FEB5A 6E24E5B7 AC89920D FC3062EC 3C382D35 FB653F49 7E462AEC 3957BE3F 8C570222 290F4879 89FF4ACF 3DF45510 6BB95519 DCCA0177 6DA00764 EEBEF1A2 18824E6B 3BA81545 3BE4D2CC F634926D
 C120C701 C6475E18 D71712C2 75939B79 5F826643]]
 local PAINT = { [0xFDB508CB] = true, [0x96853611] = true, [0x5A3D8325] = true, [0xE2A9482F] = true, [0xCA4430C4] = true }
+local PAINT4, RIMS = 0xE2A9482F, 0x5FBD8E4D
 local function slot_now(Z: any, slot: number): number
 	local v = tonumber(rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, slot)) or 0
 	return (v == 0xFFFFFFFF or v == slot) and 0 or v
@@ -2223,6 +2230,22 @@ function STEP.parts(Z: any, L: any, dt: number): () -- six frames for the car to
 	local W = Z.work
 	if Z.n < 7 then return end
 	if not W then
+		-- first the factory version that brings his fourth paint (side band, vents): the game does not take that one by itself
+		local V = Z.version or { i = 0, wait = 0, said = {} }
+		Z.version = V
+		if V.wait > 0 then V.wait -= 1 return end
+		local want = 0
+		for _, q in L.car.parts do if q[1] == PAINT4 then want = q[2] end end
+		local has = slot_now(Z, PAINT4)
+		if V.i > 0 and V.i <= #L.car.presets then V.said[#V.said + 1] = string.format("%08X: %08X", L.car.presets[V.i], has) end
+		if has ~= want and V.i < #L.car.presets then
+			V.i += 1
+			rz("VEHICLE::_APPLY_VEHICLE_PRESET_BY_HASH", "h,u32->", Z.car, L.car.presets[V.i])
+			V.wait = 10
+			return
+		end
+		local said = table.concat(V.said, ", ")
+		if LOGS then log_(string.format("Renzu: fourth paint %08X %s; factory versions tried and their fourth paint: %s", want, has == want and "is on" or "came with none of them", said)) end
 		W = { list = {}, i = 0, look = 1, wrong = {}, wait = 0 }
 		local his = {}
 		for _, q in L.car.parts do his[q[1]] = q[2] end
@@ -2232,7 +2255,7 @@ function STEP.parts(Z: any, L: any, dt: number): () -- six frames for the car to
 		end
 		for _, q in L.car.parts do if not PAINT[q[1]] then W.list[#W.list + 1] = { q[1], q[2] } end end
 		for _, q in L.car.parts do if PAINT[q[1]] then W.list[#W.list + 1] = { q[1], q[2] } end end
-		Z.work = W
+		Z.work, W.rims = W, slot_now(Z, RIMS)
 		-- the plate at once: the game draws it in the first moment
 		rz("VISE::_SET_VEHICLE_PLATE_TEXT", "h,buf->b", Z.car, buffer.fromstring(L.car.plate .. "\0"))
 		rz("VEHICLE::SET_VEHICLE_DIRT_LEVEL", "h,f32->", Z.car, 0.0)
@@ -2254,7 +2277,8 @@ function STEP.parts(Z: any, L: any, dt: number): () -- six frames for the car to
 			if LOGS then log_(string.format("Renzu: his %s, look %d: %d of %d slots are not as they should be: %s", L.car.model, W.look, #t, #W.list, line)) end
 		end
 		if #W.wrong == 0 or W.look > 5 then
-			Z.work = nil
+			if slot_now(Z, RIMS) == 0 and W.rims ~= 0 then rz("VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", Z.car, W.rims, false) end -- never a car without wheels
+			Z.work, Z.version = nil, nil
 			renzu_him(Z, L)
 			return
 		end

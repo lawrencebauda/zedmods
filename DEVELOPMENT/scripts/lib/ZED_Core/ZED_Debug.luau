@@ -1756,9 +1756,10 @@ end
 -- of the models are from Kerosene (data/vehicle_parts.txt, data/vehicles.txt, MIT License): the game itself only knows numbers.
 local VL = { n = 0, queue = {} :: { any }, lines = {} :: { string }, car = nil :: any }
 VL.SLOTS = [[
+ACE68306=Sheen of paint 1;7F520968=Sheen of paint 2;05271C29=Sheen of paint 3;68DBE4F2=Sheen of paint 4;69D2023B=Sheen of paint 5;32A87BF6=Paint beside the first;5FBD8E4D=Rims;85BE39BE=Tires;9BBFB64C=slot 9BBFB64C;1966440B=slot 1966440B;
 1324C9DA=Engine;3A25339A=Brakes;03BC4FB4=Transmission;E6DE018F=Suspension;CF237743=Nitrous / Boost;FB1F80FF=Engine Tune;76694229=Body Armour;C496B855=Tyre Armour;9C0E774C=Weight;
 473253EA=Drivetrain;DA2AA669=Induction;BA5DEDEE=Air Intakes;8A4A3454=Race Prep;46E7A30F=Pro Builds;235E97C9=Air Filter;3BE36A74=Camshafts;21637767=Cooling;895FE9CB=Cylinder Head;
-3850B474=Performance Exhaust;8A9ADBB6=Exhaust Manifold;53964537=Fuel System;6D5207FA=Ignition;845694EE=Intake Manifold;2B3E2378=Pistons;EFF9F698=Valves;975AC445=Rims;
+3850B474=Performance Exhaust;8A9ADBB6=Exhaust Manifold;53964537=Fuel System;6D5207FA=Ignition;845694EE=Intake Manifold;2B3E2378=Pistons;EFF9F698=Valves;975AC445=Wheels;
 70CC453C=Wheel Size;011A656D=Wheel Size (Front);F58F0E57=Wheel Size (Rear);39D5E253=Rim Size;C603838C=Rim Size (Front);8CBB1281=Rim Size (Rear);AFF34718=Wheel Width;
 5B3D6626=Wheel Width (Front);3E67C803=Wheel Width (Rear);22102152=Camber;F75A745A=Camber (Front);96C92330=Camber (Rear);2709D15C=Track Width;45331854=Track Width (Front);
 7C20A488=Track Width (Rear);6132676B=Rim Offset;53C722E4=Rim Offset (Front);3DB98196=Rim Offset (Rear);8B99C9BC=Wheel Spacing;E2CC7268=Wheel Spacing (Front);
@@ -1835,6 +1836,11 @@ function ESP.vehicle_log(): boolean
 	local me = nat(N.PLAYER_PED_ID)
 	if not me or #VL.queue > 0 then return false end
 	local car = vl_ask("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
+	local R = require("ZED_Core/ZED_NPC").RENZU -- on foot beside Renzu: his car
+	if (type(car) ~= "string" or not vise.native.handle_valid(car)) and R.car and R.spot then
+		local x, y, z = nat(N.GET_ENTITY_COORDS, me, true)
+		if type(x) == "number" and dist(x, y, z, R.spot.x, R.spot.y, R.spot.z) < 8.0 then car = R.car end
+	end
 	if type(car) ~= "string" or not vise.native.handle_valid(car) or nat(N.ENTITY_EXISTS, car) ~= true then return false end
 	VL.n += 1
 	VL.car = car
@@ -1908,6 +1914,30 @@ function ESP.vehicle_log(): boolean
 		local n = tonumber(vl_ask("VISE::_GET_VEHICLE_PART_COUNT", "h->i32", car)) or 0
 		for i = 0, math.min(n, 120) - 1 do t[#t + 1] = string.format("%08X", tonumber(vl_ask("VISE::_GET_VEHICLE_PART_ID_AT", "h,i32->u32", car, i)) or 0) end
 		vl_list(n .. " parts of the body", t)
+		-- slots that nobody listed: asked of every part the car can have, 40 a frame
+		local known, more, i, g = {}, {}, 0, 0
+		for h in string.gmatch(VL.SLOTS, "(%x%x%x%x%x%x%x%x)=") do known[tonumber(h, 16)] = true end
+		local function step(): ()
+			for _ = 1, 40 do
+				if g >= groups then
+					vl_list("slots that are in no list", more)
+					return
+				end
+				if i >= (tonumber(vl_ask("VISE::_GET_VEHICLE_MOD_KIT_ITEM_COUNT", "u32,i32->i32", kit, g)) or 0) then
+					g, i = g + 1, 0
+					continue
+				end
+				local item = tonumber(vl_ask("VISE::_GET_VEHICLE_MOD_KIT_ITEM_HASH", "u32,i32,i32->u32", kit, g, i)) or 0
+				i += 1
+				local slot = item ~= 0 and tonumber(vl_ask("VEHICLE::_GET_VEHICLE_MOD_ITEM_SLOT", "u32->u32", item)) or 0
+				if slot ~= 0 and slot ~= 0xFFFFFFFF and not known[slot] then
+					known[slot] = true
+					more[#more + 1] = string.format("%08X holds %08X", slot, tonumber(vl_ask("VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, slot)) or 0)
+				end
+			end
+			table.insert(Q, 1, step)
+		end
+		table.insert(Q, 1, step)
 	end
 	-- what is fitted in every slot of the mod shops, 20 slots a frame
 	local all, got = {}, {}
