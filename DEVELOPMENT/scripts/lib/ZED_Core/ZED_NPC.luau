@@ -2344,7 +2344,7 @@ function STEP.dress(Z: any, L: any, dt: number): ()
 end
 function STEP.there(): () end
 -- HE FIGHTS BACK (wished by the owner, build .275). Whoever punches, shoots, bombs or burns him or his car gets him: he gets out and comes with his fists, the game's own fight (TASK_COMBAT_PED); his first
--- punch that lands kills her. His godmode hides every hit from the game's damage records, so it is looked for where it comes from: where her bullets land, a blast or a fire at the car, her fists beside it.
+-- punch that lands kills her. His godmode hides every hit from the game's damage records, so it is looked for where it comes from: her gun fires while she aims at the car, a blast or a fire at it, her attack button while she stands beside it.
 -- Once she is dead or far away he walks back, sits down again and the car is as before.
 local OUT, CLOSE, AWAY = 6.0, 1.9, 70.0 -- seconds to get out; metres for a punch; farther than this he gives up
 local function beside(Z: any, x: number, y: number, z: number): number -- metres from the sides of the car, 0 = on it
@@ -2354,32 +2354,67 @@ local function beside(Z: any, x: number, y: number, z: number): number -- metres
 	local up = math.max(0.0, math.abs(z - p.z - 0.5) - 1.0)
 	return math.sqrt(math.max(0.0, along) ^ 2 + math.max(0.0, across) ^ 2 + up ^ 2)
 end
-function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: number, dt: number): string?
-	if rz("PED::IS_PED_SHOOTING", "h->b", her) == true then Z.shot = 1.0 end
-	Z.shot = math.max(0.0, (Z.shot or 0.0) - dt)
-	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
-	if Z.shot > 0 then
-		local at = buffer.create(32)
-		if rz("0x6C87037D8038A882", "h,buf->b", her, at) == true then -- WEAPON::GET_PED_LAST_WEAPON_IMPACT_COORD
-			local ix, iy, iz = buffer.readf32(at, 0), buffer.readf32(at, 4), buffer.readf32(at, 8)
-			if beside(Z, ix, iy, iz) < 0.35 or type(hx) == "number" and dist(ix, iy, iz, hx, hy, hz) < 1.1 then return "she shot at him" end
+-- does the line from the camera, where she aims, go through the car? (Where a bullet lands cannot be read from a script: WEAPON::GET_PED_LAST_WEAPON_IMPACT_COORD wants a pointer, VISE gives none. So
+-- build .275 never noticed a shot.)
+local function aims_at(Z: any): boolean
+	local cx, cy, cz = nat(N.CAM_COORD)
+	local ok, pitch, _, yaw = pcall(nat, N.CAM_ROT, 2)
+	if type(cx) ~= "number" or not ok or type(pitch) ~= "number" or type(yaw) ~= "number" then return false end
+	if math.abs(yaw) > 6.3 or math.abs(pitch) > 1.6 then pitch, yaw = math.rad(pitch), math.rad(yaw) end
+	local vx, vy, vz = -math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), math.sin(pitch)
+	local p, s, c = Z.spot, math.sin(Z.at.h), math.cos(Z.at.h)
+	local dx, dy, dz = cx - p.x, cy - p.y, cz - p.z
+	local from = { dx * c + dy * s, -dx * s + dy * c, dz } -- across, along, up
+	local way = { vx * c + vy * s, -vx * s + vy * c, vz }
+	local low, high, t0, t1 = { -1.25, -2.55, -0.7 }, { 1.25, 2.55, 1.35 }, 0.0, 150.0
+	for k = 1, 3 do
+		if math.abs(way[k]) < 1e-5 then
+			if from[k] < low[k] or from[k] > high[k] then return false end
+		else
+			local a, b = (low[k] - from[k]) / way[k], (high[k] - from[k]) / way[k]
+			t0, t1 = math.max(t0, math.min(a, b)), math.min(t1, math.max(a, b))
 		end
 	end
-	local side = beside(Z, x, y, z)
-	local near = math.min(side, type(hx) == "number" and dist(x, y, z, hx, hy, hz) or side)
-	if near < CLOSE then
-		Z.calm = (Z.calm or 0.0) + dt
-		if rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true then return "she punched" end
-		if rz("PED::GET_MELEE_TARGET_FOR_PED", "h->h", her) == Z.ped then return "she punched him" end
-		-- with bare hands the attack button is a punch. Not in the first half second beside the car
-		if Z.calm > 0.5 and near < 1.2 and (Input.key_just("MOUSE1") or Input.pad_just("B") or Input.pad_val("RT") > 0.6) then
-			local w = buffer.create(8)
-			pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", her, w, 0, true)
-			local none = tonumber(nat(N.UNARMED_HASH, her)) or 0xA2719263
-			local has = buffer.readu32(w, 0)
-			if has == none or has == 0xA2719263 then return "she punched" end
+	return t0 <= t1
+end
+local ATTACK = { 0x07CE1E61, 0xB2F377E8, vise.joaat("INPUT_MELEE_ATTACK_LIGHT"), vise.joaat("INPUT_MELEE_ATTACK_HEAVY"), vise.joaat("INPUT_MELEE_ATTACK") } -- INPUT_ATTACK, melee (VISE, ui_kit_game.luau)
+local function strikes(): string? -- the attack button, this moment; which of them told it
+	if Input.key_just("LMB") then return "mouse" end
+	for _, k in ATTACK do
+		if rz("PAD::IS_CONTROL_JUST_PRESSED", "i32,u32->b", 0, k) == true then return string.format("control %08X", k) end
+	end
+	if Input.pad_just("B") or Input.pad_just("RT") or Input.pad_just("R2") then return "pad" end
+	return nil
+end
+local told = 0
+function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: number, dt: number): string?
+	Z.calm = (Z.calm or 0.0) + dt -- since he sits there quietly: the attack that ended the last fight is not a new one
+	if rz("PED::IS_PED_SHOOTING", "h->b", her) == true then
+		local on = aims_at(Z)
+		if not Z.was_shot then
+			told += 1
+			if told <= 12 then
+				if LOGS then log_(string.format("Renzu: she fires, %.1f m away, aimed at his car: %s", d, tostring(on))) end
+			end
 		end
-	else Z.calm = 0.0 end
+		Z.was_shot = true
+		if on then return "she shot at him" end
+	else Z.was_shot = false end
+	local near = beside(Z, x, y, z)
+	if near < CLOSE and Z.calm > 0.5 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
+		if rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true and rz("PED::GET_MELEE_TARGET_FOR_PED", "h->h", her) == Z.ped then return "she punched him" end
+		local how = strikes()
+		if how then
+			local h = tonumber(nat(N.GET_ENTITY_HEADING, her)) or 0.0
+			local dx, dy = Z.spot.x - x, Z.spot.y - y
+			local facing = (-math.sin(h) * dx + math.cos(h) * dy) / math.max(0.01, math.sqrt(dx * dx + dy * dy))
+			told += 1
+			if told <= 12 then
+				if LOGS then log_(string.format("Renzu: she strikes (%s), %.2f m from his car, facing it %.2f", how, near, facing)) end
+			end
+			if near < 1.5 and facing > 0.1 then return "she punched his car" end
+		end
+	end
 	Z.smell = (Z.smell or 0.0) - dt
 	if Z.smell <= 0 and d < 60.0 then
 		Z.smell = 0.1
