@@ -3,7 +3,7 @@
 These parts are not covered by the ZED_BankHeist End User License Agreement but by their own licenses. The agreement takes no right away that they give.
 
 ## Bank Heist Mod by SIEMIPIER
-https://github.com/SIEMIPIER/Bank-Heist-Mod, version 1.1.0 with fixes from 1.1.5. **The Big One and parts of the small banks are adapted from it and were changed.**
+https://github.com/SIEMIPIER/Bank-Heist-Mod, version 1.1.0 with fixes from 1.1.5 and 1.1.6. **The Big One and parts of the small banks are adapted from it and were changed.**
 
 Bank Heist Mod License
 
