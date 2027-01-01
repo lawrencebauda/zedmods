@@ -802,6 +802,23 @@ NPC.TYPES = {
 		"a_m_x_aa_tourist_mixed_mixed_mid_00" }, "stand_wait" },
 	swat = { "SWAT", { "s_m_x_aa_armoredswat_00", "s_m_x_aa_lightarmoredswat_00" }, "stand_guard_rifle" },
 } :: any
+
+NPC.SAVED = {
+	sk = { model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
+		{ slot = "haircolor", item = 0x416ACA84, name = "Ash Blonde (#2)" },
+		{ slot = "beardcolor", item = 0x60F85E8E, name = "Blonde Ash (#2), facial hair" },
+		{ slot = "watches", item = 0xA415670B, pack = 0xB8CCC339, name = "Dress Watch 6 (style 2)" },
+		{ slot = "hair", item = 0x963F2722, name = "Flowing Off-Center Part" },
+		{ slot = "shades", item = 0x94525FE2, name = "Navigators (Silver & Gray)" },
+		{ slot = "pants", item = 0xF1C72AB8, name = "Relaxed Pressed Crease Pants (Black #2)" },
+		{ slot = "jackets", item = 0x7486532F, name = "Single Breasted Blazer (Black #2)" },
+		{ slot = "shirts", item = 0x34CC5BA9, name = "Slim Fit Long Sleeve Shirt (Black Satin)" },
+		{ slot = "shoes", item = 0xF2180BBE, name = "Wingtip Brogues (Black Patent Leather)" },
+		{ slot = "gloves", item = 0x3D087751, name = "gloves piece", own = true },
+		{ slot = "0x2F4A4518", item = 0xEDEC524E, name = "piece, not removable", own = true },
+		{ slot = "0x4B4F3E06", item = 0xE19C2C7E, name = "piece, not removable", own = true },
+	} },
+} :: any
 function NPC.load(): any
 	local P = NPC.CROWD
 	if P.list then return P.list end
