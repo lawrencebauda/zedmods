@@ -804,7 +804,7 @@ NPC.TYPES = {
 } :: any
 
 NPC.SAVED = {
-	sk = { model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
+	renzu = { name = "Renzu", model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
 		{ slot = "haircolor", item = 0x416ACA84, name = "Ash Blonde (#2)" },
 		{ slot = "beardcolor", item = 0x60F85E8E, name = "Blonde Ash (#2), facial hair" },
 		{ slot = "watches", item = 0xA415670B, pack = 0xB8CCC339, name = "Dress Watch 6 (style 2)" },

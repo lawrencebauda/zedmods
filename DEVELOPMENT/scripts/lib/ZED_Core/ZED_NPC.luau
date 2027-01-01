@@ -926,7 +926,7 @@ NPC.TYPES = {
 -- INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED (0x33E80177B03DA5B6, "h,u64,i32,b->b": person, piece, 0xFF0F0401, true). piece = pack and item as one number, "0x" .. pack .. item; no pack given = 44E21C90,
 -- the game's own clothes. own = already on the model when it is made, nothing to put on. Not tried in the game.
 NPC.SAVED = {
-	sk = { model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
+	renzu = { name = "Renzu", model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
 		{ slot = "haircolor", item = 0x416ACA84, name = "Ash Blonde (#2)" },
 		{ slot = "beardcolor", item = 0x60F85E8E, name = "Blonde Ash (#2), facial hair" },
 		{ slot = "watches", item = 0xA415670B, pack = 0xB8CCC339, name = "Dress Watch 6 (style 2)" },
