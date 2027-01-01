@@ -15,17 +15,23 @@ Rob **8 small banks** and **1 huge one**, then try to get away from police who r
 
 Yasmani's shop is story-gated. You must reach the required story progression before you can enter his shop and collect the normal vault kit.
 
-### Player-ready package: [INSTALL_RELEASES folder](https://github.com/lawrencebauda/zedmods/tree/main/INSTALL_RELEASES)
+### Player-ready package: `ZED_MOD.zip` — build **2027-01-01.255**
 
-This folder is the current player build: **2027-01-01.255**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
+**Download only from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases).** Do not use third-party download sites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may contain viruses or other unwanted modifications.
 
-**You do not need to compile anything.** Use only the contents of INSTALL_RELEASES, not the development files.
+**SHA-256 checksum for `ZED_MOD.zip`:**
 
-**Downloading build 255 right now:** the old RELEASE page still has build 229, and a standalone build 255 ZIP has not been attached to a release yet. Until the new ZIP is published, open the repository's green **Code** menu, choose **Download ZIP**, extract the repository, and use only the INSTALL_RELEASES folder inside it. Copy that folder's scripts and plugins contents into the matching VISE folders. Do not install the repository root or DEVELOPMENT.
+```text
+31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
+```
+
+After downloading, verify that the ZIP's SHA-256 matches the value above. If it does not match exactly, **do not extract or install it**; delete the file and download it again from the official GitHub page.
+
+You do not need to compile anything. The ZIP contains the ready-to-install `scripts` and `plugins` folders. Copy their contents into the matching folders in your VISE installation.
 
 1. **Install VISE first**, if you have not already. Get it from [github.com/letilav0/VISE](https://github.com/letilav0/VISE) and follow its installation steps. ZED_BankHeist cannot run without it.
 2. **Find your VISE folder.** It is the folder with vise.ini and the scripts and plugins folders next to your VISE-enabled launcher's executable.
-3. Open INSTALL_RELEASES. Copy its scripts contents into your VISE scripts folder, and its plugins contents into your VISE plugins folder.
+3. Open the extracted `ZED_MOD.zip`. Copy its `scripts` folder contents into your VISE `scripts` folder, and its `plugins` folder contents into your VISE `plugins` folder.
 4. If Windows asks whether to merge or replace files, allow it to merge the folders and replace the older ZED files.
 5. Start GTA VI through the same VISE-enabled launcher. Load into free roam and move around. Yasmani's first message is normally delayed for about **20 seconds** after you start playing.
 
@@ -37,7 +43,7 @@ Your final layout should include:
 - scripts/ZED_Sounds/
 - scripts/ZED_Licenses/
 
-Keep VISE's own plugins and libraries. Do not copy the entire INSTALL_RELEASES folder inside scripts.
+Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as a nested folder inside `scripts`.
 
 **Updating?** Close the game and repeat the copy steps. Your ZED progress is kept. The package replaces ZED_Settings.luau, however, so write down any custom values you changed before updating and put them back afterwards.
 
