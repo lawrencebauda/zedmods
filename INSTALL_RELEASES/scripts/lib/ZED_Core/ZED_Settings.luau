@@ -244,6 +244,8 @@ return {
 	civilians = {
 		renzu = true,
 		renzu_fights = true,
+		renzu_getout_delay = 1.5,
+		renzu_chase_delay = 1.5,
 		renzu_one_punch = true,
 		renzu_voice = true,
 		renzu_voice_volume = 1.0,

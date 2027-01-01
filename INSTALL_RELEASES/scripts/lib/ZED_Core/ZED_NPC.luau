@@ -2301,7 +2301,14 @@ function NPC.renzu_talk(Z: any, d: number, dt: number): ()
 	
 end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
+	local wait = math.clamp(tonumber(CFG.renzu_getout_delay) or 0.0, 0.0, 60.0)
 	
+	Z.state, Z.t = "provoked", wait
+end
+
+function STEP.provoked(Z: any, L: any, dt: number, d: number, her: any): ()
+	Z.t -= dt
+	if Z.t > 0 then return end
 	Z.state, Z.t, Z.order, Z.gone = "out", 0.0, 0.0, 0.0
 	rz("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", her)
 	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1)
@@ -2318,6 +2325,13 @@ function STEP.out(Z: any, L: any, dt: number, d: number, her: any): ()
 		nat(N.CLEAR_TASKS, Z.ped, false, false)
 		nat(N.SET_COORDS, Z.ped, Z.spot.x - math.cos(Z.at.h) * 1.8, Z.spot.y - math.sin(Z.at.h) * 1.8, Z.spot.z + 0.2, false, false, false, 0.0)
 	elseif Z.t < 0.5 then return end
+	Z.state, Z.t = "stares", math.clamp(tonumber(CFG.renzu_chase_delay) or 0.0, 0.0, 60.0)
+	if Z.t > 0 then rz("TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", Z.ped, her, math.floor(Z.t * 1000) + 500, 0.0, 0.0, 0.0) end
+end
+function STEP.stares(Z: any, L: any, dt: number, d: number, her: any): ()
+	Z.t -= dt
+	if Z.t > 0 then return end
+	
 	Z.state, Z.t = "fight", 0.0
 	renzu_attack(Z, her)
 end
@@ -2454,7 +2468,7 @@ function NPC.renzu_tick(dt: number): ()
 			
 		end
 	end
-	local out = Z.state == "out" or Z.state == "fight" or Z.state == "back"
+	local out = Z.state == "out" or Z.state == "stares" or Z.state == "fight" or Z.state == "back"
 	if Z.state == "there" then
 		renzu_settle(Z, dt)
 		if not Z.loose and d < 120.0 and CFG.renzu_fights ~= false and not SLOW.paused and not her_dead(her) then

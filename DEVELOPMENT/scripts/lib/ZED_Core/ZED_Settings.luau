@@ -355,6 +355,8 @@ return {
 	civilians = {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
+		renzu_getout_delay = 1.5, -- seconds he stays in his seat after you made him angry, before he opens the door (0 to 60); his lines start at once
+		renzu_chase_delay = 1.5, -- seconds he then stands beside his car and looks at you, before he comes after you (0 to 60)
 		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
 		renzu_voice = true, -- he speaks when you shoot at his car, with a subtitle; false = he says nothing
 		renzu_voice_volume = 1.0, -- how loud, 0 to 4
