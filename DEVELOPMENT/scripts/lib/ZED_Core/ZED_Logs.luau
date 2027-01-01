@@ -73,6 +73,35 @@ function Logs.frame(dt: number): ()
 	end
 	T.t, T.frames, T.calls, T.saved, T.worst, T.what, T.mem = 0.0, 0, 0, 0, 0.0, "-", 0
 end
+-- HER CAR IN A CHASE (reported by the user, build .261: it floats over the road). Every 10 seconds: how far it slides, and what could be the reason
+local A = { t = 0.0, n = 0, slip = 0.0, most = 0.0, off = 0, close = 0, lines = 0 }
+local function ask(...: any): any
+	local ok, a, b = pcall(vise.native.call, ...)
+	if ok then return a, b end
+	return nil
+end
+function Logs.her_car(car: any, near: number, vx: number, vy: number, fx: number, fy: number, dt: number): ()
+	if A.lines >= 80 then return end
+	local v = math.sqrt(vx * vx + vy * vy)
+	A.t += dt
+	if v > 8.0 and vx * fx + vy * fy > 0.0 then
+		local s = math.deg(math.abs(math.atan2(vx * fy - vy * fx, vx * fx + vy * fy)))
+		A.n += 1
+		A.slip += s
+		A.most = math.max(A.most, s)
+		if near < 7.5 then A.close += 1 end
+		if A.n % 10 == 0 and ask("VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b", car) ~= true then A.off += 1 end
+	end
+	if A.t < 10.0 then return end
+	if A.n > 60 then
+		A.lines += 1
+		local flat = 0
+		for i = 0, 5 do if ask("0x0522993D57192214", "h,i32,b->b", car, i, false) == true then flat += 1 end end
+		log_(string.format("her car %d: slides %.1f degrees on average, %.0f at most; a cruiser within 7.5 m for %.0f %% of it, wheels off the road %.0f %%, flat tyres %d, now %.0f km/h", A.lines, A.slip / A.n, A.most,
+			100 * A.close / A.n, 1000 * A.off / A.n, flat, v * 3.6))
+	end
+	A.t, A.n, A.slip, A.most, A.off, A.close = 0.0, 0, 0.0, 0.0, 0, 0
+end
 -- plugins/ZED_DLC.asi, when it lets the game's own bank alarm ring again: how often it kept it silent
 pcall(function() vise.events.on("ZED_DLC_guard_said", function(d: any)
 	log_(string.format("bank alarm: the plugin kept the game's own alarm silent %s time(s)", tostring(type(d) == "table" and d.kept or "?")))

@@ -72,8 +72,11 @@ SOFTWARE.
 ## sanjooo-wav
 https://github.com/sanjooo-wav/zedmods: taking the drill from Yasmani's desk (ZED_Pickup.luau). Contributed under the MIT License, text below.
 
+## IncreasedStashBagSize
+https://github.com/Peron4TheWin/IncreasedStashBagSize: how `plugins/ZED_DLC.asi` makes the bag at the big bank bigger. Copyright (c) 2026 Peron4TheWin, MIT License, text below.
+
 ## VISE
-https://github.com/letilav0/VISE. The two plugins are built with its headers. Copyright (c) 2026 letilav0, MIT License, text below.
+https://github.com/letilav0/VISE. The plugin is built with its headers. Copyright (c) 2026 letilav0, MIT License, text below.
 
 ## Kerosene
 https://github.com/ACDevkit/Kerosene: lists used for looking things up, how to tune the driving of the game's own drivers, and the switch that lets you sprint indoors (found by Daniel210191). Copyright (c) 2026

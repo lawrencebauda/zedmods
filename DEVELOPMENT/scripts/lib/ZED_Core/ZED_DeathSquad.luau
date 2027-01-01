@@ -2525,7 +2525,7 @@ function Squad.pit_car(Z: any, car: any, G: any, H: any, dt: number): ()
 		if v < H.v + P.gain * boost and along < -5.0 and along > -30.0 then ahead = P.pull * boost * dt end
 		G.lines = along > -22.0
 		if along > -22.0 then -- lines up with the corner on his side
-			local want = (side >= 0 and 1.0 or -1.0) * P.side
+			local want = (side >= 0 and 1.0 or -1.0) * (along > -7.0 and 2.7 or P.side) -- beside her and not in a PIT: clear of her car. At 1.9 m he leaned on it all the time, and it slid over the road (build .262)
 			turn = math.clamp((want - side) * 2.0, -4.0, 4.0) * k * dt
 		end
 	end
@@ -2804,6 +2804,9 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 			local H = { x = x, y = y, z = z, fx = l > 0.3 and fx / l or 0.0, fy = l > 0.3 and fy / l or 0.0, v = 0.0 }
 			H.v = vx * H.fx + vy * H.fy
 			Squad.trail(Z, H)
+			local near = 999.0 -- the nearest cruiser
+			if LOGS then for _, G in pairs(Z.gears) do near = math.min(near, G.away_now or 999.0) end end
+			if LOGS then Core.Logs.her_car(hers, near, vx, vy, H.fx, H.fy, dt) end
 			Squad.fast_car(Z, H.v, dt)
 			for car, G in pairs(Z.gears) do
 				-- only with a man at the wheel: without one nothing pushes or steers the car any more, and it has no extra pull
@@ -3880,6 +3883,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.vehicle, H.vehicle_req = entity, nil
+		Squad.heli_badge(entity, true)
 		-- Paint is fitted after the pilot is seated, when the spawned aircraft's
 		-- complete vehicle component and police setup are in place.
 		-- Do not create a public helicopter marker at spawn; it is LOS-gated below.
@@ -3914,6 +3918,7 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 			return
 		elseif status ~= "ready" then return end
 		H.pilot, H.pilot_req = entity, nil
+		Squad.heli_badge(H.vehicle, false)
 		-- Since build .146 (asked for by the user) it only shows while the pilot sees her: made and taken away in Squad.heli_mark.
 		pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], H.pilot, true)
 		pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], H.pilot, H.vehicle, -1)

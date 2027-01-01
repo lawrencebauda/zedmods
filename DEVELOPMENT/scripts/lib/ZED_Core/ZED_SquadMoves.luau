@@ -201,6 +201,16 @@ local hers, hers_t = nil :: any, 0.0
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
 -- NERFED IN HER HANDS (wished by the user, build .260): what makes their cruisers fast is for their officers. In hers it is an ordinary Buffalo: cruiser_stolen_power, no extra pull, no driver tuning.
 -- Nothing else is touched: bulletproof body, glass, tyres and tank, strips do nothing to it, and its own strips stay. Said again every three seconds (the tuning at the spawn is repeated as well).
+-- OUR HELICOPTER IS A POLICE HELICOPTER (wished by the user, build .262: it was called an unidentified aircraft). A plain Buzzard with a police pilot is a civilian one for the game. So it gets the
+-- police version the game itself has for the Buzzard (the same call as for our cruisers; its paint is made black again afterwards), and the police are told to leave it alone.
+Squad.N_IS_LAW_CAR = { "VEHICLE::_IS_LAW_ENFORCEMENT_VEHICLE", "h->b" }
+function Squad.heli_badge(heli: any, first: boolean): ()
+	if CFG.zone_helicopter_police == false or not heli then return end
+	if first then pcall(ncall, Squad.N_APPLY_VEHICLE_PRESET[1], Squad.N_APPLY_VEHICLE_PRESET[2], heli, 0xFB5578D8) end -- "Police Buzzard 1" of VISE's menu
+	pcall(ncall, "VEHICLE::_SET_LAW_IGNORE_VEHICLE", "h,b->", heli, true)
+	local ok, law = pcall(ncall, Squad.N_IS_LAW_CAR[1], Squad.N_IS_LAW_CAR[2], heli)
+	if LOGS then log_(string.format("helicopter: %s, the game says it belongs to the police: %s", first and "police version fitted" or "pilot seated", ok and tostring(law) or "no answer")) end
+end
 function Squad.stolen_gear(car: any, G: any): ()
 	local left = Squad.engine(G)
 	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp(tonumber(CFG.cruiser_stolen_power) or 0.0, -90.0, 100.0) * left - 70.0 * (1.0 - left))

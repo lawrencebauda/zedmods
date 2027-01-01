@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 261 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 262 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -187,6 +187,8 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
+| `big_bag` / `big_bag_max` | true / 140000 | Big One: one press takes a whole pile, and this many dollars fit into one bag |
+| `zone_helicopter_police` | true | Our helicopter is the police version and the police leave it alone |
 | `big_star_cap` / `big_star_cap_minutes` | 5 / 15 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
 | `cruiser_stolen_parts` | true | A cruiser you steal gets the best performance parts of the game's own mod shop |
 | `zone_big_helicopter_follow_distance` | 40 | Big One: how many metres behind you the helicopter stays. 0 = straight above you |

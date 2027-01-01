@@ -322,6 +322,8 @@ return {
 	red_zone = {
 		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
+		big_bag = true, -- BIG BANK: the vault's money takes less room in your bag and one press takes a whole pile (needs plugins/ZED_DLC.asi); false = the bag is full after a few bundles and the game gives you a new one
+		big_bag_max = 140000, -- BIG BANK: dollars from the vault until a bag counts as full (one pile is 20000). Bank Heist Mod has tried 140000; more is not tested
 		big_star_cap = 5, -- BIG BANK: never more than this many stars for robbing it ... (1 to 5; 0 = no limit)
 		big_star_cap_minutes = 15.0, -- ... until you have had that many for this many minutes; then the limit goes and the game decides, 6 stars as well. Losing all your stars ends it too
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
@@ -524,6 +526,7 @@ return {
 		zone_big_helicopter_altitude = 75.0, -- BIG BANK only: how high above the street it patrols (55 to 200). The roof is about 50 m high; lower than that it flew into the building
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
 		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears
+		zone_helicopter_police = true, -- our helicopter gets the game's own police equipment and the police leave it alone: no "unidentified aircraft" any more. It stays black
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
 		zone_helicopter_spawn_radius = 90.0, -- base distance outside the red-zone centre; scaled by zone_helicopter_range_multiplier

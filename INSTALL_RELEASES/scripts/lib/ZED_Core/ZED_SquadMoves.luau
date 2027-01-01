@@ -167,6 +167,14 @@ Squad.ours = {} :: any
 local hers, hers_t = nil :: any, 0.0
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
 
+Squad.N_IS_LAW_CAR = { "VEHICLE::_IS_LAW_ENFORCEMENT_VEHICLE", "h->b" }
+function Squad.heli_badge(heli: any, first: boolean): ()
+	if CFG.zone_helicopter_police == false or not heli then return end
+	if first then pcall(ncall, Squad.N_APPLY_VEHICLE_PRESET[1], Squad.N_APPLY_VEHICLE_PRESET[2], heli, 0xFB5578D8) end
+	pcall(ncall, "VEHICLE::_SET_LAW_IGNORE_VEHICLE", "h,b->", heli, true)
+	local ok, law = pcall(ncall, Squad.N_IS_LAW_CAR[1], Squad.N_IS_LAW_CAR[2], heli)
+
+end
 function Squad.stolen_gear(car: any, G: any): ()
 	local left = Squad.engine(G)
 	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp(tonumber(CFG.cruiser_stolen_power) or 0.0, -90.0, 100.0) * left - 70.0 * (1.0 - left))

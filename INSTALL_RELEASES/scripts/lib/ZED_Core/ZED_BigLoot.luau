@@ -17,6 +17,48 @@ local player = E.player
 
 SLOW.SG_ITEM = { BDC9610CA967B2BB = "7465B636", ["96CBFC2474941578"] = "26A61AB8", CD618C56171950A2 = "59D07DB0" }
 SLOW.sg_no, SLOW.sg_wait = setmetatable({}, { __mode = "k" }) :: any, setmetatable({}, { __mode = "k" }) :: any
+
+local BAG = { t = 0.0, on = false, inside = 0, first = true }
+function SLOW.stack_tell(): ()
+	if CFG.big_bag == false then return end
+	local part, out = {}, {}
+	for _, g in SLOW.sg or {} do
+		if not g[1] or g.free then continue end
+		if not SLOW.sg_no[g] then
+			SLOW.sg_id = (SLOW.sg_id or 0) + 1
+			SLOW.sg_no[g] = SLOW.sg_id
+		end
+		local t = {}
+		for _, o in ipairs(g) do t[#t + 1] = o.hex end
+		part[#part + 1] = string.format("%X=%s:%s", SLOW.sg_no[g], g[1].item, table.concat(t, ","))
+		if #part >= 20 then out[#out + 1] = table.concat(part, ";") part = {} end
+	end
+	out[#out + 1] = table.concat(part, ";")
+	for k, w in out do pcall(vise.events.emit, "ZED_DLC_stacks", { s = k == 1 and "1" or nil, g = w, e = k == #out and "1" or nil, h = BAG.first and k == 1 and "1" or nil }) end
+	BAG.first = false
+end
+function SLOW.bag_say(): ()
+	BAG.t = 0.0
+	local room = BAG.inside < math.max(20000, tonumber(CFG.big_bag_max) or 140000) - 19999
+	pcall(vise.events.emit, "ZED_DLC_bag", { bag = not BAG.on and "0" or room and "1" or "2" })
+end
+function SLOW.bag_got(money: number): ()
+	BAG.inside += money
+
+end
+pcall(function() vise.events.on("ZED_DLC_new_bag", function()
+	BAG.inside = 0
+
+end) end)
+Core.each_frame(function(dt: number)
+	BAG.t += dt
+	if BAG.t < 1.0 or not SLOW.ped then return end
+	local x, y = nat(N.GET_ENTITY_COORDS, SLOW.ped, true)
+	local here = CFG.big_bag ~= false and not SLOW.paused and type(x) == "number" and (x + 960) ^ 2 + (y + 1240) ^ 2 < 10000
+	if not here and not BAG.on then BAG.t = 0.0 return end
+	BAG.on = here
+	SLOW.bag_say()
+end)
 function SLOW.stack_save(): ()
 	local groups = {}
 	for _, group in SLOW.sg or {} do
@@ -24,6 +66,7 @@ function SLOW.stack_save(): ()
 		for _, object in ipairs(group) do pieces[#pieces + 1] = object.hex end
 		if group[1] then groups[#groups + 1] = { item = group[1].item, pieces = pieces } end
 	end
+	SLOW.stack_tell()
 	pcall(vise.storage.set, "zed_big_stacks", groups)
 end
 
@@ -107,6 +150,7 @@ function SLOW.stack_tick(): ()
 			local d = rest()
 			took()
 			SLOW.nat_got(n * 4000)
+			SLOW.bag_got(n * 4000)
 
 		elseif lost and lost.x and not hers then
 			local d = rest()
@@ -120,6 +164,7 @@ function SLOW.stack_tick(): ()
 				SLOW.sg_wait[g] = nil
 				LOGN.n = 0
 
+				if hers then SLOW.bag_got((#g - #left) * 4000) end
 				if #left == 0 then rest() took()
 				else
 					local free = g.free
@@ -133,7 +178,7 @@ function SLOW.stack_tick(): ()
 		end
 	end
 	if changed then SLOW.stack_save() end
-	if waits and (vise :: any).events then pcall(vise.events.emit, "bhm_heist", { ask = "1" }) end
+	if waits then SLOW.bag_say() end
 end
 function SLOW.vm_need(s: any): number
 	local n = (s.n or 10) * 5

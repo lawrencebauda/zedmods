@@ -216,6 +216,8 @@ return {
 	red_zone = {
 		red_zone_seconds = 300,
 		big_red_zone_seconds = 600,
+		big_bag = true,
+		big_bag_max = 140000,
 		big_star_cap = 5,
 		big_star_cap_minutes = 15.0,
 		big_zone_stars = true,
@@ -391,6 +393,7 @@ return {
 		zone_big_helicopter_altitude = 75.0,
 		zone_big_helicopter_delay = 15.0,
 		zone_big_helicopter_farther = 80.0,
+		zone_helicopter_police = true,
 		zone_helicopter_model = "0x964E35F77D2E6F77",
 		zone_helicopter_range_multiplier = 1.0,
 		zone_helicopter_spawn_radius = 90.0,
