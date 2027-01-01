@@ -945,7 +945,13 @@ NPC.SAVED = {
 	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79,
 		-- the factory versions of this car (Kerosene, data/vehicle_parts.txt): a paint the game refuses on its own comes with one of them
 		presets = { 0xFE87BF74, 0x8DF61C55, 0x46D282BF, 0xA9F344B2, 0xF030C1EE, 0x01EB6563, 0xB9880468, 0x632A1649, 0x75E93BC7, 0x87BEDF72, 0x98470086 }, parts = {
+		{ 0x90C4FF07, 0x93184C07, "Tires: Tyre Race 1" }, -- a whole set, so it comes first: the single pieces of the tires follow it (these 6 from the log of the owner's black Thrax, build .274)
 		{ 0x5FBD8E4D, 0x9AF48061, "Rims: SOB Deep Multispokes" }, -- from the owner's pictures of Kerosene's mod shop, build .273
+		{ 0xACE68306, 0xFCCB5EA3, "Sheen of paint 1" },
+		{ 0x7F520968, 0x7256CBC1, "Sheen of paint 2" },
+		{ 0x05271C29, 0xC034E258, "Sheen of paint 3" },
+		{ 0x68DBE4F2, 0xD8882D17, "Sheen of paint 4" },
+		{ 0x32A87BF6, 0xBADDC54B, "Colour of the interior" },
 		{ 0x1324C9DA, 0x05F7B77F, "Engine" },
 		{ 0x03BC4FB4, 0x20D4DD0A, "Transmission" },
 		{ 0xE6DE018F, 0x5AAC579B, "Suspension" },
@@ -2199,7 +2205,7 @@ end
 -- every slot of the mod shops (Kerosene, data/vehicle_parts.txt) but the rims and the plate. What is empty on the owner's car is emptied on his as well: the new car brings parts of its own, a red
 -- paint and a big wing among them (reported by the owner, build .271). In Kerosene's order (vehsaved.cpp): out with the strange ones, his own parts, the paint last; then it is looked at again, as
 -- one part can bring or take others, five times at most.
--- The first line: paint1_specular to paint5_specular, the sheen of each paint, and the slot VISE found beside the first paint. No mod shop list has them: the new car kept its red or grey sheen in there
+-- The first line: paint1_specular to paint5_specular, the sheen of each paint, and the colour of the interior. No mod shop list has them: the new car kept its red or grey sheen in there
 -- over the owner's black paint (build .271 and .272).
 local CAR_SLOTS = [[
 ACE68306 7F520968 05271C29 68DBE4F2 69D2023B 32A87BF6
@@ -2213,7 +2219,8 @@ EF9F3DC2 BC96A7E5 87C4912B F6A0EA1C EE6777A4 7057084C 661831AD 8D608FF1 1C9DD6FE
 5A6D7716 1E614435 439FDDAC 253270AB 4149E54F 1EAD7C99 95786AEB A3F3538A 75139CD6 1466F110 312AAB15 40C38113 8148C386 A008B82C 8ECA95B0 A6C3459D 8FA5BFC6 216993EA F977AF0D 74D5E091 6EFC5677
 4C41A65E 172FEB5A 6E24E5B7 AC89920D FC3062EC 3C382D35 FB653F49 7E462AEC 3957BE3F 8C570222 290F4879 89FF4ACF 3DF45510 6BB95519 DCCA0177 6DA00764 EEBEF1A2 18824E6B 3BA81545 3BE4D2CC F634926D
 C120C701 C6475E18 D71712C2 75939B79 5F826643]]
-local PAINT = { [0xFDB508CB] = true, [0x96853611] = true, [0x5A3D8325] = true, [0xE2A9482F] = true, [0xCA4430C4] = true }
+local PAINT = { [0xFDB508CB] = true, [0x96853611] = true, [0x5A3D8325] = true, [0xE2A9482F] = true, [0xCA4430C4] = true,
+	[0xACE68306] = true, [0x7F520968] = true, [0x05271C29] = true, [0x68DBE4F2] = true, [0x32A87BF6] = true } -- and their sheens
 local PAINT4, RIMS = 0xE2A9482F, 0x5FBD8E4D
 local function slot_now(Z: any, slot: number): number
 	local v = tonumber(rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, slot)) or 0
@@ -2267,7 +2274,7 @@ function STEP.parts(Z: any, L: any, dt: number): () -- six frames for the car to
 			local q = W.list[W.i]
 			if not q then break end
 			local cur = slot_now(Z, q[1])
-			if cur ~= q[2] then W.wrong[#W.wrong + 1] = { q[1], q[2], cur } end
+			if cur ~= q[2] and not (q[1] == 0x90C4FF07 and W.look > 1) then W.wrong[#W.wrong + 1] = { q[1], q[2], cur } end
 		end
 		if W.i < #W.list then return end
 		local t = {}
