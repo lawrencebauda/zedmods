@@ -1,4 +1,4 @@
-# ZED_BankHeist
+# ZED MOD - Enhanced
 
 A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](https://github.com/letilav0/VISE).
 
