@@ -299,6 +299,7 @@ local function evac_alone(): string
 end
 
 local function evac_is_exempt(ped: string): boolean
+	if ped == NPC.RENZU.ped then return true end -- he never leaves his car
 	local model = nat(N.GET_ENTITY_MODEL, ped)
 	return model ~= nil and SECURITY_GUARD_MODEL_HASHES[Core.model_key(model)] == true
 end
@@ -921,7 +922,7 @@ NPC.TYPES = {
 		"a_m_x_aa_tourist_mixed_mixed_mid_00" }, "stand_wait" },
 	swat = { "SWAT", { "s_m_x_aa_armoredswat_00", "s_m_x_aa_lightarmoredswat_00" }, "stand_guard_rifle" },
 } :: any
--- SAVED PEOPLE: whole looks, kept for somebody who comes later. NOBODY SPAWNS THEM YET. Given by the owner from Kerosene (Model Changer > Wear Their Look, "Wearing", 12 entries), build .267; the
+-- SAVED PEOPLE: whole looks with their car. Renzu stands in the world: NPC.RENZU at the end of this file. Given by the owner from Kerosene (Model Changer > Wear Their Look, "Wearing", 12 entries), build .267; the
 -- numbers behind the names are those of Kerosene's catalog (src/wardrobe_catalog.inc), each name was there exactly once. To dress a person made from the model: load every piece, then
 -- INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED (0x33E80177B03DA5B6, "h,u64,i32,b->b": person, piece, 0xFF0F0401, true). piece = pack and item as one number, "0x" .. pack .. item; no pack given = 44E21C90,
 -- the game's own clothes. own = already on the model when it is made, nothing to put on. Not tried in the game.
@@ -2015,5 +2016,287 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	end
 end
 end
+
+-- RENZU (wished by the owner, build .271): he sits in his parked Thrax at one place of the map, always. Nobody can hurt him or the car, move it, open it or take it: NPC.RENZU.steps, one small step a
+-- frame, never waits (Core.each_frame). He is put there while she is not looking and taken away when she is far off. at = HIS place in the seat, as the owner stood there; the car is moved until he sits on it.
+NPC.RENZU = { at = { x = -1207.60, y = 90.80, z = 0.28, h = 3.13 }, near = 160.0, far = 230.0, state = "none", t = 0.0, n = 0, rest = 0.0, look = 0.0 } :: any
+-- clothes of the model that make room for his own: the game's names of the pieces; hair and its colour are taken out one by one
+local ROOM = { jackets = { "jackets", "coats" }, shirts = { "shirts", "tshirts" }, pants = { "pants" }, shoes = { "shoes" }, shades = { "shades" }, watches = { "watches" } }
+local ROOM_ITEM = { hair = 0xA2375F54, haircolor = 0x2A47DE63 }
+-- his head, eyes, teeth, body and colours: never to be lost, or a part of him would be missing
+local BODY_ITEMS = { [0x74C4CDB9] = true, [0x9BB292B4] = true, [0xBF43D9DD] = true, [0x4F547CF3] = true, [0x8C352341] = true, [0x6326FDCB] = true, [0x95CA904F] = true, [0x73C1EDB8] = true,
+	[0x776B20B8] = true, [0xD7C4B34F] = true, [0x72C83830] = true }
+local function rz(name: string, sig: string, ...: any): any
+	local ok, a, b = pcall(vise.native.call, name, sig, ...)
+	if ok then return a, b end
+	return nil
+end
+local function there(e: any): boolean return type(e) == "string" and vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true end
+local function pair(w: any): string return string.format("0x%08X%08X", w.pack or 0x44E21C90, w.item) end
+local function items_of(c: number): { string }
+	local out = {}
+	for i = 0, 99 do
+		local v = rz("VISE::_GET_OUTFIT_COLLECTION_ITEM", "i32,i32->u64", c, i)
+		if type(v) ~= "string" or tonumber(string.sub(v, 3), 16) == 0 then break end
+		out[#out + 1] = v
+	end
+	return out
+end
+local function low(v: string): number return tonumber(string.sub(v, -8), 16) or 0 end
+function NPC.renzu_drop(why: string): ()
+	local Z = NPC.RENZU
+	for _, c in { Z.coll or false, Z.try or false } do if c then rz("MISC::_RELEASE_OUTFIT_COLLECTION", "i32->", c) end end
+	if Z.req then DeathSquad.unit_adopt(Z.req) end
+	if there(Z.ped) then DeathSquad.erase(Z.ped) end
+	if there(Z.car) then DeathSquad.erase(Z.car) end
+	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
+	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
+	Z.spot, Z.dress = nil, nil
+end
+-- nobody hurts, opens, drives or tows it, and nothing moves it
+function NPC.renzu_safe(): ()
+	local Z = NPC.RENZU
+	local car, him = Z.car, Z.ped
+	for _, e in { car or false, him or false } do
+		if e then
+			rz("0x46F179E0F2F92ADD", "h,b->", e, false) -- ENTITY::SET_ENTITY_CAN_BE_DAMAGED
+			rz("0x3BD903475A3C78C9", "h,b->", e, true) -- ENTITY::SET_ENTITY_INVINCIBLE
+			rz("0x9076F4470511F663", "h,u32,b->", e, 0xFF, false) -- ENTITY::SET_ENTITY_PROOFS: bullets, fire, blasts ...
+		end
+	end
+	if car then
+		Props.hold(car, true)
+		for _, c in {
+			{ "VEHICLE::SET_VEHICLE_STRONG", true }, { "VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED", false }, { "VEHICLE::_SET_VEHICLE_DEFORMATION_DISABLED", true },
+			{ "VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", false }, { "VEHICLE::SET_VEHICLE_WHEELS_CAN_BREAK", false }, { "VEHICLE::SET_VEHICLE_CAN_BREAK", false },
+			{ "VEHICLE::_SHIELD_VEHICLE_PROOFS", false }, -- the other way round: false = protected (VISE, vehicle-physics-controls)
+			{ "VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE", true }, { "VEHICLE::SET_DISABLE_VEHICLE_PETROL_TANK_FIRES", true },
+			{ "VEHICLE::_SET_VEHICLE_NEVER_UNLOCKS", true }, { "VEHICLE::SET_VEHICLE_NOT_STEALABLE_AMBIENTLY", true }, { "VEHICLE::SET_VEHICLE_DISABLE_TOWING", true },
+			{ "VEHICLE::SET_VEHICLE_IS_CONSIDERED_BY_PLAYER", false }, -- the game does not offer it to her at all
+		} do rz(c[1], "h,b->", car, c[2]) end
+		rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", car, 2)
+		rz("VEHICLE::SET_VEHICLE_ENGINE_ON", "h,b,b,b->", car, false, true, true)
+	end
+	if him then
+		rz("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", him, true) -- nothing around him makes him run
+		rz("PED::SET_PED_CAN_RAGDOLL", "h,b->", him, false)
+		rz("PED::SET_PED_DIES_WHEN_INJURED", "h,b->", him, false)
+		for _, flag in { 32, 46, 125, 140, 215 } do rz("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", him, flag, true) end -- StayInCarOnJack (215) and its company: nobody pulls him out
+	end
+end
+local function renzu_dress(Z: any, L: any, dt: number): boolean -- one step a frame, true = finished
+	local D = Z.dress
+	if not D then
+		D = { i = 0, take = {}, no = {}, t = 0.0, step = "ask", wear = {} }
+		for _, w in L.wear do if not w.own then D.wear[#D.wear + 1] = w end end
+		Z.dress = D
+		Z.coll = rz("MISC::_REQUEST_OUTFIT_COLLECTION", "->i32")
+		if type(Z.coll) ~= "number" or rz("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,i32->b", Z.ped, Z.coll) ~= true then
+			if LOGS then log_("Renzu: his look could not be read, he keeps the clothes of the model") end
+			return true
+		end
+		D.was = items_of(Z.coll)
+		local was = table.concat(D.was, " ")
+		if LOGS then log_(string.format("Renzu: the model comes with %d pieces: %s", #D.was, was)) end
+		return false
+	end
+	if D.step == "ask" then -- does the game have this piece? Tried in a list of its own, so that nothing of his goes for a piece that does not come
+		D.i += 1
+		local w = D.wear[D.i]
+		if not w then D.step = "swap" return false end
+		Z.try = rz("MISC::_REQUEST_OUTFIT_COLLECTION", "->i32")
+		local has = type(Z.try) == "number" and rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.try, pair(w)) == true
+		if Z.try then rz("MISC::_RELEASE_OUTFIT_COLLECTION", "i32->", Z.try) end
+		Z.try = nil
+		local L2 = has and D.take or D.no
+		L2[#L2 + 1] = w
+		return false
+	elseif D.step == "swap" then
+		for _, w in D.take do
+			if ROOM_ITEM[w.slot] then rz("MISC::_REMOVE_OUTFIT_COLLECTION_ITEM", "i32,u32->b", Z.coll, ROOM_ITEM[w.slot]) end
+			for _, tag in ROOM[w.slot] or {} do
+				for _ = 1, 6 do if rz("MISC::_REMOVE_OUTFIT_COLLECTION_ITEMS_WITH_TAG", "i32,u32->b", Z.coll, vise.joaat(tag)) ~= true then break end end
+			end
+		end
+		local left = {}
+		for _, v in items_of(Z.coll) do left[low(v)] = true end
+		for _, v in D.was do if BODY_ITEMS[low(v)] and not left[low(v)] then rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.coll, v) end end
+		for _, w in D.take do rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.coll, pair(w)) end
+		if #D.take == 0 or rz("VISE::_LOAD_OUTFIT_COLLECTION", "i32->b", Z.coll) ~= true then
+			if LOGS then log_("Renzu: the game did not load his clothes, he keeps those of the model; pieces it knows: " .. #D.take) end
+			return true
+		end
+		D.step = "load"
+		return false
+	elseif D.step == "load" then
+		D.t += dt
+		D.req = D.req or rz("MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION", "i32->h", Z.coll)
+		if D.req and rz("MISC::_HAS_OUTFIT_REQUEST_LOADED", "h->b", D.req) == true then
+			rz("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED", "h,h,b->b", Z.ped, D.req, false)
+			D.step, D.t = "check", 0.0
+		elseif D.t > 8.0 then
+			if LOGS then log_("Renzu: his clothes did not load in 8 s, he keeps those of the model") end
+			return true
+		end
+		return false
+	end
+	D.t += dt
+	if D.t < 1.0 then return false end
+	local now, on, off = rz("MISC::_REQUEST_OUTFIT_COLLECTION", "->i32"), 0, {}
+	if type(now) == "number" then
+		rz("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,i32->b", Z.ped, now)
+		local has = {}
+		for _, v in items_of(now) do has[low(v)] = true end
+		for _, w in D.wear do if has[w.item] then on += 1 else off[#off + 1] = w.name end end
+		rz("MISC::_RELEASE_OUTFIT_COLLECTION", "i32->", now)
+	end
+	local refused = {}
+	for _, w in D.no do refused[#refused + 1] = w.name end
+	if LOGS then log_(string.format("Renzu: %d of %d pieces of his own are on; missing: %s; the game does not know: %s", on, #D.wear, #off > 0 and table.concat(off, ", ") or "none",
+		#refused > 0 and table.concat(refused, ", ") or "none")) end
+	return true
+end
+local STEP: { [string]: any } = {}
+function STEP.none(Z: any, L: any, dt: number, d: number, her: any): ()
+	Z.rest -= dt
+	if Z.rest > 0 or d > Z.near or SLOW.paused then return end
+	Z.rest = 0.5
+	local p = Z.at
+	if d < 9.0 or d < 110.0 and NPC.shown(her, p.x, p.y, p.z + 0.5) then return end -- never before her eyes, never onto her
+	local other = rz("0xC9BAE7E4AD0BA2FC", "v3,f32,u64,i32->h", p.x, p.y, p.z, 2.6, "0x0000000000000000", 127) -- VEHICLE::GET_CLOSEST_VEHICLE
+	if there(other) then
+		if not Z.full then if LOGS then log_("Renzu: another car stands on his place, he comes once it is gone") end end
+		Z.full = true
+		return
+	end
+	Z.full = false
+	local req = rz(DeathSquad.N_CREATE_VEHICLE_TRACKED[1], DeathSquad.N_CREATE_VEHICLE_TRACKED[2], L.car.key, p.x, p.y, p.z + 0.1, p.h)
+	if type(req) ~= "number" or req == 0 then Z.rest = 20.0 return end
+	Z.req, Z.state, Z.t = req, "car", 0.0
+end
+local function made(Z: any, dt: number): any -- what was asked for, once it is there; false = it does not come
+	Z.t += dt
+	local state, e = rz(DeathSquad.N_CREATE_RESULT[1], DeathSquad.N_CREATE_RESULT[2], Z.req)
+	if state == 2 or state == 3 then
+		rz(DeathSquad.N_CREATE_RELEASE[1], DeathSquad.N_CREATE_RELEASE[2], Z.req)
+		Z.req = nil
+		return state == 2 and there(e) and e or false
+	end
+	if Z.t > 25.0 then return false end -- NPC.renzu_drop waits for it and deletes it
+	return nil
+end
+function STEP.car(Z: any, L: any, dt: number): ()
+	local e = made(Z, dt)
+	if e == nil then return end
+	if not e then NPC.renzu_drop("") Z.rest = 30.0 if LOGS then log_("Renzu: his car did not come") end return end
+	Z.car, Z.state, Z.n, Z.t = e, "parts", 0, 0.0
+	rz("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", e, true, true)
+	NPC.renzu_safe()
+end
+function STEP.parts(Z: any, L: any, dt: number): () -- six frames for the car to be whole, then four parts a frame; a second round for what the game did not take
+	Z.n += 1
+	local k, P = Z.n - 6, L.car.parts
+	if k < 1 then return end
+	local rounds = math.ceil(#P / 4)
+	if k > rounds and k <= rounds + 30 then return end
+	local second = k > rounds
+	if second then k -= rounds + 30 end
+	if k > rounds then
+		local on = 0
+		for _, q in P do if rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, q[1]) == q[2] then on += 1 end end
+		rz("VISE::_SET_VEHICLE_PLATE_TEXT", "h,buf->b", Z.car, buffer.fromstring(L.car.plate .. "\0"))
+		rz("VEHICLE::SET_VEHICLE_DIRT_LEVEL", "h,f32->", Z.car, 0.0)
+		if LOGS then log_(string.format("Renzu: his %s is there, %d of %d parts fitted", L.car.model, on, #P)) end
+		local p = Z.at
+		local req = rz(DeathSquad.N_CREATE_PED_TRACKED[1], DeathSquad.N_CREATE_PED_TRACKED[2], L.key, p.x + 2.5, p.y, p.z + 0.5, p.h)
+		if type(req) ~= "number" or req == 0 then NPC.renzu_drop("he himself was refused") Z.rest = 30.0 return end
+		Z.req, Z.state, Z.t = req, "him", 0.0
+		return
+	end
+	for i = (k - 1) * 4 + 1, math.min(k * 4, #P) do
+		local q = P[i]
+		local cur = rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, q[1])
+		if cur ~= q[2] then
+			if not second and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= q[1] then rz("VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", Z.car, cur) end
+			rz("VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", Z.car, q[2], false)
+		end
+	end
+end
+local function renzu_sits(Z: any): boolean return rz("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", Z.ped, Z.car, false, false, false) == true end
+function STEP.him(Z: any, L: any, dt: number): ()
+	local e = made(Z, dt)
+	if e == nil then return end
+	if not e then NPC.renzu_drop("he himself did not come") Z.rest = 30.0 return end
+	Z.ped, Z.state, Z.n = e, "seat", 0
+	rz("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", e, true, true)
+	NPC.renzu_safe()
+	rz(DeathSquad.N_SET_PED_INTO_VEH[1], DeathSquad.N_SET_PED_INTO_VEH[2], e, Z.car, -1)
+	Props.show(e, true)
+end
+function STEP.seat(Z: any): () -- once he sits: the car goes where HE is on the spot that was given, to the centimetre
+	Z.n += 1
+	if Z.n < 30 then return end
+	local p = Z.at
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
+	local cx, cy, cz = nat(N.GET_ENTITY_COORDS, Z.car, true)
+	if type(hx) ~= "number" or type(cx) ~= "number" then return end
+	local dx, dy, dz = p.x - hx, p.y - hy, p.z - hz
+	local fits = renzu_sits(Z) and dx * dx + dy * dy < 4.0 and math.abs(dz) < 1.2
+	if not fits then dx, dy, dz = 0.0, 0.0, 0.0 end
+	Z.spot = { x = cx + dx, y = cy + dy, z = cz + dz }
+	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, Z.car, p.h)
+	Props.hold(Z.car, true)
+	Z.spot.x, Z.spot.y, Z.spot.z = nat(N.GET_ENTITY_COORDS, Z.car, true)
+	Z.state, Z.dress, Z.look = "dress", nil, 0.0
+	if LOGS then log_(string.format("Renzu: in his car, moved by %.2f, %.2f, %.2f to the place given%s", dx, dy, dz, fits and "" or " (he did not sit right, it stays where it was)")) end
+end
+function STEP.dress(Z: any, L: any, dt: number): ()
+	if not renzu_dress(Z, L, dt) then return end
+	if Z.coll then rz("MISC::_RELEASE_OUTFIT_COLLECTION", "i32->", Z.coll) end
+	Z.coll, Z.dress, Z.state = nil, nil, "there"
+end
+function STEP.there(): () end
+function NPC.renzu_tick(dt: number): ()
+	local Z, L = NPC.RENZU, NPC.SAVED.renzu
+	if not vise.native.available() then return end
+	if CFG.renzu == false then
+		if Z.state ~= "none" then NPC.renzu_drop("switched off") end
+		return
+	end
+	if Z.state == "none" and Z.rest > 0 then Z.rest -= dt return end
+	local her = player()
+	if not her then return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+	if type(x) ~= "number" then return end
+	local d = dist(x, y, z, Z.at.x, Z.at.y, Z.at.z)
+	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
+	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
+	STEP[Z.state](Z, L, dt, d, her)
+	if not Z.spot or not Z.car or not Z.ped or Z.state == "none" then return end
+	-- she cannot get in, whatever she tries
+	if d < 8.0 then
+		if rz("PED::GET_VEHICLE_PED_IS_ENTERING", "h,b->h", her, false) == Z.car then nat(N.CLEAR_TASKS_SOFT, her, false, false) end
+		if rz("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", her, Z.car, false, false, false) == true then
+			nat(N.CLEAR_TASKS, her, false, false)
+			nat(N.SET_COORDS, her, Z.at.x + 2.2, Z.at.y, Z.at.z + 0.3, false, false, false, 0.0)
+			if LOGS then log_("Renzu: she was in his car, put out again") end
+		end
+	end
+	Z.look -= dt
+	if Z.look > 0 then return end
+	Z.look = d < 40.0 and 0.25 or 1.0
+	Z.again = (Z.again or 0) + 1
+	if Z.again % 8 == 0 then NPC.renzu_safe() else Props.hold(Z.car, true) rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 2) end
+	local thief = rz("PED::GET_PEDS_JACKER", "h->h", Z.ped)
+	if there(thief) then nat(N.CLEAR_TASKS_SOFT, thief, false, false) end
+	if not renzu_sits(Z) then rz(DeathSquad.N_SET_PED_INTO_VEH[1], DeathSquad.N_SET_PED_INTO_VEH[2], Z.ped, Z.car, -1) end
+	local cx, cy, cz = nat(N.GET_ENTITY_COORDS, Z.car, true)
+	if type(cx) == "number" and dist(cx, cy, cz, Z.spot.x, Z.spot.y, Z.spot.z) > 0.05 then
+		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
+		nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
+	end
+end
+Core.each_frame(NPC.renzu_tick)
 
 return NPC

@@ -1003,6 +1003,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
+	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_drop, "script unloaded") end
 	if BIG.ready then pcall(BIG.unload) end
 	GUARD.tell(0)
 	pcall(Sound.stop)

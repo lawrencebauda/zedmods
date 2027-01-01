@@ -242,6 +242,7 @@ return {
 	},
 
 	civilians = {
+		renzu = true,
 		civilian_evacuation = true,
 		civilian_evacuation_scan_radius = 55.0,
 		civilian_evacuation_scan_seconds = 8.0,

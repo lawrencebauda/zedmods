@@ -353,6 +353,7 @@ return {
 	-- At the alarm: customers flee, bank tellers come to you and look, guards fight; and the red-zone re-entry block.
 	-- ========================================================================
 	civilians = {
+		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 		civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
 		civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation

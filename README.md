@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 270 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 271 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -198,6 +198,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `big_star_cap` / `big_star_cap_minutes` | 5 / 30 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
 | `player_car_grip` | 0.8 | Your car in a chase is pressed onto the road so that it does not drift. 0 = off, up to 2 |
 | `cruiser_stolen_speed` / `cruiser_stolen_pull` | 288 / 1.1 | A cruiser you steal drives about like Andrew Node's Thrax: top speed in km/h and extra pull. Speed 0 = the game's own for this car |
+| `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
 | `cruiser_trunk_cargo` / `cruiser_trunk_zombix` | true / 1 | Police cargo in the trunk of our cruisers, and this many Zombix lying in it to take |
 | `zone_big_helicopter_gunner_again` | 30 | Big One: seconds until a fallen gunner in the helicopter is replaced. 0 = never |
 | `cruiser_stolen_parts` | true | A cruiser you steal gets the best performance parts of the game's own mod shop |
