@@ -354,6 +354,9 @@ return {
 	-- ========================================================================
 	civilians = {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
+		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
+		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
+		renzu_trunk = true, -- you can open and close the trunk of his car; its doors stay locked
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 		civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
 		civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation

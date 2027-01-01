@@ -48,7 +48,8 @@ Prompts.LIST = {
 	system_locked = { text = "SYSTEM LOCKED", faded = true }, -- after three failed tries
 
 	-- Big bank: vault door
-	trunk_open = { text = "OPEN THE TRUNK", faded = false }, -- behind a DQ cruiser
+	trunk_open = { text = "OPEN THE TRUNK", faded = false }, -- behind a DQ cruiser, and at Renzu's car
+	trunk_shut = { text = "CLOSE THE TRUNK", faded = false }, -- at Renzu's car
 	spikes_drop = { text = "DEPLOY SPIKE STRIP", faded = false }, -- at the wheel of a DQ cruiser, at the bottom of the screen; faded by itself until the next one is ready
 
 	place_charge = { text = "PLACE THE CHARGE", faded = false },

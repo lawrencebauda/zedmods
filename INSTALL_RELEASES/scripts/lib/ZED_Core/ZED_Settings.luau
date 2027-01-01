@@ -243,6 +243,9 @@ return {
 
 	civilians = {
 		renzu = true,
+		renzu_fights = true,
+		renzu_one_punch = true,
+		renzu_trunk = true,
 		civilian_evacuation = true,
 		civilian_evacuation_scan_radius = 55.0,
 		civilian_evacuation_scan_seconds = 8.0,

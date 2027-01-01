@@ -5,6 +5,7 @@ local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local Input = require("ZED_Core/ZED_Input")
 local NpcDirector = require("npc_director")
 local CFG, N, nat, dist, player = Core.CFG, Core.N, Core.nat, Core.dist, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
@@ -825,6 +826,7 @@ NPC.SAVED = {
 
 		presets = { 0xFE87BF74, 0x8DF61C55, 0x46D282BF, 0xA9F344B2, 0xF030C1EE, 0x01EB6563, 0xB9880468, 0x632A1649, 0x75E93BC7, 0x87BEDF72, 0x98470086 }, parts = {
 		{ 0x90C4FF07, 0x93184C07, "Tires: Tyre Race 1" },
+		{ 0xBF7DCC43, 0xB8F23806, "Bulletproof glass" },
 		{ 0x5FBD8E4D, 0x9AF48061, "Rims: SOB Deep Multispokes" },
 		{ 0xACE68306, 0xFCCB5EA3, "Sheen of paint 1" },
 		{ 0x7F520968, 0x7256CBC1, "Sheen of paint 2" },
@@ -1900,6 +1902,7 @@ function NPC.renzu_drop(why: string): ()
 	
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
+	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -1913,7 +1916,7 @@ function NPC.renzu_safe(): ()
 		end
 	end
 	if car then
-		Props.hold(car, true)
+		if not Z.loose then Props.hold(car, true) end
 		for _, c in {
 			{ "VEHICLE::SET_VEHICLE_STRONG", true }, { "VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED", false }, { "VEHICLE::_SET_VEHICLE_DEFORMATION_DISABLED", true },
 			{ "VEHICLE::SET_VEHICLE_TYRES_CAN_BURST", false }, { "VEHICLE::SET_VEHICLE_WHEELS_CAN_BREAK", false }, { "VEHICLE::SET_VEHICLE_CAN_BREAK", false },
@@ -1922,7 +1925,8 @@ function NPC.renzu_safe(): ()
 			{ "VEHICLE::_SET_VEHICLE_NEVER_UNLOCKS", true }, { "VEHICLE::SET_VEHICLE_NOT_STEALABLE_AMBIENTLY", true }, { "VEHICLE::SET_VEHICLE_DISABLE_TOWING", true },
 			{ "VEHICLE::SET_VEHICLE_IS_CONSIDERED_BY_PLAYER", false },
 		} do rz(c[1], "h,b->", car, c[2]) end
-		rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", car, 2)
+		if Z.state ~= "out" and Z.state ~= "back" then rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", car, 2) end
+		if Z.state == "there" and rz("VEHICLE::_ARE_ALL_VEHICLE_WINDOWS_UNBROKEN", "h->b", car) == false then rz("VEHICLE::SET_VEHICLE_FIXED", "h->", car) end
 		rz("VEHICLE::SET_VEHICLE_ENGINE_ON", "h,b,b,b->", car, false, true, true)
 	end
 	if him then
@@ -2173,6 +2177,180 @@ function STEP.dress(Z: any, L: any, dt: number): ()
 	Z.coll, Z.dress, Z.state = nil, nil, "there"
 end
 function STEP.there(): () end
+
+local OUT, CLOSE, AWAY = 6.0, 1.9, 70.0
+local function beside(Z: any, x: number, y: number, z: number): number
+	local p = Z.spot
+	local dx, dy, s, c = x - p.x, y - p.y, math.sin(Z.at.h), math.cos(Z.at.h)
+	local along, across = math.abs(-dx * s + dy * c) - 2.4, math.abs(dx * c + dy * s) - 1.1
+	local up = math.max(0.0, math.abs(z - p.z - 0.5) - 1.0)
+	return math.sqrt(math.max(0.0, along) ^ 2 + math.max(0.0, across) ^ 2 + up ^ 2)
+end
+function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: number, dt: number): string?
+	if rz("PED::IS_PED_SHOOTING", "h->b", her) == true then Z.shot = 1.0 end
+	Z.shot = math.max(0.0, (Z.shot or 0.0) - dt)
+	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
+	if Z.shot > 0 then
+		local at = buffer.create(32)
+		if rz("0x6C87037D8038A882", "h,buf->b", her, at) == true then
+			local ix, iy, iz = buffer.readf32(at, 0), buffer.readf32(at, 4), buffer.readf32(at, 8)
+			if beside(Z, ix, iy, iz) < 0.35 or type(hx) == "number" and dist(ix, iy, iz, hx, hy, hz) < 1.1 then return "she shot at him" end
+		end
+	end
+	local side = beside(Z, x, y, z)
+	local near = math.min(side, type(hx) == "number" and dist(x, y, z, hx, hy, hz) or side)
+	if near < CLOSE then
+		Z.calm = (Z.calm or 0.0) + dt
+		if rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true then return "she punched" end
+		if rz("PED::GET_MELEE_TARGET_FOR_PED", "h->h", her) == Z.ped then return "she punched him" end
+
+		if Z.calm > 0.5 and near < 1.2 and (Input.key_just("MOUSE1") or Input.pad_just("B") or Input.pad_val("RT") > 0.6) then
+			local w = buffer.create(8)
+			pcall(vise.native.call, "WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", her, w, 0, true)
+			local none = tonumber(nat(N.UNARMED_HASH, her)) or 0xA2719263
+			local has = buffer.readu32(w, 0)
+			if has == none or has == 0xA2719263 then return "she punched" end
+		end
+	else Z.calm = 0.0 end
+	Z.smell = (Z.smell or 0.0) - dt
+	if Z.smell <= 0 and d < 60.0 then
+		Z.smell = 0.1
+		local p = Z.spot
+		if rz("0x27D3446F29D227B9", "i32,v3,f32->b", -1, p.x, p.y, p.z, 4.5) == true then return "a blast at his car" end
+		if (tonumber(rz("FIRE::GET_NUMBER_OF_FIRES_IN_RANGE", "v3,f32->i32", p.x, p.y, p.z, 3.0)) or 0) > 0 then return "fire at his car" end
+	end
+	return nil
+end
+local function renzu_attack(Z: any, her: any): ()
+	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
+	Z.order = 3.0
+end
+function NPC.renzu_angry(Z: any, her: any, why: string): ()
+	
+	Z.state, Z.t, Z.order, Z.gone = "out", 0.0, 0.0, 0.0
+	rz("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", her)
+	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1)
+	for kind = 1, 4 do rz("WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", Z.ped, kind, 0) end
+	nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
+	NPC.brave(Z.ped)
+	rz(DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[1], DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[2], Z.ped, 0, 0)
+end
+local function her_dead(her: any): boolean return dead(her) == true end
+function STEP.out(Z: any, L: any, dt: number, d: number, her: any): ()
+	Z.t += dt
+	local inside = renzu_sits(Z)
+	if inside and Z.t < OUT then return end
+	if inside then
+		nat(N.CLEAR_TASKS, Z.ped, false, false)
+		nat(N.SET_COORDS, Z.ped, Z.spot.x - math.cos(Z.at.h) * 1.8, Z.spot.y - math.sin(Z.at.h) * 1.8, Z.spot.z + 0.2, false, false, false, 0.0)
+	elseif Z.t < 0.5 then return end
+	Z.state, Z.t = "fight", 0.0
+	renzu_attack(Z, her)
+end
+function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
+	Z.t += dt
+	if her_dead(her) then
+		Z.gone += dt
+		if Z.gone < 4.0 then return end
+	else
+		local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
+		local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+		local apart = type(hx) == "number" and type(x) == "number" and dist(x, y, z, hx, hy, hz) or 0.0
+		if CFG.renzu_one_punch ~= false and apart < 3.0 and rz("0xEEBC537984918413", "h,h,b,b->b", her, Z.ped, true, false) == true then
+			
+			rz("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", her, 0, Z.ped, false, false)
+			return
+		end
+		Z.gone = (d > AWAY or apart > AWAY) and Z.gone + dt or 0.0
+		if Z.gone < 3.0 then
+			Z.order -= dt
+			if Z.order <= 0 then
+				Z.order = 3.0
+				if rz("PED::IS_PED_IN_COMBAT", "h,h->b", Z.ped, her) ~= true then renzu_attack(Z, her) end
+			end
+			return
+		end
+	end
+	
+	Z.state, Z.t, Z.order, Z.gone = "back", 0.0, 0.0, 0.0
+	nat(N.CLEAR_TASKS_SOFT, Z.ped, false, false)
+	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1)
+end
+function STEP.back(Z: any, L: any, dt: number): ()
+	Z.t += dt
+	Z.order -= dt
+	local sits = renzu_sits(Z)
+	if not sits and Z.t > 30.0 then
+		rz(DeathSquad.N_SET_PED_INTO_VEH[1], DeathSquad.N_SET_PED_INTO_VEH[2], Z.ped, Z.car, -1)
+		sits = true
+	end
+	if sits then
+		Z.state, Z.calm, Z.shot = "there", 0.0, 0.0
+		NPC.renzu_safe()
+		
+	elseif Z.order <= 0 then
+		Z.order = 10.0
+		rz("TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->", Z.ped, Z.car, 20000, -1, 2.0, 0)
+	end
+end
+
+local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number): ()
+	if CFG.renzu_trunk == false then return end
+	local CustomPrompt, Prompts = require("ZED_Core/ZED_CustomPrompt"), require("ZED_Core/ZED_Prompts")
+	if not Z.lids then
+		Z.lids = {}
+		for _, door in { 5, 4 } do Z.lids[door] = rz("VEHICLE::_DOES_VEHICLE_HAVE_DOOR", "h,i32->b", Z.car, door) == true end
+		
+	end
+	local fx, fy, p = -math.sin(Z.at.h), math.cos(Z.at.h), Z.spot
+	local best, near = nil :: any, 1.6
+	for door, has in pairs(Z.lids) do
+		local k = door == 5 and -2.6 or 2.6
+		local d = dist(x, y, z, p.x + fx * k, p.y + fy * k, p.z + 0.6)
+		if has and d < near then best, near = { door = door, x = p.x + fx * k, y = p.y + fy * k }, d end
+	end
+	if not best then
+		if Z.lid then CustomPrompt.drop("renzu_trunk") end
+		Z.lid = nil
+		return
+	end
+	Z.lid = best.door
+	local open = (tonumber(rz("VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", Z.car, best.door)) or 0.0) > 0.3
+	local word = open and "trunk_shut" or "trunk_open"
+	if not CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, grey = Prompts.faded(word) }, 0.0, 0.5, Prompts.get(word), dt) then return end
+	if open then rz("VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", Z.car, best.door, false)
+	else rz("VEHICLE::SET_VEHICLE_DOOR_OPEN", "h,i32,b,b->", Z.car, best.door, false, false) end
+end
+
+local function renzu_settle(Z: any, dt: number): ()
+	if Z.settled then return end
+	if not Z.loose then
+		if rz("ENTITY::HAS_COLLISION_LOADED_AROUND_ENTITY", "h->b", Z.car) ~= true then return end
+		Z.loose = { t = 0.0, z = Z.spot.z, still = 0.0 }
+		rz("VEHICLE::SET_VEHICLE_HANDBRAKE", "h,b->", Z.car, true)
+		Props.hold(Z.car, false)
+		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z + 0.12, false, false, false, 0.0)
+		return
+	end
+	local W = Z.loose
+	W.t += dt
+	local x, y, z = nat(N.GET_ENTITY_COORDS, Z.car, true)
+	if type(z) ~= "number" then return end
+	W.still = math.abs(z - W.z) < 0.002 and W.still + dt or 0.0
+	W.z = z
+	local off = dist(x, y, z, Z.spot.x, Z.spot.y, Z.spot.z)
+	if off < 0.8 and W.t < 5.0 and (W.t < 1.5 or W.still < 0.4) then return end
+	Props.hold(Z.car, true)
+	Z.loose, Z.settled = nil, true
+	if off < 0.8 then
+		
+		Z.spot.z = z
+	else
+		
+	end
+	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
+	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
+end
 function NPC.renzu_tick(dt: number): ()
 	local Z, L = NPC.RENZU, NPC.SAVED.renzu
 	if not vise.native.available() then return end
@@ -2199,14 +2377,32 @@ function NPC.renzu_tick(dt: number): ()
 			
 		end
 	end
+	local out = Z.state == "out" or Z.state == "fight" or Z.state == "back"
+	if Z.state == "there" then
+		renzu_settle(Z, dt)
+		if not Z.loose and d < 120.0 and CFG.renzu_fights ~= false and not SLOW.paused and not her_dead(her) then
+			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
+			if why then NPC.renzu_angry(Z, her, why) return end
+		end
+	end
+	if not out and d < 8.0 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then renzu_trunk(Z, x, y, z, dt)
+	elseif Z.lid then
+		Z.lid = nil
+		require("ZED_Core/ZED_CustomPrompt").drop("renzu_trunk")
+	end
+	if Z.loose then return end
 	Z.look -= dt
 	if Z.look > 0 then return end
 	Z.look = d < 40.0 and 0.25 or 1.0
 	Z.again = (Z.again or 0) + 1
-	if Z.again % 8 == 0 then NPC.renzu_safe() else Props.hold(Z.car, true) rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 2) end
+	if Z.again % 8 == 0 then NPC.renzu_safe()
+	else
+		Props.hold(Z.car, true)
+		if Z.state ~= "out" and Z.state ~= "back" then rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 2) end
+	end
 	local thief = rz("PED::GET_PEDS_JACKER", "h->h", Z.ped)
-	if there(thief) then nat(N.CLEAR_TASKS_SOFT, thief, false, false) end
-	if not renzu_sits(Z) then rz(DeathSquad.N_SET_PED_INTO_VEH[1], DeathSquad.N_SET_PED_INTO_VEH[2], Z.ped, Z.car, -1) end
+	if there(thief) and not out then nat(N.CLEAR_TASKS_SOFT, thief, false, false) end
+	if not out and not renzu_sits(Z) then rz(DeathSquad.N_SET_PED_INTO_VEH[1], DeathSquad.N_SET_PED_INTO_VEH[2], Z.ped, Z.car, -1) end
 	local cx, cy, cz = nat(N.GET_ENTITY_COORDS, Z.car, true)
 	if type(cx) == "number" and dist(cx, cy, cz, Z.spot.x, Z.spot.y, Z.spot.z) > 0.05 then
 		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)

@@ -26,6 +26,7 @@ Prompts.LIST = {
 	system_locked = { text = "SYSTEM LOCKED", faded = true },
 
 	trunk_open = { text = "OPEN THE TRUNK", faded = false },
+	trunk_shut = { text = "CLOSE THE TRUNK", faded = false },
 	spikes_drop = { text = "DEPLOY SPIKE STRIP", faded = false },
 
 	place_charge = { text = "PLACE THE CHARGE", faded = false },
