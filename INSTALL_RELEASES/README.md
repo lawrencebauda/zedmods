@@ -17,7 +17,7 @@ Yasmani's shop is story-gated. You must reach the required story progression bef
 
 ### Player-ready package: [INSTALL_RELEASES folder](https://github.com/lawrencebauda/zedmods/tree/main/INSTALL_RELEASES)
 
-This folder is the current player build: **2027-01-01.251**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
+This folder is the current player build: **2027-01-01.253**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
 
 **You do not need to compile anything.** Use the contents of INSTALL_RELEASES, not the development files and not GitHub's automatically generated source-code archive as a replacement for the player package.
 
@@ -104,7 +104,7 @@ The mod uses the game's own cars, characters, props, animations, notifications, 
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.251**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.253**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.

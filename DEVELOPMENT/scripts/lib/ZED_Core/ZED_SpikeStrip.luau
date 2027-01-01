@@ -434,7 +434,13 @@ local function dq_look(): ()
 end
 -- HER CAR: which of its wheels have rolled over it since the last frame? Wheel by wheel, so she can still get past with two of them.
 local function wheels(L: any, car: any): ()
-	if Spikes.dq[car] then return end -- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP, also the one she has stolen (wished by the user)
+	if Spikes.dq[car] then -- OUR CRUISERS TAKE NO DAMAGE FROM ANY STRIP, also the one she has stolen (wished by the user)
+		if not L.told then
+			L.told = true
+			if LOGS then say("she sits in one of our cruisers: no strip does anything to it") end
+		end
+		return
+	end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
 	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" or math.abs(z - L.z) > 3.0 or (x - L.x) ^ 2 + (y - L.y) ^ 2 > 900.0 then
@@ -444,6 +450,15 @@ local function wheels(L: any, car: any): ()
 	local C = L.cars[car] or {}
 	L.cars[car] = C
 	C.was, C.had = C.was or {}, C.had or {} -- she may have got into one that was only another car before
+	local md, ma = (x - L.x) * L.fx + (y - L.y) * L.fy, (x - L.x) * L.ax + (y - L.y) * L.ay
+	local driver = nat(SEAT, car, -1)
+	local beside = type(driver) == "string" and there(driver) and driver ~= Core.player() -- somebody else drives: her partner
+	if C.md and (C.md < 0) ~= (md < 0) and not L.told then
+		L.told = true
+		local bursts = nat(CAN_BURST, car) ~= false
+		if LOGS then say(string.format("her car passes the strip %.1f m from its middle (it reaches %.1f m), %s drives, its tyres can burst: %s", math.abs(ma), L.half, beside and "her partner" or "she", tostring(bursts))) end
+	end
+	C.md = md
 	for _, w in ipairs(Spikes.WHEELS) do
 		local px, py = x + fx * w[2] + fy * w[1] - L.x, y + fy * w[2] - fx * w[1] - L.y
 		local d, a = px * L.fx + py * L.fy, px * L.ax + py * L.ay
@@ -455,7 +470,8 @@ local function wheels(L: any, car: any): ()
 		if L.hit == 0 then L.t = math.max(L.t, 0.5) end
 		L.hit += 1
 		L.hit_t = 0.0
-		if nat(CAN_BURST, car) == false then
+		if beside and nat(CAN_BURST, car) == false then pcall(vise.native.call, SET_CAN_BURST[1], SET_CAN_BURST[2], car, true) end -- a car her partner drives may be protected by the game
+		if not beside and nat(CAN_BURST, car) == false then
 			if not C.proof then if LOGS then say("her tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
 			C.proof = true
 		else
@@ -582,7 +598,9 @@ local function her_cruiser(): any
 	local ped = Core.player()
 	if ped == nil or nat(SLOW.N_IN_VEHICLE, ped, false) ~= true then return nil end
 	local ok, car = pcall(vise.native.call, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
-	if not ok or not Spikes.dq[car] or nat(SEAT, car, -1) ~= ped then return nil end
+	if not ok or not Spikes.dq[car] then return nil end
+	local driver = nat(SEAT, car, -1) -- herself, or her partner while she sits beside him and shoots (wished by the user)
+	if type(driver) ~= "string" or driver ~= ped and not there(driver) then return nil end
 	return car
 end
 local function player_tick(dt: number): ()

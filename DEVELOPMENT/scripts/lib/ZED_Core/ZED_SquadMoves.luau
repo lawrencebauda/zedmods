@@ -1044,6 +1044,23 @@ local function make_room(Z: any, x: number, y: number, z: number): number -- who
 	end
 	return n
 end
+-- THE CAR SHE RIDES IN, at the wheel or beside her partner who drives. While she leans out of the window and shoots the game may say for a moment that she is in no vehicle: as long as she moves
+-- along with the last one, right beside its middle, it still is hers (reported by the user: no strip worked during a drive-by with the other one at the wheel).
+local ride = nil :: any
+function Squad.ride(her: any): any
+	if not her then return nil end
+	if nat(SLOW.N_IN_VEHICLE, her, false) == true then
+		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", her, false)
+		if ok and v and X.exists(v) then ride = v return v end
+	end
+	if ride and X.exists(ride) and (tonumber(nat(SLOW.N_GET_ENTITY_SPEED, ride)) or 0.0) > 4.0 then
+		local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
+		local cx, cy, cz = nat(N.GET_ENTITY_COORDS, ride, true)
+		if type(x) == "number" and type(cx) == "number" and dist(x, y, z, cx, cy, cz) < 2.6 then return ride end
+	end
+	ride = nil
+	return nil
+end
 function Squad.her_car(): any
 	local me = player()
 	if not me or nat(SLOW.N_IN_VEHICLE, me, false) ~= true then return nil end

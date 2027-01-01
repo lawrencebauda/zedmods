@@ -2464,7 +2464,7 @@ end
 -- she drives and one of ours has her in sight
 function Squad.on_the_road(Z: any, her: any, fast: number, wanted: boolean, hx: any, hy: any, hz: any, dt: number): boolean
 	Z.moves_t = fast > 3.0 and 0.0 or (Z.moves_t or 99.0) + dt -- a moment at a crossing is not the end of it
-	if not wanted or CFG.zone_ramming == false or type(hx) ~= "number" or Z.moves_t > 4.0 or nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
+	if not wanted or CFG.zone_ramming == false or type(hx) ~= "number" or Z.moves_t > 4.0 or Squad.ride(her) == nil then
 		Z.seen_t = 99.0
 		return false
 	end
@@ -2877,8 +2877,7 @@ function Squad.drive_tick(Z: any, her: any, step: number): ()
 	local road = hx ~= nil and Squad.on_the_road(Z, her, fast, wanted, hx, hy, hz, dt)
 	Z.road_car = nil
 	if road then
-		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", her, false)
-		if ok and zone_entity_exists(v) then Z.road_car = v end
+		Z.road_car = Squad.ride(her)
 	end
 	for _, O in ipairs(Z.officers or {}) do
 		if not O.down and zone_entity_exists(O.ped) then
@@ -4476,8 +4475,7 @@ function Squad.watch(dt: number): ()
 	if not ok_pit then if LOGS then log_("PIT: " .. tostring(why_pit)) end end
 	local hers = nil
 	if #Spikes.down > 0 then
-		local ok_car, car = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", player(), false)
-		if ok_car and nat(SLOW.N_IN_VEHICLE, player(), false) == true then hers = car end
+		hers = Squad.ride(player())
 	end
 	local ok_sp, why_sp = pcall(Spikes.tick, hers, dt)
 	if not ok_sp then if LOGS then log_("spikes: " .. tostring(why_sp)) end end

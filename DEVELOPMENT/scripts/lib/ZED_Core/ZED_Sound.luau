@@ -31,10 +31,21 @@ local function audio_has_handle(result: any): boolean
 	return type(result) == "number" and result > 0
 end
 local AUDIO_PROBES = {}
+-- WHERE HER EARS ARE. VISE keeps the last place it was told, and up to build .252 it was only told while she drilled: after the first vault the security PC, the countdown, the alarm and the
+-- success sound were heard from wherever she had drilled last, so quiet, from the wrong side or not at all (reported by the user). Now every tick as long as a sound at a place may be playing.
+local EARS = { t = 0.0 }
+local function hears(seconds: number): () -- before a sound at a place is started
+	EARS.t = math.max(EARS.t, seconds)
+	pcall(Sound.listener)
+end
 local function audio_probe_add(path: string, result: any): ()
 	if audio_has_handle(result) then table.insert(AUDIO_PROBES, { path = path, id = result, wait = 0.08 }) end
 end
 function Sound.probe_tick(dt: number): ()
+	if EARS.t > 0.0 then
+		EARS.t -= math.max(0.0, tonumber(dt) or 0.0)
+		pcall(Sound.listener)
+	end
 	if type(vise.audio) ~= "table" or type(vise.audio.playing) ~= "function" then return end
 	for i = #AUDIO_PROBES, 1, -1 do
 		local probe = AUDIO_PROBES[i]
@@ -79,6 +90,7 @@ function Sound.once(name: string): ()
 	-- spatial playback when coordinates exist, then always fall back to 2D.
 	if type(x) == "number" and type(y) == "number" and type(z) == "number"
 		and type(vise.audio.play_at) == "function" then
+		hears(3.0)
 		spatial_ok, spatial_result = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 3, far = 35, volume = CFG.drill_sound_volume })
 		if audio_has_handle(spatial_result) then audio_probe_add(path, spatial_result); return end
@@ -117,6 +129,7 @@ function Sound.loop(name: string): ()
 	local x, y, z = Sound.at()
 	if not x or type(vise.audio.play_at) ~= "function" then return end
 	local path = "ZED_Sounds/" .. name .. ".wav"
+	hears(4.0)
 	local okp, result = pcall(vise.audio.play_at, path, x, y, z,
 		{ near = 3, far = 35, volume = CFG.drill_sound_volume })
 	if audio_accepted(okp, result) then
@@ -241,7 +254,7 @@ local ALARM_SND = { id = nil :: any }
 function Sound.spikes(x: number, y: number, z: number): ()
 	local vol = math.clamp(tonumber(CFG.spikes_sound_volume) or 0.8, 0.0, 1.0)
 	if vol <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return end
-	Sound.listener()
+	hears(2.0)
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/SPIKESTRIP.wav", x, y, z, { near = 30, far = 120, volume = vol })
 	if ok and audio_has_handle(id) then audio_probe_add("ZED_Sounds/SPIKESTRIP.wav", id) else if LOGS then log_("sound failed: ZED_Sounds/SPIKESTRIP.wav (" .. tostring(id) .. ")") end end
 end
@@ -259,6 +272,7 @@ function Sound.alarm(x: number, y: number, z: number): ()
 	if vol <= 0 then return end
 	for _, path in ipairs({ "ZED_Sounds/bank_zone.wav", "ZED_Sounds/bank-zone.wav" }) do
 		if type(vise.audio.play_at) == "function" then
+			hears(6.0)
 			local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 8, far = 90, volume = vol })
 			if audio_has_handle(result) then
 				ALARM_SND.id = result
@@ -294,6 +308,7 @@ function Sound.hack(x: number, y: number, z: number): ()
 	local vol = math.clamp(CFG.hack_sound_volume or 0.6, 0.0, 1.0)
 	if vol <= 0 then return end
 	if type(vise.audio.play_at) == "function" then
+		hears(7.0)
 		local ok, result = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 30, volume = vol })
 		if audio_has_handle(result) then
 			HACK_SND.id = result
@@ -333,6 +348,7 @@ function Sound.timer(vi: number?, x: number?, y: number?, z: number?): ()
 	-- VISE's single replaceable 2D stream and cannot cut off another cue.
 	if type(vise.audio.play_at) == "function" and type(x) == "number"
 		and type(y) == "number" and type(z) == "number" then
+		hears(12.0)
 		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 2, far = 35, volume = vol })
 		if audio_has_handle(result3) then
@@ -373,6 +389,7 @@ function Sound.success_play(x: number?, y: number?, z: number?): ()
 	-- replaceable 2D stream, so it can silence another cue when called nearby.
 	if type(vise.audio.play_at) == "function" and type(x) == "number"
 		and type(y) == "number" and type(z) == "number" then
+		hears(3.0)
 		local ok3, result3 = pcall(vise.audio.play_at, path, x, y, z,
 			{ near = 2, far = 35, volume = vol })
 		if audio_has_handle(result3) then

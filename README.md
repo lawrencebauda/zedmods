@@ -4,11 +4,11 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
-### Current player package: **build 2027-01-01.252**
+### Current player package: **build 2027-01-01.253**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 252 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 253 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
-> **Version warning:** the existing [`RELEASE` page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) still contains **build 229**. It is the previous package, not build 252. Use the current `INSTALL_RELEASES/` folder or the build 252 archive when it is published.
+> **Version warning:** the existing [`RELEASE` page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) still contains **build 229**. It is the previous package, not build 253. Use the current `INSTALL_RELEASES/` folder or the build 253 archive when it is published.
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -31,9 +31,9 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
 
 <details>
-<summary>Verify the build 252 download</summary>
+<summary>Verify the build 253 download</summary>
 
-A SHA-256 checksum has not been published for the build 252 archive yet. The checksum shown in the older `RELEASE` notes belongs to build 229 and must not be used to verify build 252. A checksum can be added here when the build 252 archive is published.
+A SHA-256 checksum has not been published for the build 253 archive yet. The checksum shown in the older `RELEASE` notes belongs to build 229 and must not be used to verify build 253. A checksum can be added here when the build 253 archive is published.
 </details>
 
 **Two versions of the mod** are in this repo, install only one:
