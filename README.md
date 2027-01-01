@@ -51,7 +51,9 @@ Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](ht
 
    The Big One is the same in both: 3 minutes and 10 minutes.
 
-   **`INSTALL_RELEASES` has no logs, diagnostics or debugging at all:** their code is taken out of every file, not only switched off. `DEVELOPMENT` is the full build.
+   > **IMPORTANT — DO NOT USE THE DEVELOPMENT BUILD FOR NORMAL GAMEPLAY.** The `DEVELOPMENT/` folder is a maintainer/testing build intended for debugging, diagnostics and high-end test systems. It includes extra debug overlays, inspection routines and logging that are removed from the optimized player release. This adds substantial runtime work and can exhaust VISE's limited script-memory budget or destabilize/crash the game. **Players should install only the official `INSTALL_RELEASES` package.** Do not treat the development build as a performance upgrade.
+
+**`INSTALL_RELEASES` has no logs, diagnostics or debugging at all:** their code is taken out of every file, not only switched off. `DEVELOPMENT` is the full build.
 
    Testing with `DEVELOPMENT` but without its log or labels? Delete one of these two files in `scripts/lib/ZED_Core/`. The mod plays the same without them.
 
