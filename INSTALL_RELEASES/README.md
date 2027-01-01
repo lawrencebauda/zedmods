@@ -138,7 +138,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 
 ### Build 251–255 pursuit and gameplay refinements
 - Build 254 made spike strips stronger: tyres **blow out down to the rim** instead of only going flat (`spikes_blow_tyres`).
-- Build 255: only the tyres that actually roll over a strip blow out, for other cars as well, so they can steer around yours.
+- Build 255: only the tyres that actually roll over a strip blow out, for other cars as well, so they can steer around yours. Wheel positions are calculated from each vehicle's model size, including lorries and motorcycles.
 - Build 251 improved police support against very fast vehicles, with catch-up support from as far as **500 metres** when you are travelling at **160 km/h or faster**.
 - Build 251 brought the spike-strip drop point closer: approximately **7–20 metres ahead**, adjusted according to your speed.
 - Build 251 limited how long staring at a cruiser can hold it back to **2 seconds**.
