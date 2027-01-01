@@ -8,7 +8,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 255 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
-> **Version warning:** the existing [`RELEASE` page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) still contains **build 229**. It is the previous package, not build 255. Use the current `INSTALL_RELEASES/` folder or the build 255 archive when it is published.
+> **Version warning:** the published [`RELEASE` page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) still contains **build 229**, not the current **build 255**. Until a build 255 release ZIP is attached, download the repository ZIP from the green **Code** menu → **Download ZIP**, then install only the `INSTALL_RELEASES/` folder inside it. Do not use the old `RELEASE` download or install `DEVELOPMENT`.
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -20,7 +20,7 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
 1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
 2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
-3. Open `INSTALL_RELEASES.zip` and go into the folder `INSTALL_RELEASES`. Put the files in the matching folders:
+3. Download the repository ZIP from the green **Code** menu → **Download ZIP**, extract it, and open the `INSTALL_RELEASES` folder inside it. Copy the contents of its `scripts` and `plugins` folders into the matching folders in your VISE folder:
 
    | From the ZIP | Into your launcher's folder |
    | :--- | :--- |
@@ -40,7 +40,7 @@ A SHA-256 checksum has not been published for the build 255 archive yet. The che
 
    | Folder | For | Countdown, small banks | Red zone, small banks |
    | :--- | :--- | :--- | :--- |
-   | **`INSTALL_RELEASES`** (the ZIP above) | Playing, without any testing tools | 80 seconds | 5 minutes |
+   | **`INSTALL_RELEASES`** (inside the repository ZIP) | Playing, without any testing tools | 80 seconds | 5 minutes |
    | **`DEVELOPMENT`** | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
 
    The Big One is the same in both: 3 minutes and 10 minutes.
