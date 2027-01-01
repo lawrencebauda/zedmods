@@ -18,7 +18,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 577 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 569 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -121,7 +121,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=20 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=17 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -146,15 +146,15 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=442 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=342 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 419 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000000B0B9C
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 323 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 0000000000020C64
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
-[INFO] [vise-menu] live tick active: ped=(0x2F373FFED85D56E,0x200016B381356) pos=(-1183.8,101.5,1.2) clock=15:28 base=0x7FF8EBBD0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x5B57A9504AC65E98,0x200016B38144A) pos=(-1183.8,101.5,1.2) clock=15:28 base=0x7FF8EBBD0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -177,71 +177,90 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 7 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000000B0B9C seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.3 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8EBBD0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
-[INFO] [ZED_BankHeist] BUILD 2027-01-01.277: Renzu speaks when his car is shot at, with a subtitle
+[INFO] [ZED_BankHeist] BUILD 2027-01-01.278: Renzu's voice all around you, with echoes from the street
 [INFO] [ZED_BankHeist] countdown after the alarm is cut: 80 s (heist_seconds), red zone 300 s, from ZED_Settings.luau
 [INFO] [ZED_BankHeist] death squad: ready
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
 [INFO] [ZED_BankHeist] [Big One] the big bank is ready
 [INFO] [ZED_BankHeist] ZED_BankHeist v1.0.26 loaded (public build). 8 vault(s). ZED_Debug.luau: there, ZED_Logs.luau: there
 [WARN] game ui atlas: the font file was read when the game opened its archive at start-up
-[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D190000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D510000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\lib\ui_kit_atlas.png' as 'vise_ui_kit_atlas' 2048x1024 key=0xBBA10EB7CA441936
 [WARN] game ui picture: decoded first=#FFFFFFFF checksum=0xA076A642 (8388608 bytes)
 [INFO] ui_kit: sprite native by name: 0x9F47B86CD5A28148; calling it by hash 0x9F47B86CD5A28148
 [INFO] ui_kit: atlas lib/ui_kit_atlas.png loaded as 0xBBA10EB7CA441936, in its dictionary: true
 [INFO] ui_kit: drawing with game (game sprites)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5D990000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DD10000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149249, box 3
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149505, box 3
 [INFO] [ZED_BankHeist] save-load fix: kit set to 3 charges
-[WARN] perf hitch: severe 124419us top vise-luau 124171us, vise-compat-vicehook 170us, vise-menu 69us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EAC000000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DAA0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] perf hitch: severe 121136us top vise-luau 121032us, vise-compat-vicehook 64us, vise-menu 36us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EAE800000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DE20000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
-[INFO] [ZED_BankHeist] Renzu: fourth paint B6831B62 is on; factory versions tried and their fourth paint: FE87BF74: B6831B62
 [WARN] game ui picture: d3d12 probe 'vise_ui_kit_game_atlas' 2048x1024 memory=0xD976F0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 901 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 991 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
+[INFO] [ZED_BankHeist] Renzu: fourth paint B6831B62 is on; factory versions tried and their fourth paint: FE87BF74: B6831B62
+[INFO] [ViceHook] [Kerosene] input: key messages of window 0000000000020C64 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
+[INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
+[INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 0000000000020C64 (no separate ViceHookOverlay window)
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 8C570222 BCD8A25F->00000000, 18824E6B DFA36F0A->00000000, 90C4FF07 00000000->93184C07, BF7DCC43 00000000->B8F23806, 5FBD8E4D FDE4428F->9AF48061, 1324C9DA 00000000->05F7B77
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: CF237743 00000000->587B20F4, FB1F80FF 00000000->7D4602ED, DA2AA669 00000000->03B0DBD7, 39D5E253 07EBDFB6->ABF42764, AFF34718 00000000->8436FB70, F75A745A 00000000->75DACCA
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 3DB98196 00000000->3D7C5D6D, 17937B6A EDC18756->2A442D77, 892F1B11 BE61967D->7C226A9E, 40665BB5 A6231A8B->899A9B73, 1E262ED5 00000000->19EDC355, DDB76582 CCE04DC1->C613411
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: FA976E8F 00000000->70E4D4CF, 659DA09B 00000000->C248C010, 2A1B3FE0 00000000->AC33F140, 1EAD7C99 00000000->23EC9125, A008B82C D5CB132D->19F49B7B, 8ECA95B0 0532E745->876F6D1
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 5F826643 D35D5AF7->B2C8126D, ACE68306 28FE4B6A->FCCB5EA3, 7F520968 26C65390->7256CBC1, 05271C29 E1EC00A1->C034E258, 32A87BF6 B72C8297->BADDC54B, FDB508CB F67DC2A7->7EDEED6
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
-[INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
-[INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000000B0B9C (no separate ViceHookOverlay window)
 [INFO] [ZED_BankHeist] ESP: drawn with VISE's overlay, no limit of 400 pieces
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 2: 0 of 201 slots are not as they should be: 
 [INFO] [ZED_BankHeist] Renzu: in his car, moved by -0.39, 0.19, 0.03 to the place given
 [INFO] [ZED_BankHeist] Renzu: the model comes with 19 pieces: 0x44E21C90AFA605E0 0x44E21C903BC7EFDC 0x44E21C90B9D81C66 0x44E21C90A2375F54 0x44E21C9074C4CDB9 0x44E21C909BB292B4 0x44E21C90BF43D9DD 0x44E21C904F547CF3 0x44E21C908C352341 0x44E21C906326FDCB 0x44E21C909
 [INFO] [ZED_BankHeist] Renzu: 9 of 9 pieces of his own are on; missing: none; the game does not know: none
-[INFO] script ticks: 370 in the last 10 s (37.0 Hz, every game frame); 2333 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 2.7 ms (main tick total), 39 frames a second, memory at most 8.0 of 16 MB
+[INFO] script ticks: 351 in the last 10 s (35.1 Hz, every game frame); 1723 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 2.1 ms (main tick total), 38 frames a second, memory at most 7.3 of 16 MB
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[INFO] ui_kit: last 600 ticks: 5 game frames without a tick, most pieces in a frame 48, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 48, dropped at most 0
 [INFO] [ZED_BankHeist] Renzu: his car stands on its wheels, -0.044 m higher than before
-[WARN] game ui phone: home registered home=0000001A83D662F8
-[WARN] game ui phone: grid clear field=0000001A83D66320 home=0000001A83D662F8
-[WARN] game ui phone: grid clear field=0000001A83D66328 home=0000001A83D662F8 (not home+0x28)
 [INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] script ticks: 439 in the last 10 s (43.9 Hz, every game frame); 1159 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.4 ms (main tick total), 44 frames a second, memory at most 6.6 of 16 MB
-[INFO] [ZED_BankHeist] Renzu: she fires, 12.2 m away, aimed at his car: true
+[INFO] script ticks: 474 in the last 10 s (47.4 Hz, every game frame); 1589 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.5 ms (main tick total), 47 frames a second, memory at most 6.7 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: she fires, 14.4 m away, aimed at his car: true
 [INFO] [ZED_BankHeist] Renzu: she shot at him, he gets out
-[INFO] [ZED_BankHeist] Renzu: says "Tangina neto ah", sound: true, subtitle: 3
-[WARN] perf hitch: severe 31123us top vise-luau 31023us, vise-menu 58us, vise-compat-vicehook 35us
+[INFO] [ZED_BankHeist] Renzu: says "Tangina neto ah", sound: true, subtitle: 2
+[WARN] perf hitch: severe 30658us top vise-luau 30473us, vise-compat-vicehook 139us, vise-menu 37us
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 453 in the last 10 s (45.3 Hz, every game frame); 92 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 3: 9 calls to the game a frame, 9 saved (50 %), slowest part 0.2 ms (main tick total), 45 frames a second, memory at most 6.7 of 16 MB
+[INFO] script ticks: 426 in the last 10 s (42.6 Hz, every game frame); 1241 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] Renzu: it is over, he goes back to his car
+[INFO] [ZED_BankHeist] performance 4: 8 calls to the game a frame, 9 saved (52 %), slowest part 0.5 ms (main tick total), 42 frames a second, memory at most 6.7 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 465 in the last 10 s (46.5 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 5: 7 calls to the game a frame, 8 saved (53 %), slowest part 0.1 ms (main tick total), 47 frames a second, memory at most 6.7 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: he sits in his car again
+[INFO] script ticks: 472 in the last 10 s (47.2 Hz, every game frame); 30 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 6: 7 calls to the game a frame, 8 saved (53 %), slowest part 0.3 ms (main tick total), 47 frames a second, memory at most 6.7 of 16 MB
+[INFO] [ZED_BankHeist] the game's police: 1 stars, 0 after her, somebody knows where she is: true
+[INFO] [ZED_BankHeist] Renzu: she fires, 27.4 m away, aimed at his car: true
+[INFO] [ZED_BankHeist] Renzu: she shot at him, he gets out
+[INFO] [ZED_BankHeist] Renzu: says "Ay gago...", sound: true, subtitle: 20
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 7: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.7 of 16 MB
+[INFO] [ZED_BankHeist] the game's police: 2 stars, 0 after her, somebody knows where she is: true
 [INFO] [ZED_BankHeist] Renzu: his punch landed, she is dead
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
+[INFO] [ZED_BankHeist] performance 8: 8 calls to the game a frame, 9 saved (52 %), slowest part 0.5 ms (main tick total), 49 frames a second, memory at most 6.7 of 16 MB
