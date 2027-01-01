@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.250**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.251**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -127,7 +127,8 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast cruisers with tactical officers, and a black helicopter.
 - **Cruisers:** bullets don't stop them, and with their own driver crashes don't either: they catch up again after a bump. Crashes only damage one that you drive yourself. One that ends up on its roof is out of it, and its officers go on on foot.
-- **In a chase** they ram you, spin you out (PIT) and drop spike strips in front of you. They catch up out of your sight, but you can escape: no help beyond 300 metres, and only 15 seconds at a time.
+- **In a chase** they ram you, spin you out (PIT) and drop spike strips in front of you. They catch up out of your sight, but you can escape: no help beyond 300 metres (500 when you drive a really fast car), and only 15 seconds at a time.
+- **At the 8 small banks they come back at 5 stars:** if you have not lost the first chase, one new cruiser comes after you every 30 seconds until all your stars are gone.
 - **On foot** they throw flash grenades at where they see you, or have just seen you.
 - **Steal one of their cruisers** and press **B** to deploy its spike strips, 3 per car.
 - **They never appear in front of you,** only where your camera isn't looking.
@@ -179,6 +180,10 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
+| `zone_spikes_ahead_seconds` / `_min` / `_max` | 0.4 / 7 / 20 | How far in front of your car they drop the spike strip: your speed in m/s x seconds, at least / at most this many metres |
+| `zone_spikes_width` | 4.6 | Metres of road the strip covers |
+| `zone_return`, `zone_return_stars`, `zone_return_seconds`, `zone_return_cruisers` | true, 5, 30, 4 | Small banks: new cruisers from this many stars on, one in this many seconds, at most this many at once |
+| `zone_fast_cars`, `zone_fast_from`, `zone_fast_distance`, `zone_fast_rest` | true, 160, 500, 4 | They keep up with really fast cars: from this speed in km/h, helped up to this many metres behind you, this many seconds of break |
 | `zone_pit`, `zone_spikes`, `zone_flash` | true | They spin you out, drop spike strips, throw flash grenades |
 | `zone_big_chase_cruisers` / `zone_big_chase_again` | 6 / 30 | Big One: most cruisers in a chase, and seconds until a new one |
 | `zone_big_helicopter_gunners` / `zone_big_helicopter_again` | 2 / 120 | Big One: snipers in the helicopter, and seconds until the next one |

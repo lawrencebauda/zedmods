@@ -139,7 +139,8 @@ Neither bullets nor crashes stop their cruisers. **Crashes only damage one that 
 
 **When you drive away, they chase you**
 - They **ram** you and go for the rear corner of your car to **spin you out** (a PIT manoeuvre).
-- They try to pass you and drop a **spike strip**. Watch the car in front of you, and steer around it!
+- They try to pass you and drop a **spike strip** right in front of you. Watch the car in front of you, and steer around it!
+- At a small bank, **5 stars bring them back**: if you have not lost the first chase, one new cruiser every 30 seconds.
 - When they fall behind they catch up, but not forever: **you can escape them**.
 - If they are on foot, they run back to their cars and come after you.
 

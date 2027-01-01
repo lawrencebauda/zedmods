@@ -2134,6 +2134,9 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 	if Z.i == 99 and px ~= nil and (Z.spawn_state or not Z.no_more and Z.hunt == true) then
 		pending = true
 		Squad.marksmen_late(Z, player_ped, math.max(0.0, tonumber(step) or 0.0), true)
+	elseif Z.i ~= 99 and px ~= nil then -- a small bank: new ones at five stars (Squad.comeback)
+		Squad.marksmen_late(Z, player_ped, math.max(0.0, tonumber(step) or 0.0), true)
+		if Z.again and Z.again.on or Z.spawn_state then pending = true end
 	end
 	Z.home_t = busy and 0.0 or (Z.home_t or 0.0) + math.max(0.0, tonumber(step) or 0.0)
 	return not pending
@@ -2240,13 +2243,13 @@ function Squad.helped(G: any, dt: number): ()
 	if G.shown then G.watched, G.blink = (G.watched or 0.0) + dt, 0.0
 	else
 		G.blink = (G.blink or 0.0) + dt
-		if G.blink > 1.5 then G.watched = 0.0 end
+		if G.blink > 5.0 then G.watched = 0.0 end -- (1.5 up to build .250: with a short look away now and then she kept them from ever getting help)
 	end
 	G.rest = math.max(0.0, (G.rest or 0.0) - dt)
-	local ok = CFG.zone_cruiser_catch_up ~= false and Squad.engine(G) > 0.7 and G.rest <= 0.0 and away > (tonumber(CFG.zone_band_stop) or 40.0) and away < (tonumber(CFG.zone_escape_distance) or 300.0)
+	local ok = CFG.zone_cruiser_catch_up ~= false and Squad.engine(G) > 0.7 and G.rest <= 0.0 and away > (tonumber(CFG.zone_band_stop) or 40.0) and away < (G.reach or tonumber(CFG.zone_escape_distance) or 300.0)
 		and (not G.shown or (G.watched or 0.0) >= (tonumber(CFG.zone_band_watched) or 4.0))
 	G.help_t = math.max(0.0, (G.help_t or 0.0) + (ok and dt or -dt * 0.5))
-	if G.help_t >= math.max(1.0, tonumber(CFG.zone_band_seconds) or 15.0) then G.help_t, G.rest, ok = 0.0, math.max(0.0, tonumber(CFG.zone_band_rest) or 10.0), false end
+	if G.help_t >= math.max(1.0, tonumber(CFG.zone_band_seconds) or 15.0) then G.help_t, G.rest, ok = 0.0, math.max(0.0, G.pause or tonumber(CFG.zone_band_rest) or 10.0), false end
 	G.help = ok
 end
 -- BACK INTO THE CAR. Once they had parked and got out they went after her on foot, also when she drove off: nobody ever sent them back (vise.log, build .204: no car
@@ -2653,6 +2656,7 @@ function Squad.rail(Z: any, car: any, G: any, H: any, dt: number): boolean -- tr
 	local C, T = Squad.RAIL, Z.trail
 	G.rail_off = math.max(0.0, (G.rail_off or 0.0) - dt)
 	local top = math.clamp(tonumber(CFG.zone_far_speed) or 300.0, 0.0, 300.0) / 3.6
+	if top > 5.0 and (G.fast or 0.0) > 0.0 then top = math.max(top, H.v + 25.0) end
 	if not (G.far and G.hidden and T and top > 5.0 and G.rail_off <= 0.0) then G.rail = nil return false end
 	if G.rail_T ~= T then G.rail, G.rail_T = nil, T end -- a new line
 	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
@@ -2763,7 +2767,7 @@ function Squad.band(Z: any, car: any, G: any, H: any, dt: number): ()
 					local d = hs[#hs] - hs[#hs - 3]
 					local turn = math.abs(math.atan2(math.sin(d), math.cos(d)))
 					if turn > 0.12 then
-						local take = math.max(math.sqrt(Squad.BAND.grip * 12.0 / turn), math.min(60.0, (p.v or 0.0) * 1.05)) -- as fast as she went through it: that is possible
+						local take = math.max(math.sqrt(Squad.BAND.grip * 12.0 / turn), math.min((G.fast or 0.0) > 0.0 and 130.0 or 60.0, (p.v or 0.0) * 1.05)) -- as fast as she went through it: that is possible
 						if gone <= 12.0 then G.straight = false end
 						G.corner_v = math.min(G.corner_v, math.sqrt(take * take + 2.0 * 11.0 * math.max(0.0, gone - 12.0))) -- there is still room to brake
 					end
@@ -2776,7 +2780,7 @@ function Squad.band(Z: any, car: any, G: any, H: any, dt: number): ()
 			G.straight = (fx * dx + fy * dy) / d > 0.96 and H.fx * fx + H.fy * fy > 0.9
 		end
 	end
-	local go = math.min(83.0, H.v + math.clamp((away - 15.0) * Squad.BAND.gain, 5.0, Squad.BAND.most), G.corner_v)
+	local go = math.min((G.fast or 0.0) > 0.0 and math.max(83.0, H.v + 25.0) or 83.0, H.v + math.clamp((away - 15.0) * Squad.BAND.gain, 5.0, Squad.BAND.most), G.corner_v)
 	local more = 0.0
 	if v > G.corner_v + 1.0 then more = -math.min(Squad.BAND.brake * dt, v - G.corner_v)
 	elseif G.help and G.straight and v < go then more = math.min(Squad.BAND.pull * math.clamp(tonumber(CFG.zone_cruiser_pull) or 1.0, 0.0, 3.0) * dt, go - v) end
@@ -2798,6 +2802,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 			local H = { x = x, y = y, z = z, fx = l > 0.3 and fx / l or 0.0, fy = l > 0.3 and fy / l or 0.0, v = 0.0 }
 			H.v = vx * H.fx + vy * H.fy
 			Squad.trail(Z, H)
+			Squad.fast_car(Z, H.v, dt)
 			for car, G in pairs(Z.gears) do
 				-- only with a man at the wheel: without one nothing pushes or steers the car any more, and it has no extra pull
 				local man = G.man
@@ -2812,6 +2817,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 				if G.man and G.order and G.away_now and G.away_now < 600.0 and zone_entity_exists(car) then
 					Squad.car_state(Z, car, G, dt)
 					if G.over then continue end
+					G.fast, G.reach, G.pause = Z.fast, Z.reach, Z.pause
 					Squad.helped(G, dt)
 					Squad.far_look(car, G, dt)
 					-- it has just hit something, or its wheels are off the road: only the game's physics now, nothing of ours moves it
@@ -2977,7 +2983,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 	end
 	local places = 0 -- the big bank: extra officers and replacements to send now
 	if Z.i ~= 99 then
-		if #Z.cruisers >= (CFG.zone_cruisers_max or 3) then return end
+		if not Squad.comeback(Z, player_ped, math.max(0.0, step or 0.0)) and (late == true or Z.again.went or #Z.cruisers >= (CFG.zone_cruisers_max or 3)) then return end
 	else
 		Z.mark_cars = Z.mark_cars or {} -- cars on top of the usual ones
 		places = big_units_tick(Z, math.max(0.0, step or 0.0))
@@ -3063,7 +3069,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				if P.hunt then -- not to the bank: after her, below
 					P.route_started = true
 					local D = Z.last_place -- where he goes if she loses her stars while the red zone is there
-					if D then P.target_x, P.target_y, P.target_z = D.x, D.y, D.z end
+					if D then P.target_x, P.target_y, P.target_z = D.x, D.y, D.z elseif Z.i ~= 99 then P.target_x, P.target_y, P.target_z = Z.x, Z.y, Z.z end
 				else
 					zone_start_bank_route(Z, P)
 				end

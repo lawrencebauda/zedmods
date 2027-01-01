@@ -998,4 +998,94 @@ function Squad.chase_limit(Z: any, her: any, live: number, dt: number): boolean
 	return live >= math.clamp(math.floor(tonumber(CFG.zone_big_chase_cruisers) or 6), 0, 12) or Z.chase_gap < math.max(1.0, tonumber(CFG.zone_big_chase_again) or 30.0)
 end
 
+-- SHE DRIVES A REALLY FAST CAR (reported by the user: a Thrax, vise.log of build .250: at 215 km/h they were more than 300 m behind after 25 seconds and got no help from there on).
+-- The faster she is, the further the help reaches and the shorter its breaks. Her speed of the last seconds counts, a corner changes nothing. She can still get away: further than
+-- zone_fast_distance nobody is helped, and every car still has its breaks.
+--   Z.fast = 0 to 1     Z.reach, Z.pause = instead of zone_escape_distance and zone_band_rest
+function Squad.fast_car(Z: any, v: number, dt: number): ()
+	Z.her_top = math.max(v, (Z.her_top or 0.0) - 4.0 * dt)
+	if CFG.zone_fast_cars == false then Z.fast, Z.reach, Z.pause = 0.0, nil, nil return end
+	local from = math.clamp(tonumber(CFG.zone_fast_from) or 160.0, 0.0, 500.0)
+	local k = math.clamp((Z.her_top * 3.6 - from) / 60.0, 0.0, 1.0)
+	local reach, rest = tonumber(CFG.zone_escape_distance) or 300.0, tonumber(CFG.zone_band_rest) or 10.0
+	Z.fast = k
+	Z.reach = reach + math.max(0.0, (tonumber(CFG.zone_fast_distance) or 500.0) - reach) * k
+	Z.pause = rest + math.min(0.0, math.max(0.0, tonumber(CFG.zone_fast_rest) or 4.0) - rest) * k
+end
+
+-- THE EIGHT SMALL BANKS: THEY COME BACK AT FIVE STARS (wished by the user). The first cruisers are all there ever was. Now: she has not lost the stars of the first chase and reaches
+-- zone_return_stars: one new cruiser every zone_return_seconds, on a road near her and out of her view, straight after her, until all her stars are gone. Once she HAS lost them, this bank
+-- sends nobody any more until its next alarm.
+--   Z.again = { on = the first chase still lasts, over = she has lost it, go = five stars reached }      true = a cruiser may be sent (or is on its way)
+local sent_t = 999.0 -- one clock for all banks: two robbed ones do not send twice as many
+Core.each_frame(function(dt: number) if not SLOW.paused then sent_t += dt end end)
+local function make_room(Z: any, x: number, y: number, z: number): number -- who is lost far behind goes, and the empty cars, both unseen; gives the cars with officers in the chase
+	local far = math.max(450.0, (tonumber(CFG.zone_fast_distance) or 500.0) + 50.0)
+	local live, n = {}, 0
+	for i = #(Z.officers or {}), 1, -1 do
+		local O = Z.officers[i]
+		if O.down or not X.exists(O.ped) then continue end
+		local ox, oy, oz = nat(N.GET_ENTITY_COORDS, O.ped, true)
+		if type(ox) == "number" and dist(ox, oy, oz, x, y, z) > far and X.unseen(O.ped, far) and not (Z.spawn_state and Z.spawn_state.vehicle == O.vehicle) then
+			if O.partner_rec then O.partner_rec.partner, O.partner_rec.leader = false, nil end
+			Squad.erase(O.ped)
+			table.remove(Z.officers, i)
+		elseif O.vehicle and not live[O.vehicle] then
+			live[O.vehicle] = true
+			n += 1
+		end
+	end
+	for i = #(Z.cruisers or {}), 1, -1 do
+		local car = Z.cruisers[i]
+		if not live[car] and not (Z.spawn_state and Z.spawn_state.vehicle == car) and X.exists(car) and X.unseen(car, 60.0) and car ~= Squad.her_car() then
+			Squad.erase(car)
+			table.remove(Z.cruisers, i)
+		end
+	end
+	return n
+end
+function Squad.her_car(): any
+	local me = player()
+	if not me or nat(SLOW.N_IN_VEHICLE, me, false) ~= true then return nil end
+	local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
+	return ok and v or nil
+end
+function Squad.comeback(Z: any, her: any, dt: number): boolean
+	local A = Z.again or { clear = 0.0, look = 0.0, live = 0 }
+	Z.again = A
+	local most = math.floor(tonumber(CFG.zone_cruisers_max) or 3)
+	if A.over or CFG.zone_return == false or most <= 0 then A.on = false return false end
+	A.first = A.first or Z.retreating == true or #Z.cruisers >= most
+	local x, y, z = nil :: any, nil :: any, nil :: any
+	if her and X.exists(her) then x, y, z = nat(N.GET_ENTITY_COORDS, her, true) end
+	if type(x) ~= "number" then return false end
+	local stars = CFG.zone_player_engage and tonumber(nat(N.GET_WANTED, her)) or 0
+	if stars > 0 then A.on, A.clear = true, 0.0
+	elseif A.on then
+		A.clear += dt -- the game can drop the stars for a moment
+		if A.clear >= (tonumber(CFG.zone_pursuit_stars_clear_seconds) or 8.0) then
+			A.on, A.over, A.go, Z.far = false, true, false, nil
+			if LOGS then log_(string.format("five stars: she has lost the stars of bank %s, nobody new comes until its next alarm", tostring(Z.i))) end
+			return false
+		end
+	end
+	if A.on and A.first and not A.go and stars >= math.clamp(math.floor(tonumber(CFG.zone_return_stars) or 5), 1, 5) then
+		A.go, A.went = true, true -- went: from now on only this sends cars, no longer the usual way to the bank
+		if Z.spawn_state and Z.spawn_state.driver then Z.spawn_state = nil end -- the last of the first ones is there already
+		if LOGS then log_(string.format("five stars: %d stars and the chase of bank %s is not lost, our cruisers come back, one every %.0f s", stars, tostring(Z.i), tonumber(CFG.zone_return_seconds) or 30.0)) end
+	end
+	if not A.go then return false end
+	Z.far = { x = x, y = y, z = z } -- new ones start near her (Squad.road_near_her) and go straight after her
+	if Z.spawn_state then
+		if A.sent ~= Z.spawn_state then A.sent, sent_t = Z.spawn_state, 0.0 end
+		return true
+	end
+	A.look -= dt
+	if A.look <= 0.0 then
+		A.look = 1.0
+		A.live = make_room(Z, x, y, z)
+	end
+	return stars > 0 and A.live < math.clamp(math.floor(tonumber(CFG.zone_return_cruisers) or 4), 0, 12) and sent_t >= math.max(5.0, tonumber(CFG.zone_return_seconds) or 30.0)
+end
+
 end

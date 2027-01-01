@@ -30,11 +30,16 @@ local CFG, N, nat, log_, SLOW = Core.CFG, Core.N, Core.nat, Core.log, Core.SLOW
 local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0, dq = {} :: { [any]: boolean } } :: any
 
 Spikes.MODEL = "prop_am_ld_stinger_01a" -- Kerosene's list of the props in the game (data/objects.txt)
-Spikes.WIDE = 4.6 -- metres of road it covers: as many pieces side by side as that takes, three at most
-Spikes.AHEAD = { secs = 0.9, min = 16.0, max = 45.0 } -- so far in front of her it is dropped
--- WHERE IT LANDS (to change the place, change these): metres behind the middle of the car, and metres above the road (minus = into it). How high the road is there the
--- game itself says, for every piece: ground() below. No physics: it is put there and stays.
-Spikes.BEHIND = 2.7
+-- WHERE IT LANDS: all numbers stand in ZED_Settings.luau, zone_spikes_ahead_seconds / _min / _max, zone_spikes_width, zone_spikes_behind. How high the road is there the game itself says,
+-- for every piece: ground() below. No physics: it is put there and stays. LIFT = metres above the road
+local function number(key: string, usual: number, lo: number, hi: number): number return math.clamp(tonumber(CFG[key]) or usual, lo, hi) end
+function Spikes.behind(): number return number("zone_spikes_behind", 2.7, 2.0, 6.0) end
+-- how far in front of her (middle to middle) the cruiser has to be: from her front bumper to the strip, and from there to its own middle
+Spikes.NOSE = 2.3
+function Spikes.need(v: number): number
+	local lo = number("zone_spikes_ahead_min", 7.0, 4.0, 60.0)
+	return math.clamp(v * number("zone_spikes_ahead_seconds", 0.4, 0.1, 3.0), lo, math.max(lo, number("zone_spikes_ahead_max", 20.0, 4.0, 120.0))) + Spikes.NOSE + Spikes.behind()
+end
 Spikes.LIFT = 0.01
 Spikes.STAY = { still = 30.0, hit = 10.0 } -- seconds it lies there: untouched, driven over. Never taken away while she looks at it from near
 -- where the wheels of a car are from its middle: to the right, forwards; and the number the game has for the tyre
@@ -94,7 +99,7 @@ local function model(dt: number): any
 	end
 	M.turned = d > w -- its long side is its y axis: it is turned a quarter
 	M.len = math.max(w, d)
-	M.n = math.clamp(math.ceil(Spikes.WIDE / M.len - 0.15), 1, 3)
+	M.n = math.clamp(math.ceil(number("zone_spikes_width", 4.6, 1.5, 5.7) / M.len - 0.15), 1, 3)
 	M.mx, M.my, M.low = (x0 + x1) / 2, (y0 + y1) / 2, z0
 	M.ok = true
 	if LOGS then say(string.format("%s is %.2f x %.2f m, %d side by side", Spikes.MODEL, w, d, M.n)) end
@@ -201,7 +206,8 @@ local function drop(car: any, m: any): any -- the strip, nil = it did not work
 	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" then return nil end
 	local h = math.atan2(-fx, fy) -- the way its nose points
-	local bx, by = x - fx * Spikes.BEHIND, y - fy * Spikes.BEHIND
+	local back = Spikes.behind()
+	local bx, by = x - fx * back, y - fy * back
 	local from = z + 1.0 -- looked for from here downwards: under a bridge it is not the road above
 	local road = ground(bx, by, from) or ground(x, y, from) or z
 	local L = { parts = {}, m = m, t = 0.0, h = h, x = bx, y = by, z = road, from = from, road = {}, car_z = z, up = tonumber(nat(ABOVE_GROUND, car, false)) or -1.0, cars = {}, hit = 0, check = {} } :: any
@@ -375,16 +381,18 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		J.v, J.s = math.max(v, 3.0), 0.0
 		return false -- the game's driver has it for that moment
 	end
-	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
+	local need = Spikes.need(H.v)
 	-- 3. where she will be when she gets there: to the side of straight ahead, in the bend she drives now
 	local secs = math.clamp(along / math.max(H.v, 3.0), 0.0, 1.2)
 	local aim = math.clamp(0.5 * J.bend * H.v * secs * secs, -2.5, 2.5)
 	local beside = m and m.n * m.len / 2 + 1.1 or 4.0 -- so far to the side none of her wheels touches it
 	if not J.good then aim += J.by * (beside + 0.4) end
-	if m and along >= need and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
+	if m and along >= need and along <= need + 3.0 and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
+		local off = Spikes.NOSE + Spikes.behind()
+		local is, wanted = along - off, need - off
 		if drop(car, m) then
 			spent(car)
-			if LOGS then say(string.format("a cruiser drops them %.0f m in front of her, %.1f m to the side (%s), she %.0f km/h, %.1f m of road, it has %d left", along, side, J.good and "in her way" or "badly aimed", H.v * 3.6,
+			if LOGS then say(string.format("a cruiser drops them %.0f m in front of her bumper (wanted %.0f), %.1f m to the side (%s), she %.0f km/h, %.1f m of road, it has %d left", is, wanted, side, J.good and "in her way" or "badly aimed", H.v * 3.6,
 				m.n * m.len, Spikes.left(car, CFG.zone_spikes_ammo))) end
 			if tactics then J.peel = { car = car, t = 1.6, v = J.v, s = J.s, side = side + J.by * 4.0 } end
 		end
@@ -397,7 +405,9 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	local go = H.v
 	if along < -7.5 and not out then go = H.v + 6.0 -- close up while it gets out
 	elseif not out then go = H.v - 1.0 -- right behind her bumper: not into her
-	elseif along < need + 4.0 then go = H.v + math.max(14.0, H.v * 0.35) * me.boost end -- the faster she is, the faster it has to be to get past her
+	elseif along < need + 0.5 then -- the faster she is, the faster it has to be to get past her; but it arrives at the place for the drop, it does not shoot past it (51 m instead of 45, vise.log of build .250)
+		go = H.v + math.min(math.max(14.0, H.v * 0.35) * me.boost, 1.0 + math.sqrt(2.0 * 9.0 * math.max(0.0, need + 0.5 - along)))
+	elseif along > need + 2.0 then go = H.v - math.clamp((along - need) * 0.7, 0.0, 8.0) end -- too far ahead: it lets her come nearer
 	-- traffic in the way: he brakes behind it instead of ramming it aside, and gives up when it does not get out of the way
 	local slow = blocked(car, J, Z.road_car, x, y, z, me, dt)
 	if slow < go then
@@ -629,10 +639,11 @@ function Spikes.tick(her: any, dt: number): ()
 			L.made_t = (L.made_t or 0.0) + dt
 			if not make(L, dt) then
 				if L.mine then others(L, her or PLAYER.car, dt) end -- the game needs a moment to make it, the first time longer: who drives over it meanwhile is hit as well
+				if not L.mine and there(her) then wheels(L, her) end -- the same for her: with 20 m instead of 45 she can be there before it is
 				continue
 			end
 			L.ready = true
-			if L.mine then if LOGS then say(string.format("hers is there after %.2f s, %d cars near it so far", L.made_t, L.seen or 0)) end end
+			if LOGS then say(string.format("%s is there after %.2f s, %d cars near it so far", L.mine and "hers" or "the strip", L.made_t, L.seen or 0)) end
 			Spikes.fails = 0
 			put(L, 0.0)
 			for _, e in ipairs(L.parts) do Props.show(e, true) end -- now it can be seen, and heard

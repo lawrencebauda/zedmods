@@ -377,6 +377,10 @@ return {
 	-- ========================================================================
 	cruisers = {
 		zone_cruisers_max = 4, -- max active cruiser responses per red zone
+		zone_return = true, -- THE 8 SMALL BANKS: you did not lose the stars of the first chase and reach zone_return_stars: new cruisers come after you, near you and out of your sight; false = only the first ones
+		zone_return_stars = 5, -- ... from this many stars on, until all your stars are gone (1 to 5)
+		zone_return_seconds = 30.0, -- ... one new cruiser in this many seconds
+		zone_return_cruisers = 4, -- ... never more than this many cruisers with officers after you at once
 		zone_big_chase_cruisers = 6, -- BIG BANK only: once the chase has left the bank, at most this many cruisers are after you
 		zone_big_chase_again = 30.0, -- BIG BANK only: ... and only one new cruiser in this many seconds. Back at the bank the usual numbers count again
 		zone_big_chase_distance = 100.0, -- BIG BANK only: "left the bank" = further away from it than this many metres
@@ -407,10 +411,14 @@ return {
 		zone_far_speed = 300.0, -- far behind you and out of your sight they follow the line you drove, every corner exactly, at up to this many km/h (at most 300); 0 = off
 		zone_cruiser_catch_up = true, -- the further behind you, the faster they catch up, also where you can see them (then only on straights, with normal corners)
 		zone_band_stop = 40.0, -- catching up (rubber banding): closer than this many metres they are ordinary cars, no help any more
-		zone_band_watched = 4.0, -- they get no help while you look at them; only when you have looked at them for this many seconds without a break they do
+		zone_band_watched = 2.0, -- they get no help while you look at them; only when you have looked at them for this many seconds they do, so staring does not hold them back. Short looks away (up to 5 s) do not start it again
 		zone_band_seconds = 15.0, -- YOU CAN GET AWAY: after this many seconds of help a car gets none ...
 		zone_band_rest = 10.0, -- ... for this many seconds
 		zone_escape_distance = 300.0, -- YOU CAN GET AWAY: cars further behind than this many metres get no help at all
+		zone_fast_cars = true, -- you drive a really fast car (a Thrax): they get help up to your speed, from further away and with shorter breaks; false = the numbers above count for every car
+		zone_fast_from = 160.0, -- km/h from which that begins; 60 km/h faster all of it counts
+		zone_fast_distance = 500.0, -- ... cars up to this many metres behind you get help then (instead of zone_escape_distance)
+		zone_fast_rest = 4.0, -- ... and only this many seconds without help in between (instead of zone_band_rest)
 		zone_cruiser_pull = 1.0, -- how much of the extra pull their cars get: 0 = none, 2 = double (0 to 3)
 		zone_back_to_car = true, -- you drive off: officers on foot run back to their car and follow you
 		zone_ramming = true, -- a car chase: they stay in their cars, keep right behind you and ram you; false = they stop, get out and shoot
@@ -422,6 +430,12 @@ return {
 		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
 		zone_spikes_first = 12.0, -- seconds of chase before the first one
 		zone_spikes_again = 25.0, -- seconds until the next one
+		-- WHERE THEY DROP IT. Metres from the front of your car to the strip = your speed in m/s (km/h : 3.6) x zone_spikes_ahead_seconds, but never less than _min and never more than _max
+		zone_spikes_ahead_seconds = 0.4, -- lower = closer to you, less time to steer around it (0.1 to 3)
+		zone_spikes_ahead_min = 7.0, -- metres, when you drive slowly (4 to 60)
+		zone_spikes_ahead_max = 20.0, -- metres, when you drive fast (4 to 120)
+		zone_spikes_width = 4.6, -- metres of road the strip covers, in pieces of about 1.9 m, three at most (1.5 to 5.7). Your own strips too
+		zone_spikes_behind = 2.7, -- metres behind the middle of the cruiser where it lands; 2.7 = right behind its rear bumper (2 to 6). Your own strips too
 		zone_spikes_accuracy = 80, -- out of 100 strips so many lie in your way, the others beside it (0 to 100). You can still steer around them
 		zone_spikes_ammo = 3, -- how many each cruiser has; 0 = no limit
 		zone_spikes_boost = 1.0, -- how hard they speed up to get past you: 0.5 = gently, 2 = brutally (0.3 to 3)

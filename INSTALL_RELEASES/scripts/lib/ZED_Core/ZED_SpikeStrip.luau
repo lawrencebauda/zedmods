@@ -11,10 +11,15 @@ local CFG, N, nat, SLOW = Core.CFG, Core.N, Core.nat, Core.SLOW
 local Spikes = { down = {} :: { any }, going = {} :: { any }, fails = 0, dq = {} :: { [any]: boolean } } :: any
 
 Spikes.MODEL = "prop_am_ld_stinger_01a"
-Spikes.WIDE = 4.6
-Spikes.AHEAD = { secs = 0.9, min = 16.0, max = 45.0 }
 
-Spikes.BEHIND = 2.7
+local function number(key: string, usual: number, lo: number, hi: number): number return math.clamp(tonumber(CFG[key]) or usual, lo, hi) end
+function Spikes.behind(): number return number("zone_spikes_behind", 2.7, 2.0, 6.0) end
+
+Spikes.NOSE = 2.3
+function Spikes.need(v: number): number
+	local lo = number("zone_spikes_ahead_min", 7.0, 4.0, 60.0)
+	return math.clamp(v * number("zone_spikes_ahead_seconds", 0.4, 0.1, 3.0), lo, math.max(lo, number("zone_spikes_ahead_max", 20.0, 4.0, 120.0))) + Spikes.NOSE + Spikes.behind()
+end
 Spikes.LIFT = 0.01
 Spikes.STAY = { still = 30.0, hit = 10.0 }
 
@@ -66,7 +71,7 @@ local function model(dt: number): any
 	end
 	M.turned = d > w
 	M.len = math.max(w, d)
-	M.n = math.clamp(math.ceil(Spikes.WIDE / M.len - 0.15), 1, 3)
+	M.n = math.clamp(math.ceil(number("zone_spikes_width", 4.6, 1.5, 5.7) / M.len - 0.15), 1, 3)
 	M.mx, M.my, M.low = (x0 + x1) / 2, (y0 + y1) / 2, z0
 	M.ok = true
 
@@ -166,7 +171,8 @@ local function drop(car: any, m: any): any
 	local fx, fy = nat(FORWARD, car)
 	if type(x) ~= "number" or type(fx) ~= "number" then return nil end
 	local h = math.atan2(-fx, fy)
-	local bx, by = x - fx * Spikes.BEHIND, y - fy * Spikes.BEHIND
+	local back = Spikes.behind()
+	local bx, by = x - fx * back, y - fy * back
 	local from = z + 1.0
 	local road = ground(bx, by, from) or ground(x, y, from) or z
 	local L = { parts = {}, m = m, t = 0.0, h = h, x = bx, y = by, z = road, from = from, road = {}, car_z = z, up = tonumber(nat(ABOVE_GROUND, car, false)) or -1.0, cars = {}, hit = 0, check = {} } :: any
@@ -330,13 +336,15 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 		J.v, J.s = math.max(v, 3.0), 0.0
 		return false
 	end
-	local need = math.clamp(H.v * Spikes.AHEAD.secs, Spikes.AHEAD.min, Spikes.AHEAD.max)
+	local need = Spikes.need(H.v)
 
 	local secs = math.clamp(along / math.max(H.v, 3.0), 0.0, 1.2)
 	local aim = math.clamp(0.5 * J.bend * H.v * secs * secs, -2.5, 2.5)
 	local beside = m and m.n * m.len / 2 + 1.1 or 4.0
 	if not J.good then aim += J.by * (beside + 0.4) end
-	if m and along >= need and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
+	if m and along >= need and along <= need + 3.0 and math.abs(side - aim) < 1.2 and (J.good or math.abs(side) >= beside) and J.straight > 0.1 then
+		local off = Spikes.NOSE + Spikes.behind()
+		local is, wanted = along - off, need - off
 		if drop(car, m) then
 			spent(car)
 
@@ -351,7 +359,9 @@ function Spikes.lead(Z: any, car: any, G: any, H: any, dt: number): boolean
 	local go = H.v
 	if along < -7.5 and not out then go = H.v + 6.0
 	elseif not out then go = H.v - 1.0
-	elseif along < need + 4.0 then go = H.v + math.max(14.0, H.v * 0.35) * me.boost end
+	elseif along < need + 0.5 then
+		go = H.v + math.min(math.max(14.0, H.v * 0.35) * me.boost, 1.0 + math.sqrt(2.0 * 9.0 * math.max(0.0, need + 0.5 - along)))
+	elseif along > need + 2.0 then go = H.v - math.clamp((along - need) * 0.7, 0.0, 8.0) end
 
 	local slow = blocked(car, J, Z.road_car, x, y, z, me, dt)
 	if slow < go then
@@ -578,6 +588,7 @@ function Spikes.tick(her: any, dt: number): ()
 			L.made_t = (L.made_t or 0.0) + dt
 			if not make(L, dt) then
 				if L.mine then others(L, her or PLAYER.car, dt) end
+				if not L.mine and there(her) then wheels(L, her) end
 				continue
 			end
 			L.ready = true
