@@ -4102,6 +4102,8 @@ function Squad.watch(dt: number): ()
 
 		end
 	end
+	local ok_ho, why_ho = pcall(Squad.handover, player(), dt)
+
 	local ok_pit, why_pit = pcall(Squad.pit_tick, dt)
 
 	local hers = nil

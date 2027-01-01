@@ -459,6 +459,7 @@ local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		local ok, down = pcall(vise.input.just_pressed, CFG[key])
 		if ok and down == true then fn() end
 	end
+	HEIST.px, HEIST.py = x, y
 
 	run("his message", SLOW.breach_wait, dt)
 	if SLOW.HOT.fresh then run("settings", SLOW.hot_report) end
@@ -538,9 +539,20 @@ local function unload(cleanup_ped: any?): ()
 	save_kit()
 
 end
+
 local function player_changed(previous_ped: any?): ()
+	local me = Core.player()
+	local x, y = nil :: any, nil :: any
+	if me then x, y = nat(N.GET_ENTITY_COORDS, me, true) end
+	if type(x) == "number" and HEIST.px and (x - HEIST.px) ^ 2 + (y - HEIST.py) ^ 2 < 100.0 * 100.0 then
+		SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+		pcall(SLOW.place_end)
+		for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
+		GO.on = false
+
+		return
+	end
 	unload(previous_ped)
-	pcall(Core.SLOW.zone_clear, 99)
 	pcall(SLOW.big_fresh, "player character changed")
 	HEIST.calm = 0.0
 	GO.on = false

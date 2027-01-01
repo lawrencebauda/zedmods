@@ -4471,6 +4471,8 @@ function Squad.watch(dt: number): ()
 			if not ok then if LOGS then log_("elevator: " .. tostring(err)) end end
 		end
 	end
+	local ok_ho, why_ho = pcall(Squad.handover, player(), dt)
+	if not ok_ho then if LOGS then log_("another character: " .. tostring(why_ho)) end end
 	local ok_pit, why_pit = pcall(Squad.pit_tick, dt)
 	if not ok_pit then if LOGS then log_("PIT: " .. tostring(why_pit)) end end
 	local hers = nil

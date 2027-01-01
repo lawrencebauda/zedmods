@@ -1061,6 +1061,33 @@ function Squad.ride(her: any): any
 	ride = nil
 	return nil
 end
+-- SHE IS SOMEBODY ELSE NOW (Jason <-> Lucia in a chase). Every order of the game names the person it is for, so all of ours would go on after the one she has left: each officer, each driver
+-- and the helicopter gets his order again, for the new one. A moment after the switch, when the new body is the same for half a second.
+local who, since = nil :: any, 0.0
+function Squad.handover(her: any, dt: number): ()
+	if not her then return end
+	if who == nil then who = her return end
+	if who == her then since = 0.0 return end
+	since += dt
+	if since < 0.5 then return end
+	who, since, ride = her, 0.0, nil
+	local n = 0
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			Z.trail, Z.road_car, Z.her_was = nil, nil, nil -- the line the other one has driven is not hers
+			for _, G in pairs(Z.gears or {}) do G.order, G.rail, G.pit, G.order_t, G.slow = nil, nil, nil, 0.0, 0.0 end
+			if Z.helicopter then Z.helicopter.flight_mode, Z.helicopter.target_ped = nil, nil end
+			if X.stars(Z, her) <= 0 then continue end -- the new one is not wanted: they give up by themselves
+			for _, O in ipairs(Z.officers or {}) do
+				if O.phase == "combat" and not O.down and not O.lift and not O.vault and X.exists(O.ped) then
+					X.pursue(Z, O, her, "she is the other character now", true)
+					n += 1
+				end
+			end
+		end
+	end
+	if n > 0 then if LOGS then log_(string.format("another character in the chase: %d officers go on after the one she is now", n)) end end
+end
 function Squad.her_car(): any
 	local me = player()
 	if not me or nat(SLOW.N_IN_VEHICLE, me, false) ~= true then return nil end

@@ -500,6 +500,7 @@ local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		local ok, down = pcall(vise.input.just_pressed, CFG[key])
 		if ok and down == true then fn() end
 	end
+	HEIST.px, HEIST.py = x, y
 	-- 1. wherever she is
 	run("his message", SLOW.breach_wait, dt)
 	if SLOW.HOT.fresh then run("settings", SLOW.hot_report) end
@@ -581,9 +582,22 @@ local function unload(cleanup_ped: any?): ()
 	save_kit()
 	if LOGS then log_("people, objects, prompts, music and the mark on the map are cleaned up") end
 end
+-- SWITCHING CHARACTERS IN A CHASE (reported by the user, vise.log of build .258: eleven officers, seven cruisers and the helicopter were gone at once). Our police of this bank was deleted here at
+-- every new body of hers. Not any more: they go on after whoever she is now (Squad.handover); whoever is too far from there is taken away by their own rules, and an older save clears
+-- everything in ZED_BankState.luau. And when the other one stands where she stood, the robbery itself goes on as it is: people, money, cards and doors stay.
 local function player_changed(previous_ped: any?): ()
+	local me = Core.player()
+	local x, y = nil :: any, nil :: any
+	if me then x, y = nat(N.GET_ENTITY_COORDS, me, true) end
+	if type(x) == "number" and HEIST.px and (x - HEIST.px) ^ 2 + (y - HEIST.py) ^ 2 < 100.0 * 100.0 then
+		SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+		pcall(SLOW.place_end) -- the one who stood at a PC is somebody else now
+		for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
+		GO.on = false
+		if LOGS then log_("the other character, in the same place: the robbery goes on") end
+		return
+	end
 	unload(previous_ped)
-	pcall(Core.SLOW.zone_clear, 99)
 	pcall(SLOW.big_fresh, "player character changed")
 	HEIST.calm = 0.0
 	GO.on = false
