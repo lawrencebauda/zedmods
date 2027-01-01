@@ -186,6 +186,8 @@ The menu is separated into categories:
 | drill_minigame | false | Set to true to enable the drilling minigame |
 | robbery_cooldown_seconds | 300 | Cooldown before robbing the same bank again |
 | zone_cruisers_max | 4 | Maximum cruisers at a small-bank scene |
+| zone_return_cruisers | 3 | Maximum active follow-up cruisers after reaching five stars at a small bank |
+| zone_return_seconds | 30 | Seconds between follow-up cruiser requests |
 | zone_helicopter_enabled | true | Enable or disable the response helicopter |
 | zone_fast_from | 160 | Speed threshold for fast-car catch-up support, in km/h |
 | zone_fast_distance | 500 | Maximum fast-car catch-up distance, in metres |
