@@ -547,6 +547,22 @@ end
 -- the game finds no way from the street to the basement in one go. So they are sent in stages: entrance, hall, then to HER, wherever she is by then. Somebody who is held up on the way in, and
 -- whom she cannot see, goes on from the hall. Never set down in the basement itself: she hears and sees them come. Who sees her has the game's own fight, only he comes closer than usual.
 -- Those with the FF-50 stay out of it. vise.log: "basement:". While O.push is set O.lift is set as well: nobody else gives him orders then (ZED_DeathSquad.luau).
+-- THE VAULT IS OPEN = THEY PUSH FASTER (wished by the user, build .264). From the blast on: at least level zone_big_vault_level of "the longer, the harder" at once, the next ones come
+-- zone_big_vault_speed times as fast, zone_big_vault_extra officers more are sent, and down to her more of them go at the same time, sprinting, without the first wait.
+--   Squad.vault_open() = it is, and the setting is on        Squad.vault_push(Z) = how many times as fast now; the one-time part happens in here, once per alarm
+function Squad.vault_open(): boolean return CFG.zone_big_vault_push ~= false and SLOW.big_vault_open ~= nil and SLOW.big_vault_open() == true end
+function Squad.vault_push(Z: any): number
+	if not Z.marks or not Squad.vault_open() then return 1.0 end
+	if not Z.vault_hot then
+		Z.vault_hot = true
+		local level = math.clamp(math.floor(tonumber(CFG.zone_big_vault_level) or 2), 0, 4)
+		Z.heat = math.max(Z.heat or 0.0, level * math.max(5.0, tonumber(CFG.zone_big_harder_seconds) or 45.0))
+		Z.vault_more = math.clamp(math.floor(tonumber(CFG.zone_big_vault_extra) or 2), 0, 6)
+		Z.marks_free += Z.vault_more
+		if LOGS then log_(string.format("big bank: the vault is open, they push faster: at least level %d, %d officers more", level, Z.vault_more)) end
+	end
+	return math.clamp(tonumber(CFG.zone_big_vault_speed) or 2.0, 1.0, 5.0)
+end
 Squad.DEEP = { all = 0.0, zone = nil :: any, off = 0.0, t = 0.0, said = 0, list = {} :: { any },
 	doors = { { -938.0, -1249.0, 4.9 }, { -957.0, -1219.0, 5.0 } }, -- where officers have walked in (vise.log)
 	hall = { { -964.8, -1251.4, 5.62 }, { -973.0, -1249.4, 5.62 }, { -966.0, -1247.0, 5.62 } } } -- places in the hall where our guards and customers stand
@@ -559,7 +575,7 @@ end
 local function deep_go(P: any, x: number, y: number, z: number): ()
 	P.x, P.y, P.z, P.still, P.order = x, y, z, 0.0, 0.0
 	nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
-	lift_go(P.O.ped, x, y, z, 2.0)
+	lift_go(P.O.ped, x, y, z, Squad.DEEP.hot and 3.0 or 2.0)
 end
 local function deep_stage(P: any, x: number, y: number, z: number, hx: number, hy: number, hz: number): () -- which stretch comes next, from where he is
 	local D = Squad.DEEP
@@ -593,7 +609,7 @@ local function deep_bold(O: any): ()
 			local ok, v = pcall(ncall, "PED::GET_COMBAT_FLOAT", "h,i32->f32", O.ped, id)
 			O.press_was[id] = ok and type(v) == "number" and v == v and v > 0 and v or false
 		end
-		if O.press_was[id] then pcall(ncall, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, id, O.press_was[id] * 0.35) end
+		if O.press_was[id] then pcall(ncall, "PED::SET_COMBAT_FLOAT", "h,i32,f32->", O.ped, id, O.press_was[id] * (Squad.DEEP.hot and 0.15 or 0.35)) end
 	end
 end
 -- THE RED ZONE COUNTS AT ANY HEIGHT (wished by the user): on the roof, in the hall, underground. As long as she is inside its circle and wanted, the game is told once a second that the
@@ -639,7 +655,9 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 	local on = Z and type(hx) == "number" and CFG.zone_big_basement ~= false and not Z.retreating and not Z.far and X.stars(Z, her) > 0 and D.away < 4.0
 	if D.zone ~= Z or not Z or Z.retreating then D.zone, D.all, D.off = Z, 0.0, 0.0 end -- a new alarm begins from the start
 	if on and D.away <= 0.0 then D.all += step end
-	D.off = math.max(0.0, D.off - step)
+	D.hot = Z ~= nil and Squad.vault_open()
+	local hurry = D.hot and math.clamp(tonumber(CFG.zone_big_vault_speed) or 2.0, 1.0, 5.0) or 1.0
+	D.off = math.max(0.0, D.off - step * hurry)
 	for i = #D.list, 1, -1 do
 		local P = D.list[i]
 		local O = P.O
@@ -680,7 +698,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 				elseif P.fails >= 5 then out("he does not get in") end
 			elseif P.fails >= 4 then
 				if LOGS then deep_say(string.format("an officer is held up at %.0f, %.0f, %.1f, %.0f m from her: back to the others", x, y, z, d)) end
-				O.push_off = 45.0
+				O.push_off = 45.0 / hurry
 				out("he does not get down there")
 			else
 				P.not_door = P.step == "door" and P.door or nil
@@ -691,8 +709,8 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 		end
 	end
 	if Z then for _, O in ipairs(Z.officers or {}) do if O.push_off then O.push_off = O.push_off > step and O.push_off - step or nil end end end
-	local most = math.clamp(math.floor(tonumber(CFG.zone_big_basement_officers) or 3), 1, 8)
-	if not on or D.off > 0.0 or #D.list >= most or D.all < math.max(0.0, tonumber(CFG.zone_big_basement_seconds) or 10.0) then return end
+	local most = math.clamp(math.floor(D.hot and tonumber(CFG.zone_big_vault_officers) or tonumber(CFG.zone_big_basement_officers) or 3), 1, 8)
+	if not on or D.off > 0.0 or #D.list >= most or not D.hot and D.all < math.max(0.0, tonumber(CFG.zone_big_basement_seconds) or 10.0) then return end
 	local free, here = {}, 0
 	for _, O in ipairs(Z.officers or {}) do -- who is at her already counts: never more than that many at once
 		if O.down or O.lift or O.vault or not X.exists(O.ped) then continue end
@@ -721,7 +739,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 		sent += 1
 	end
 	D.off = deep_wait(math.max(3.0, tonumber(CFG.zone_big_basement_again) or 15.0))
-	if LOGS then deep_say(string.format("she has been down there for %.0f s in all: %d officer(s) push, the nearest %.0f m away, %d on the way, the next in %.0f s", D.all, sent, free[1].d, #D.list, D.off)) end
+	if LOGS then deep_say(string.format("she has been down there for %.0f s in all: %d officer(s) push, the nearest %.0f m away, %d on the way, the next in %.0f s", D.all, sent, free[1].d, #D.list, D.off / hurry)) end
 end
 -- called with the elevator, from Squad.watch
 local lift_tick = Squad.lift_tick

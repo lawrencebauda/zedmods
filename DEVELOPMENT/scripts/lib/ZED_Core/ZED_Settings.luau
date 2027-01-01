@@ -491,6 +491,11 @@ return {
 		zone_flash_again = 20.0, -- seconds after an officer has thrown his flash grenade until he has a new one; 0 = only one for each
 		zone_big_harder = true, -- BIG BANK only: after its alarm, the longer you stay inside the harder it gets: better aim, faster replacements, more officers who push harder; false = always the same
 		zone_big_harder_seconds = 45, -- BIG BANK only: seconds inside for one level, there are 4
+		zone_big_vault_push = true, -- BIG BANK only: once its vault door is blown open they push much faster (the four numbers below); false = the open vault changes nothing
+		zone_big_vault_level = 2, -- BIG BANK only: vault open = at least this level at once (see zone_big_harder; 0 to 4) ...
+		zone_big_vault_speed = 2.0, -- BIG BANK only: ... the next levels come this many times as fast, and so do the officers who push down to you (1 to 5)
+		zone_big_vault_extra = 2, -- BIG BANK only: ... and this many officers more are sent at once (0 to 6)
+		zone_big_vault_officers = 5, -- BIG BANK only: ... and this many push down to you at the same time, at a sprint and without waiting first (instead of zone_big_basement_officers; 1 to 8)
 		zone_big_elevator = true, -- BIG BANK only: when you stay on its roof, officers come up with the elevator; false = they do not
 		zone_big_elevator_seconds = 10.0, -- BIG BANK only: how long you have to be up there before they come
 		zone_big_elevator_officers = 3, -- BIG BANK only: how many ride up together (1 to 4)

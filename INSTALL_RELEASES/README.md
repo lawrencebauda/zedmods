@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.263**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.264**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -83,6 +83,9 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Memory and runtime behavior were improved through the newer builds.
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 264: the open vault (in this folder, not in the published ZIP yet)
+- The Big One: as soon as the vault door is blown open the TRU pushes much faster. More officers come at once, up to 5 sprint down to you at the same time, and it gets harder twice as fast. Settings: `zone_big_vault_push` (off = false), `_level`, `_speed`, `_extra`, `_officers`.
 
 ### Build 263: handling (in this folder, not in the published ZIP yet)
 - In a chase your car is pressed onto the road, so it no longer floats and drifts (`player_car_grip`, 0 = off).

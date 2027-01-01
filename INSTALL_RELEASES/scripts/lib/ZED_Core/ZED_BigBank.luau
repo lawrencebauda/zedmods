@@ -321,6 +321,7 @@ Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
 	local alarm = not Z and NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
 	return red or close and (alarm or SLOW.room_at(x, y, z) ~= nil), close
 end, "profile_cap_big")
+function Core.SLOW.big_vault_open(): boolean return SLOW.BANG ~= nil and SLOW.BANG.blown == true and not SLOW.REST.closed end
 function SLOW.nat_got(amount: number): ()
 	SLOW.NAT.got = (SLOW.NAT.got or 0) + amount
 	SLOW.NAT.t = 0.0

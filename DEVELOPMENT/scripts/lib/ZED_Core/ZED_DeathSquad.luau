@@ -126,7 +126,7 @@ local function big_extra(Z: any): number
 	return Z.i == 99 and math.clamp(math.floor(tonumber(CFG.zone_big_extra) or 4), 0, 12) or 0
 end
 local function cruisers_max(Z: any): number
-	return (CFG.zone_cruisers_max or 3) + math.ceil((big_extra(Z) + (Z.level or 0)) / 2)
+	return (CFG.zone_cruisers_max or 3) + math.ceil((big_extra(Z) + (Z.level or 0) + (Z.vault_more or 0)) / 2)
 end
 -- At most zone_big_ff50_max of them at the same time: when one is down, one who comes later can carry the rifle again. (Build .149 counted all of a scene
 -- together: three came in the first two cars, fell, and nobody had one after that; vise.log, 2026-12-30.) Those of the alarm before count as well.
@@ -757,13 +757,14 @@ function Squad.harder(dt: number): () -- four times a second, from Squad.watch
 	local Z, her = SLOW.heist.zones[99], player()
 	if CFG.zone_big_harder == false or SLOW.paused or not Z or not her or not SLOW.big_place then return end
 	Z.level = Z.level or 0
+	local fast = Squad.vault_push(Z)
 	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
 	if type(x) == "number" and Z.marks and (Z.quiet or (tonumber(nat(N.GET_WANTED, her)) or 0) > 0) and SLOW.big_place(x, y, z) == "in" then
-		Z.heat = (Z.heat or 0.0) + dt
+		Z.heat = (Z.heat or 0.0) + dt * fast
 		local level = math.min(#Squad.HARD, math.floor(Z.heat / math.max(5.0, tonumber(CFG.zone_big_harder_seconds) or 45.0)))
 		if level > Z.level then
+			Z.marks_free += level - Z.level
 			Z.level = level
-			Z.marks_free += 1
 			local again = big_again(Z)
 			for i, t in Z.marks_wait do Z.marks_wait[i] = math.min(t, again) end
 			if LOGS then log_(string.format("big bank: harder, level %d of %d after %.0f s inside: aim %d, the fallen are replaced after %.0f s, one officer more", level, #Squad.HARD, Z.heat, hard(Z).aim, again)) end

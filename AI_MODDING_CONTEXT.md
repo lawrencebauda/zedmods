@@ -200,6 +200,7 @@ The same goes for the rest of the mod: change what the request names and leave e
 | Something in the trunk (build .263, wish of the owner) | Cargo = the game's own parts for the Buffalo, five in turn; the Zombix goes into her inventory with `VISE::_GIVE_ITEM_TO_PED` | `Squad.Trunk` |
 | Her car does not float (build .263, reported by the owner) | Pressed onto the road in a chase, `player_car_grip`; never push it sideways or set its speed | `ZED_SquadMoves.luau`, above `Squad.her_car` |
 | A stolen cruiser has the game's own top speed (build .263, rule of the owner) | `cruiser_stolen_speed`, 0 = `GET_VEHICLE_ESTIMATED_MAX_SPEED` | `stolen_cap` |
+| The open vault makes them push faster (build .264, wish of the owner) | Once per alarm: level, extra officers; then faster levels and faster pushes down to her | `Squad.vault_push`, `Squad.vault_open`, `D.hot` in `Squad.deep_tick` |
 | The bag at the big bank (build .262, reported by the owner) | The plugin keeps it big and banks whole piles; it is told the piles and "she is here". Never leave its three hooks out again | `SLOW.stack_tell`, `SLOW.bag_say`, events `ZED_DLC_stacks`, `ZED_DLC_bag`, `ZED_DLC_new_bag`, `bhm_heist_stack` |
 | Cruisers do not lean on her car (build .262) | Beside her and not in a PIT: 2.7 m from her middle | `Squad.pit_car` |
 | Our helicopter is police (build .262) | Preset 0xFB5578D8 and `_SET_LAW_IGNORE_VEHICLE` | `Squad.heli_badge` |
