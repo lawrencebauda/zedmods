@@ -10,6 +10,7 @@
 --   ESP.frame(dt)                every frame: the labels of our units                            ESP.units_empty() / units_clear()   none / marks on the map too
 --   ESP.mark(ped or car) / unmark(...)   its police icon on the map        ESP.all(true / false)   everything on / off; the menu with a switch for each: esp_key, Numpad +
 --   (xyz_esp)                    numbers of her place, her aim, the nearest corners and prompts, always on for development; xyz_save_key writes them to vise.log
+--   ESP.vehicle_log()            everything about the vehicle she sits in, to vise.log (vehicle_log_key, Numpad 1)
 --   (prop_esp)                   every object around her: name, id, place and offset from her; xyz_save_key writes the whole list to vise.log
 --   ESP.circles() / circles_clear()      a circle on the map around every small bank (redzone_esp)
 --   ESP.borders                  true = the borders of the small banks are shown
@@ -39,6 +40,7 @@ Debug.SETTINGS = {
 	prop_esp = true, -- DEBUG ESP: every prop around you with its name, id, place and offset from you. switched in the ESP menu (Numpad +); not in INSTALL_RELEASES
 	prop_esp_range = 15.0, -- metres around you (1 to 100) until you change it in the ESP menu
 	xyz_save_key = "MULTIPLY", -- Numpad *: writes all these numbers, and every prop, to vise.log, ready to paste
+	vehicle_log_key = "NUMPAD1", -- VEHICLE LOGGER: in any vehicle, at the wheel or beside the driver, Numpad 1 (Num Lock on) writes everything the game tells about it to vise.log. "" = off
 	debug_key = "F10", -- shows / hides the boundary debug overlay
 	redzone_esp = false, -- DEBUG ESP: all-bank test circles only; KEEP DISABLED. Active red-zone blip/circle is separate and MUST remain enabled.
 	show_officer_count = true, -- DEBUG (true/false): "1/3 officers" on the screen during the first bank. Set false when you are done testing
@@ -1750,11 +1752,207 @@ end
 
 -- ===== 3. THE SMALL BANKS: borders, circles on the map =====
 -- debug overlay: every boundary around the nearest vault, drawn as dotted outlines (CFG.debug_key)
+-- VEHICLE LOGGER (wished by the owner, build .269). Only reads, a few questions a frame, and writes at most four lines a frame (VISE takes 16). Every line begins with "VEHICLE n |". The names of the slots and
+-- of the models are from Kerosene (data/vehicle_parts.txt, data/vehicles.txt, MIT License): the game itself only knows numbers.
+local VL = { n = 0, queue = {} :: { any }, lines = {} :: { string }, car = nil :: any }
+VL.SLOTS = [[
+1324C9DA=Engine;3A25339A=Brakes;03BC4FB4=Transmission;E6DE018F=Suspension;CF237743=Nitrous / Boost;FB1F80FF=Engine Tune;76694229=Body Armour;C496B855=Tyre Armour;9C0E774C=Weight;
+473253EA=Drivetrain;DA2AA669=Induction;BA5DEDEE=Air Intakes;8A4A3454=Race Prep;46E7A30F=Pro Builds;235E97C9=Air Filter;3BE36A74=Camshafts;21637767=Cooling;895FE9CB=Cylinder Head;
+3850B474=Performance Exhaust;8A9ADBB6=Exhaust Manifold;53964537=Fuel System;6D5207FA=Ignition;845694EE=Intake Manifold;2B3E2378=Pistons;EFF9F698=Valves;975AC445=Rims;
+70CC453C=Wheel Size;011A656D=Wheel Size (Front);F58F0E57=Wheel Size (Rear);39D5E253=Rim Size;C603838C=Rim Size (Front);8CBB1281=Rim Size (Rear);AFF34718=Wheel Width;
+5B3D6626=Wheel Width (Front);3E67C803=Wheel Width (Rear);22102152=Camber;F75A745A=Camber (Front);96C92330=Camber (Rear);2709D15C=Track Width;45331854=Track Width (Front);
+7C20A488=Track Width (Rear);6132676B=Rim Offset;53C722E4=Rim Offset (Front);3DB98196=Rim Offset (Rear);8B99C9BC=Wheel Spacing;E2CC7268=Wheel Spacing (Front);
+79259AC6=Wheel Spacing (Rear);5DABD1FE=Ride Height (Front);D2BA6A19=Ride Height (Rear);90C4FF07=Tires;113E14BB=Tires (Rear);17937B6A=Tire Sidewall;892F1B11=Tire Tread;
+40665BB5=Tire Grip;BCBDA116=Tire Removal;1E262ED5=Tire Lettering;07BE9004=Center Caps;9A861297=Rim Cap Stickers;607F6345=Rim Livery;E3BFB1AC=Rim Colorway;9377C44B=Factory Rims;
+69916BD7=Rim Paint Type;814A6407=Brake Discs;E2F7859B=Calipers;DDB76582=Caliper Stickers;EC1EC086=Caliper Angle (Front);13A1A102=Caliper Angle (Rear);7280F71F=Brake Sets;
+FDB508CB=Primary Paint;96853611=Secondary Paint;5A3D8325=Pearlescent / Third Paint;E2A9482F=Fourth Paint;CA4430C4=Fifth Paint;6111A819=Primary Premix;0EE0D415=Secondary Premix;
+AF7C31EC=Third Premix;6B7CD98D=Fourth Premix;FCC27E2B=Fifth Premix;45080836=Factory Paint;1B060A0C=Paint Type;805D8F10=Livery / Wrap;46268FEE=Livery Layer 2;D2D6ADDC=Trim;
+CA4AD6F8=Stickers;22C10B34=Sticker;FA976E8F=Partner Tags;316CE5E1=Boat Name;1A98695D=Boat Number;CBA0B672=Boat Number Removal;578DE5E6=Sign Colour;0DE015EA=Emergency Number;
+D73595A6=Flight Number;2F888063=Taxi Number;9DC13F7C=Train Number;62193769=Bus Route Signs;87367F06=Dealer Window Banner;6C5A65DF=Dealer Price Sticker;0E13A5CB=Dealer Window Sticker;
+A8729566=Headlight Stickers;39352203=Outboard Stickers;7FB0F9CC=Train Route Signs;655AFDAE=Truck Back Stickers;573F2FF0=Warning Stickers;5D86BFB4=L Plate;B341236F=Side Window Stickers;
+AE6293FD=Windscreen Stickers;574AC2CD=Rear Window Stickers;6AE72F96=Sun Strip;9128A436=Rear Window Decal (Pickup);12E67559=Rear Window Decal (Small);9D8534A4=Rear Window Decal (Medium);
+90F3C780=Rear Window Decal (Large);24976C6B=Rear Window Decal (Full);129C95B7=Bike Colorway;F7BA2819=Bike Engine Colorway;A111027A=Bike Exhaust Colorway;19B52CA7=Bike Trim Colorway;
+EE4632B2=Boat Paint Layout;32E44EFB=Aero Cover Stickers;2B768E01=Badge Stickers;97B2584C=Spoiler Stickers;D1588A4A=Sticker Pack;659DA09B=Hood;B55E9119=Trunk;E7A4B1F5=Front Bumper;
+8D48FD33=Rear Bumper;A0E3AB7F=Side Skirts;8CB81681=Spoiler;EF9F3DC2=Fenders;BC96A7E5=Roof;87C4912B=Doors;F6A0EA1C=Aero;EE6777A4=Aerials;7057084C=Bull Bars;661831AD=Snorkel;
+8D608FF1=Towing;1C9DD6FE=Truck Bed;D450D996=Cargo;6A3DB192=Curb Feelers;3F7F3587=Badges;A49E0F7D=Plaques;80116E55=Exhaust;2A1B3FE0=Exhaust Flames;232D2B5F=Exterior Props;
+63E56DDF=Bodywork;A657751C=Chassis;11AF89BA=Styling;BF7DCC43=Windows;E03DFE17=Factory Suspension;5A6D7716=Factory Truck Bed;1E614435=Headlights;439FDDAC=Rim Lights;253270AB=Roof Lights;
+4149E54F=Bed Lights;1EAD7C99=Headlight Tint;95786AEB=Tail Light Tint;A3F3538A=Searchlight;75139CD6=Window Tint (Front);1466F110=Windscreen Tint;312AAB15=Window Tint (Rear);
+40C38113=Rear Windscreen Tint;8148C386=Window Tint Layout;A008B82C=Window Tint 1;8ECA95B0=Window Tint 2;A6C3459D=Window Tint 3;8FA5BFC6=Factory Window Tint;216993EA=Interior;
+F977AF0D=Seats;74D5E091=Steering Wheel;6EFC5677=Steering Wheel Stickers;4C41A65E=Steering Rack;172FEB5A=Speakers;6E24E5B7=Radio;AC89920D=Interior Props;FC3062EC=Door Props;
+3C382D35=Engine Bay Colorway;FB653F49=Engine Bay Layout;7E462AEC=Interior Colorway;3957BE3F=Interior Layout;8C570222=Tracker;290F4879=Sirens;89FF4ACF=Interior Sirens;3DF45510=Light Bar;
+6BB95519=Siren Sound;A622A940=Plate Text;5F2AC772=Plate Style;DCCA0177=Animscript Boat Radar;6DA00764=Animscript Boat Wind;EEBEF1A2=Damage Scale;18824E6B=Dirt;3BA81545=Flag;
+3BE4D2CC=Rental;F634926D=Spec Level;C120C701=Taxi Ads Anim;C6475E18=Taxi Ads Disable Slots;D71712C2=Taxi Ads Static;75939B79=Wear;5F826643=Wear Lock;]]
+VL.MODELS = [[
+216cstreamer airbus airgator airmule airtug akane aleutian allander alvinov1 ambulance ambulance2 animus apc aphid arcturus asterope2 astron avarus azure baletrailer baller2 baller8 
+bandito banshee benson bfinjection4 biff bison bison1800 bison3800 bison4 bison900 blade500 blast blazer4 blista2 bmx bobcatxl bogan bombora boxville brigade buccaneer buffalo buffalo6 
+bulldozer burrito bus2 bus2_dmg bus2_frag buzzard caddy caddy2 calder caracara4x4 carbonizzare carbonrs cargobob cavalcade3 chavosxs cheetah2 chino clarion cliffhanger coach coastguard 
+comet7 cometretro contender coquette coquette2 coquette4 crake crane crawler cretacean cruiser crusher cypher declasse500 devanity deviant dibnah digger dinghy dodo dominator 
+dominator7 dominator9 dominatorbuggy dominatorclassic dorado double drafter dubsta dump duster duster2 dzy200 dzy80 eboost elegy emerus emperor enduro erode esskey fcr feroci firetruk2 
+flatdeck forklift fortune fr36 freight freightcar freightgrain freighttrailer furia furrowtc2350 futo ganado gauntlet4 gauntlet5 golfcarthotrod graintrailer granger granger3600lx 
+gresleyxt greta grouse growler guardiantx2 hauler hellion hemming hermes hustler impaler5 impaler6 infernus2 inflatableflamingo inflatabletowring intruder iota italirsx jet jet2 
+journey jubilee jugular kamacho kayak landstalker2 lasso lazer lectro lombike lowline lurepredator mallard mambagt mammatus manana manchez marquis marshall maverick mb210 meritlx mesa 
+metromule metrotrain2 minivan mobilityscooter montagne montagnepu montagnexl moocher muckspreader mule neon nepa nightblade2 nimbe nimbus outlaw packer paragon parkland patriot3 
+penumbra penumbraff phantom3 phoenix picador pmp700 polmav pontoon primo pulsebike quadtrailer ragno raiden rancher rebel reblagts reclaimer reclaimerclassic rentalbus rhino rhode 
+riata riataclassic ridgway riot ripley rubble ruiner rumpo sanchez sandking_4dr sandkingxt schafter3 schafters schutzen scorcher seacab seaenchantress seashark seasparrow sedna 
+sentinelclassic2 sfb1000 shamal shasa shifter shuttle skivvy slamvan sovereign107 speeder700gt speedo sprayer spreader spritz squalo stallion stanier stanier55 stanierg2 stockade sugoi 
+sultan sungrazer supervolito swamp swift taco tailgater2 tankercar tao telehandler tempesta thrax tiptruck torlan toros towtruck tractor2 traileradvert trailerbaggage1 trailerbaggage2 
+trailerboats1 trailerboats2 trailerboats3 trailerboats4 trailerboats5 trailerbox trailercar trailerfood trailerfuel trailergenerator trailergooseneck trailerjetfuel trailerlivestock 
+trailermotorbike trailers trailersmall trailersmoker trailertip traileruld1 traileruld2 trailerwyman train traincar2 transgressor tribike trotter tulip tulip2 valkyrie vamos vectre 
+verus vigero3 vitello vivanite volatus voyager vstr walton wastelander wheelchair willard windsor2 woodland wymankitcar xls yakuruna yosemite yosemite1500 youga2 yougaxl zion2 zombieb 
+zorrusso ]]
+VL.YES = { "IS_VEHICLE_ON_ALL_WHEELS", "GET_IS_VEHICLE_ENGINE_RUNNING", "IS_VEHICLE_STOLEN", "IS_VEHICLE_ON_FIRE", "IS_VEHICLE_WRECKED", "IS_BIG_VEHICLE", "DOES_VEHICLE_HAVE_WEAPONS", "IS_VEHICLE_ATTACHED_TO_TRAILER",
+	"GET_VEHICLE_TYRES_CAN_BURST", "_IS_LAW_ENFORCEMENT_VEHICLE", "IS_VEHICLE_SIREN_ON", "_DOES_VEHICLE_HAVE_A_SEARCHLIGHT", "IS_VEHICLE_SEARCHLIGHT_ON", "GET_IS_LEFT_VEHICLE_HEADLIGHT_DAMAGED",
+	"GET_IS_RIGHT_VEHICLE_HEADLIGHT_DAMAGED", "_IS_VEHICLE_OF_HIGH_CLASS", "_IS_VEHICLE_BEAT_UP", "_GET_VEHICLE_WHEELS_CAN_BREAK", "_ARE_ALL_VEHICLE_WINDOWS_UNBROKEN", "_IS_VEHICLE_TREATED_AS_MISSION",
+	"_GET_IS_VEHICLE_SCRIPT_CONTROLLED" }
+VL.NUMBERS = { { "top speed m/s (the game's estimate)", "GET_VEHICLE_ESTIMATED_MAX_SPEED", "f32" }, { "grip of the wheels", "_GET_VEHICLE_WHEEL_TRACTION", "f32" }, { "engine health", "GET_VEHICLE_ENGINE_HEALTH", "f32" },
+	{ "body health", "GET_VEHICLE_BODY_HEALTH", "f32" }, { "tank health", "GET_VEHICLE_PETROL_TANK_HEALTH", "f32" }, { "gears", "_GET_NUM_AVAILABLE_VEHICLE_GEARS", "i32" }, { "class", "GET_VEHICLE_CLASS", "u32" },
+	{ "doors", "GET_NUMBER_OF_VEHICLE_DOORS", "i32" }, { "passengers at most", "GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS", "i32" }, { "name", "_GET_VEHICLE_NAME_HASH", "u32" }, { "layout", "GET_VEHICLE_LAYOUT_HASH", "u32" },
+	{ "headlight state", "_GET_HEADLIGHT_STATE", "u32" } }
+local function vl_ask(name: string, sig: string, ...: any): any
+	local ok, a, b = pcall(vise.native.call, name, sig, ...)
+	if ok then return a, b end
+	return nil
+end
+local function vl_say(text: string): () VL.lines[#VL.lines + 1] = string.format("VEHICLE %d | %s", VL.n, text) end
+local function vl_num(v: any): string
+	if type(v) ~= "number" then return v == nil and "no answer" or tostring(v) end
+	if v == math.floor(v) then return math.abs(v) >= 65536 and string.format("0x%08X", v % 4294967296) or string.format("%d", v) end
+	return string.format("%.4f", v)
+end
+-- pieces of one list, as many as fit into a line
+local function vl_list(what: string, t: { string }): ()
+	local line = ""
+	for _, s in t do
+		if #line + #s > 190 then
+			vl_say(what .. ": " .. line)
+			line = ""
+		end
+		line ..= (line == "" and "" or ", ") .. s
+	end
+	if line ~= "" then vl_say(what .. ": " .. line) end
+end
+function ESP.vehicle_log(): boolean
+	local me = nat(N.PLAYER_PED_ID)
+	if not me or #VL.queue > 0 then return false end
+	local car = vl_ask("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
+	if type(car) ~= "string" or not vise.native.handle_valid(car) or nat(N.ENTITY_EXISTS, car) ~= true then return false end
+	VL.n += 1
+	VL.car = car
+	local Q = VL.queue
+	Q[#Q + 1] = function()
+		local key = "0x" .. string.upper(string.sub(tostring(nat(N.GET_ENTITY_MODEL, car)), 3))
+		local name = "not in the list"
+		for m in string.gmatch(VL.MODELS, "%S+") do if "0x" .. string.upper(string.sub(tostring(vise.mm3_64(m)), 3)) == key then name = m break end end
+		VL.name = name
+		local buf = buffer.create(64)
+		local len = tonumber(vl_ask("VISE::_GET_VEHICLE_PLATE_TEXT", "h,buf,i32->i32", car, buf, 64)) or 0
+		local plate = len > 0 and string.match(buffer.readstring(buf, 0, math.min(len, 32)), "^[%w%s%-]+") or "?"
+		local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+		vl_say(string.format("model %s, key %s, plate %s, at %.2f, %.2f, %.2f, heading %.1f degrees, %.0f km/h", name, key, plate, tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0,
+			math.deg(tonumber(nat(N.GET_ENTITY_HEADING, car)) or 0.0), (tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) * 3.6))
+		local a, b = buffer.create(32), buffer.create(32)
+		pcall(vise.native.call, "0x2FAB58182347222A", "u64,buf,buf->", key, a, b) -- MISC::GET_MODEL_DIMENSIONS
+		local w, l, h = buffer.readf32(b, 0) - buffer.readf32(a, 0), buffer.readf32(b, 4) - buffer.readf32(a, 4), buffer.readf32(b, 8) - buffer.readf32(a, 8)
+		vl_say(string.format("size %.2f m wide, %.2f m long, %.2f m high; one of our DQ cruisers: %s", w, l, h, DeathSquad.ours ~= nil and DeathSquad.ours[car] ~= nil and "yes" or "no"))
+	end
+	Q[#Q + 1] = function()
+		local t = {}
+		for _, q in VL.NUMBERS do t[#t + 1] = q[1] .. " = " .. vl_num(vl_ask("VEHICLE::" .. q[2], "h->" .. q[3], car)) end
+		vl_list("numbers", t)
+	end
+	Q[#Q + 1] = function()
+		local yes, no, none = {}, {}, {}
+		for _, q in VL.YES do
+			local v = vl_ask("VEHICLE::" .. q, "h->b", car)
+			local L = v == true and yes or v == false and no or none
+			L[#L + 1] = string.lower((string.gsub(q, "^_", "")))
+		end
+		vl_list("yes", yes)
+		vl_list("no", no)
+		vl_list("no answer", none)
+	end
+	Q[#Q + 1] = function()
+		local t = {}
+		for s = -1, 14 do
+			local p = vl_ask("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", car, s)
+			if type(p) == "string" and vise.native.handle_valid(p) and nat(N.ENTITY_EXISTS, p) == true then t[#t + 1] = string.format("%d %s (%s)", s, p == me and "you" or "somebody", tostring(nat(N.GET_ENTITY_MODEL, p))) end
+		end
+		vl_list("seats taken (-1 = the wheel)", t)
+		t = {}
+		for d = 0, 5 do
+			local v = vl_ask("VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", car, d)
+			if type(v) == "number" then t[#t + 1] = string.format("%s %.2f", ({ "front left", "front right", "rear left", "rear right", "hood", "trunk" })[d + 1], v) end
+		end
+		vl_list("doors open (0 to 1)", t)
+		t = {}
+		for w = 0, 7 do t[#t + 1] = string.format("%d %s", w, vl_ask("0x0522993D57192214", "h,i32,b->b", car, w, false) == true and "FLAT" or "ok") end
+		vl_list("tyres", t)
+	end
+	Q[#Q + 1] = function() -- the handling fields VISE knows, each with its value
+		local t, buf = {}, buffer.create(64)
+		for i = 0, (tonumber(vl_ask("VISE::_GET_VEHICLE_HANDLING_FIELD_COUNT", "->i32")) or 0) - 1 do
+			local hash = tonumber(vl_ask("VISE::_GET_VEHICLE_HANDLING_FIELD_AT", "i32->u32", i)) or 0
+			local len = tonumber(vl_ask("VISE::_GET_VEHICLE_HANDLING_FIELD_NAME_AT", "i32,buf,i32->i32", i, buf, 64)) or 0
+			local has, v = vl_ask("VISE::_GET_VEHICLE_HANDLING_F32", "h,u32->b,f32", car, hash)
+			t[#t + 1] = (len > 0 and buffer.readstring(buf, 0, math.min(len, 63)) or vl_num(hash)) .. " = " .. (has == true and vl_num(v) or "not on this one")
+		end
+		vl_list("handling", t)
+	end
+	Q[#Q + 1] = function()
+		local kit = tonumber(vl_ask("VISE::_GET_VEHICLE_MOD_KIT_HASH", "h->u32", car)) or 0
+		local groups = kit ~= 0 and tonumber(vl_ask("VISE::_GET_VEHICLE_MOD_KIT_GROUP_COUNT", "u32->i32", kit)) or 0
+		local items = 0
+		for g = 0, math.min(groups, 400) - 1 do items += tonumber(vl_ask("VISE::_GET_VEHICLE_MOD_KIT_ITEM_COUNT", "u32,i32->i32", kit, g)) or 0 end
+		vl_say(string.format("mod kit 0x%08X: %d groups, %d parts to choose from", kit, groups, items))
+		local t = {}
+		local n = tonumber(vl_ask("VISE::_GET_VEHICLE_PART_COUNT", "h->i32", car)) or 0
+		for i = 0, math.min(n, 120) - 1 do t[#t + 1] = string.format("%08X", tonumber(vl_ask("VISE::_GET_VEHICLE_PART_ID_AT", "h,i32->u32", car, i)) or 0) end
+		vl_list(n .. " parts of the body", t)
+	end
+	-- what is fitted in every slot of the mod shops, 20 slots a frame
+	local all, got = {}, {}
+	for s in string.gmatch(string.gsub(VL.SLOTS, "\n", ""), "[^;]+") do all[#all + 1] = s end
+	for from = 1, #all, 20 do
+		Q[#Q + 1] = function()
+			for i = from, math.min(from + 19, #all) do
+				local hash, name = string.match(all[i], "^(%x+)=(.+)$")
+				local slot = hash and tonumber(hash, 16)
+				local v = slot and tonumber(vl_ask("VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, slot)) or 0
+				if v ~= 0 and v ~= 0xFFFFFFFF and v ~= slot then got[#got + 1] = string.format("%s %08X", name, v) end
+			end
+			if from + 20 > #all then
+				vl_list(string.format("fitted (%d of %d slots)", #got, #all), got)
+				vl_say("end of the list")
+				Notice.show("vehicle_logged", VL.name)
+			end
+		end
+	end
+	return true
+end
+local function vl_tick(): () -- every frame: one question block, up to four lines
+	local key = CFG.vehicle_log_key
+	if CFG.debug_esp == true and type(key) == "string" and key ~= "" and SLOW.key_just(key) then
+		if not ESP.vehicle_log() and #VL.queue == 0 then Notice.show("vehicle_none") end
+	end
+	local f = table.remove(VL.queue, 1)
+	if f then
+		if VL.car and nat(N.ENTITY_EXISTS, VL.car) == true then
+			local ok, why = pcall(f)
+			if not ok then vl_say("this part failed: " .. tostring(why)) end
+		else VL.queue = {} end
+	end
+	for _ = 1, 4 do
+		local l = table.remove(VL.lines, 1)
+		if not l then break end
+		if LOGS then log_(l) end
+	end
+end
 function ESP.overlay(nearest_vault: any): ()
 	xyz_start(nearest_vault)
 	props_start()
 	Core.each_frame(function(dt: number) -- VISE allows eight ticks, all are taken
 		xyz_tick(dt)
+		vl_tick()
 		if CFG.debug_esp == true then ESP.menu_tick(dt or 0.0) end
 		if CFG.debug_esp == true and SLOW.key_just(CFG.debug_key) then
 			ESP.borders = not ESP.borders
@@ -2501,6 +2699,8 @@ end
 -- its notices
 Notice.LIST.esp_on = { text = "DEBUGGER: ON.", seconds = 3, native = true }
 Notice.LIST.esp_off = { text = "DEBUGGER: OFF.", seconds = 3, native = true }
+Notice.LIST.vehicle_logged = { text = "Vehicle written to vise.log: %s", seconds = 3, native = true }
+Notice.LIST.vehicle_none = { text = "Vehicle log: you are in no vehicle.", seconds = 3, native = true }
 Notice.LIST.xyz_saved = { text = "Positions written to vise.log.", seconds = 3, native = true }
 Notice.LIST.doors_scanned = { text = "Door scan: %d doors within %d m, %d new. The list is in vise.log.", seconds = 8, native = true }
 Notice.LIST.doors_no_scan = { text = "The door scan is not available in this build.", seconds = 8, native = true }
