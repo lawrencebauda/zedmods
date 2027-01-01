@@ -8,7 +8,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 255 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
-> **Version warning:** the published [`RELEASE` page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) still contains **build 229**, not the current **build 255**. Until a build 255 release ZIP is attached, download the repository ZIP from the green **Code** menu → **Download ZIP**, then install only the `INSTALL_RELEASES/` folder inside it. Do not use the old `RELEASE` download or install `DEVELOPMENT`.
+> **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -30,11 +30,17 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
    Choose **Replace** if Windows asks.
 4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
 
-<details>
-<summary>Verify the build 255 download</summary>
+### Verify the official download
 
-A SHA-256 checksum has not been published for the build 255 archive yet. The checksum shown in the older `RELEASE` notes belongs to build 229 and must not be used to verify build 255. A checksum can be added here when the build 255 archive is published.
-</details>
+**File:** `ZED_MOD.zip`  
+**Build:** `2027-01-01.255`  
+**SHA-256:**
+
+```text
+31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
+```
+
+Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum does not match exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
 
 **Two versions of the mod** are in this repo, install only one:
 
