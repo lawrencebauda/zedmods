@@ -258,7 +258,7 @@ return {
 		zone_return = true,
 		zone_return_stars = 5,
 		zone_return_seconds = 30.0,
-		zone_return_cruisers = 4,
+		zone_return_cruisers = 3,
 		zone_big_chase_cruisers = 6,
 		zone_big_chase_again = 30.0,
 		zone_big_chase_distance = 100.0,

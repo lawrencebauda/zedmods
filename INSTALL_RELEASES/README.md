@@ -2,7 +2,7 @@
 
 A bank robbery expansion for **Grand Theft Auto VI single-player**, built for **VISE**. It adds eight small-bank robberies, the Sinfrontera National Bank heist, a persistent equipment system, and a Tactical Response Unit that responds to robberies and pursues you.
 
-This guide is for the player-ready package in this folder: **build 2027-01-01.251**.
+This guide is for the player-ready package in this folder: **build 2027-01-01.252**.
 
 > **Important version note:** the older GitHub release named [RELEASE](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) contains build **229**. The current INSTALL_RELEASES folder on main contains build **251**. Do not mistake the older release archive for this newer package.
 
@@ -82,7 +82,7 @@ The response is designed around detection and pursuit:
 
 ## What changed since the old RELEASE build
 
-The previous RELEASE tag was build **229**. The current player package is build **2027-01-01.251**. The changes since that build are broader than a simple file rename.
+The previous RELEASE tag was build **229**. The current player package is build **2027-01-01.252**. The changes since that build are broader than a simple file rename.
 
 | Area | What changed in the newer package |
 | --- | --- |
@@ -158,7 +158,7 @@ You must have reached the appropriate story progression to access Yasmani's shop
 
 The player-ready files are the ones inside **INSTALL_RELEASES**. Do not install DEVELOPMENT alongside them.
 
-The RELEASE page is the older build 229 archive. The current repository folder is build 251. When a standalone build 251 ZIP is attached to a GitHub release, use that release asset. GitHub's automatically generated **Source code (zip)** and **Source code (tar.gz)** downloads are not the packaged player build.
+The RELEASE page is the older build 229 archive. The current repository folder is build 252. When a standalone build 252 ZIP is attached to a GitHub release, use that release asset. GitHub's automatically generated **Source code (zip)** and **Source code (tar.gz)** downloads are not the packaged player build.
 
 ## How to play
 

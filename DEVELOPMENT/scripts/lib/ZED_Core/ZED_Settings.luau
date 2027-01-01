@@ -380,7 +380,7 @@ return {
 		zone_return = true, -- THE 8 SMALL BANKS: you did not lose the stars of the first chase and reach zone_return_stars: new cruisers come after you, near you and out of your sight; false = only the first ones
 		zone_return_stars = 5, -- ... from this many stars on, until all your stars are gone (1 to 5)
 		zone_return_seconds = 30.0, -- ... one new cruiser in this many seconds
-		zone_return_cruisers = 4, -- ... never more than this many cruisers with officers after you at once
+		zone_return_cruisers = 3, -- ... never more than this many cruisers with officers after you at once: the next one only comes when one of them is out (0 to 12)
 		zone_big_chase_cruisers = 6, -- BIG BANK only: once the chase has left the bank, at most this many cruisers are after you
 		zone_big_chase_again = 30.0, -- BIG BANK only: ... and only one new cruiser in this many seconds. Back at the bank the usual numbers count again
 		zone_big_chase_distance = 100.0, -- BIG BANK only: "left the bank" = further away from it than this many metres

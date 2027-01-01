@@ -995,7 +995,7 @@ function Squad.comeback(Z: any, her: any, dt: number): boolean
 		A.look = 1.0
 		A.live = make_room(Z, x, y, z)
 	end
-	return stars > 0 and A.live < math.clamp(math.floor(tonumber(CFG.zone_return_cruisers) or 4), 0, 12) and sent_t >= math.max(5.0, tonumber(CFG.zone_return_seconds) or 30.0)
+	return stars > 0 and A.live < math.clamp(math.floor(tonumber(CFG.zone_return_cruisers) or 3), 0, 12) and sent_t >= math.max(5.0, tonumber(CFG.zone_return_seconds) or 30.0)
 end
 
 end
