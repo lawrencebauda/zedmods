@@ -88,7 +88,7 @@ function NPC.guard_gun(G: any, name: string): ()
 		if G.holds ~= w then
 			G.holds = w
 			G.holds_n = (G.holds_n or 0) + 1
-
+			
 		end
 		G.bare = 0.0
 		return
@@ -104,7 +104,7 @@ function NPC.guard_gun(G: any, name: string): ()
 		G.given = (G.given or 0) + 1
 		local okg, took = pcall(vise.native.call, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", G.e, gun, 1)
 		pcall(vise.native.call, "WEAPON::_SET_PED_INFINITE_AMMO_ALL", "h,b->", G.e, true)
-
+		
 	end
 end
 
@@ -114,14 +114,14 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	if NPC.wounded(G.e, G, ped) then
 		if G.lies and not G.lies_said then
 			G.lies_said = true
-
+			
 		end
 		G.wait_t = math.max(0.0, (G.wait_t or 0.0) - 0.3)
 		return
 	end
 	if K.calm and K.blind then
 		if G.mode ~= "post" then
-
+			
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", G.e, false)
 			if G.firm then
 				G.firm = nil
@@ -167,7 +167,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 		local okc, why = pcall(vise.native.call, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", G.e, ped, 0, 16, 0, 0)
 		G.told_n = (G.told_n or 0) + 1
 		if G.fell then G.fell_told = true end
-
+		
 		G.mode, G.lost = "engaged", 0.0
 		return
 	end
@@ -178,7 +178,7 @@ function NPC.guard_hunt(ped: any, G: any, K: any, x: number, y: number, z: numbe
 	if G.mode ~= "looks" and G.last then
 		G.mode = "looks"
 		local oki, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", G.e, G.last.x, G.last.y, G.last.z, 0, 0)
-
+		
 	end
 end
 
@@ -324,7 +324,7 @@ local function evac_alert_guard(bank_index: number, v: any, guard: string): ()
 	for _ in pairs(NPC.guards) do n += 1 end
 	NPC.guards[guard] = { e = guard, bank = bank_index, home = { x = x, y = y, z = z, h = h }, name = "guard " .. n .. " of bank " .. bank_index, look = 0.3,
 		last = v.door and { x = v.door.x, y = v.door.y, z = v.door.z } or nil }
-
+	
 end
 function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: number, dt: number): ()
 	if next(NPC.guards) == nil then
@@ -354,7 +354,7 @@ function NPC.guards_tick(ped: any, x: number, y: number, z: number, stars: numbe
 			NPC.guards[guard] = nil
 			pcall(vise.native.call, "PED::SET_PED_KEEP_TASK", "h,b->", guard, false)
 			Animation.act(guard, { settle = true, scenario = "stand_guard_unarmed", spot = G.way <= 45.0 and G.home or nil })
-
+			
 		end
 	end
 end
@@ -372,7 +372,7 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if hero then
 		if not E.hero then
 			E.hero = true
-
+			
 		end
 		return
 	end
@@ -391,12 +391,13 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 		inside = (px - cx) ^ 2 + (py - cy) ^ 2 <= 30.0 * 30.0
 	end
 
+	
 	if not inside then return end
 	if evac_on_floor(ped) then return end
 	if evac_is_exempt(ped) then evac_alert_guard(bank_index, v, ped) return end
 	if CFG.civilian_evacuation ~= true or E.count >= (CFG.civilian_evacuation_max_peds or 64) then return end
 	local state = { check = 0.0, teller = teller, duck = teller and math.random() < NPC.DUCK }
-
+	
 	evac_begin(ped, state)
 	E.peds[ped] = state
 	E.count += 1
@@ -525,7 +526,7 @@ function NPC.evacuate(bank_index: number): ()
 		scan_turn = false,
 		zone_scan_index = 1,
 	}
-
+	
 	evac_scan_bank(bank_index)
 end
 
@@ -537,14 +538,14 @@ function NPC.evac_scan_pool(bank_index: number): boolean
 	local ok_count, count = pcall(vise.native.call, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
 	if not ok_count or type(count) ~= "number" then
 		NPC.evac_pool_ok = false
-
+		
 		return false
 	end
 	count = math.floor(count)
 	if count <= 0 then return true end
 	if NPC.evac_pool_ok == nil then
 		NPC.evac_pool_ok = true
-
+		
 	end
 	local cx, cy = SLOW.center(v, "bank")
 	local radius = math.max(40.0, (SLOW.heist and SLOW.heist.zones and SLOW.heist.zones[bank_index] and SLOW.heist.zones[bank_index].r or 0.0) + 15.0)
@@ -585,7 +586,7 @@ function NPC.evac_tick(dt: number): ()
 					end
 				end
 				NPC.evac[bank_index] = nil
-
+				
 				table.clear(NPC.evac_fallen)
 				continue
 			end
@@ -601,7 +602,7 @@ function NPC.evac_tick(dt: number): ()
 					E.window_logged = true
 					local guards = 0
 					for _ in pairs(NPC.guards) do guards += 1 end
-
+					
 				end
 				if NPC.evac_scan_pool(bank_index) then
 
@@ -741,22 +742,22 @@ function NPC.witness_tick(ped: any, dt: number): boolean
 		W = NPC.case_new(cx, cy, stars)
 		W.vi = vi
 		NPC.witness = W
-
+		
 	end
 	local what = NPC.case_tick(W, ped, seen, stars, dt)
 	if what == "through" then
 
 		W.reported = true
 		T.fires[vi] = T.fires[vi] or 1.2
-
+		
 	elseif what == "stopped" then
 		NPC.witness = nil
 		S.reported = false
-
+		
 		return false
 	elseif what == "nobody" then
 		NPC.witness = nil
-
+		
 		return false
 	end
 	return true
@@ -1042,14 +1043,14 @@ function NPC.sit_pose(n: any, L: any): ()
 		local _, _, z1 = nat(N.GET_ENTITY_COORDS, L.e, true)
 		local low = h1 ~= nil and h1 < (L.stand or 0.65) - 0.15
 		LOGN.n = 0
-
+		
 		if low or (h1 == nil and on2) then
 			NPC.SIT.way = w
 			L.sit = w < 4
 			return
 		end
 	end
-
+	
 end
 function NPC.sit_again(n: any, L: any, now: boolean?): ()
 	if not L.sit or not L.dh or not NPC.ok(L.e) then return end
@@ -1112,7 +1113,7 @@ function NPC.spawn(ped, n: any): ()
 	pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", key)
 	if L.e then SLOW.MINE[L.e], L.old = true, nil end
 	LOGN.n = 0
-
+	
 	if L.e and P.live[n] ~= L then
 		SLOW.kill(L.e, true)
 		return
@@ -1206,7 +1207,7 @@ function NPC.speak_tick(ped: any, dt: number): ()
 		if V.good ~= V.asked then
 			V.good = V.asked
 			pcall(vise.storage.set, "guard_line", V.good)
-
+			
 		end
 		V.who, V.asked = nil, nil
 		return
@@ -1214,7 +1215,7 @@ function NPC.speak_tick(ped: any, dt: number): ()
 	V.n += 1
 	if V.n > 24 then
 		V.who, V.asked = nil, nil
-
+		
 		return
 	end
 	if V.good and V.n <= 2 then V.asked = V.good else V.i = V.i % #V.ways + 1 V.asked = V.i end
@@ -1259,7 +1260,7 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 		L.asked = true
 		T.told += 1
 		LOGN.n = 0
-
+		
 	end
 	local how = SLOW.gar_call("0x14C1554868ED714E", "h,h->b", L.e, ped) == true and "greeting"
 		or SLOW.gar_call("0x1991F7DB3CDE4539", "h,h->b", L.e, ped) == true and "provocation" or nil
@@ -1267,7 +1268,7 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 	if how and (L.resp ~= how or (line ~= 0 and L.line ~= line)) then
 		T.told += 1
 		LOGN.n = 0
-
+		
 		L.line = line
 	end
 	L.resp = how
@@ -1288,7 +1289,7 @@ function NPC.eye_reset(why: string): ()
 	E.alarm, E.who, E.count, E.dead, E.grace, E.seen_t, E.shot = nil, nil, 0, {}, nil, 0.0, 0.0
 	E.case, E.last, E.stir = nil, nil, nil
 	LOGN.n = 0
-
+	
 end
 
 NPC.FLOOR = 1.3
@@ -1323,7 +1324,7 @@ function NPC.rise_step(n: any, L: any, way: number): ()
 				return NPC.rise_step(n, L, way + 1)
 			end
 			LOGN.n = 0
-
+			
 			L.risen = true
 		end })
 end
@@ -1339,7 +1340,7 @@ function NPC.rise(n: any, L: any, why: string): boolean
 		end
 	end
 	LOGN.n = 0
-
+	
 	NPC.rise_step(n, L, 1)
 	return true
 end
@@ -1412,7 +1413,7 @@ function NPC.apart(ped: any, step: number): ()
 			local x, y = a.x + math.cos(w) * r, a.y + math.sin(w) * r
 			if free(x, y, a.z, a) and SLOW.room_at(x, y, a.z) == room and SLOW.ray(L.e, a.x, a.y, a.z, x + math.cos(w) * 0.3, y + math.sin(w) * 0.3, a.z) == nil then
 				a.x, a.y = x, y
-
+				
 				Animation.act(L.e, { wait = 0.6, pace = 2.0, spot = { x = x, y = y, z = a.z }, order = function(e: any)
 					pcall(vise.native.call, "TASK::TASK_COWER", "h,i32,h,i32->", e, -1, ped, 0)
 				end })
@@ -1441,7 +1442,7 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 			local set = pcall(vise.native.call, "PED::SET_PED_ACCURACY", "h,i32->", L.e, aim)
 			if not L.aim_said then
 				L.aim_said = true
-
+				
 			end
 		end
 	end
@@ -1459,9 +1460,9 @@ function NPC.bank_alarm(again: boolean?): ()
 	if type(site) == "number" and site > 0 and site < 4294967295 then
 		C.native_alarm = true
 		nat({ "0x458EBEB961382E0A", "u32->" }, site)
-
+		
 	else
-
+		
 	end
 end
 function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
@@ -1479,7 +1480,7 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	end
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
-
+	
 	Notice.show("trouble")
 	if not cut then NPC.bank_alarm(loud) end
 	if not cut then
@@ -1516,7 +1517,7 @@ function NPC.eye_quiet(ped): boolean
 	local quiet = sil or NPC.EYE_STUN[w] == true
 	if NPC.EYE.said ~= w then
 		NPC.EYE.said = w
-
+		
 	end
 	return quiet
 end
@@ -1586,7 +1587,7 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 		L.busy, L.go, L.off = true, nil, nil
 		Animation.free(L.e)
 		NPC.let_go(L.e)
-
+		
 	end
 	G.t = if sees then 0.0 else G.t + step
 	if G.t >= NPC.WATCH then
@@ -1609,7 +1610,7 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 				local ok, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", L.e, x, y, z, 0, 0)
 				if not G.said then
 					G.said = true
-
+					
 				end
 			end
 		elseif G.go <= 0 then
@@ -1634,7 +1635,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		NPC.SIGN.inside, NPC.SIGN.told, NPC.SIGN.wait = false, false, nil
 		return
 	end
-
+	
 	if nat(N.SHOOTING, ped) == true then
 		if E.shot <= 0 then E.quiet = NPC.eye_quiet(ped) end
 		E.shot = 0.6
@@ -1651,13 +1652,13 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if not E.alarm and (E.case or witness and home) then
 		if not E.case then
 			E.case = NPC.case_new(-960.0, -1240.0, stars)
-
+			
 		end
 		local what = NPC.case_tick(E.case, ped, witness, stars, step)
 		if what == "through" then
 			NPC.eye_alarm(ped, "reported by a witness", "", nil)
 		elseif what == "stopped" or what == "nobody" then
-
+			
 			E.case = nil
 		end
 	end
@@ -1672,7 +1673,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		E.area_t = 3.0
 		local ok, is = pcall(vise.native.call, "LAW::_IS_TRESPASSING_IN_ANY_AREA", "h,i32->b", ped, 0)
 		local own = ok and is == true
-
+		
 		E.area, E.area_was = own, own
 	end
 
@@ -1695,12 +1696,12 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			L.busy, L.sit = true, nil
 			Animation.free(L.e)
 			LOGN.n = 0
-
+			
 			if E.who == n then E.who, E.grace, E.seen_t, E.away = nil, nil, 0.0, 0.0 end
 			continue
 		end
 		if SLOW.gar_call("0x4BEC7117B045331C", "h,i32->b", L.e, 0) == true or NPC.eye_down(ped, L) then
-
+			
 			L.out, L.go, L.off = true, nil, nil
 			continue
 		end
@@ -1740,7 +1741,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 			if not (P.walk and n.route and #n.route > 0) and not n.chair then NPC.back(n, L) end
 		end
 		local eyes = not free and not L.scared and (guard or n.kind == "office") and d < reach and NPC.sees(L.e, ped, up)
-
+		
 		if eyes then
 			if seen == nil or guard and (NPC.EYE_GUARD[seen.kind] ~= true or d < seen_d) then seen, seen_d = n, d end
 			if guard and L.sit then NPC.rise(n, L, "sees her") end
@@ -1748,7 +1749,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		if guard then NPC.eye_guard(ped, n, L, eyes, x, y, z, ex, ey, ez, step) end
 		if boom and d < 30.0 and not L.fear then
 			L.fear = NPC.BLAST + (guard and 0.0 or 1.0)
-
+			
 		end
 		if L.fear then
 			L.fear -= step
@@ -1784,7 +1785,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		NPC.eye_say(seen, E.count > 1)
 		NPC.SIGN.wait = nil
 		LOGN.n = 0
-
+		
 	elseif E.who then
 		if free then
 			E.away += step
@@ -1803,7 +1804,7 @@ function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	local P = NPC.CROWD
 	NPC.speak_tick(ped, dt)
 	local list = NPC.load()
-
+	
 	if not P.show then return end
 	if SLOW.REST.closed then
 		for n in table.clone(P.live) do NPC.drop(n) end
@@ -1887,9 +1888,9 @@ function NPC.renzu_drop(why: string): ()
 	if Z.req then DeathSquad.unit_adopt(Z.req) end
 	if there(Z.ped) then DeathSquad.erase(Z.ped) end
 	if there(Z.car) then DeathSquad.erase(Z.car) end
-
+	
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
-	Z.spot, Z.dress = nil, nil
+	Z.spot, Z.dress, Z.work = nil, nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -1930,12 +1931,12 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean
 		Z.dress = D
 		Z.coll = rz("MISC::_REQUEST_OUTFIT_COLLECTION", "->i32")
 		if type(Z.coll) ~= "number" or rz("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,i32->b", Z.ped, Z.coll) ~= true then
-
+			
 			return true
 		end
 		D.was = items_of(Z.coll)
 		local was = table.concat(D.was, " ")
-
+		
 		return false
 	end
 	if D.step == "ask" then
@@ -1961,7 +1962,7 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean
 		for _, v in D.was do if BODY_ITEMS[low(v)] and not left[low(v)] then rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.coll, v) end end
 		for _, w in D.take do rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.coll, pair(w)) end
 		if #D.take == 0 or rz("VISE::_LOAD_OUTFIT_COLLECTION", "i32->b", Z.coll) ~= true then
-
+			
 			return true
 		end
 		D.step = "load"
@@ -1973,7 +1974,7 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean
 			rz("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED", "h,h,b->b", Z.ped, D.req, false)
 			D.step, D.t = "check", 0.0
 		elseif D.t > 8.0 then
-
+			
 			return true
 		end
 		return false
@@ -1990,7 +1991,7 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean
 	end
 	local refused = {}
 	for _, w in D.no do refused[#refused + 1] = w.name end
-
+	
 	return true
 end
 local STEP: { [string]: any } = {}
@@ -2002,7 +2003,7 @@ function STEP.none(Z: any, L: any, dt: number, d: number, her: any): ()
 	if d < 9.0 or d < 110.0 and NPC.shown(her, p.x, p.y, p.z + 0.5) then return end
 	local other = rz("0xC9BAE7E4AD0BA2FC", "v3,f32,u64,i32->h", p.x, p.y, p.z, 2.6, "0x0000000000000000", 127)
 	if there(other) then
-
+		
 		Z.full = true
 		return
 	end
@@ -2030,34 +2031,83 @@ function STEP.car(Z: any, L: any, dt: number): ()
 	rz("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", e, true, true)
 	NPC.renzu_safe()
 end
+
+local CAR_SLOTS = [[
+1324C9DA 3A25339A 03BC4FB4 E6DE018F CF237743 FB1F80FF 76694229 C496B855 9C0E774C 473253EA DA2AA669 BA5DEDEE 8A4A3454 46E7A30F 235E97C9 3BE36A74 21637767 895FE9CB 3850B474 8A9ADBB6 53964537
+6D5207FA 845694EE 2B3E2378 EFF9F698 70CC453C 011A656D F58F0E57 39D5E253 C603838C 8CBB1281 AFF34718 5B3D6626 3E67C803 22102152 F75A745A 96C92330 2709D15C 45331854 7C20A488 6132676B 53C722E4
+3DB98196 8B99C9BC E2CC7268 79259AC6 5DABD1FE D2BA6A19 90C4FF07 113E14BB 17937B6A 892F1B11 40665BB5 BCBDA116 1E262ED5 07BE9004 9A861297 607F6345 E3BFB1AC 69916BD7 814A6407 E2F7859B DDB76582
+EC1EC086 13A1A102 7280F71F FDB508CB 96853611 5A3D8325 E2A9482F CA4430C4 6111A819 0EE0D415 AF7C31EC 6B7CD98D FCC27E2B 45080836 1B060A0C 805D8F10 46268FEE D2D6ADDC CA4AD6F8 22C10B34 FA976E8F
+316CE5E1 1A98695D CBA0B672 578DE5E6 0DE015EA D73595A6 2F888063 9DC13F7C 62193769 87367F06 6C5A65DF 0E13A5CB A8729566 39352203 7FB0F9CC 655AFDAE 573F2FF0 5D86BFB4 B341236F AE6293FD 574AC2CD
+6AE72F96 9128A436 12E67559 9D8534A4 90F3C780 24976C6B 129C95B7 F7BA2819 A111027A 19B52CA7 EE4632B2 32E44EFB 2B768E01 97B2584C D1588A4A 659DA09B B55E9119 E7A4B1F5 8D48FD33 A0E3AB7F 8CB81681
+EF9F3DC2 BC96A7E5 87C4912B F6A0EA1C EE6777A4 7057084C 661831AD 8D608FF1 1C9DD6FE D450D996 6A3DB192 3F7F3587 A49E0F7D 80116E55 2A1B3FE0 232D2B5F 63E56DDF A657751C 11AF89BA BF7DCC43 E03DFE17
+5A6D7716 1E614435 439FDDAC 253270AB 4149E54F 1EAD7C99 95786AEB A3F3538A 75139CD6 1466F110 312AAB15 40C38113 8148C386 A008B82C 8ECA95B0 A6C3459D 8FA5BFC6 216993EA F977AF0D 74D5E091 6EFC5677
+4C41A65E 172FEB5A 6E24E5B7 AC89920D FC3062EC 3C382D35 FB653F49 7E462AEC 3957BE3F 8C570222 290F4879 89FF4ACF 3DF45510 6BB95519 DCCA0177 6DA00764 EEBEF1A2 18824E6B 3BA81545 3BE4D2CC F634926D
+C120C701 C6475E18 D71712C2 75939B79 5F826643]]
+local PAINT = { [0xFDB508CB] = true, [0x96853611] = true, [0x5A3D8325] = true, [0xE2A9482F] = true, [0xCA4430C4] = true }
+local function slot_now(Z: any, slot: number): number
+	local v = tonumber(rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, slot)) or 0
+	return (v == 0xFFFFFFFF or v == slot) and 0 or v
+end
+local function renzu_him(Z: any, L: any): ()
+	local p = Z.at
+	local req = rz(DeathSquad.N_CREATE_PED_TRACKED[1], DeathSquad.N_CREATE_PED_TRACKED[2], L.key, p.x + 2.5, p.y, p.z + 0.5, p.h)
+	if type(req) ~= "number" or req == 0 then NPC.renzu_drop("he himself was refused") Z.rest = 30.0 return end
+	Z.req, Z.state, Z.t = req, "him", 0.0
+end
 function STEP.parts(Z: any, L: any, dt: number): ()
 	Z.n += 1
-	local k, P = Z.n - 6, L.car.parts
-	if k < 1 then return end
-	local rounds = math.ceil(#P / 4)
-	if k > rounds and k <= rounds + 30 then return end
-	local second = k > rounds
-	if second then k -= rounds + 30 end
-	if k > rounds then
-		local on = 0
-		for _, q in P do if rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, q[1]) == q[2] then on += 1 end end
+	local W = Z.work
+	if Z.n < 7 then return end
+	if not W then
+		W = { list = {}, i = 0, look = 1, wrong = {}, wait = 0 }
+		local his = {}
+		for _, q in L.car.parts do his[q[1]] = q[2] end
+		for h in string.gmatch(CAR_SLOTS, "%x+") do
+			local s = tonumber(h, 16) :: number
+			if not his[s] then W.list[#W.list + 1] = { s, 0 } end
+		end
+		for _, q in L.car.parts do if not PAINT[q[1]] then W.list[#W.list + 1] = { q[1], q[2] } end end
+		for _, q in L.car.parts do if PAINT[q[1]] then W.list[#W.list + 1] = { q[1], q[2] } end end
+		Z.work = W
+
 		rz("VISE::_SET_VEHICLE_PLATE_TEXT", "h,buf->b", Z.car, buffer.fromstring(L.car.plate .. "\0"))
 		rz("VEHICLE::SET_VEHICLE_DIRT_LEVEL", "h,f32->", Z.car, 0.0)
-
-		local p = Z.at
-		local req = rz(DeathSquad.N_CREATE_PED_TRACKED[1], DeathSquad.N_CREATE_PED_TRACKED[2], L.key, p.x + 2.5, p.y, p.z + 0.5, p.h)
-		if type(req) ~= "number" or req == 0 then NPC.renzu_drop("he himself was refused") Z.rest = 30.0 return end
-		Z.req, Z.state, Z.t = req, "him", 0.0
+	end
+	if W.wait > 0 then W.wait -= 1 return end
+	if not W.fix then
+		for _ = 1, 20 do
+			W.i += 1
+			local q = W.list[W.i]
+			if not q then break end
+			local cur = slot_now(Z, q[1])
+			if cur ~= q[2] then W.wrong[#W.wrong + 1] = { q[1], q[2], cur } end
+		end
+		if W.i < #W.list then return end
+		local t = {}
+		for _, q in W.wrong do t[#t + 1] = string.format("%08X %08X->%08X", q[1], q[3], q[2]) end
+		for from = 1, math.max(1, #t), 8 do
+			local line = table.concat(t, ", ", from, math.min(#t, from + 7))
+			
+		end
+		if #W.wrong == 0 or W.look > 5 then
+			Z.work = nil
+			renzu_him(Z, L)
+			return
+		end
+		W.fix = 0
 		return
 	end
-	for i = (k - 1) * 4 + 1, math.min(k * 4, #P) do
-		local q = P[i]
-		local cur = rz(DeathSquad.N_SLOT_ITEM[1], DeathSquad.N_SLOT_ITEM[2], Z.car, q[1])
-		if cur ~= q[2] then
-			if not second and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= q[1] then rz("VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", Z.car, cur) end
-			rz("VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", Z.car, q[2], false)
-		end
+	W.fix += 1
+	local q = W.wrong[W.fix]
+	if not q then
+		W.fix, W.i, W.wrong, W.look, W.wait = nil, 0, {}, W.look + 1, 36
+		return
 	end
+	local cur = slot_now(Z, q[1])
+	if cur == q[2] then return end
+	if cur ~= 0 then rz("VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", Z.car, cur) end
+	if q[2] ~= 0 then rz("VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", Z.car, q[2], false) end
+	W.wait = 2
 end
 local function renzu_sits(Z: any): boolean return rz("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", Z.ped, Z.car, false, false, false) == true end
 function STEP.him(Z: any, L: any, dt: number): ()
@@ -2086,7 +2136,7 @@ function STEP.seat(Z: any): ()
 	Props.hold(Z.car, true)
 	Z.spot.x, Z.spot.y, Z.spot.z = nat(N.GET_ENTITY_COORDS, Z.car, true)
 	Z.state, Z.dress, Z.look = "dress", nil, 0.0
-
+	
 end
 function STEP.dress(Z: any, L: any, dt: number): ()
 	if not renzu_dress(Z, L, dt) then return end
@@ -2117,7 +2167,7 @@ function NPC.renzu_tick(dt: number): ()
 		if rz("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", her, Z.car, false, false, false) == true then
 			nat(N.CLEAR_TASKS, her, false, false)
 			nat(N.SET_COORDS, her, Z.at.x + 2.2, Z.at.y, Z.at.z + 0.3, false, false, false, 0.0)
-
+			
 		end
 	end
 	Z.look -= dt
