@@ -598,6 +598,7 @@ end
 -- again, no alarm. Otherwise it stays open and the alarm goes off. Returns true when the door is now open for good.
 -- alarm = true / false. A line without it (older settings file) counts as kick.
 function SLOW.door_rings(rule: any): boolean
+	if CFG.big_doors_ring ~= false then return true end -- every door that is forced (wished by the user, build .265)
 	if rule.alarm == nil then return rule.kick ~= false end
 	return rule.alarm == true
 end

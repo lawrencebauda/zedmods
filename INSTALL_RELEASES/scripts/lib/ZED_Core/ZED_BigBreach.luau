@@ -310,7 +310,8 @@ function SLOW.bang_blow(ped): ()
 	local ok, why = pcall(vise.native.call, "0x6256DACF8290A709", "v3,i32,f32,b,b,f32->", p.x + math.sin(p.h) * 0.1, p.y - math.cos(p.h) * 0.1, p.z, 58, 1.0, true, false, 1.0)
 	LOGN.n = 0
 
-	if C.alarm_cut then
+	NPC.bank_alarm(true)
+	if C.alarm_cut and CFG.big_cut_keeps_quiet == true then
 		Notice.show("big_vault_silent")
 	else
 		SLOW.call_police(ped, CFG.wanted_on_alarm)

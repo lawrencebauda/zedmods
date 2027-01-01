@@ -24,7 +24,6 @@ Squad.N_DELETE_ENTITY = { "ENTITY::DELETE_ENTITY", "buf->" }
 Squad.N_APPLY_VEHICLE_PRESET = { "0x6641A3E95C5A9BCF", "h,u32->" }
 Squad.N_SET_SPECIAL_LIGHTS = { "0x1B9107B9A2DDFF65", "h,b->" }
 Squad.N_MUTE_SIRENS = { "0xA8F21F3C1960BF50", "h,b->" }
-Squad.N_SET_VEHICLE_LIGHTS = { "VEHICLE::SET_VEHICLE_LIGHTS", "h,i32->" }
 Squad.N_TASK_VEH_DRIVE = { "TASK::TASK_VEHICLE_DRIVE_TO_COORD", "h,h,v3,f32,i32,u64,i32,f32,f32->" }
 Squad.N_TASK_VEH_PARK = { "TASK::TASK_VEHICLE_PARK", "h,h,v3,f32,i32,f32,b->" }
 Squad.N_TASK_LEAVE_ANY_VEHICLE = { "TASK::TASK_LEAVE_ANY_VEHICLE", "h,i32,i32->" }
@@ -2776,7 +2775,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 
 				pcall(ncall, Squad.N_MUTE_SIRENS[1], Squad.N_MUTE_SIRENS[2], P.vehicle, false)
 				pcall(ncall, Squad.N_SET_SPECIAL_LIGHTS[1], Squad.N_SET_SPECIAL_LIGHTS[2], P.vehicle, true)
-				pcall(ncall, Squad.N_SET_VEHICLE_LIGHTS[1], Squad.N_SET_VEHICLE_LIGHTS[2], P.vehicle, 2)
+
 				cruiser_upgrade(P.vehicle)
 				local ok, req = pcall(ncall, Squad.N_CREATE_PED_TRACKED[1], Squad.N_CREATE_PED_TRACKED[2],
 					P.cop_model, P.sx + 1.5, P.sy, P.sz, P.heading)

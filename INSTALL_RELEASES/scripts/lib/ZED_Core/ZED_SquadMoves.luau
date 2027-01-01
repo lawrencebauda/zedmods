@@ -1303,6 +1303,28 @@ Core.each_frame(function(dt: number)
 	Notice.show(ok and got ~= 0 and got ~= false and "trunk_zombix" or "trunk_empty")
 end)
 
+Core.each_frame(function(dt: number)
+	if SLOW.paused or dt <= 0.0 or CFG.zone_helicopter_searchlight == false then return end
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			local H = Z.helicopter
+			if not H or not H.vehicle or not H.pilot or H.down or not X.exists(H.vehicle) then continue end
+			H.lamp_t = (H.lamp_t or 1.0) - dt
+			if H.lamp_t > 0.0 then continue end
+			H.lamp_t = 3.0
+			local hour = tonumber(nat({ "CLOCK::GET_CLOCK_HOURS", "->i32" })) or 12
+			local dark = hour >= 20 or hour < 6
+			local ok, on = pcall(ncall, "VEHICLE::IS_VEHICLE_SEARCHLIGHT_ON", "h->b", H.vehicle)
+			if ok and (on == true) ~= dark then pcall(ncall, "VEHICLE::SET_VEHICLE_SEARCHLIGHT", "h,b,b,b->", H.vehicle, dark, true, false) end
+			if dark and not H.lamp_said then
+				H.lamp_said = true
+				local _, has = pcall(ncall, "VEHICLE::_DOES_VEHICLE_HAVE_A_SEARCHLIGHT", "h->b", H.vehicle)
+
+			end
+		end
+	end
+end)
+
 local hold_t = 0.0
 Core.each_frame(function(dt: number)
 	local k = math.clamp(tonumber(CFG.player_car_grip) or 0.8, 0.0, 2.0)

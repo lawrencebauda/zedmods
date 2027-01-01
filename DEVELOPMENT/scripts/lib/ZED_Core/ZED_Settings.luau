@@ -535,6 +535,7 @@ return {
 		zone_big_helicopter_altitude = 75.0, -- BIG BANK only: how high above the street it patrols (55 to 200). The roof is about 50 m high; lower than that it flew into the building
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once
 		zone_big_helicopter_farther = 80.0, -- BIG BANK only: this many metres further away than at the small banks it appears
+		zone_helicopter_searchlight = true, -- our helicopter may use its own searchlight after dark, its pilot aims it as the game's pilots do; false = it stays off
 		zone_helicopter_police = true, -- our helicopter gets the game's own police equipment and the police leave it alone: no "unidentified aircraft" any more. It stays black
 		zone_helicopter_model = "0x964E35F77D2E6F77", -- buzzard (MM3-64 model key; VISE Menu vehicle model name: buzzard)
 		zone_helicopter_range_multiplier = 1.0, -- HELICOPTER FLIGHT RANGE: scales horizontal spawn distance and patrol-orbit radius (1.0 = default, 2.0 = 2x, 0.5 = half)
@@ -565,6 +566,10 @@ return {
 		vault_money_loose = 15, -- how many bundles of the vault money may lie around loose at a time after shots and blasts (5 = one pile): each has its own physics and prompt; the rest stays stacked and can be taken there
 		units_open_doors = true, -- our officers and the guards of the bank (after the alarm) get through locked doors: the lock is lifted while one of them stands before the door, he opens it himself, then it is locked again; false = locked for them too
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
+		guard_native = true, -- BIG BANK: a guard who sees you where you may not be goes by the GAME'S own orders (he is alert and investigates); false = the mod walks him over to you
+		guard_roof_warning = 12.0, -- BIG BANK, on the roof: at least this many seconds from his warning to the alarm; he comes over to you at a run (3 to 60)
+		big_doors_ring = true, -- BIG BANK: ramming, kicking or blowing open ANY of its doors rings the bank's own alarm, every time; false = only the doors whose line below says alarm = true
+		big_cut_keeps_quiet = false, -- BIG BANK: you have cut the alarm box on the roof: false = forced doors and the blast at the vault ring all the same, true = they stay silent as well
 		guard_roof_range = 30.0, -- BIG BANK, on the roof: how far its guards see you, 5 to 60 m (in the rooms it is 18). They still have to look your way, with nothing in between
 		guard_roof_height = 8.0, -- the same: how many metres higher or lower than the guard you may be, 3 to 20. The roof has three levels, 3 m apart
 		-- the next three count for the guards of ALL banks

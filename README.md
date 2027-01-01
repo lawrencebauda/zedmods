@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 264 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 265 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -187,6 +187,10 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
+| `big_doors_ring` / `big_cut_keeps_quiet` | true / false | Big One: any forced door and every blast at the vault ring the bank's own alarm; `big_cut_keeps_quiet` = true keeps them silent once the box on the roof is cut |
+| `guard_native` | true | Big One: guards in restricted rooms follow the game's own orders instead of the mod's |
+| `guard_roof_warning` | 12 | Big One, roof: seconds from a guard's warning to the alarm, at least |
+| `zone_helicopter_searchlight` | true | Our helicopter uses its own searchlight after dark |
 | `zone_big_vault_push` | true | Big One: with the vault open our police push faster. `zone_big_vault_level` 2 (at least this level at once), `_speed` 2 (times as fast), `_extra` 2 (more officers), `_officers` 5 (push down at the same time) |
 | `big_bag` / `big_bag_max` | true / 140000 | Big One: one press takes a whole pile, and this many dollars fit into one bag |
 | `zone_helicopter_police` | true | Our helicopter is the police version and the police leave it alone |

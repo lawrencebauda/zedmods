@@ -402,6 +402,7 @@ return {
 		zone_big_helicopter_altitude = 75.0,
 		zone_big_helicopter_delay = 15.0,
 		zone_big_helicopter_farther = 80.0,
+		zone_helicopter_searchlight = true,
 		zone_helicopter_police = true,
 		zone_helicopter_model = "0x964E35F77D2E6F77",
 		zone_helicopter_range_multiplier = 1.0,
@@ -425,6 +426,10 @@ return {
 		vault_money_loose = 15,
 		units_open_doors = true,
 		guard_accuracy = 65,
+		guard_native = true,
+		guard_roof_warning = 12.0,
+		big_doors_ring = true,
+		big_cut_keeps_quiet = false,
 		guard_roof_range = 30.0,
 		guard_roof_height = 8.0,
 

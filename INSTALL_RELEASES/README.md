@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.264**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.265**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -83,6 +83,11 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Memory and runtime behavior were improved through the newer builds.
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 265: alarm, guards and lights (in this folder, not in the published ZIP yet)
+- The Big One: ramming, kicking or blowing open any of its doors rings the bank's own alarm, from the roof as well, and every blast at the vault rings it again. Also with the alarm box cut (`big_doors_ring`, `big_cut_keeps_quiet`).
+- Guards who see you where you may not be follow the game's own orders: alert, and investigating where you are (`guard_native`). On the roof you have at least 12 seconds (`guard_roof_warning`), and the mod looks for a voice line the game lets them say.
+- TRU drivers switch their headlights on at night by themselves, like every driver of the game; the TRU helicopter uses its searchlight after dark (`zone_helicopter_searchlight`).
 
 ### Build 264: the open vault (in this folder, not in the published ZIP yet)
 - The Big One: as soon as the vault door is blown open the TRU pushes much faster. More officers come at once, up to 5 sprint down to you at the same time, and it gets harder twice as fast. Settings: `zone_big_vault_push` (off = false), `_level`, `_speed`, `_extra`, `_officers`.

@@ -1408,6 +1408,29 @@ Core.each_frame(function(dt: number)
 	if LOGS then state_say(string.format("trunk: searched, %d Zombix given: %s, the game says %s", most, tostring(ok), tostring(got))) end
 	Notice.show(ok and got ~= 0 and got ~= false and "trunk_zombix" or "trunk_empty")
 end)
+-- THE SEARCHLIGHT OF OUR HELICOPTER (reported by the user, build .264). The game's own, given to its pilot: he aims it. Switched on when it is dark, off by day; asked every 3 seconds, told only when it
+-- is not as it should be. Headlights of our cruisers are NOT here: the game's drivers switch them on at night by themselves.
+Core.each_frame(function(dt: number)
+	if SLOW.paused or dt <= 0.0 or CFG.zone_helicopter_searchlight == false then return end
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			local H = Z.helicopter
+			if not H or not H.vehicle or not H.pilot or H.down or not X.exists(H.vehicle) then continue end
+			H.lamp_t = (H.lamp_t or 1.0) - dt
+			if H.lamp_t > 0.0 then continue end
+			H.lamp_t = 3.0
+			local hour = tonumber(nat({ "CLOCK::GET_CLOCK_HOURS", "->i32" })) or 12
+			local dark = hour >= 20 or hour < 6
+			local ok, on = pcall(ncall, "VEHICLE::IS_VEHICLE_SEARCHLIGHT_ON", "h->b", H.vehicle)
+			if ok and (on == true) ~= dark then pcall(ncall, "VEHICLE::SET_VEHICLE_SEARCHLIGHT", "h,b,b,b->", H.vehicle, dark, true, false) end
+			if dark and not H.lamp_said then
+				H.lamp_said = true
+				local _, has = pcall(ncall, "VEHICLE::_DOES_VEHICLE_HAVE_A_SEARCHLIGHT", "h->b", H.vehicle)
+				if LOGS then log_(string.format("helicopter: it is dark (%d h), searchlight built in: %s, on: %s", hour, tostring(has), tostring(on))) end
+			end
+		end
+	end
+end)
 -- HER CAR DOES NOT FLOAT (reported by the user twice: it drifts over the road in a chase, in every car). vise.log of build .262: it slides with no cruiser anywhere near it, and nothing of ours touches it then.
 -- So it gets what keeps our own cruisers on the road: it is pressed onto it (player_car_grip times its weight, full from 72 km/h, only with its wheels down), and the game's switch for
 -- "less grip" is off. No speed and no direction is changed. A Big One or small bank chase only; a cruiser of ours always.

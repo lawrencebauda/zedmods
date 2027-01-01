@@ -1114,7 +1114,52 @@ NPC.EYE_FREE = { public = true, stairs = true, outside = true }
 NPC.EYE_GUARD = { guard = true, patrol = true, swat = true }
 
 NPC.VOICE = { taunt = 0x7544FF0B, insult = 0xA2BF3AD2 } :: any
-function NPC.speak(who: any, context: number): any
+
+local function line_hash(name: string): number
+	local h = 0
+	for i = 1, #name do
+		h = bit32.band(h + string.byte(name, i), 0xFFFFFFFF)
+		h = bit32.band(h + bit32.lshift(h, 10), 0xFFFFFFFF)
+		h = bit32.bxor(h, bit32.rshift(h, 6))
+	end
+	return h
+end
+NPC.LINES = { ways = {}, i = 0, t = 0.0, who = nil, good = nil, tried = 0 } :: any
+for _, p in { 0xF85DD899, 0xA7D938A5, 0x3CA9FB81 } do
+	for _, c in { 0xA2BF3AD2, 0x7544FF0B } do NPC.LINES.ways[#NPC.LINES.ways + 1] = { c, p } end
+end
+for _, name in { "provoke_trespass", "trespass", "trespassing", "trespass_warning", "warning_trespass", "guard_trespass", "provoke_generic", "generic_warning", "criminal_warning", "challenge_threaten", "generic_insult_high",
+	"generic_insult_med", "generic_insult", "generic_threaten", "threaten", "warning", "get_out", "leave_area", "stay_back" } do
+	for _, p in { 0xF85DD899, 0xA7D938A5 } do NPC.LINES.ways[#NPC.LINES.ways + 1] = { line_hash(name), p } end
+end
+function NPC.speak_tick(ped: any, dt: number): ()
+	local V = NPC.LINES
+	local who = V.who
+	if not who then return end
+	local L = NPC.CROWD.live[who]
+	if CFG.ped_voices == false or not L or not NPC.ok(L.e) then V.who = nil return end
+	V.t -= dt
+	if V.t > 0.0 then return end
+	V.t = 0.4
+	if V.asked and (tonumber(SLOW.gar_call("0x56C92433B5671DD7", "h->u32", L.e)) or 0) ~= 0 then
+		if V.good ~= V.asked then
+			V.good = V.asked
+			pcall(vise.storage.set, "guard_line", V.good)
+
+		end
+		V.who, V.asked = nil, nil
+		return
+	end
+	V.n += 1
+	if V.n > 24 then
+		V.who, V.asked = nil, nil
+
+		return
+	end
+	if V.good and V.n <= 2 then V.asked = V.good else V.i = V.i % #V.ways + 1 V.asked = V.i end
+	NPC.speak(who, V.ways[V.asked][1], V.ways[V.asked][2], ped)
+end
+function NPC.speak(who: any, context: number, params: number?, to: any): any
 	if CFG.ped_voices == false then return nil end
 	local L = NPC.CROWD.live[who]
 	if not L or not NPC.ok(L.e) then return nil end
@@ -1122,7 +1167,8 @@ function NPC.speak(who: any, context: number): any
 	buffer.writeu32(req, 0x10, context)
 	buffer.writeu32(req, 0x14, 1)
 	buffer.writei32(req, 0x18, -1)
-	buffer.writeu32(req, 0x1C, 0xA7D938A5)
+	buffer.writeu32(req, 0x1C, params or 0xA7D938A5)
+	if type(to) == "string" and #to == 16 then buffer.writestring(req, 0x2C, to) end
 	buffer.writeu32(req, 0x24, 4)
 	buffer.writeu32(req, 0x28, 2)
 	buffer.writeu32(req, 0x40, 2)
@@ -1167,8 +1213,12 @@ function NPC.talk(ped, x: number, y: number, z: number): ()
 end
 
 function NPC.eye_say(who: any, hard: boolean): ()
-	local V = NPC.VOICE
-	if not NPC.speak(who, hard and V.insult or V.taunt) then NPC.speak(who, hard and V.taunt or V.insult) end
+	local V = NPC.LINES
+	if V.good == nil then
+		local ok, was = pcall(vise.storage.get, "guard_line")
+		V.good = ok and type(was) == "number" and V.ways[was] and was or nil
+	end
+	V.who, V.hard, V.n, V.t, V.asked = who, hard, 0, 0.0, nil
 end
 function NPC.eye_reset(why: string): ()
 	local E, P = NPC.EYE, NPC.CROWD
@@ -1337,9 +1387,12 @@ function NPC.eye_hunt(ped, n: any, L: any, x: number, y: number, z: number, ex: 
 	NPC.guard_hunt(ped, L, { name = NPC.name(n), home = n, calm = calm, blind = calm and free }, x, y, z, ex, ey, ez)
 end
 
-function NPC.bank_alarm(): ()
+function NPC.bank_alarm(again: boolean?): ()
 	local C = SLOW.cards
-	if C.native_alarm then return end
+	local now = SLOW.FR and SLOW.FR.n or 0
+	if again and C.alarm_cut and CFG.big_cut_keeps_quiet == true then return end
+	if C.native_alarm and (not again or NPC.rang and now >= NPC.rang and now - NPC.rang < 180) then return end
+	NPC.rang = now
 	local site = nat({ "0x9CC1940246AC4957", "v3,f32,b,b->u32" }, -966.0, -1242.0, 0.0, 120.0, false, false)
 	LOGN.n = 0
 	if type(site) == "number" and site > 0 and site < 4294967295 then
@@ -1352,18 +1405,22 @@ function NPC.bank_alarm(): ()
 end
 function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	local E, P = NPC.EYE, NPC.CROWD
-	local cut = SLOW.cards.alarm_cut == true
+	local loud = why == "forced door" or why == "blown door"
+	local cut = SLOW.cards.alarm_cut == true and not (loud and CFG.big_cut_keeps_quiet ~= true)
 	DeathSquad.big_alarm(why, cut)
 	SLOW.big_clock_set(nil)
 	local lx, ly, lz = nat(N.GET_ENTITY_COORDS, ped, true)
 	E.clear, E.case = 0.0, nil
 	E.last = type(lx) == "number" and type(ly) == "number" and type(lz) == "number" and { x = lx, y = ly, z = lz } or nil
-	if E.alarm then return end
+	if E.alarm then
+		if loud then NPC.bank_alarm(true) end
+		return
+	end
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
 
 	Notice.show("trouble")
-	if not cut then NPC.bank_alarm() end
+	if not cut then NPC.bank_alarm(loud) end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)
 		if type(w) ~= "number" or w < CFG.wanted_on_alarm then SLOW.call_police(ped, CFG.wanted_on_alarm) end
@@ -1483,9 +1540,20 @@ function NPC.eye_guard(ped, n: any, L: any, sees: boolean, x: number, y: number,
 	local dx, dy = x - ex, y - ey
 	local d = math.sqrt(dx * dx + dy * dy)
 	if NPC.EYE.who == n and d > 3.5 then
-		if G.go <= 0 then
+		if CFG.guard_native ~= false then
+			G.look = (G.look or 0.0) - step
+			if not G.at or G.look <= 0.0 and ((x - G.at.x) ^ 2 + (y - G.at.y) ^ 2 + (z - G.at.z) ^ 2 > 9.0 or G.look < -8.0) then
+				G.at, G.look, G.turn = { x = x, y = y, z = z }, 2.0, 2.0
+				pcall(vise.native.call, "PED::SET_PED_ALERTNESS", "h,i32->", L.e, 2)
+				local ok, why = pcall(vise.native.call, "0xF2D80404A37AEBAB", "h,v3,i32,i32->", L.e, x, y, z, 0, 0)
+				if not G.said then
+					G.said = true
+
+				end
+			end
+		elseif G.go <= 0 then
 			G.go, G.turn = 1.5, 1.5
-			NPC.go(L.e, x - dx / d * 2.0, y - dy / d * 2.0, z, 1.0)
+			NPC.go(L.e, x - dx / d * 2.0, y - dy / d * 2.0, z, ez > 40.0 and d > 6.0 and 2.0 or 1.0)
 		end
 	elseif G.turn <= 0 then
 		G.turn = 1.0
@@ -1536,6 +1604,16 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 	if shot or witness or E.case then E.stir = 15.0 elseif E.stir then E.stir = E.stir > step and E.stir - step or nil end
 	local free, kind = NPC.eye_zone(x, y, z)
 	local seen, seen_d = nil :: any, 0.0
+
+	E.area_t = (E.area_t or 0.0) - step
+	if free then E.area = nil
+	elseif E.area_t <= 0.0 and CFG.guard_native ~= false then
+		E.area_t = 3.0
+		local ok, is = pcall(vise.native.call, "LAW::_IS_TRESPASSING_IN_ANY_AREA", "h,i32->b", ped, 0)
+		local own = ok and is == true
+
+		E.area, E.area_was = own, own
+	end
 
 	local open = kind == "roof"
 	local reach = open and math.clamp(tonumber(CFG.guard_roof_range) or 30.0, 5.0, 60.0) or 18.0
@@ -1629,6 +1707,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		E.who, E.away = seen, 0.0
 		local guard = NPC.EYE_GUARD[seen.kind] == true
 		E.grace = (({ 9.0, 7.0, 5.0 })[E.count] or 4.0) + (guard and 0.0 or 5.0)
+		if kind == "roof" then E.grace = math.max(E.grace, math.clamp(tonumber(CFG.guard_roof_warning) or 12.0, 3.0, 60.0)) end
 		if SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on then E.grace = math.min(E.grace, 3.0) end
 		local L = P.live[seen]
 		if L then
@@ -1652,7 +1731,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 		elseif seen then
 			E.away = 0.0
 			E.grace -= step
-			if E.grace <= 0 then NPC.eye_alarm(ped, "trespassing in: " .. kind, "You did not leave", E.who) end
+			if E.grace <= 0 and not E.area and not E.case then NPC.eye_alarm(ped, "trespassing in: " .. kind, "You did not leave", E.who) end
 		else
 			E.away += step * 0.25
 			if E.away > 2.5 then  NPC.eye_back() end
@@ -1661,6 +1740,7 @@ function NPC.eye_tick(ped, x: number, y: number, z: number, dt: number): ()
 end
 function NPC.tick(ped, x: number, y: number, z: number, dt: number): ()
 	local P = NPC.CROWD
+	NPC.speak_tick(ped, dt)
 	local list = NPC.load()
 
 	if not P.show then return end

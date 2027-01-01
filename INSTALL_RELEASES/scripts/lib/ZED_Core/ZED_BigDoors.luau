@@ -554,6 +554,7 @@ function SLOW.door_offered(m: any): boolean
 end
 
 function SLOW.door_rings(rule: any): boolean
+	if CFG.big_doors_ring ~= false then return true end
 	if rule.alarm == nil then return rule.kick ~= false end
 	return rule.alarm == true
 end
