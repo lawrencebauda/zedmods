@@ -9,6 +9,7 @@
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
 local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
+local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
 return function(E: any): ()
@@ -257,6 +258,43 @@ function SLOW.vm_trail(what: string): ()
 	SLOW.vm_step = (SLOW.vm_step or 0) + 1
 	pcall(vise.storage.set, "vm_trail", string.format("step %d: %s (%d pieces out)", SLOW.vm_step, what, n))
 end
+-- HOW MUCH MAY LIE THERE AT ONCE (adapted from Bank Heist Mod v1.1.6 by SIEMIPIER). The game holds about 400 things made by mods and missions together, and some PCs went down while the last
+-- tables were being filled. So the money, our people, cards, officers, cruisers and strips are counted together (mod_things_most); a table that does not fit waits. low_spec = one table at a time.
+function SLOW.made_others(): number
+	local n = 0
+	for _, L in require("ZED_Core/ZED_NPC").CROWD.live do if L.e then n += 1 end end
+	local C = SLOW.cards
+	if C then
+		for _ in C.ent or {} do n += 1 end
+		for _, P in C.pad or {} do if P.e then n += 1 end end
+	end
+	for _, list in { Core.SLOW.heist.zones, Core.SLOW.heist.responses } do
+		for _, Z in pairs(list) do n += #(Z.cops or {}) + #(Z.cruisers or {}) + (Z.helicopter and 3 or 0) end
+	end
+	for _, D in require("ZED_Core/ZED_SpikeStrip").down do n += #D.parts end
+	return n
+end
+function SLOW.vm_fits(live: number, need: number): boolean
+	if Core.CFG.low_spec == true then return live <= 10 end
+	if live == 0 then return true end -- one table always
+	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 320, 150, 400)
+end
+-- THE GAME WENT DOWN WHILE A TABLE WAS BEING FILLED (the last note in the storage is in the middle of one): from now on fewer bundles at once on this PC. Another number in
+-- vault_money_most starts from there again.
+function SLOW.vm_learn(last: any): ()
+	local most = math.clamp(math.floor(tonumber(Core.CFG.vault_money_most) or 300), 50, 300)
+	local ok, had = pcall(vise.storage.get, "vm_cap")
+	local cap = ok and type(had) == "table" and had.most == most and tonumber(had.cap) or most
+	local n = tonumber(string.match(tostring(last), "^step %d+: table %d+, pile %d+ %((%d+) pieces out%)"))
+	if n then
+		cap = math.min(cap, math.max(100, math.floor((n - 1) / 50) * 50))
+		pcall(vise.storage.set, "vm_cap", { cap = cap, most = most })
+		pcall(vise.storage.set, "vm_trail", "seen")
+	end
+	SLOW.VM_MAX = math.clamp(cap, 50, 300)
+	LOGN.n = 0
+	if SLOW.VM_MAX < most then if LOGS then log_(string.format("vault money: the game went down while a table was being filled, at most %d bundles at once on this PC from now on", SLOW.VM_MAX)) end end
+end
 function SLOW.vm_wipe(ped, s: any): number
 	local n = 0
 	local function del(e: any): ()
@@ -416,11 +454,15 @@ function SLOW.vm_put(ped, s: any): number
 		local ox, oy = SLOW.vm_seat(s, pile, 0)
 		local wx, wy = s.x + ox * ch - oy * sh, s.y + ox * sh + oy * ch
 		local g = {} :: { any }
+		for _ = 1, 7200 do -- she has opened a puzzle meanwhile: it goes on when she is done
+			if not (SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on) then break end
+			vise.wait(0)
+		end
 		SLOW.vm_trail(string.format("table %d, pile %d", s.id, pile + 1))
 		for round = 1, 6 do
 			for k = #g, 4 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
 			tries += 1
-			for _ = 1, 8 do
+			for _ = 1, 45 do -- (8 up to build .255: a slow PC needs longer, and then twice as many were made)
 				vise.wait(0)
 				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
 					if #g < 5 and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
@@ -462,8 +504,13 @@ function SLOW.vm_check(ped, s: any): ()
 	local base = SLOW.vm_base[s.id]
 	local all, gone, loose, off = 0, 0, 0, 0
 	local ch, sh = math.cos(s.h), math.sin(s.h)
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+	local near = type(px) == "number" and dist(px, py, pz, s.x, s.y, s.z) < 3.5
 	for _, g in SLOW.sg or {} do
 		if g[1].spot == s.id then
+			if near then -- she is taking something from it right now: never rebuilt then, that could take a bundle out of her hands. Looked at again later
+				for _, o in ipairs(g) do if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then return end end
+			end
 			for _, o in ipairs(g) do
 				all += 1
 				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
@@ -477,7 +524,7 @@ function SLOW.vm_check(ped, s: any): ()
 			end
 		end
 	end
-	if c.built then gone += math.max(0, c.need - all) end
+	if c.built then gone += math.max(0, math.min(c.need, SLOW.vm_need(s)) - all) end -- what she has taken since is not missing
 	LOGN.n = 0
 	if LOGS then log_(string.format("vault money: check table %d: %d pieces, %d gone, %d loose, %d out of place, holder %s", s.id, all, gone, loose, off,
 		base and nat(N.ENTITY_EXISTS, base) == true and "ok" or "missing")) end
@@ -492,10 +539,16 @@ function SLOW.vm_check(ped, s: any): ()
 end
 function SLOW.vm_open(s: any, x: number, y: number, z: number): boolean
 	local m, V = SLOW.cards.charge, SLOW.BANG
-	if s.z > 2.0 or not m or V.blown or V.t or (MAP.on and MAP.page == "money") then return true end
+	if MAP.on and MAP.page == "money" then return true end
+	if s.z > 2.0 then -- the vault upstairs: its money is only there once its door (X29) has been opened, or she is in there some other way
+		SLOW.up_open = SLOW.up_open or math.abs(tonumber(nat(N.DOOR_GET_RATIO, SLOW.UP_DOOR)) or 0.0) > 0.1 or dist(x, y, z, s.x, s.y, s.z) < 3.0
+		return SLOW.up_open == true
+	end
+	if not m or V.blown or V.t then return true end
 	return ((KIT :: any).breach or 0) > 0 and dist(x, y, z, m.x, m.y, m.z) < 9.0 or SLOW.bang_ratio() > 0.1
 end
 SLOW.VM_KEEP = 80
+SLOW.UP_DOOR = "0xA79C5AEEB358755F"
 function SLOW.vm_room(): (number?, number?)
 	local ok, all = pcall(vise.native.call, "VISE::_POOL_GET_CAPACITY", "i32->i32", 2)
 	local ok2, used = pcall(vise.native.call, "VISE::_POOL_GET_COUNT", "i32->i32", 2)
@@ -507,6 +560,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		local okt, last = pcall(vise.storage.get, "vm_trail")
 		LOGN.n = 0
 		if okt and last ~= nil then if LOGS then log_("vault money: the last session ended at " .. tostring(last)) end end
+		SLOW.vm_learn(okt and last or nil)
 	end
 	if not SLOW.vm_clean then
 		SLOW.vm_clean = true
@@ -570,14 +624,15 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	for _, g in SLOW.sg or {} do live += #g end
 	for _, s in spots do
 		local here = math.abs(z - s.z) < 3.0
-		if SLOW.vm_done[s.id] and not here and SLOW.vm_base[s.id] then
+		local shut = here and s.z > 2.0 and not SLOW.vm_open(s, x, y, z)
+		if SLOW.vm_done[s.id] and (not here or shut) and SLOW.vm_base[s.id] then
 			SLOW.vm_busy = true
 			pcall(SLOW.vm_wipe, ped, s)
 			SLOW.stack_save()
 			SLOW.vm_busy = false
 			SLOW.vm_done[s.id], SLOW.vm_chk[s.id] = nil, nil
 			LOGN.n = 0
-			if LOGS then log_(string.format("vault money: table %d put away (other floor), $%d left on it", s.id, SLOW.vm_need(s) * 4000)) end
+			if LOGS then log_(string.format("vault money: table %d put away (%s), $%d left on it", s.id, shut and "its vault is shut" or "other floor", SLOW.vm_need(s) * 4000)) end
 			live = 0
 			for _, g in SLOW.sg or {} do live += #g end
 		end
@@ -585,11 +640,12 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		if not SLOW.vm_done[s.id] and here and SLOW.vm_need(s) > 0 and d < bd and SLOW.vm_open(s, x, y, z) then best, bd = s, d end
 	end
 	if not best then return end
-	if live + SLOW.vm_need(best) > SLOW.VM_MAX then
+	if not SLOW.vm_fits(live, SLOW.vm_need(best)) then
 		if SLOW.vm_full ~= live then
 			SLOW.vm_full = live
 			LOGN.n = 0
-			if LOGS then log_(string.format("vault money: table %d waits, %d pieces are out (limit %d)", best.id, live, SLOW.VM_MAX)) end
+			local others, limit = SLOW.made_others(), Core.CFG.low_spec == true and "one table at a time" or "limit " .. SLOW.VM_MAX
+			if LOGS then log_(string.format("vault money: table %d waits, %d bundles and %d other things of ours are out (%s)", best.id, live, others, limit)) end
 		end
 		return
 	end

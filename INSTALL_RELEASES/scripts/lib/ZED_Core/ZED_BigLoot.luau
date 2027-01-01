@@ -1,5 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 
+local Core = require("ZED_Core/ZED_Core")
 local Input = require("ZED_Core/ZED_Input")
 local Props = require("ZED_Core/ZED_Props")
 return function(E: any): ()
@@ -241,6 +242,41 @@ function SLOW.vm_trail(what: string): ()
 	SLOW.vm_step = (SLOW.vm_step or 0) + 1
 	pcall(vise.storage.set, "vm_trail", string.format("step %d: %s (%d pieces out)", SLOW.vm_step, what, n))
 end
+
+function SLOW.made_others(): number
+	local n = 0
+	for _, L in require("ZED_Core/ZED_NPC").CROWD.live do if L.e then n += 1 end end
+	local C = SLOW.cards
+	if C then
+		for _ in C.ent or {} do n += 1 end
+		for _, P in C.pad or {} do if P.e then n += 1 end end
+	end
+	for _, list in { Core.SLOW.heist.zones, Core.SLOW.heist.responses } do
+		for _, Z in pairs(list) do n += #(Z.cops or {}) + #(Z.cruisers or {}) + (Z.helicopter and 3 or 0) end
+	end
+	for _, D in require("ZED_Core/ZED_SpikeStrip").down do n += #D.parts end
+	return n
+end
+function SLOW.vm_fits(live: number, need: number): boolean
+	if Core.CFG.low_spec == true then return live <= 10 end
+	if live == 0 then return true end
+	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 320, 150, 400)
+end
+
+function SLOW.vm_learn(last: any): ()
+	local most = math.clamp(math.floor(tonumber(Core.CFG.vault_money_most) or 300), 50, 300)
+	local ok, had = pcall(vise.storage.get, "vm_cap")
+	local cap = ok and type(had) == "table" and had.most == most and tonumber(had.cap) or most
+	local n = tonumber(string.match(tostring(last), "^step %d+: table %d+, pile %d+ %((%d+) pieces out%)"))
+	if n then
+		cap = math.min(cap, math.max(100, math.floor((n - 1) / 50) * 50))
+		pcall(vise.storage.set, "vm_cap", { cap = cap, most = most })
+		pcall(vise.storage.set, "vm_trail", "seen")
+	end
+	SLOW.VM_MAX = math.clamp(cap, 50, 300)
+	LOGN.n = 0
+
+end
 function SLOW.vm_wipe(ped, s: any): number
 	local n = 0
 	local function del(e: any): ()
@@ -400,11 +436,15 @@ function SLOW.vm_put(ped, s: any): number
 		local ox, oy = SLOW.vm_seat(s, pile, 0)
 		local wx, wy = s.x + ox * ch - oy * sh, s.y + ox * sh + oy * ch
 		local g = {} :: { any }
+		for _ = 1, 7200 do
+			if not (SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on) then break end
+			vise.wait(0)
+		end
 		SLOW.vm_trail(string.format("table %d, pile %d", s.id, pile + 1))
 		for round = 1, 6 do
 			for k = #g, 4 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
 			tries += 1
-			for _ = 1, 8 do
+			for _ = 1, 45 do
 				vise.wait(0)
 				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
 					if #g < 5 and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
@@ -446,8 +486,13 @@ function SLOW.vm_check(ped, s: any): ()
 	local base = SLOW.vm_base[s.id]
 	local all, gone, loose, off = 0, 0, 0, 0
 	local ch, sh = math.cos(s.h), math.sin(s.h)
+	local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)
+	local near = type(px) == "number" and dist(px, py, pz, s.x, s.y, s.z) < 3.5
 	for _, g in SLOW.sg or {} do
 		if g[1].spot == s.id then
+			if near then
+				for _, o in ipairs(g) do if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then return end end
+			end
 			for _, o in ipairs(g) do
 				all += 1
 				if not vise.native.handle_valid(o.e) or nat(N.ENTITY_EXISTS, o.e) ~= true then gone += 1
@@ -461,7 +506,7 @@ function SLOW.vm_check(ped, s: any): ()
 			end
 		end
 	end
-	if c.built then gone += math.max(0, c.need - all) end
+	if c.built then gone += math.max(0, math.min(c.need, SLOW.vm_need(s)) - all) end
 	LOGN.n = 0
 
 	if gone + loose + off == 0 or c.try >= 3 then SLOW.vm_chk[s.id] = nil return end
@@ -475,10 +520,16 @@ function SLOW.vm_check(ped, s: any): ()
 end
 function SLOW.vm_open(s: any, x: number, y: number, z: number): boolean
 	local m, V = SLOW.cards.charge, SLOW.BANG
-	if s.z > 2.0 or not m or V.blown or V.t or (false) then return true end
+
+	if s.z > 2.0 then
+		SLOW.up_open = SLOW.up_open or math.abs(tonumber(nat(N.DOOR_GET_RATIO, SLOW.UP_DOOR)) or 0.0) > 0.1 or dist(x, y, z, s.x, s.y, s.z) < 3.0
+		return SLOW.up_open == true
+	end
+	if not m or V.blown or V.t then return true end
 	return ((KIT :: any).breach or 0) > 0 and dist(x, y, z, m.x, m.y, m.z) < 9.0 or SLOW.bang_ratio() > 0.1
 end
 SLOW.VM_KEEP = 80
+SLOW.UP_DOOR = "0xA79C5AEEB358755F"
 function SLOW.vm_room(): (number?, number?)
 	local ok, all = pcall(vise.native.call, "VISE::_POOL_GET_CAPACITY", "i32->i32", 2)
 	local ok2, used = pcall(vise.native.call, "VISE::_POOL_GET_COUNT", "i32->i32", 2)
@@ -490,6 +541,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		local okt, last = pcall(vise.storage.get, "vm_trail")
 		LOGN.n = 0
 
+		SLOW.vm_learn(okt and last or nil)
 	end
 	if not SLOW.vm_clean then
 		SLOW.vm_clean = true
@@ -553,7 +605,8 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	for _, g in SLOW.sg or {} do live += #g end
 	for _, s in spots do
 		local here = math.abs(z - s.z) < 3.0
-		if SLOW.vm_done[s.id] and not here and SLOW.vm_base[s.id] then
+		local shut = here and s.z > 2.0 and not SLOW.vm_open(s, x, y, z)
+		if SLOW.vm_done[s.id] and (not here or shut) and SLOW.vm_base[s.id] then
 			SLOW.vm_busy = true
 			pcall(SLOW.vm_wipe, ped, s)
 			SLOW.stack_save()
@@ -568,10 +621,11 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 		if not SLOW.vm_done[s.id] and here and SLOW.vm_need(s) > 0 and d < bd and SLOW.vm_open(s, x, y, z) then best, bd = s, d end
 	end
 	if not best then return end
-	if live + SLOW.vm_need(best) > SLOW.VM_MAX then
+	if not SLOW.vm_fits(live, SLOW.vm_need(best)) then
 		if SLOW.vm_full ~= live then
 			SLOW.vm_full = live
 			LOGN.n = 0
+			local others, limit = SLOW.made_others(), Core.CFG.low_spec == true and "one table at a time" or "limit " .. SLOW.VM_MAX
 
 		end
 		return

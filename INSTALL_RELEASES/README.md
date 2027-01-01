@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.255**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.256**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -83,6 +83,13 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Memory and runtime behavior were improved through the newer builds.
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 256: steadier big bank (in this folder, not in the published ZIP yet)
+- The vault money, people, cards and police of the mod stay under a common limit; a table that does not fit fills as soon as there is room. You get the same money.
+- If the game went down while the vault money was being placed, fewer bundles lie there at once from the next start on.
+- New switch **Low-spec PC** in VISE's menu (`low_spec`): one money table at a time.
+- The money upstairs is only there once its vault has been opened, and a key card that did not appear is tried again.
+- Adapted from Bank Heist Mod v1.1.6 by SIEMIPIER.
 
 ### Build 251–255 pursuit and gameplay refinements
 - Build 254 made spike strips stronger: tyres **blow out down to the rim** instead of only going flat (`spikes_blow_tyres`).

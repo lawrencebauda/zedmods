@@ -11,4 +11,11 @@ return function(page: any): ()
 			Core.SLOW.save_settings()
 
 		end)
+	page:add_toggle("low_spec", "Low-spec PC",
+		"On: the money in the big vault comes one table at a time, the next one when the last is almost empty. Turn it on if the game crashes in the vault.",
+		Core.CFG.low_spec == true, function(on)
+			Core.CFG.low_spec = on == true
+			Core.SLOW.save_settings()
+
+		end)
 end

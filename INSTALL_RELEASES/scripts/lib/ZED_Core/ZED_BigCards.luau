@@ -1,4 +1,5 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
+local Core = require("ZED_Core/ZED_Core")
 
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
@@ -71,6 +72,7 @@ function SLOW.big_fresh(why: string): ()
 	local C = SLOW.cards
 	LOGN.n = 0
 
+	SLOW.up_open = nil
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
@@ -523,6 +525,8 @@ function SLOW.card_spawn(ped, m: any): ()
 	local C = SLOW.cards
 	local key = SLOW.CARD_LOOKS[SLOW.card_look(m)][1]
 	C.try[m.kind] = (C.try[m.kind] or 0) + 1
+	C.try_at = C.try_at or {}
+	C.try_at[m.kind] = Core.SLOW.frames or 0
 
 	local own_skip = SLOW.CARD_LOOKS[SLOW.card_look(m)].own and SLOW.CARD_OWN_MISSING == true
 	if not own_skip then

@@ -8,7 +8,8 @@
 -- tables (settings: big_one in ZED_Settings.luau), not the ones of the eight small banks. Everything here hangs on SLOW, so the parts
 -- call each other through it: SLOW.door_name(id), SLOW.cards.have, ...
 -- ============================================================================
-local LOGS = require("ZED_Core/ZED_Core").LOGS -- ZED_Logs.luau is there
+local Core = require("ZED_Core/ZED_Core")
+local LOGS = Core.LOGS -- ZED_Logs.luau is there
 return function(E: any): ()
 local Focus = require("ZED_Core/ZED_Focus")
 local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, moved and deleted only there
@@ -80,6 +81,7 @@ function SLOW.big_fresh(why: string): ()
 	local C = SLOW.cards
 	LOGN.n = 0
 	if LOGS then log_("big bank: back to the start, " .. why) end
+	SLOW.up_open = nil
 	SLOW.REST.wiped, SLOW.NAT.base = C.wiped == true, nil
 	SLOW.NAT.got = 0
 	C.have, C.open, C.shut, C.try, C.fall, C.forced, C.native_alarm = {}, {}, {}, {}, {}, {}, nil
@@ -533,6 +535,8 @@ function SLOW.card_spawn(ped, m: any): ()
 	local C = SLOW.cards
 	local key = SLOW.CARD_LOOKS[SLOW.card_look(m)][1]
 	C.try[m.kind] = (C.try[m.kind] or 0) + 1
+	C.try_at = C.try_at or {}
+	C.try_at[m.kind] = Core.SLOW.frames or 0
 	-- Our custom card models only exist when the card archive is installed. After one failed load, skip the
 	-- 90-frame wait for them for the rest of the session and go straight to the game's keycard.
 	local own_skip = SLOW.CARD_LOOKS[SLOW.card_look(m)].own and SLOW.CARD_OWN_MISSING == true

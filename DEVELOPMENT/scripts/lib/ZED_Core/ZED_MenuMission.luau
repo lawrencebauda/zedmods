@@ -77,4 +77,11 @@ return function(page: any): ()
 			Core.SLOW.save_settings()
 			if LOGS then Core.log("settings: mission check skipped = " .. tostring(on)) end
 		end)
+	page:add_toggle("low_spec", "Low-spec PC",
+		"On: the money in the big vault comes one table at a time, the next one when the last is almost empty. Turn it on if the game crashes in the vault.",
+		Core.CFG.low_spec == true, function(on)
+			Core.CFG.low_spec = on == true
+			Core.SLOW.save_settings()
+			if LOGS then Core.log("settings: low-spec PC = " .. tostring(on)) end
+		end)
 end

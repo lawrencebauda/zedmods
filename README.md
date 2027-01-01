@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 255 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 256 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -188,6 +188,8 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
+| `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |
+| `vault_money_most` / `mod_things_most` | 300 / 320 | Big One: at most this many bundles of money, and this many things of the mod in all, at once. Other tables wait for room |
 | `zone_spikes_ahead_seconds` / `_min` / `_max` | 0.4 / 7 / 20 | How far in front of your car they drop the spike strip: your speed in m/s x seconds, at least / at most this many metres |
 | `spikes_blow_tyres` | true | Every spike strip blows the tyres out, down to the rim. `false`: they only go flat |
 | `zone_spikes_width` | 4.6 | Metres of road the strip covers |

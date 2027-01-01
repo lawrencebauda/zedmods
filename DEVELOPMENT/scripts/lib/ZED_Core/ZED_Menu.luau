@@ -71,6 +71,8 @@ SLOW.VOLUMES = {
 	{ id = "hacking_cancel_volume", name = "Code minigame canceled" },
 }
 SLOW.VOLUME_FILE = {}
+SLOW.LOW_FILE = CFG.low_spec == true -- a change in the menu is kept, a new one in ZED_Settings.luau wins over it
+CFG.low_spec = SLOW.LOW_FILE
 for _, V in SLOW.VOLUMES do SLOW.VOLUME_FILE[V.id] = math.clamp(tonumber(CFG[V.id]) or 0.5, 0, 1) end
 function SLOW.vols_changed(): any
 	local out = {}
@@ -86,7 +88,7 @@ function SLOW.save_settings(): ()
 	for k, def in SLOW.DEF do
 		if CFG[k] ~= def then keys[k] = { v = CFG[k], file = def } end
 	end
-	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys, volumes = SLOW.vols_changed(),
+	pcall(vise.storage.set, "settings", { story_done = STORY.done, drill_volume = CFG.drill_sound_volume, hack_volume = CFG.hack_sound_volume, keys = keys, volumes = SLOW.vols_changed(), low_spec = CFG.low_spec ~= SLOW.LOW_FILE and { v = CFG.low_spec, file = SLOW.LOW_FILE } or nil,
 		debug_overlay = Core.ESP ~= nil and Core.ESP.borders == true })
 end
 function SLOW.vol_label(): string
@@ -115,6 +117,7 @@ do
 		for id, e in type(saved.volumes) == "table" and saved.volumes or {} do
 			if type(e) == "table" and SLOW.VOLUME_FILE[id] ~= nil and e.file == SLOW.VOLUME_FILE[id] and type(e.v) == "number" then CFG[id] = math.clamp(e.v, 0, 1) end
 		end
+		if type(saved.low_spec) == "table" and saved.low_spec.file == SLOW.LOW_FILE and type(saved.low_spec.v) == "boolean" then CFG.low_spec = saved.low_spec.v end
 		if type(saved.keys) == "table" then SLOW.load_keys(saved.keys) end
 		SLOW.bind_extra()
 		SLOW.rebind = true

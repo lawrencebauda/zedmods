@@ -17,6 +17,9 @@ return {
 	performance = {
 		share_answers = true,
 		door_index = true,
+		low_spec = false,
+		vault_money_most = 300,
+		mod_things_most = 320,
 		big_bank_in_steps = true,
 	},
 

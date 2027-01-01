@@ -793,7 +793,8 @@ function SLOW.card_tick(ped, x: number, y: number, z: number): ()
 			local e = C.ent[m.kind]
 			if e and not (vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true) then e = nil C.ent[m.kind] = nil end
 			if not near then C.try[m.kind] = nil
-			elseif not e and not C.have[SLOW.CARD_KIND[m.kind]] and not (m.kind == "s3_card" and C.have.card2) and (C.try[m.kind] or 0) < 3 then
+			elseif not e and not C.have[SLOW.CARD_KIND[m.kind]] and not (m.kind == "s3_card" and C.have.card2) and ((C.try[m.kind] or 0) < 3
+				or C.try[m.kind] < 9 and (Core.SLOW.frames or 0) - (C.try_at and C.try_at[m.kind] or 0) > 300) then -- did not appear: again every five seconds or so, nine times in all (it gave up after three, right after a save was loaded)
 				C.round = nil -- it waits for the card to load; the doors in the next round
 				SLOW.card_spawn(ped, m)
 				return

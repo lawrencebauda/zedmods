@@ -209,6 +209,7 @@ function SLOW.rest_end(reason: string): ()
 	local V = SLOW.REST
 	V.at, V.closed, V.away, V.rewarded = nil, false, nil, false
 	SLOW.NAT.got, SLOW.NAT.base = 0, nil
+	SLOW.up_open = nil
 	SLOW.vm_done, SLOW.vm_took, SLOW.vm_chk, SLOW.vm_lost_n = {}, {}, {}, {}
 	SLOW.rest_save()
 
