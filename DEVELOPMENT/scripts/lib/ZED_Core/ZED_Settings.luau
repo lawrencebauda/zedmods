@@ -358,6 +358,8 @@ return {
 		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
 		renzu_voice = true, -- he speaks when you shoot at his car, with a subtitle; false = he says nothing
 		renzu_voice_volume = 1.0, -- how loud, 0 to 4
+		renzu_voice_8d = true, -- his voice all around you: from him, and faintly back from the walls of the street, turning with your head; false = only from him
+		renzu_name_color = "~r~", -- his name in the subtitle: "~r~" = red, "" = white. If you ever see the signs ~r~ on the screen, use ""
 		renzu_trunk = true, -- you can open and close the trunk of his car; its doors stay locked
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 		civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank

@@ -2155,6 +2155,7 @@ function STEP.him(Z: any, L: any, dt: number): ()
 end
 function STEP.seat(Z: any): ()
 	Z.n += 1
+	if Z.n <= 4 then rz("WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", Z.ped, Z.n, 0) end
 	if Z.n < 30 then return end
 	local p = Z.at
 	local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
@@ -2262,6 +2263,8 @@ NPC.RENZU_LINES = {
 		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", seconds = 2.5 },
 	},
 } :: any
+
+local FRONTS = { { file = "_WALL", x = -1212.5, loud = 0.4 }, { file = "_STREET", x = -1188.0, loud = 0.45 } }
 function NPC.renzu_say(Z: any, why: string, d: number): ()
 	local lines = NPC.RENZU_LINES[why]
 	if not lines or CFG.renzu_voice == false then return end
@@ -2272,9 +2275,11 @@ function NPC.renzu_say(Z: any, why: string, d: number): ()
 		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
 		if type(x) ~= "number" then return nil end
 		return x, y, z + 0.6
-	end, tonumber(CFG.renzu_voice_volume) or 1.0)
+	end, tonumber(CFG.renzu_voice_volume) or 1.0, CFG.renzu_voice_8d ~= false and FRONTS or nil)
+	local red = tostring(CFG.renzu_name_color or "")
+	local name = red ~= "" and red .. "Renzu:~s~" or "Renzu:"
 	local shown = nil
-	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring("Renzu: " .. q.text .. "\0"), math.floor(q.seconds * 1000)) end
+	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor(q.seconds * 1000)) end
 	
 end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
@@ -2282,7 +2287,6 @@ function NPC.renzu_angry(Z: any, her: any, why: string): ()
 	Z.state, Z.t, Z.order, Z.gone = "out", 0.0, 0.0, 0.0
 	rz("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", her)
 	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1)
-	for kind = 1, 4 do rz("WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", Z.ped, kind, 0) end
 	nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
 	NPC.brave(Z.ped)
 	rz(DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[1], DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[2], Z.ped, 0, 0)

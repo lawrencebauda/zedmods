@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 277 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 278 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -200,7 +200,8 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `cruiser_stolen_speed` / `cruiser_stolen_pull` | 288 / 1.1 | A cruiser you steal drives about like Andrew Node's Thrax: top speed in km/h and extra pull. Speed 0 = the game's own for this car |
 | `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
 | `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch kills; his trunk can be opened |
-| `renzu_voice` / `renzu_voice_volume` | true / 1.0 | What he says when you shoot at his car, with a subtitle, and how loud (0 to 4) |
+| `renzu_name_color` | "~r~" | His name in the subtitle: "~r~" = red, "" = white |
+| `renzu_voice` / `renzu_voice_volume` / `renzu_voice_8d` | true / 1.0 / true | What he says when you shoot at his car, with a subtitle; how loud (0 to 4); with echoes from the street around you |
 | `cruiser_trunk_cargo` / `cruiser_trunk_zombix` | true / 1 | Police cargo in the trunk of our cruisers, and this many Zombix lying in it to take |
 | `zone_big_helicopter_gunner_again` | 30 | Big One: seconds until a fallen gunner in the helicopter is replaced. 0 = never |
 | `cruiser_stolen_parts` | true | A cruiser you steal gets the best performance parts of the game's own mod shop |

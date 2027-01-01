@@ -8,7 +8,7 @@
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
 --   Sound.puzzle(on, dt)      music of the code puzzle, HACKING.wav over and over (every frame)       Sound.puzzle_move() / puzzle_cancel()
---   Sound.voice(file, mouth, volume)   somebody says it: heard from mouth() -> x, y, z, and it moves with him; nil = he is gone, it stops
+--   Sound.voice(file, mouth, volume, walls)   somebody says it: heard from mouth() -> x, y, z, and it moves with him; nil = he is gone, it stops
 --   Sound.spikes(x, y, z)     the spike strip drops from a cruiser (SPIKESTRIP.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
@@ -422,36 +422,51 @@ function Sound.success_flush(): ()
 	SUCCESS_SND.pending = nil
 	Sound.success_play(p.x, p.y, p.z)
 end
--- SOMEBODY SPEAKS (build .277): the sound is where his mouth is, every frame, and VISE makes it quieter with the distance and puts it left or right
-local VOICE = {} :: { id: any, mouth: any }
-function Sound.voice(file: string, mouth: any, volume: number): boolean
-	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
-	local x, y, z = mouth()
+-- SOMEBODY SPEAKS (build .277): the sound is where his mouth is, every frame, and VISE makes it quieter with the distance, puts it left or right and makes it duller behind her.
+-- ALL AROUND HER ("8D", build .278): like in a real street the voice also comes back from the walls. walls = { { file = "_WALL", x = line of a wall, loud }, ... }: an echo is heard from where he would be
+-- behind that wall, a mirror picture, so each comes from a side of its own and all of them go round her head when she turns. The files of the echoes: dev/make_echo.py. One starts a frame, so nothing stutters.
+local VOICE = { on = {} :: { any }, wait = {} :: { any }, mouth = nil :: any }
+local function voice_start(q: any): boolean
+	local x, y, z = VOICE.mouth()
 	if type(x) ~= "number" then return false end
-	if VOICE.id then pcall(vise.audio.stop, VOICE.id) end -- one mouth, one line
-	Sound.listener()
-	local path = "ZED_Sounds/" .. file
-	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 50, volume = math.clamp(volume, 0.0, 4.0) })
+	if q.wall then x = 2.0 * q.wall - x end
+	local path = "ZED_Sounds/" .. q.file
+	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = q.near, far = q.far, volume = math.clamp(q.volume, 0.0, 4.0) })
 	if not ok or not audio_has_handle(id) then
-		VOICE.id = nil
 		if LOGS then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
 		return false
 	end
-	VOICE.id, VOICE.mouth = id, mouth
+	VOICE.on[#VOICE.on + 1] = { id = id, wall = q.wall }
+	return true
+end
+local function voice_stop(): ()
+	for _, v in VOICE.on do pcall(vise.audio.stop, v.id) end
+	VOICE.on, VOICE.wait = {}, {}
+end
+function Sound.voice(file: string, mouth: any, volume: number, walls: any): boolean
+	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
+	voice_stop() -- one mouth, one line
+	VOICE.mouth = mouth
+	Sound.listener()
+	if not voice_start({ file = file, near = 4, far = 50, volume = volume }) then return false end
+	for _, w in walls or {} do
+		VOICE.wait[#VOICE.wait + 1] = { file = string.gsub(file, "%.wav$", "") .. w.file .. ".wav", near = 8, far = 80, volume = volume * w.loud, wall = w.x }
+	end
 	return true
 end
 Core.each_frame(function(_dt: number)
-	if not VOICE.id then return end
-	local ok, on = pcall(vise.audio.playing, VOICE.id)
-	if not ok or on ~= true then VOICE.id = nil return end
+	if #VOICE.on == 0 then return end
 	local x, y, z = VOICE.mouth()
-	if type(x) ~= "number" then
-		pcall(vise.audio.stop, VOICE.id)
-		VOICE.id = nil
-		return
-	end
+	if type(x) ~= "number" then voice_stop() return end
 	Sound.listener()
-	pcall(vise.audio.move, VOICE.id, x, y, z)
+	for i = #VOICE.on, 1, -1 do
+		local v = VOICE.on[i]
+		local ok, on = pcall(vise.audio.playing, v.id)
+		if not ok or on ~= true then table.remove(VOICE.on, i)
+		else pcall(vise.audio.move, v.id, v.wall and 2.0 * v.wall - x or x, y, z) end
+	end
+	local q = table.remove(VOICE.wait, 1)
+	if q then voice_start(q) end
 end)
 
 return Sound
