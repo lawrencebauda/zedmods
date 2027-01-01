@@ -251,6 +251,59 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 
 end
 
+local TOP = { on = false, done = false, t = nil :: number?, gone = 0.0, look = 0.0, was = nil :: number? }
+local function top_off(why: string): ()
+	if not TOP.on then return end
+	TOP.on = false
+	local now = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if now > 0 then Core.nat(Core.N.SET_MAX_WANTED, math.max(TOP.was or 6, 6)) end
+
+end
+SLOW.big_star_free = top_off
+Core.each_frame(function(dt: number)
+	if SLOW.paused or not SLOW.ped then return end
+	TOP.look += dt
+	if TOP.look < 0.25 then return end
+	local step = TOP.look
+	TOP.look = 0.0
+	local most = math.clamp(math.floor(tonumber(CFG.big_star_cap) or 5), 0, 5)
+	if most == 0 then top_off("switched off") return end
+	local Z = SLOW.heist.zones[99]
+	if not TOP.on and not TOP.done and not Z then return end
+	local w = tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
+	if w <= 0 then
+		TOP.gone += step
+		if TOP.gone >= 10.0 then
+			top_off("her stars are gone")
+			TOP.done, TOP.t, TOP.was = false, nil, nil
+		end
+		return
+	end
+	TOP.gone = 0.0
+	if TOP.done then return end
+	if not TOP.on then
+		TOP.on, TOP.t = true, nil
+
+	end
+	local max = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if max > most then
+		TOP.was = max
+		Core.nat(Core.N.SET_MAX_WANTED, most)
+	end
+	if w > most then Core.nat(Core.N.SET_WANTED, SLOW.ped, most) end
+	if w >= most and not TOP.t then
+		TOP.t = math.clamp(tonumber(CFG.big_star_cap_minutes) or 15.0, 0.0, 240.0) * 60.0
+
+	end
+	if TOP.t then
+		TOP.t -= step
+		if TOP.t <= 0.0 then
+			TOP.done = true
+			top_off("its time is over, the game decides now")
+		end
+	end
+end)
+
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
 	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then

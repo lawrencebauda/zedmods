@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 260 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 261 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -187,6 +187,9 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
+| `big_star_cap` / `big_star_cap_minutes` | 5 / 15 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
+| `cruiser_stolen_parts` | true | A cruiser you steal gets the best performance parts of the game's own mod shop |
+| `zone_big_helicopter_follow_distance` | 40 | Big One: how many metres behind you the helicopter stays. 0 = straight above you |
 | `cruiser_stolen_nerf` / `cruiser_stolen_power` | true / 0 | A cruiser you steal has no police tuning: as fast as an ordinary Buffalo, or this many percent more or less. It stays bulletproof and keeps its spike strips |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
 | `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |

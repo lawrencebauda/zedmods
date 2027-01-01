@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.260: a stolen DQ cruiser has no police tuning any more, it stays bulletproof and keeps its spike strips") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.261: a stolen cruiser gets the best mod shop parts and nobody gets in any more, the helicopter stays behind her, big bank: at most 5 stars for 15 minutes") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -1182,7 +1182,7 @@ vise.on_unload(function(reason)
 	Sound.alarm_stop()
 	Sound.hack_stop()
 	pcall(Sound.puzzle, false, 0)
-	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
+	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") pcall(SLOW.big_star_free, "script unloaded") end
 	pcall(Drilling.scene_end)
 	if SLOW.pc_scene then pcall(function() SLOW.pc_scene:stop() end) end
 	if vise.native.available() then pcall(SLOW.gait_free) pcall(SLOW.pace_end, SLOW.watch_ped) end

@@ -207,6 +207,72 @@ function Squad.stolen_gear(car: any, G: any): ()
 	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
 	pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.0, 1.0, 1.0)
 end
+-- THE BEST THE GAME'S OWN MOD SHOP HAS FOR IT (wished by the user, build .261: without the police tuning it felt sluggish and drifted). Only real parts, nothing to see from outside. Which ones, and
+-- what each does, is measured by Kerosene (https://github.com/ACDevkit/Kerosene, MIT, src/perf_parts.inc, data/vehicle_model_parts.txt) with the game's own rating: together about +22 % in corners,
+-- 18 % less braking time, +11 % top speed. slot, part:
+Squad.SHOP = {
+	{ 0x1324C9DA, 0xEAB2BA57 }, -- engine, the best of this Buffalo
+	{ 0x03BC4FB4, 0x20D4DD0A }, -- transmission level 3
+	{ 0xBA5DEDEE, 0x15420FD1 }, -- air intake
+	{ 0x235E97C9, 0x0B40BE95 }, -- air filter
+	{ 0x845694EE, 0x9DE4BB8E }, -- intake manifold
+	{ 0xFB1F80FF, 0x988E30A9 }, -- handling: the most grip in corners and the best brakes on a road
+	{ 0x40665BB5, 0x39F64F9C }, -- tire grip 27: holds on the road and off it
+	{ 0xF6A0EA1C, 0x1C328111 }, -- aero
+}
+-- one part every 0.15 s, the whole list twice: the game takes a part a moment later, and not always at once
+local function shop_tick(car: any, G: any, dt: number): ()
+	if CFG.cruiser_stolen_parts == false or G.shop == "done" then return end
+	local J = G.shop or { i = 0, t = 0.0 }
+	G.shop = J
+	J.t -= dt
+	if J.t > 0.0 then return end
+	J.t = 0.15
+	J.i += 1
+	local part = Squad.SHOP[(J.i - 1) % #Squad.SHOP + 1]
+	if J.i > #Squad.SHOP * 2 then
+		G.shop = "done"
+		if Squad.tune then pcall(Squad.tune, car) end -- everything bulletproof once more, new parts may have brought their own
+		G.weak_t = 0.0
+		if LOGS then state_say(string.format("her cruiser has the best %d parts of the game's mod shop", #Squad.SHOP)) end
+		return
+	end
+	local ok, cur = pcall(ncall, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, part[1])
+	if ok and cur == part[2] then return end
+	if ok and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= part[1] then pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", car, cur) end
+	pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, part[2], false)
+end
+-- IT IS NOT THEIRS ANY MORE (reported by the user, vise.log of build .260: "backup officer, back in his car after 12 s" while she drove it: he threw her partner out and sat there himself).
+-- Whose car it was forgets it, whoever still sits in it gets out, and the chase has nothing to do with it from now on.
+local NOBODY = string.rep("\0", 16)
+local function disown(car: any, dt: number): ()
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do
+			if Z.gears then Z.gears[car] = nil end
+			for _, O in ipairs(Z.officers or {}) do
+				if O.vehicle ~= car then continue end
+				O.board = nil
+				local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", O.ped, false)
+				if not O.down and X.exists(O.ped) and ok and v == car and nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then
+					O.out_t = (O.out_t or 0.0) - dt
+					if O.out_t <= 0.0 then
+						O.out_t = 3.0
+						pcall(ncall, Squad.N_TASK_LEAVE_ANY_VEHICLE[1], Squad.N_TASK_LEAVE_ANY_VEHICLE[2], O.ped, 0, 0)
+					end
+				else
+					O.vehicle = NOBODY
+					if not O.down and O.phase == "combat" and not O.lift and not O.vault and X.exists(O.ped) then X.pursue(Z, O, player(), "she has his car", true) end
+				end
+			end
+		end
+	end
+end
+local function officer_at(ped: any): boolean -- is this one of ours?
+	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+		for _, Z in pairs(list) do for _, O in ipairs(Z.officers or {}) do if O.ped == ped then return true end end end
+	end
+	return false
+end
 local function her_cruiser(dt: number): any
 	hers_t -= dt
 	if hers_t > 0.0 then return hers end
@@ -217,7 +283,7 @@ local function her_cruiser(dt: number): any
 		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
 		if ok and v and Squad.ours[v] then
 			local driver = nat(SEAT, v, -1)
-			if driver == me or type(driver) == "string" and X.exists(driver) then car = v end -- her partner drives, she sits beside him: the same
+			if driver == me or type(driver) == "string" and X.exists(driver) and not officer_at(driver) then car = v end -- her partner drives, she sits beside him: the same
 		end
 	end
 	if not car then
@@ -232,6 +298,7 @@ local function her_cruiser(dt: number): any
 		G.was_v, G.crash, G.hit, G.weak_t = nil, nil, 0.0, 0.0
 		if CFG.cruiser_stolen_nerf ~= false then if LOGS then state_say(string.format("she is in one of ours: the police tuning is off, power %+.0f %%; still bulletproof, its strips stay", tonumber(CFG.cruiser_stolen_power) or 0.0)) end end
 	end
+	disown(car, 0.25)
 	return { car = car, G = G }
 end
 Core.each_frame(function(dt: number)
@@ -248,6 +315,7 @@ Core.each_frame(function(dt: number)
 			G.weak_t = 3.0
 			Squad.stolen_gear(car, G)
 		end
+		shop_tick(car, G, dt)
 	else G.stolen = nil end
 	crash_look(car, G, math.min(dt, 0.1))
 	G.look_t = (G.look_t or 0.0) - dt
@@ -933,9 +1001,54 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	end
 	local to_her = math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2)
 	if to_her < 45.0 then near = near or #W end
+	-- NOT STRAIGHT ABOVE HER (reported by the user, build .261): while she drives it stays zone_big_helicopter_follow_distance behind her, over the street she came along, so no house is in its
+	-- way; when she stands it circles around her at that distance, above the roofs there. sx, sy = its place, mx, my = the speed that place itself has
+	local off = tonumber(CFG.zone_big_helicopter_follow_distance) or 40.0
+	off = off < 1.0 and 0.0 or math.clamp(off, 15.0, 120.0)
+	H.calm = hers < 3.0 and (H.calm or 0.0) + dt or hers > 6.0 and 0.0 or H.calm or 0.0
+	-- circles only where the roofs around her let it: the highest of twelve places on the circle, looked at every second; more than 90 m above her = it waits behind her over the street instead
+	if off > 0.0 and H.calm > 1.5 then
+		H.ring_t = (H.ring_t or 0.0) - dt
+		if H.ring_t <= 0.0 then
+			H.ring_t = 1.0
+			local most, now, best = nil :: number?, math.atan2(hy - y, hx - x), 9.0
+			H.free = nil -- the nearest place on the circle over an open street
+			for i = 0, 11 do
+				local a = i * math.pi / 6
+				local h = roof(x + math.cos(a) * off, y + math.sin(a) * off)
+				if h then most = math.max(most or h, h) end
+				local turn = math.abs(math.atan2(math.sin(a - now), math.cos(a - now)))
+				if (not h or h < z + 20.0) and turn < best then best, H.free = turn, a end
+			end
+			H.ring = most or -1000.0
+		end
+	else H.ring_t = 0.0 end
+	local rings = off > 0.0 and H.calm > 1.5 and (H.ring or 1000.0) + 15.0 <= z + 90.0
+	local sx, sy, mx, my = nil :: number?, 0.0, 0.0, 0.0
+	if rings and to_her < off + 60.0 then
+		local a = math.atan2(hy - y, hx - x)
+		local lead = a + 0.35
+		sx, sy, mx, my = x + math.cos(lead) * off, y + math.sin(lead) * off, 0.0, 0.0
+	elseif off > 0.0 then
+		local left, px, py = off, x, y
+		for i = #W, 1, -1 do
+			local qx, qy = W[i].x, W[i].y
+			local l = math.sqrt((qx - px) ^ 2 + (qy - py) ^ 2)
+			if l > 0.5 then
+				mx, my = (px - qx) / l * hers, (py - qy) / l * hers
+				if l >= left then
+					px, py, left = px + (qx - px) * left / l, py + (qy - py) * left / l, 0.0
+					break
+				end
+			end
+			left, px, py = left - l, qx, qy
+		end
+		sx, sy = px, py
+		if H.calm > 1.5 and left > off * 0.5 and H.free then sx, sy = x + math.cos(H.free) * off, y + math.sin(H.free) * off end -- she has not driven far enough for a place behind her
+	end
 	local tx, ty, tz = x, y, z
 	if near and to_her > 12.0 then
-		local P = W[math.min(#W, near + 1 + math.floor(math.sqrt(wx * wx + wy * wy) / 12.0))]
+		local P = W[math.min(#W, near + 1 + math.floor(math.sqrt(wx * wx + wy * wy) / 16.0))]
 		if P then tx, ty, tz = P.x, P.y, math.max(P.z, z) end
 	end
 	-- how high
@@ -951,6 +1064,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 		end
 		H.roof = most
 	end
+	if rings then tz = math.max(tz, (H.ring or z) + 15.0) end
 	if not near then tz = math.clamp(H.roof and H.roof + 15.0 or z + 90.0, tz, z + 250.0) end
 	if (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 < 55.0 * 55.0 then tz = math.max(tz, Z.z + Squad.heli_altitude(Z)) end -- over the tower of the bank
 	if not near and nat(Squad.N_COLLIDED, H.vehicle) == true then H.touched = 3.0 end
@@ -988,11 +1102,59 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	local d = math.sqrt(dx * dx + dy * dy)
 	local go = math.min(95.0, math.max(0.0, to_her - 20.0) * 0.6 + hers)
 	if to_her < 25.0 then go = math.min(go, hers) end
+	if off > 0.0 then go = math.min(go, math.max(55.0, hers + 12.0)) end -- not faster than it can brake before a house
 	local bx, by = 0.0, 0.0
 	if d > 3.0 and to_her > 12.0 then bx, by = dx / d * go, dy / d * go elseif hers > 1.0 then bx, by = vx * 0.9, vy * 0.9 end
+	if sx then
+		local ex, ey = sx - hx, sy - hy
+		local e = math.sqrt(ex * ex + ey * ey)
+		if rings then
+			local q = e > 0.5 and math.min(9.0, e * 0.8) / e or 0.0
+			bx, by = ex * q, ey * q
+		elseif e < 14.0 or not near and e < 45.0 then -- at its place: as fast as the place, and back to it. Further behind it follows her street as before
+			bx, by = mx + ex * 0.6, my + ey * 0.6
+		end
+	end
+	-- round the corners of her street and not across them: a bend within the next 50 m of her way = no faster than it can fly that bend
+	if off > 0.0 and near and not rings then
+		local P, Q, V = W[near], W[math.min(#W, near + 1)], nil :: any
+		for i = near + 2, math.min(#W, near + 9) do
+			V = W[i]
+			local ux, uy, wx2, wy2 = Q.x - P.x, Q.y - P.y, V.x - W[i - 1].x, V.y - W[i - 1].y
+			local lu, lw = math.sqrt(ux * ux + uy * uy), math.sqrt(wx2 * wx2 + wy2 * wy2)
+			if lu > 0.1 and lw > 0.1 and (ux * wx2 + uy * wy2) / (lu * lw) < 0.75 then
+				local b = math.sqrt(bx * bx + by * by)
+				local may = math.max(14.0, math.sqrt(14.0 * 14.0 + 2.0 * 16.0 * math.max(0.0, (i - near - 2) * 6.0)))
+				if b > may then bx, by = bx / b * may, by / b * may end
+				break
+			end
+		end
+	end
+	-- NOT INTO A HOUSE: what stands under it and on its way for the next two seconds, ten times a second. Something higher than it is: it brakes and climbs over it. Above a roof it does not come
+	-- down before it is past it (it cut the corners of the street at 130 km/h before, and flew into the houses there)
+	if off > 0.0 then
+		H.eye_t = (H.eye_t or 0.0) - dt
+		if H.eye_t <= 0.0 then
+			H.eye_t = 0.1
+			H.under, H.ahead = roof(hx, hy), nil
+			for i = 1, 5 do
+				local h = roof(hx + C.x * i * 0.4, hy + C.y * i * 0.4)
+				local k = roof(hx + bx * i * 0.25, hy + by * i * 0.25)
+				if h and h > hz - 4.0 then H.ahead = math.max(H.ahead or h, h) end
+				if k and k > hz - 4.0 then H.ahead = math.max(H.ahead or k, k) end
+			end
+		end
+	end
+	local most = 20.0 * dt
+	if off > 0.0 then
+		if H.under and H.under > z + 3.0 then tz = math.max(tz, H.under + 12.0) end
+		if H.ahead then
+			tz = math.max(tz, H.ahead + 12.0)
+			bx, by, most = 0.0, 0.0, 34.0 * dt
+		end
+	end
 	local ax, ay = bx - C.x, by - C.y
 	local l = math.sqrt(ax * ax + ay * ay)
-	local most = 20.0 * dt
 	if l > most then ax, ay = ax / l * most, ay / l * most end
 	C.x, C.y = C.x + ax, C.y + ay
 	C.z += math.clamp(math.clamp((tz - hz) * 0.6, -22.0, 14.0) - C.z, -16.0 * dt, 16.0 * dt)
@@ -1002,7 +1164,7 @@ function Squad.heli_follow(Z: any, H: any, her: any, dt: number): ()
 	if H.told_t >= 10.0 and (H.told_n or 0) < 40 then
 		H.told_t, H.told_n = 0.0, (H.told_n or 0) + 1
 		if LOGS then log_(string.format("helicopter follow: %.0f m from her, %.0f m above her (wants %.0f), %s, highest roof on its way %s, %.0f km/h", to_her, hz - z, tz - z,
-			near and "over her way" or "on the way to her", H.roof and string.format("%.0f m above her", H.roof - z) or "not told", math.sqrt(wx * wx + wy * wy) * 3.6)) end
+			rings and "circles around her" or near and "over her way" or "on the way to her", H.roof and string.format("%.0f m above her", H.roof - z) or "not told", math.sqrt(wx * wx + wy * wy) * 3.6)) end
 	end
 end
 -- THE CRUISERS OF THE BIG BANK IN A CHASE (wished by the user): once she is away from it there are at most zone_big_chase_cruisers, and one new car every zone_big_chase_again seconds.

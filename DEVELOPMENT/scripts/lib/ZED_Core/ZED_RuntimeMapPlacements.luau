@@ -332,6 +332,60 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 	Core.nat(Core.N.SET_WANTED, SLOW.ped, K.most)
 	if K.n <= 2 or K.n == 5 then if LOGS then log_(string.format("red zone: big bank, her stars went from %d to %d near it, given back%s", K.most, wanted, K.n == 5 and " for the last time in this minute" or "")) end end
 end
+-- NO SIX STARS FOR THE BIG BANK (wished by the user, build .261). From her first star there on the game may give her big_star_cap at most. Once she has that many a clock runs for
+-- big_star_cap_minutes; then the limit goes and the game decides. All stars gone for ten seconds = over, the next robbery begins anew. Its own clock on every frame: the red zone may be long gone by then.
+local TOP = { on = false, done = false, t = nil :: number?, gone = 0.0, look = 0.0, was = nil :: number? }
+local function top_off(why: string): ()
+	if not TOP.on then return end
+	TOP.on = false
+	local now = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if now > 0 then Core.nat(Core.N.SET_MAX_WANTED, math.max(TOP.was or 6, 6)) end -- 0 = a small bank holds it just now
+	if LOGS then log_("big bank: the limit for her stars is off, " .. why) end
+end
+SLOW.big_star_free = top_off
+Core.each_frame(function(dt: number)
+	if SLOW.paused or not SLOW.ped then return end
+	TOP.look += dt
+	if TOP.look < 0.25 then return end
+	local step = TOP.look
+	TOP.look = 0.0
+	local most = math.clamp(math.floor(tonumber(CFG.big_star_cap) or 5), 0, 5)
+	if most == 0 then top_off("switched off") return end
+	local Z = SLOW.heist.zones[99]
+	if not TOP.on and not TOP.done and not Z then return end
+	local w = tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
+	if w <= 0 then
+		TOP.gone += step
+		if TOP.gone >= 10.0 then
+			top_off("her stars are gone")
+			TOP.done, TOP.t, TOP.was = false, nil, nil
+		end
+		return
+	end
+	TOP.gone = 0.0
+	if TOP.done then return end
+	if not TOP.on then
+		TOP.on, TOP.t = true, nil
+		if LOGS then log_(string.format("big bank: at most %d stars for this one", most)) end
+	end
+	local max = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if max > most then
+		TOP.was = max
+		Core.nat(Core.N.SET_MAX_WANTED, most)
+	end
+	if w > most then Core.nat(Core.N.SET_WANTED, SLOW.ped, most) end
+	if w >= most and not TOP.t then
+		TOP.t = math.clamp(tonumber(CFG.big_star_cap_minutes) or 15.0, 0.0, 240.0) * 60.0
+		if LOGS then log_(string.format("big bank: %d stars, the limit holds for %.0f more minutes", most, TOP.t / 60.0)) end
+	end
+	if TOP.t then
+		TOP.t -= step
+		if TOP.t <= 0.0 then
+			TOP.done = true
+			top_off("its time is over, the game decides now")
+		end
+	end
+end)
 -- Every tick of the active zone of the big bank. It stays as long as she is wanted near the bank (zone_big_hold), as the replacements for fallen officers do,
 -- and then runs out with its last seconds of blinking. Once a second: is the circle still on the map? Taken away by the game = made again, three times.
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()

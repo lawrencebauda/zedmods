@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.260**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.261**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -83,6 +83,11 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Memory and runtime behavior were improved through the newer builds.
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 261: balance (in this folder, not in the published ZIP yet)
+- A stolen TRU cruiser gets the best performance parts of the game's own mod shop (engine, gearbox, intake, handling, tire grip). Its former officers no longer get back in and push your partner out.
+- The Big One: at most **5 stars**, until you have had 5 for 15 minutes; then the game decides (`big_star_cap`, `big_star_cap_minutes`).
+- Its helicopter stays about 40 m behind you or circles around you, no longer straight above you.
 
 ### Build 260: stolen cruisers (in this folder, not in the published ZIP yet)
 - A TRU cruiser you steal is as fast as an ordinary Buffalo now. It stays bulletproof and keeps its spike strips (`cruiser_stolen_nerf`, `cruiser_stolen_power`).

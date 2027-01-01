@@ -322,6 +322,8 @@ return {
 	red_zone = {
 		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
+		big_star_cap = 5, -- BIG BANK: never more than this many stars for robbing it ... (1 to 5; 0 = no limit)
+		big_star_cap_minutes = 15.0, -- ... until you have had that many for this many minutes; then the limit goes and the game decides, 6 stars as well. Losing all your stars ends it too
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_zone_seen = true, -- BIG BANK: inside its red zone your stars stay lit, on the roof and underground as well: no shaded search phase until you leave the circle. false = the game decides
 		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
@@ -404,6 +406,7 @@ return {
 		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
 		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
 		cruiser_stolen_nerf = true, -- a cruiser YOU are in (stolen, also with your partner at the wheel) loses the police tuning: no extra power, no extra pull. It stays bulletproof and keeps its spike strips; false = as fast as theirs
+		cruiser_stolen_parts = true, -- ... but it gets the best performance parts the game's own mod shop has for it: engine, gearbox, air intake, handling and tire grip; false = the parts it came with
 		cruiser_stolen_power = 0.0, -- ... its power then, in percent more or less than an ordinary Buffalo: 0 = ordinary, -30 = weaker, 60 = what their officers have at least (-90 to 100)
 		cruiser_crash_own_drivers = false, -- false = crashes only damage a cruiser YOU drive; their own drivers lose no engine and keep catching up after a bump. true = theirs take it too
 		cruiser_crash_damage = 1.0, -- how much of its engine a crash costs a cruiser, by how hard it was: 0 = only what the game takes, 2 = double (0 to 10). At 1: 72 km/h lost = a third
@@ -513,6 +516,7 @@ return {
 		zone_big_helicopter_stays = true, -- BIG BANK only: ours stays when the game's own police helicopter comes; false = it leaves, as at the small banks
 		zone_big_helicopter_again = 120.0, -- BIG BANK only: seconds until the next one after it was destroyed, as often as it takes, as long as you are wanted
 		zone_big_helicopter_follow_height = 45.0, -- BIG BANK only: how high above you it flies while it is after you (25 to 150)
+		zone_big_helicopter_follow_distance = 40.0, -- BIG BANK only: how many metres behind you it stays; when you stop it circles around you at this distance (15 to 120); 0 = straight above you
 		zone_big_helicopter_icon_size = 1.5, -- BIG BANK only: size of its icon on the minimap, 1 = like the officers. It only shows while it is after you
 		zone_big_helicopter_range_feet = 600.0, -- BIG BANK only: from how far its two gunners shoot
 		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim and time between shots: zone_big_ff50_*

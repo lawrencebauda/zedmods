@@ -1010,7 +1010,7 @@ vise.on_unload(function(reason)
 	Sound.alarm_stop()
 	Sound.hack_stop()
 	pcall(Sound.puzzle, false, 0)
-	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") end
+	if vise.native.available() then pcall(SLOW.getaway_end, "script unloaded") pcall(SLOW.big_star_free, "script unloaded") end
 	pcall(Drilling.scene_end)
 	if SLOW.pc_scene then pcall(function() SLOW.pc_scene:stop() end) end
 	if vise.native.available() then pcall(SLOW.gait_free) pcall(SLOW.pace_end, SLOW.watch_ped) end

@@ -451,6 +451,7 @@ local function cruiser_tune(vehicle: any): (number, number)
 	end
 	return ok_n, total
 end
+Squad.tune = cruiser_tune
 local function cruiser_upgrade(vehicle: any): ()
 	if CFG.zone_cruiser_upgrade == false then return end
 	local ok_n, total = cruiser_tune(vehicle)
@@ -3111,6 +3112,7 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 				if pst == "ready" then
 					P.partner_req, P.partner_done = nil, true
 					pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], pent, true)
+					if P.vehicle == Squad.her_car() then Squad.erase(pent) P.partner_done = true return end -- she has stolen it meanwhile: he would throw her partner out of his seat
 					pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], pent, P.vehicle, 0)
 					pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], pent, true)
 					table.insert(Z.cops, pent)
