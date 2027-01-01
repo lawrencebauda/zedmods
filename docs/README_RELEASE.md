@@ -1,4 +1,4 @@
-# 💰 ZED Bank Heist DLC
+# 💰 ZED MOD - Enhanced
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).** Official release 🎆 *My New Year's welcome gift to you!*
 
