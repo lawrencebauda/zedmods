@@ -71,6 +71,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Spike strips are now placed closer to your vehicle: approximately **7–20 metres ahead**, depending on speed and the configured minimum and maximum distances.
 
 ### Performance and packaging
+- The VISE settings menu and its Mission, Inventory, Audio, and Controls pages now display **ZED MOD - Enhanced**. Their internal menu IDs and mod filenames remain unchanged.
 - The Big One's setup work is spread across steps to reduce the amount of work done at once.
 - Door lookup is indexed, and repeated game-state answers are reused where possible.
 - Memory and runtime behavior were improved through the newer builds.
