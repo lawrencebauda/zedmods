@@ -39,6 +39,7 @@ return {
 		pad_spikes = "",
 		spikes_prompt = true,
 		spikes_key_ammo = 3,
+		spikes_blow_tyres = true,
 		spikes_hit_dq = false,
 		spikes_key_again = 5.0,
 		fix_toggle_key = "F11",

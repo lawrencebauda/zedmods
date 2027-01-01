@@ -57,6 +57,9 @@ local ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" } -- ENTITY::IS_ENTITY_ON_SCREE
 
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
 local NEAREST = { "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h" } -- 1 = vehicles
+-- A TYRE OVER THE STRIP BLOWS OUT, down to the rim at once (wished by the user, build .254; before, it only lost its air). Third value of the game's call = onRim. spikes_blow_tyres = false: only flat
+local function blows(): boolean return CFG.spikes_blow_tyres ~= false end
+local function burst(car: any, tyre: number): () pcall(vise.native.call, BURST[1], BURST[2], car, tyre, blows(), 1000.0) end
 local function there(e: any): boolean return e ~= nil and nat(N.ENTITY_EXISTS, e) == true end
 local said = 0
 local function say(text: string): ()
@@ -475,7 +478,7 @@ local function wheels(L: any, car: any): ()
 			if not C.proof then if LOGS then say("her tyres are over them, but they cannot burst (a trainer, or bulletproof tyres)") end end
 			C.proof = true
 		else
-			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
+			burst(car, w[3])
 			table.insert(L.check, { car = car, tyre = w[3], t = 0.0, n = 1 })
 		end
 	end
@@ -483,13 +486,15 @@ end
 -- IS THE TYRE REALLY FLAT? The game needs a moment, so it is asked 0.3 s later (asked at once it nearly always said no, vise.log of build .219). Not flat: once more, harder.
 local ALL = { 0, 1, 4, 5 } -- the four wheels of a car; a lorry has 2 and 3 as well
 local AGAIN = { { false, 1.0 }, { true, 1000.0 } } -- down to the rim or not, how much damage
+local BLOW = { { false, 1000.0 }, { true, 1000.0 } } -- not down to the rim at once: first flat, then the rest
 local function check(L: any, dt: number): ()
+	local done = blows() and "BLOWN to the rim" or "flat"
 	for i = #L.check, 1, -1 do
 		local C = L.check[i]
 		C.t += dt
 		if C.t < 0.3 then continue end
-		local flat = there(C.car) and nat(IS_BURST, C.car, C.tyre, false) == true
-		local more = not flat and there(C.car) and AGAIN[C.n]
+		local flat = there(C.car) and nat(IS_BURST, C.car, C.tyre, blows()) == true -- blown: only all the way down counts
+		local more = not flat and there(C.car) and (blows() and BLOW or AGAIN)[C.n]
 		if more then
 			C.t, C.n = 0.0, C.n + 1
 			pcall(vise.native.call, BURST[1], BURST[2], C.car, C.tyre, more[1], more[2])
@@ -499,9 +504,9 @@ local function check(L: any, dt: number): ()
 				local K = C.of
 				K.flat += flat and 1 or 0
 				K.left -= 1
-				if K.left == 0 then if LOGS then say(string.format("%s: %d of %d tyres flat", K.name, K.flat, #ALL)) end end
+				if K.left == 0 then if LOGS then say(string.format("%s: %d of %d tyres %s", K.name, K.flat, #ALL, done)) end end
 			else
-				if LOGS then say(string.format("her tyre %d was over them: %s (try %d)", C.tyre, flat and "flat" or "NOT flat", C.n)) end
+				if LOGS then say(string.format("her tyre %d was over them: %s (try %d)", C.tyre, flat and done or "NOT " .. done, C.n)) end
 			end
 		end
 	end
@@ -566,9 +571,9 @@ local function rolls(L: any, car: any): ()
 		return
 	end
 	local K = { name = name, flat = 0, left = #ALL }
-	for _, tyre in { 2, 3 } do pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0) end
+	for _, tyre in { 2, 3 } do burst(car, tyre) end
 	for _, tyre in ALL do
-		pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0)
+		burst(car, tyre)
 		table.insert(L.check, { car = car, tyre = tyre, t = 0.0, n = 1, of = K })
 	end
 end

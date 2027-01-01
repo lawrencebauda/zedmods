@@ -37,6 +37,9 @@ local ON_SCREEN = { "0x272487E09EC3EA2A", "h->b" }
 
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
 local NEAREST = { "VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h" }
+
+local function blows(): boolean return CFG.spikes_blow_tyres ~= false end
+local function burst(car: any, tyre: number): () pcall(vise.native.call, BURST[1], BURST[2], car, tyre, blows(), 1000.0) end
 local function there(e: any): boolean return e ~= nil and nat(N.ENTITY_EXISTS, e) == true end
 
 local M = nil :: any
@@ -427,7 +430,7 @@ local function wheels(L: any, car: any): ()
 
 			C.proof = true
 		else
-			pcall(vise.native.call, BURST[1], BURST[2], car, w[3], false, 1000.0)
+			burst(car, w[3])
 			table.insert(L.check, { car = car, tyre = w[3], t = 0.0, n = 1 })
 		end
 	end
@@ -435,13 +438,15 @@ end
 
 local ALL = { 0, 1, 4, 5 }
 local AGAIN = { { false, 1.0 }, { true, 1000.0 } }
+local BLOW = { { false, 1000.0 }, { true, 1000.0 } }
 local function check(L: any, dt: number): ()
+	local done = blows() and "BLOWN to the rim" or "flat"
 	for i = #L.check, 1, -1 do
 		local C = L.check[i]
 		C.t += dt
 		if C.t < 0.3 then continue end
-		local flat = there(C.car) and nat(IS_BURST, C.car, C.tyre, false) == true
-		local more = not flat and there(C.car) and AGAIN[C.n]
+		local flat = there(C.car) and nat(IS_BURST, C.car, C.tyre, blows()) == true
+		local more = not flat and there(C.car) and (blows() and BLOW or AGAIN)[C.n]
 		if more then
 			C.t, C.n = 0.0, C.n + 1
 			pcall(vise.native.call, BURST[1], BURST[2], C.car, C.tyre, more[1], more[2])
@@ -516,9 +521,9 @@ local function rolls(L: any, car: any): ()
 		return
 	end
 	local K = { name = name, flat = 0, left = #ALL }
-	for _, tyre in { 2, 3 } do pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0) end
+	for _, tyre in { 2, 3 } do burst(car, tyre) end
 	for _, tyre in ALL do
-		pcall(vise.native.call, BURST[1], BURST[2], car, tyre, false, 1000.0)
+		burst(car, tyre)
 		table.insert(L.check, { car = car, tyre = tyre, t = 0.0, n = 1, of = K })
 	end
 end
