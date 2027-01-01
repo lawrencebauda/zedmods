@@ -403,6 +403,8 @@ return {
 		strength_cruiser = 1.0, -- how much their cruisers take: 2 = half the damage, 0.5 = double, 1 = as the game has it (0.1 to 20)
 		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
 		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
+		cruiser_stolen_nerf = true, -- a cruiser YOU are in (stolen, also with your partner at the wheel) loses the police tuning: no extra power, no extra pull. It stays bulletproof and keeps its spike strips; false = as fast as theirs
+		cruiser_stolen_power = 0.0, -- ... its power then, in percent more or less than an ordinary Buffalo: 0 = ordinary, -30 = weaker, 60 = what their officers have at least (-90 to 100)
 		cruiser_crash_own_drivers = false, -- false = crashes only damage a cruiser YOU drive; their own drivers lose no engine and keep catching up after a bump. true = theirs take it too
 		cruiser_crash_damage = 1.0, -- how much of its engine a crash costs a cruiser, by how hard it was: 0 = only what the game takes, 2 = double (0 to 10). At 1: 72 km/h lost = a third
 		cruiser_hit_pause = 1.0, -- seconds after a cruiser has hit something in which it gets no help at all, only the game's physics (0 to 5). Only with cruiser_crash_own_drivers = true

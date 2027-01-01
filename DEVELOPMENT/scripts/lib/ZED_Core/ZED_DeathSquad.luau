@@ -2209,6 +2209,7 @@ Squad.GEARS = { -- metres behind her from which it counts, power in percent (MOD
 Squad.FAR = { from = 80.0, back = 65.0, name = "far behind and unseen, on rails", power = 60.0, torque = 2.5, down = 3.0, hold = 25.0, full = 9.0 }
 function Squad.gear_of(G: any): any return G.far and Squad.FAR or Squad.GEARS[math.max(1, G.n)] or Squad.GEARS[1] end
 function Squad.set_gear(car: any, G: any): () -- its power, and how the driver takes corners
+	if G.stolen then return Squad.stolen_gear(car, G) end -- she has it
 	local g = Squad.gear_of(G)
 	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp((tonumber(CFG.zone_cruiser_power_pct) or 60.0) + g.power, 0.0, 100.0) * Squad.engine(G) - 70.0 * (1.0 - Squad.engine(G)))
 	Squad.set_pull(car, G)

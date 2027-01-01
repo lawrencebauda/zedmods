@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 259 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 260 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -187,6 +187,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
+| `cruiser_stolen_nerf` / `cruiser_stolen_power` | true / 0 | A cruiser you steal has no police tuning: as fast as an ordinary Buffalo, or this many percent more or less. It stays bulletproof and keeps its spike strips |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
 | `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |
 | `vault_money_most` / `mod_things_most` | 300 / 320 | Big One: at most this many bundles of money, and this many things of the mod in all, at once. Other tables wait for room |

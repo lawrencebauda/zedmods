@@ -199,6 +199,14 @@ end
 Squad.ours = {} :: any -- every cruiser of ours, from cruiser_tune
 local hers, hers_t = nil :: any, 0.0
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
+-- NERFED IN HER HANDS (wished by the user, build .260): what makes their cruisers fast is for their officers. In hers it is an ordinary Buffalo: cruiser_stolen_power, no extra pull, no driver tuning.
+-- Nothing else is touched: bulletproof body, glass, tyres and tank, strips do nothing to it, and its own strips stay. Said again every three seconds (the tuning at the spawn is repeated as well).
+function Squad.stolen_gear(car: any, G: any): ()
+	local left = Squad.engine(G)
+	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp(tonumber(CFG.cruiser_stolen_power) or 0.0, -90.0, 100.0) * left - 70.0 * (1.0 - left))
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+	pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.0, 1.0, 1.0)
+end
 local function her_cruiser(dt: number): any
 	hers_t -= dt
 	if hers_t > 0.0 then return hers end
@@ -207,7 +215,10 @@ local function her_cruiser(dt: number): any
 	local me, car = player(), nil :: any
 	if me and nat(SLOW.N_IN_VEHICLE, me, false) == true then
 		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
-		if ok and v and Squad.ours[v] and nat(SEAT, v, -1) == me then car = v end
+		if ok and v and Squad.ours[v] then
+			local driver = nat(SEAT, v, -1)
+			if driver == me or type(driver) == "string" and X.exists(driver) then car = v end -- her partner drives, she sits beside him: the same
+		end
 	end
 	if not car then
 		for c in pairs(Squad.ours) do
@@ -217,14 +228,27 @@ local function her_cruiser(dt: number): any
 	end
 	local G = type(Squad.ours[car]) == "table" and Squad.ours[car] or { n = 1, no_pull = true }
 	Squad.ours[car] = G
-	if not hers or hers.car ~= car then G.was_v, G.crash, G.hit = nil, nil, 0.0 end -- she has just got in
+	if not hers or hers.car ~= car then -- she has just got in
+		G.was_v, G.crash, G.hit, G.weak_t = nil, nil, 0.0, 0.0
+		if CFG.cruiser_stolen_nerf ~= false then if LOGS then state_say(string.format("she is in one of ours: the police tuning is off, power %+.0f %%; still bulletproof, its strips stay", tonumber(CFG.cruiser_stolen_power) or 0.0)) end end
+	end
 	return { car = car, G = G }
 end
 Core.each_frame(function(dt: number)
 	if SLOW.paused or dt <= 0.0 then return end
+	local before = hers
 	hers = her_cruiser(dt)
+	if before and (not hers or hers.car ~= before.car) and Squad.regear then Squad.regear[before.car] = true end -- she got out: should an officer take it back, he has his power again
 	if not hers or hers.G.over or not X.exists(hers.car) then return end
 	local car, G = hers.car, hers.G
+	if CFG.cruiser_stolen_nerf ~= false then
+		G.stolen = true
+		G.weak_t = (G.weak_t or 0.0) - dt
+		if G.weak_t <= 0.0 then
+			G.weak_t = 3.0
+			Squad.stolen_gear(car, G)
+		end
+	else G.stolen = nil end
 	crash_look(car, G, math.min(dt, 0.1))
 	G.look_t = (G.look_t or 0.0) - dt
 	if G.look_t > 0.0 then return end
