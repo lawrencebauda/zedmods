@@ -357,6 +357,7 @@ return {
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
 		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
 		renzu_voice = true, -- he speaks when you shoot at his car, with a subtitle; false = he says nothing
+		renzu_native_voice = false, -- the voice the game itself gives him (greetings, curses, groans); false = off, he only says the lines in renzu_lines
 		renzu_voice_volume = 1.0, -- how loud all of his lines are, 0 to 4; each line has a volume of its own in renzu_lines
 		renzu_voice_8d = true, -- his voice all around you: from him, and faintly back from the walls of the street, turning with your head; false = only from him
 		renzu_name_color = "~r~", -- his name in the subtitle: "~r~" = red, "" = white. If you ever see the signs ~r~ on the screen, use ""

@@ -2092,6 +2092,7 @@ function NPC.renzu_safe(): ()
 		rz("VEHICLE::SET_VEHICLE_ENGINE_ON", "h,b,b,b->", car, false, true, true)
 	end
 	if him then
+		if CFG.renzu_native_voice ~= true then NPC.renzu_mute(him) end
 		rz("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", him, true) -- nothing around him makes him run
 		rz("PED::SET_PED_CAN_RAGDOLL", "h,b->", him, false)
 		rz("PED::SET_PED_DIES_WHEN_INJURED", "h,b->", him, false)
@@ -2483,6 +2484,19 @@ function NPC.renzu_talk(Z: any, d: number, dt: number): () -- every frame: the n
 	if d < 50.0 and type(q.text) == "string" and q.text ~= "" then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor((length + 0.35) * 1000)) end
 	if LOGS then log_(string.format("Renzu: says \"%s\" (%s, %d of %d), sound: %s, subtitle: %s", tostring(q.text), T.name, T.i, #T.lines, tostring(heard), tostring(shown))) end
 end
+-- ONLY HIS OWN LINES (wished by the owner, build .282): the voice the game gives his model is off, its greetings, curses and groans. Muted again with every renzu_safe; a line the game starts all the same is
+-- cut (Kerosene, restricted.cpp, found that it does). His own lines are no speech of the game, so nothing of this touches them.
+local function renzu_mute(him: any): ()
+	rz("AUDIO::STOP_PED_SPEAKING", "h,b->", him, true)
+	rz("AUDIO::DISABLE_PED_PAIN_AUDIO", "h,b->", him, true)
+end
+NPC.renzu_mute = renzu_mute
+local function renzu_hush(Z: any, dt: number): ()
+	Z.hush = (Z.hush or 0.0) - dt
+	if Z.hush > 0 then return end
+	Z.hush = 0.1
+	if rz("AUDIO::IS_ANY_SPEECH_PLAYING", "h->b", Z.ped) == true then rz("AUDIO::STOP_CURRENT_PLAYING_SPEECH", "h,i32->", Z.ped, 0) end
+end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
 	local scenario = CATEGORY[why] or ""
 	local get_out, chase = NPC.renzu_plan(scenario)
@@ -2643,6 +2657,7 @@ function NPC.renzu_tick(dt: number): ()
 	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
 	NPC.renzu_talk(Z, d, dt)
+	if Z.ped and d < 60.0 and CFG.renzu_native_voice ~= true then renzu_hush(Z, dt) end
 	if Z.chase and Z.state ~= "stares" then Z.chase -= dt end -- runs from the moment she provoked him
 	STEP[Z.state](Z, L, dt, d, her)
 	if not Z.spot or not Z.car or not Z.ped or Z.state == "none" then return end
