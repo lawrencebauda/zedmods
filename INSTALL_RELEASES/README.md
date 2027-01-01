@@ -47,6 +47,46 @@ Keep VISE's own plugins and libraries. Do not copy the entire INSTALL_RELEASES f
 
 ⚠️ Do not use this together with another mod that changes the same banks, vaults, alarms, or police response, including the original Bank Heist Mod. They may conflict with the same game entities and interactions.
 
+## What's changed since build 229
+
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.255**.
+
+### Big One and bank systems
+- The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
+- The Big One's doors, cards, readers, puzzles, guards, rooms, loot, alarm, and police response have been integrated with the shared ZED systems.
+- Door and card access was refined, including corrected security-card requirements for specific doors and readers on both sides where needed.
+- Rooftop and basement detection and guard behavior were improved. Officers can use the elevator to reach the roof, and the basement remains part of the active response.
+- The Big One robbery is protected from pushing the game's criminal profile into **Irredeemable**.
+- Build 242 improved how the Big One's customers, staff, and guards appear: they are placed out of sight or behind walls and floors, rather than popping into view or disappearing in front of you.
+- Build 248 keeps your inactive story partner (Jason or Lucia) out of civilian evacuation and witness detection.
+
+### Police response and pursuits
+- The response flow has been refined so officers and their partners can return to their cruisers and evacuate when a robbery scene ends.
+- Officers who are wounded or incapacitated are handled more carefully instead of continuing to receive inappropriate movement orders.
+- The Big One response escalates when you stay at the bank. Officers push in rather than allowing you to remain safely camped outside or inside indefinitely.
+- Build 250 changed crash behavior: by default, only a cruiser you drive yourself takes crash damage. Officer-driven cruisers keep their engine and can continue catching up after a collision. The `cruiser_crash_own_drivers` setting can restore the older behavior.
+- At the eight small banks, reaching **5 stars** can bring another cruiser every **30 seconds**, provided you have not already escaped the first chase. Since build 252, this follow-up group is capped at **3 active cruisers**; another one is sent only when one of those three is no longer active.
+- From **160 km/h**, fast vehicles can receive catch-up support from as far as **500 metres** behind you, with shorter recovery breaks.
+- Staring at a cruiser holds it back for only **2 seconds**. Briefly looking away and back does not repeatedly restart that delay.
+- Spike strips are now placed closer to your vehicle: approximately **7–20 metres ahead**, depending on speed and the configured minimum and maximum distances.
+
+### Performance and packaging
+- The Big One's setup work is spread across steps to reduce the amount of work done at once.
+- Door lookup is indexed, and repeated game-state answers are reused where possible.
+- Memory and runtime behavior were improved through the newer builds.
+- The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
+- The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 251–255 pursuit and gameplay refinements
+- Build 254 made spike strips stronger: tyres **blow out down to the rim** instead of only going flat (`spikes_blow_tyres`).
+- Build 255: only the tyres that actually roll over a strip blow out, for other cars as well, so they can steer around yours. Wheel positions are calculated from each vehicle's model size, including lorries and motorcycles.
+- Build 251 improved police support against very fast vehicles, with catch-up support from as far as **500 metres** when you are travelling at **160 km/h or faster**.
+- Build 251 brought the spike-strip drop point closer: approximately **7–20 metres ahead**, adjusted according to your speed.
+- Build 251 limited how long staring at a cruiser can hold it back to **2 seconds**.
+- Build 252 capped the small-bank five-star follow-up response at **3 active cruisers**. A replacement is sent only when one of those units is no longer active.
+- Build 253 fixed spatial audio positioning. The security-PC, countdown, alarm, and success sounds now follow the player's current location instead of remaining tied to the place where the previous vault was drilled.
+- Build 253 improved drive-by support: spike strips can be used while your partner is driving and you are shooting from the passenger seat. If you are riding in a stolen TRU cruiser, you can also deploy that cruiser's spike strips from the passenger seat.
+
 ## What's in it
 
 ### 🔧 Get the gear
@@ -105,46 +145,6 @@ The mod adds its own **Tactical Response Unit (TRU)** on top of the game's polic
 
 ### 🎬 Made to fit the game
 The mod uses the game's own cars, characters, props, animations, notifications, and interaction prompts wherever possible. It is designed to feel like an extension of the game, not a separate map or multiplayer mode.
-
-## What's changed since build 229
-
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.255**.
-
-### Big One and bank systems
-- The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
-- The Big One's doors, cards, readers, puzzles, guards, rooms, loot, alarm, and police response have been integrated with the shared ZED systems.
-- Door and card access was refined, including corrected security-card requirements for specific doors and readers on both sides where needed.
-- Rooftop and basement detection and guard behavior were improved. Officers can use the elevator to reach the roof, and the basement remains part of the active response.
-- The Big One robbery is protected from pushing the game's criminal profile into **Irredeemable**.
-- Build 242 improved how the Big One's customers, staff, and guards appear: they are placed out of sight or behind walls and floors, rather than popping into view or disappearing in front of you.
-- Build 248 keeps your inactive story partner (Jason or Lucia) out of civilian evacuation and witness detection.
-
-### Police response and pursuits
-- The response flow has been refined so officers and their partners can return to their cruisers and evacuate when a robbery scene ends.
-- Officers who are wounded or incapacitated are handled more carefully instead of continuing to receive inappropriate movement orders.
-- The Big One response escalates when you stay at the bank. Officers push in rather than allowing you to remain safely camped outside or inside indefinitely.
-- Build 250 changed crash behavior: by default, only a cruiser you drive yourself takes crash damage. Officer-driven cruisers keep their engine and can continue catching up after a collision. The `cruiser_crash_own_drivers` setting can restore the older behavior.
-- At the eight small banks, reaching **5 stars** can bring another cruiser every **30 seconds**, provided you have not already escaped the first chase. Since build 252, this follow-up group is capped at **3 active cruisers**; another one is sent only when one of those three is no longer active.
-- From **160 km/h**, fast vehicles can receive catch-up support from as far as **500 metres** behind you, with shorter recovery breaks.
-- Staring at a cruiser holds it back for only **2 seconds**. Briefly looking away and back does not repeatedly restart that delay.
-- Spike strips are now placed closer to your vehicle: approximately **7–20 metres ahead**, depending on speed and the configured minimum and maximum distances.
-
-### Performance and packaging
-- The Big One's setup work is spread across steps to reduce the amount of work done at once.
-- Door lookup is indexed, and repeated game-state answers are reused where possible.
-- Memory and runtime behavior were improved through the newer builds.
-- The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
-- The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
-
-### Build 251–255 pursuit and gameplay refinements
-- Build 254 made spike strips stronger: tyres **blow out down to the rim** instead of only going flat (`spikes_blow_tyres`).
-- Build 255: only the tyres that actually roll over a strip blow out, for other cars as well, so they can steer around yours. Wheel positions are calculated from each vehicle's model size, including lorries and motorcycles.
-- Build 251 improved police support against very fast vehicles, with catch-up support from as far as **500 metres** when you are travelling at **160 km/h or faster**.
-- Build 251 brought the spike-strip drop point closer: approximately **7–20 metres ahead**, adjusted according to your speed.
-- Build 251 limited how long staring at a cruiser can hold it back to **2 seconds**.
-- Build 252 capped the small-bank five-star follow-up response at **3 active cruisers**. A replacement is sent only when one of those units is no longer active.
-- Build 253 fixed spatial audio positioning. The security-PC, countdown, alarm, and success sounds now follow the player's current location instead of remaining tied to the place where the previous vault was drilled.
-- Build 253 improved drive-by support: spike strips can be used while your partner is driving and you are shooting from the passenger seat. If you are riding in a stolen TRU cruiser, you can also deploy that cruiser's spike strips from the passenger seat.
 
 ## Controls
 
