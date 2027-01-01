@@ -2562,9 +2562,9 @@ function Squad.no_throw(Z: any, hers: any, vx: number, vy: number, vz: number, d
 	Z.touch = math.max(0.0, (Z.touch or 0.0) - dt)
 	if P and P.car == hers and Z.touch > 0.0 and CFG.zone_pit_no_throw ~= false then
 		local was, now = math.sqrt(P.x * P.x + P.y * P.y), math.sqrt(vx * vx + vy * vy)
-		local most = was + 1.0 + 12.0 * dt
+		local most = was + 4.0 + 12.0 * dt -- an ordinary bump stays as the game makes it (at +1.0 it also braked her car after a harmless one, vise.log of build .262)
 		local q = now > most and most / now or 1.0
-		local up = math.min(vz, math.max(P.z, 0.0) + 1.0 + 10.0 * dt)
+		local up = math.min(vz, math.max(P.z, 0.0) + 2.0 + 10.0 * dt)
 		if q < 1.0 or up < vz then
 			Z.thrown = (Z.thrown or 0) + 1
 			if Z.thrown <= 10 then if LOGS then log_(string.format("chase: her car was about to be thrown (%.0f -> %.0f km/h, %.1f m/s upwards in one frame): held back", was * 3.6, now * 3.6, vz)) end end
@@ -2794,7 +2794,7 @@ function Squad.pit_tick(dt: number): () -- every frame, from Squad.watch
 	for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 		for _, Z in pairs(list) do
 			local hers = Z.road_car
-			if not hers or not Z.gears or not zone_entity_exists(hers) then continue end
+			if not hers or not Z.gears or not zone_entity_exists(hers) then Z.her_was = nil continue end -- an old speed must not hold her back later
 			local x, y, z = nat(N.GET_ENTITY_COORDS, hers, true)
 			local fx, fy = nat(FORWARD, hers)
 			local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, hers, false)

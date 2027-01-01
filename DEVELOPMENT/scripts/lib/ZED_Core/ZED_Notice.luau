@@ -54,6 +54,8 @@ Notice.LIST = {
 	-- Big bank: cards, doors, puzzles
 	blank_needed = { text = "You need a blank keycard for this computer", seconds = 8, native = true },
 	security_needed = { text = "You need the security card for the roof and the vault", seconds = 8, native = true }, -- in the lift
+	trunk_zombix = { text = "Zombix acquired", seconds = 5, native = true }, -- from the trunk of a DQ cruiser
+	trunk_empty = { text = "The trunk gives nothing more.", seconds = 5, native = true },
 	card_taken = { text = "%s acquired", seconds = 8, native = true },
 	server_card = { text = "The blank card now has server access.", seconds = 8, native = true },
 	door_unlocked = { text = "Door unlocked", seconds = 8, native = true },

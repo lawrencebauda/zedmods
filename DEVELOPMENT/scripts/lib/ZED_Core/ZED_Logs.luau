@@ -97,8 +97,8 @@ function Logs.her_car(car: any, near: number, vx: number, vy: number, fx: number
 		A.lines += 1
 		local flat = 0
 		for i = 0, 5 do if ask("0x0522993D57192214", "h,i32,b->b", car, i, false) == true then flat += 1 end end
-		log_(string.format("her car %d: slides %.1f degrees on average, %.0f at most; a cruiser within 7.5 m for %.0f %% of it, wheels off the road %.0f %%, flat tyres %d, now %.0f km/h", A.lines, A.slip / A.n, A.most,
-			100 * A.close / A.n, 1000 * A.off / A.n, flat, v * 3.6))
+		log_(string.format("her car %d: slides %.1f degrees on average, %.0f at most; a cruiser within 7.5 m for %.0f %% of it, wheels off the road %.0f %%, flat tyres %d, now %.0f km/h, model %s, the game's grip %s", A.lines, A.slip / A.n, A.most,
+			100 * A.close / A.n, 1000 * A.off / A.n, flat, v * 3.6, tostring(ask("0x6DEF2C9A2589560C", "h->u64", car)), tostring(ask("VEHICLE::_GET_VEHICLE_WHEEL_TRACTION", "h->f32", car))))
 	end
 	A.t, A.n, A.slip, A.most, A.off, A.close = 0.0, 0, 0.0, 0.0, 0, 0
 end

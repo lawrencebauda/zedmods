@@ -407,8 +407,11 @@ return {
 		strength_cruiser = 1.0, -- how much their cruisers take: 2 = half the damage, 0.5 = double, 1 = as the game has it (0.1 to 20)
 		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
 		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
+		cruiser_trunk_cargo = true, -- police cargo in the trunk of every DQ cruiser, one of the sets the game has for this car
+		cruiser_trunk_zombix = 1, -- and this many Zombix in it: stand behind the car while nobody sits at its wheel and search the trunk, once per car (0 = none, at most 5)
 		cruiser_stolen_nerf = true, -- a cruiser YOU are in (stolen, also with your partner at the wheel) loses the police tuning: no extra power, no extra pull. It stays bulletproof and keeps its spike strips; false = as fast as theirs
 		cruiser_stolen_parts = true, -- ... but it gets the best performance parts the game's own mod shop has for it: engine, gearbox, air intake, handling and tire grip; false = the parts it came with
+		cruiser_stolen_speed = 0, -- ... and its top speed in km/h, never faster: 0 = what the game itself gives for this car with those parts, 180 = at most 180 (0 to 400)
 		cruiser_stolen_power = 0.0, -- ... its power then, in percent more or less than an ordinary Buffalo: 0 = ordinary, -30 = weaker, 60 = what their officers have at least (-90 to 100)
 		cruiser_crash_own_drivers = false, -- false = crashes only damage a cruiser YOU drive; their own drivers lose no engine and keep catching up after a bump. true = theirs take it too
 		cruiser_crash_damage = 1.0, -- how much of its engine a crash costs a cruiser, by how hard it was: 0 = only what the game takes, 2 = double (0 to 10). At 1: 72 km/h lost = a third
@@ -437,6 +440,7 @@ return {
 		zone_pit_force = 1.0, -- how hard: 0.5 = gentle, 2 = brutal (0 to 3)
 		pit_maneuver_boost = 1.0, -- how hard they speed up to get level with your car for it: 0 = no extra, 2 = double (0 to 4)
 		zone_pit_hit_speed = 12.0, -- how much faster than you, in km/h, a cruiser may be when it hits you (2 to 60)
+		player_car_grip = 0.8, -- YOUR car in a chase, and a stolen cruiser always: pressed onto the road so that it does not drift or float, more the faster you are. 0 = off, 0.4 = a little, 1.5 = glued to the road (0 to 2)
 		zone_pit_no_throw = true, -- your car is not thrown through the air when they hit it; false = whatever the game makes of it
 		zone_spikes = true, -- in a chase one of their cruisers gets in front of you and drops a spike strip from its rear; you cannot see it before. false = never
 		zone_spikes_first = 12.0, -- seconds of chase before the first one

@@ -15,6 +15,9 @@
 local Core = require("ZED_Core/ZED_Core")
 local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props")
+local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
+local Notice = require("ZED_Core/ZED_Notice")
+local Prompts = require("ZED_Core/ZED_Prompts")
 local Spikes = require("ZED_Core/ZED_SpikeStrip")
 local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
 
@@ -252,6 +255,22 @@ local function shop_tick(car: any, G: any, dt: number): ()
 	if ok and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= part[1] then pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", car, cur) end
 	pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, part[2], false)
 end
+-- NOT FASTER THAN THE GAME MAKES IT (wished by the user, build .263: it went 231 km/h). The game is asked what this car can do as it stands there, parts included, and that is the limit, whatever pushes
+-- it. Said again every two seconds.
+local function stolen_cap(car: any, G: any, dt: number): ()
+	if CFG.cruiser_stolen_parts ~= false and G.shop ~= "done" then return end
+	G.cap_t = (G.cap_t or 0.0) - dt
+	if G.cap_t > 0.0 then return end
+	G.cap_t = 2.0
+	local own = math.clamp(tonumber(CFG.cruiser_stolen_speed) or 0.0, 0.0, 400.0) / 3.6
+	local ok, est = pcall(ncall, "VEHICLE::GET_VEHICLE_ESTIMATED_MAX_SPEED", "h->f32", car)
+	local most = own > 0.0 and own or ok and type(est) == "number" and est == est and est > 30.0 and est < 120.0 and est or nil
+	if most then pcall(ncall, "VEHICLE::SET_VEHICLE_MAX_SPEED", "h,f32->", car, most) end
+	if G.cap ~= most then
+		G.cap = most
+		if LOGS then state_say(string.format("top speed of her cruiser: the game says %s km/h, limit %s", ok and type(est) == "number" and string.format("%.0f", est * 3.6) or "nothing", most and string.format("%.0f km/h", most * 3.6) or "none")) end
+	end
+end
 -- IT IS NOT THEIRS ANY MORE (reported by the user, vise.log of build .260: "backup officer, back in his car after 12 s" while she drove it: he threw her partner out and sat there himself).
 -- Whose car it was forgets it, whoever still sits in it gets out, and the chase has nothing to do with it from now on.
 local NOBODY = string.rep("\0", 16)
@@ -315,6 +334,10 @@ Core.each_frame(function(dt: number)
 	if SLOW.paused or dt <= 0.0 then return end
 	local before = hers
 	hers = her_cruiser(dt)
+	if before and (not hers or hers.car ~= before.car) then
+		before.G.cap_t = nil
+		if before.G.cap and X.exists(before.car) then pcall(ncall, "VEHICLE::SET_VEHICLE_MAX_SPEED", "h,f32->", before.car, 134.0) end -- their own may be as fast as ever
+	end
 	if before and (not hers or hers.car ~= before.car) and Squad.regear then Squad.regear[before.car] = true end -- she got out: should an officer take it back, he has his power again
 	if not hers or hers.G.over or not X.exists(hers.car) then return end
 	local car, G = hers.car, hers.G
@@ -326,6 +349,7 @@ Core.each_frame(function(dt: number)
 			Squad.stolen_gear(car, G)
 		end
 		shop_tick(car, G, dt)
+		stolen_cap(car, G, dt)
 	else G.stolen = nil end
 	crash_look(car, G, math.min(dt, 0.1))
 	G.look_t = (G.look_t or 0.0) - dt
@@ -1284,6 +1308,111 @@ function Squad.handover(her: any, dt: number): ()
 	end
 	if n > 0 then if LOGS then log_(string.format("another character in the chase: %d officers go on after the one she is now", n)) end end
 end
+-- SOMETHING IN THE TRUNK (wished by the user, build .263). The cargo is the game's own: parts of this Buffalo called "Propset Cargo" (names from Kerosene, data/vehicle_parts.txt). Which of them shows
+-- what is not known, so every cruiser gets the next one of the five and vise.log says which. Fitted three times like the armour, the game does not always take a part at once.
+-- The Zombix is a real one: VISE puts it into her inventory (item 0x2D06662E). Behind the car, nobody at its wheel, it stands: the prompt; the trunk opens, she has it, it shuts again. Once per car.
+local Trunk = { sets = { 0xBD4D6DA8, 0xD162A6AC, 0x13531AF3, 0xD989D296, 0x0D89461C }, zombix = 0x2D06662E, cars = {} :: any, t = 0.0, at = nil :: any, open = {} :: any }
+Squad.Trunk = Trunk
+local function trunk_fit(car: any, T: any): ()
+	T.n += 1
+	local slot = tonumber(nat(Squad.N_ITEM_SLOT, T.set)) or 0
+	if slot <= 0 or slot >= 0xFFFFFFFF then slot = 0xD450D996 end -- "Cargo"
+	local ok, cur = pcall(ncall, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, slot)
+	local fits = ok and cur == T.set
+	if not fits then
+		if ok and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot then pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", car, cur) end
+		pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, T.set, false)
+	end
+	if fits or T.n >= 4 then
+		T.fit = true
+		if LOGS then state_say(string.format("trunk: cargo set 0x%08X in slot 0x%08X, fitted: %s", T.set, slot, tostring(fits))) end
+	end
+end
+local function trunk_leave(): ()
+	if not Trunk.at then return end
+	Trunk.at = nil
+	CustomPrompt.drop("trunk")
+end
+Core.each_frame(function(dt: number)
+	if SLOW.paused or dt <= 0.0 then return end
+	for car, left in pairs(Trunk.open) do -- it shuts again
+		Trunk.open[car] = left - dt
+		if left - dt <= 0.0 then
+			Trunk.open[car] = nil
+			if X.exists(car) then pcall(ncall, "VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", car, 5, false) end
+		end
+	end
+	Trunk.t += dt
+	if Trunk.t >= 0.5 then
+		Trunk.t = 0.0
+		for car in pairs(Trunk.cars) do if not X.exists(car) then Trunk.cars[car] = nil end end
+		if next(Squad.ours) == nil then trunk_leave() return end
+		local me = player()
+		local x, y, z = nil :: any, nil :: any, nil :: any
+		if me then x, y, z = nat(N.GET_ENTITY_COORDS, me, true) end
+		local afoot = type(x) == "number" and nat(SLOW.N_IN_VEHICLE, me, false) ~= true
+		local most = math.clamp(math.floor(tonumber(CFG.cruiser_trunk_zombix) or 1), 0, 5)
+		local best, near = nil :: any, 2.2
+		for car in pairs(Squad.ours) do
+			if not X.exists(car) then continue end
+			local T = Trunk.cars[car]
+			if not T then
+				Trunk.turn = (Trunk.turn or 0) % #Trunk.sets + 1
+				T = { set = Trunk.sets[Trunk.turn], n = 0, fit = CFG.cruiser_trunk_cargo == false, left = true }
+				Trunk.cars[car] = T
+				continue -- half a second later: it may still be loading
+			end
+			if not T.fit then trunk_fit(car, T) end
+			if not afoot or not T.left or most == 0 then continue end
+			local cx, cy, cz = nat(N.GET_ENTITY_COORDS, car, true)
+			if type(cx) ~= "number" or dist(x, y, z, cx, cy, cz) > 6.0 then continue end
+			local fx, fy = nat({ "ENTITY::GET_ENTITY_FORWARD_VECTOR", "h->v3" }, car)
+			if type(fx) ~= "number" or (tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) > 0.5 then continue end
+			local driver = nat(SEAT, car, -1)
+			if type(driver) == "string" and X.exists(driver) then continue end
+			local sx, sy = cx - fx * 2.6, cy - fy * 2.6 -- its back
+			local d = dist(x, y, z, sx, sy, cz)
+			if d < near then best, near = { car = car, x = sx, y = sy, z = cz }, d end
+		end
+		if best then Trunk.at = best else trunk_leave() end
+	end
+	local A = Trunk.at
+	if not A then return end
+	if not CustomPrompt.show("trunk", 1, { x = A.x, y = A.y, z = A.z, h = 0.0, grey = Prompts.faded("trunk_search") }, 0.0, 0.35, Prompts.get("trunk_search"), dt) then return end
+	local T = Trunk.cars[A.car]
+	trunk_leave()
+	if not T or not T.left then return end
+	T.left = false
+	pcall(ncall, "VEHICLE::SET_VEHICLE_DOOR_OPEN", "h,i32,b,b->", A.car, 5, false, false)
+	Trunk.open[A.car] = 12.0
+	local most = math.clamp(math.floor(tonumber(CFG.cruiser_trunk_zombix) or 1), 0, 5)
+	local ok, got = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", player(), Trunk.zombix, most)
+	if LOGS then state_say(string.format("trunk: searched, %d Zombix given: %s, the game says %s", most, tostring(ok), tostring(got))) end
+	Notice.show(ok and got ~= 0 and got ~= false and "trunk_zombix" or "trunk_empty")
+end)
+-- HER CAR DOES NOT FLOAT (reported by the user twice: it drifts over the road in a chase, in every car). vise.log of build .262: it slides with no cruiser anywhere near it, and nothing of ours touches it then.
+-- So it gets what keeps our own cruisers on the road: it is pressed onto it (player_car_grip times its weight, full from 72 km/h, only with its wheels down), and the game's switch for
+-- "less grip" is off. No speed and no direction is changed. A Big One or small bank chase only; a cruiser of ours always.
+local hold_t = 0.0
+Core.each_frame(function(dt: number)
+	local k = math.clamp(tonumber(CFG.player_car_grip) or 0.8, 0.0, 2.0)
+	if k <= 0.0 or SLOW.paused or dt <= 0.0 then return end
+	local car = hers and hers.car
+	if not car then
+		if next(SLOW.heist.zones) == nil and next(SLOW.heist.responses) == nil then return end
+		local me = player()
+		if not me or (tonumber(nat(N.GET_WANTED, me)) or 0) <= 0 or nat(SLOW.N_IN_VEHICLE, me, false) ~= true then return end
+		car = Squad.ride(me)
+	end
+	if not car or not X.exists(car) or nat(ALL_WHEELS, car) ~= true then return end
+	hold_t -= dt
+	if hold_t <= 0.0 then
+		hold_t = 1.0
+		pcall(ncall, "VEHICLE::SET_VEHICLE_REDUCE_GRIP", "h,b->", car, false)
+	end
+	local full = math.min(1.0, (tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0) / 20.0)
+	if full > 0.1 then pcall(ncall, Squad.N_PRESS[1], Squad.N_PRESS[2], car, 1, 0.0, 0.0, -k * 9.81 * full * full * math.min(dt, 0.1), 0, true, true, false) end
+end)
 function Squad.her_car(): any
 	local me = player()
 	if not me or nat(SLOW.N_IN_VEHICLE, me, false) ~= true then return nil end

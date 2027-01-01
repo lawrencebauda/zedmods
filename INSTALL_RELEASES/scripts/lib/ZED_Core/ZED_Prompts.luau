@@ -25,6 +25,7 @@ Prompts.LIST = {
 	wipe_recordings = { text = "WIPE THE RECORDINGS", faded = false },
 	system_locked = { text = "SYSTEM LOCKED", faded = true },
 
+	trunk_search = { text = "SEARCH THE TRUNK", faded = false },
 	spikes_drop = { text = "DEPLOY SPIKE STRIP", faded = false },
 
 	place_charge = { text = "PLACE THE CHARGE", faded = false },
