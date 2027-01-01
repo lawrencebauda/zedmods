@@ -1,12 +1,12 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
 local BubbleFont = require("ZED_Core/ZED_BubbleFont")
-local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
+local CFG, N, nat, dist = Core.CFG, Core.N, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
 local Hud = {} :: any
 
@@ -134,7 +134,7 @@ do
 		pcall(UI.input.bind, "extra", { CFG.key_interact }, { CFG.pad_interact }, CFG.key_interact, CFG.pad_interact)
 	end
 end
-local OBJ: any = nil
+
 local PANEL: any = nil
 local STATUS = { lines = {} :: { any }, badges = nil :: any, badge_h = 0, preview = false }
 if UI then
@@ -142,7 +142,7 @@ if UI then
 		local Draw, Look = UI.draw, UI.look
 		local H, C = Look.hud, Look.colors
 		local BOX = { 32, 32, 44, 0.85 }
-		local W = 360
+
 		local LABEL = { 190, 190, 196, 1 }
 		PANEL = UI.hud(function(_dt: number)
 			local rows = STATUS.lines
@@ -175,7 +175,7 @@ end
 if UI then
 	pcall(function()
 		local Draw, Look = UI.draw, UI.look
-		local H = Look.hud
+
 		local B = { pic = nil :: any, tries = 0, wait = 0.0, a = { alarm = 0.0, cctv = 0.0, drill = 0.0 } }
 		local RIM, RED, GREY, WHITE = { 22, 20, 26, 0.95 }, { 150, 24, 34, 1 }, { 64, 62, 70, 1 }, { 255, 255, 255, 1 }
 		local CELL = { alarm = 0, cctv = 1, drill = 2 }
@@ -198,7 +198,7 @@ if UI then
 			B.wait, B.tries = 1.0, B.tries + 1
 			local ok, key, why = pcall(g.picture_load, "ZED_Images/badges.png", "ZED_Bank_badges_2x2")
 			if ok and type(key) == "string" then B.pic = { key = key, name = "ZED_Bank_badges_2x2" }
-			elseif B.tries == 1 then if LOGS then log_("badges picture not loaded: " .. tostring(ok and why or key)) end end
+			elseif B.tries == 1 then  end
 			return B.pic
 		end
 		UI.hud(function(dt: number)
@@ -262,7 +262,7 @@ function ACQ.say(title: string, sub: string?, warn: boolean?): ()
 end
 
 local function toast(msg: string): ()
-	if LOGS then log_(msg) end
+
 	if UI then
 		ACQ.say("Bank Heist", (string.gsub(msg, "%*%*", "")))
 		ACQ.m.len, ACQ.m.t = 5.0, 5.0
@@ -273,7 +273,7 @@ local function toast(msg: string): ()
 end
 function ACQ.tell(title: string, sub: string?, warn: boolean?, plain: string): ()
 	if UI then
-		if LOGS then log_(plain) end
+
 		ACQ.say(title, sub, warn)
 	else
 		toast(plain)
@@ -317,7 +317,7 @@ local function notice(title: string, text: string): ()
 		S.toast = title .. ": " .. text
 		S.toast_t = 8.0
 	end
-	if LOGS then log_(title .. ": " .. text) end
+
 end
 
 local CARD = { t = 0.0, len = 8.0, words = "", pages = {} :: any, man = nil :: any, step = 0 }
@@ -332,7 +332,7 @@ end
 function Hud.yasmani(words: any): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
-	if LOGS then log_("Yasmani: " .. all) end
+
 	if not UI or CARD.step < 0 then notice("Yasmani", all) return end
 	CARD.pages, CARD.len = {}, 0.0
 	for i, text in ipairs(texts) do
@@ -362,19 +362,19 @@ local FUNDS = { t = 0.0, shown = 0.0, y = 0.0, item = 0.0 }
 
 function Hud.paid(): ()
 	local ok, played = pcall(vise.native.call, "VISE::_PHONE_PLAY_SOUND", "u32->b", 0x175D347A)
-	if not ok or played == false or played == 0 then if LOGS then log_("payment sound: not played (" .. tostring(played) .. ")") end end
+
 end
 function Hud.item(text: string, paid: boolean?): ()
 	local ok, id, why = false, nil, "vise.gameui is missing"
 	if type(vise.gameui) == "table" then ok, id, why = pcall(vise.gameui.notice, "toast", "", text, nil, 4) end
 	local shown = ok and type(id) == "number"
-	if LOGS then log_("item message: " .. text .. (if shown then "" else " - the game did not take it (" .. tostring(if ok then why else id or why) .. ")")) end
+
 	if shown then FUNDS.t, FUNDS.item = 0.0, 6.0 else ACQ.say(text) end
 	if paid then Hud.paid() end
 end
 
 function Hud.no_funds(price: string): ()
-	if LOGS then log_("not enough funds: " .. price .. " needed") end
+
 	Sound.error()
 	if not UI then toast(TEXT.no_funds) return end
 	ACQ.m.t = 0
@@ -511,7 +511,7 @@ if UI then
 				GRING.attempts += 1
 				GRING.wait = 1.0
 				if GRING.attempts >= 5 then
-					if LOGS then log_("[ZED_BankHeist] ring texture unavailable after 5 attempts: " .. file) end
+
 					GRING.load_index += 1
 					GRING.attempts = 0
 				end
@@ -760,7 +760,7 @@ if UI then
 				if ok and pic then
 					CARD.man = pic
 				else
-					if LOGS then log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead") end
+
 					CARD.step, CARD.t = -1, 0.0
 					notice("Yasmani", CARD.words)
 				end
@@ -884,7 +884,6 @@ if UI then
 			local ok, why = pcall(card, dt)
 			if ok then return end
 
-			if LOGS then log_("Yasmani's card failed: " .. tostring(why)) end
 			CARD.step, CARD.t = -1, 0.0
 			notice("Yasmani", CARD.words)
 		end)
@@ -1236,7 +1235,7 @@ end
 function Hud.helicopter(): ()
 if UI then
 	pcall(function()
-		local RANGE_FADE_SECONDS = 0.6
+
 		local TURN_FADE_BAND = 0.8
 		local EDGE_X, EDGE_Y = 0.42, 0.375
 		local SPIN_RPS = 1.5
@@ -1265,14 +1264,14 @@ if UI then
 				rotor_attempted = true
 				local ok_rotor, rotor_result = pcall(Draw.picture, "ZED_Images/heli_spin.png")
 				if ok_rotor then rotor = rotor_result end
-				if not rotor then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/heli_spin.png") end end
+
 				return
 			end
 			if not arrow_attempted then
 				arrow_attempted = true
 				local ok_arrow, arrow_result = pcall(Draw.picture, "ZED_Images/arrow_spin.png")
 				if ok_arrow then arrow = arrow_result end
-				if not arrow then if LOGS then log_("[ZED_BankHeist] Claude HUD atlas unavailable: ZED_Images/arrow_spin.png") end end
+
 				return
 			end
 			local frame_dt = if type(dt) == "number" then math.max(0.0, dt) else 0.0

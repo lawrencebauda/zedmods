@@ -143,6 +143,7 @@ end
 merge_cfg(require("ZED_Core/ZED_CopDeployments"))
 merge_cfg(require("ZED_Core/ZED_Alarms"))
 merge_cfg(require("ZED_Core/ZED_Drills"))
+local settings_broken = false
 
 do
 
@@ -151,7 +152,6 @@ do
 	local ok_settings, settings = pcall(require, "ZED_Core/ZED_Settings")
 	if CFG.hot_state and not (ok_settings and type(settings) == "table") then
 
-		pcall(vise.log, "[ZED_BankHeist] settings NOT applied, there is a mistake in ZED_Settings.luau (the old settings stay active): " .. tostring(settings))
 		error("ZED_Settings.luau has a mistake: " .. tostring(settings), 0)
 	end
 	if ok_settings and type(settings) == "table" then
@@ -159,27 +159,9 @@ do
 			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
 		end
 	else
-		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
-	end
-end
+		settings_broken = true
 
-local function optional(name: string): any
-	local ok, file = pcall(require, "ZED_Core/" .. name)
-	if ok and type(file) == "table" then return file.on ~= false and file or nil end
-	local why = string.lower(tostring(file))
-	if not (string.find(why, "missing module", 1, true) or string.find(why, "could not open", 1, true) or string.find(why, "not found", 1, true)) then
-		pcall(vise.log, "[ZED_BankHeist] " .. name .. ".luau is left out: " .. tostring(file))
 	end
-	return nil
-end
-local Logs, Debug = optional("ZED_Logs"), optional("ZED_Debug")
-local LOGS = Logs ~= nil
-if Debug then
-	merge_cfg(Debug.SETTINGS)
-	for key, value in pairs(Debug.TIMES) do
-		pcall(vise.log, string.format("[ZED_BankHeist] testing: %s = %s from ZED_Debug.luau counts, not the %s in ZED_Settings.luau", key, tostring(value), tostring(CFG[key])))
-	end
-	merge_cfg(Debug.TIMES)
 end
 
 do
@@ -298,9 +280,9 @@ pcall(resolve_names)
 function Core.model_key(hash: any): string
 	return (string.gsub(string.upper(tostring(hash)), "^0X0*", "0X"))
 end
-local function log_(msg: string): () if Logs then Logs.write(msg) end end
-local ncall = Logs and Logs.stopwatch(vise.native.call) or vise.native.call :: any
-Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debug, nil
+
+local ncall = vise.native.call :: any
+Core.ncall, Core.settings_broken = ncall, settings_broken
 
 local SHARED, WRITES = {} :: { [any]: any }, {} :: { [string]: boolean }
 local frame, HER = 1, nil :: any
@@ -315,16 +297,16 @@ function Core.each_frame(f: any): () each[#each + 1] = f end
 vise.on_tick(function(dt: number)
 	frame += 1
 	ticks += 1
-	if LOGS then Logs.frame(dt or 0.0) end
+
 	for _, f in ipairs(each) do
 		local ok, err = pcall(f, dt or 0.0)
-		if not ok then if LOGS then log_("every frame: " .. tostring(err)) end end
+
 	end
 end)
 
 local function nat(entry, ...)
 	if entry == nil then
-		if Logs then Logs.missing(...) end
+
 		return nil
 	end
 	local kept = share and SHARED[entry]
@@ -333,7 +315,7 @@ local function nat(entry, ...)
 		if entry == N.PLAYER_PED_ID or who ~= nil and who == HER then
 			kept = flag == true and (kept.yes or kept) or kept
 			if kept.frame == frame then
-				if LOGS then Logs.saved() end
+
 				return kept.a, kept.b, kept.c
 			end
 		else
@@ -352,7 +334,7 @@ local function nat(entry, ...)
 			if who == HER or type(who) ~= "string" then frame += 1 end
 		end
 	end
-	if LOGS then Logs.count(entry[1]) end
+
 	local ok, a, b, c = pcall(ncall, entry[1], entry[2], ...)
 	if kept and ok and a ~= nil then
 		kept.frame, kept.a, kept.b, kept.c = frame, a, b, c
@@ -363,7 +345,7 @@ local function nat(entry, ...)
 		end
 	end
 	if not ok then
-		if LOGS then log_("native " .. entry[1] .. " failed: " .. tostring(a)) end
+
 		return nil
 	end
 	return a, b, c
@@ -404,5 +386,6 @@ Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
 Core.DRILL_PROP_KEY = "0x608107FCED69F20E"
 
 Core.CFG, Core.N = CFG, N
-Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
+
+Core.nat, Core.dist, Core.player, Core.resolve_names = nat, dist, player, resolve_names
 return Core

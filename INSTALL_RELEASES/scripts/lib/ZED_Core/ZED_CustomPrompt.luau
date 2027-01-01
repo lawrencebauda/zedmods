@@ -22,7 +22,7 @@ local slots: { [string]: any } = {}
 CustomPrompt.slots = slots
 local WORLD_TO_SCREEN = { "GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b" }
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Input = require("ZED_Core/ZED_Input")
 local CFG, N, nat, player = Core.CFG, Core.N, Core.nat, Core.player
 local Lib: any = nil
@@ -249,11 +249,7 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
 				local bright = F.key ~= nil and 1.0 or 0.0
 				paint(Draw, F.text, not pad and (F.key or L.key) or nil, px * Draw.width(), py * Draw.height(), F.a, F.press, bright)
-				if LOGS and F.said ~= F.text then
-					F.said = F.text
-					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,
-						pad and "controller: words only" or "keyboard: with the key box"))
-				end
+
 			end
 		end
 	end

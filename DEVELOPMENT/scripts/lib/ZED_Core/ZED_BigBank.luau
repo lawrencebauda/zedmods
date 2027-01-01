@@ -51,7 +51,7 @@ local CFG = { kit_required = true, leave_radius = 120.0, status_badges = false, 
 do
 	local ok, settings = pcall(require, "ZED_Core/ZED_Settings")
 	if ok and type(settings) == "table" and type(settings.big_one) == "table" then for key, value in pairs(settings.big_one) do CFG[key] = value end end
-	for _, text in require("ZED_Core/ZED_DoorList").read(CFG.doors) do vise.log("[ZED_BankHeist] doors: " .. text) end
+	for _, text in require("ZED_Core/ZED_DoorList").read(CFG.doors) do if LOGS then pcall(vise.log, "[ZED_BankHeist] doors: " .. text) end end
 	if Core.Debug then for key, value in pairs(Core.Debug.BIG) do CFG[key] = value end end -- the labels, only with ZED_Debug.luau
 	local music = load("zed_big_music")
 	if type(music) == "table" then
@@ -372,9 +372,10 @@ local KEYS = {
 -- One part, caught: an error is written once and stops only this part. The log gets its time, but not when it waited: then the game went on (up to build .232 one waited frame was
 -- written as a stutter of 20 ms).
 local function run(label: string, fn: any, ...): boolean
-	local t0, f0 = LOGS and Core.Logs.ms() or nil, Core.frame()
+	local perf_t, perf_f = nil :: any, Core.frame()
+	if LOGS then perf_t = Core.Logs.ms() end
 	local ok, why = pcall(fn, ...)
-	if t0 and f0 == Core.frame() then Core.Logs.part("big bank, " .. label, (Core.Logs.ms() or t0) - t0) end
+	if LOGS then if perf_t and perf_f == Core.frame() then Core.Logs.part("big bank, " .. label, (Core.Logs.ms() or perf_t) - perf_t) end end
 	if not ok then
 		local E = HEIST.err[label]
 		if type(E) ~= "table" or E.why ~= tostring(why) then E = { why = tostring(why), n = 0 } HEIST.err[label] = E end

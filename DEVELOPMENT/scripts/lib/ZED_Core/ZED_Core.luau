@@ -172,6 +172,7 @@ end
 merge_cfg(require("ZED_Core/ZED_CopDeployments"))
 merge_cfg(require("ZED_Core/ZED_Alarms"))
 merge_cfg(require("ZED_Core/ZED_Drills"))
+local settings_broken = false
 -- ZED_Settings.luau is the single, categorised settings file. It is merged LAST so its values
 -- override every default above; if it fails to load the built-in defaults stay in force.
 do
@@ -189,6 +190,7 @@ do
 			if category ~= "big_one" and type(block) == "table" then merge_cfg(block) end
 		end
 	else
+		settings_broken = true -- ZED_Notice.luau tells her on the screen
 		pcall(vise.log, "[ZED_BankHeist] settings file ZED_Settings.luau FAILED, built-in defaults in use: " .. tostring(settings))
 	end
 end
@@ -336,7 +338,8 @@ function Core.model_key(hash: any): string
 end
 local function log_(msg: string): () if Logs then Logs.write(msg) end end
 local ncall = Logs and Logs.stopwatch(vise.native.call) or vise.native.call :: any -- the stopwatch: calls into the game that take 4 ms or more are logged by name
-Core.ncall, Core.LOGS, Core.Logs, Core.Debug, Core.ESP = ncall, LOGS, Logs, Debug, nil
+Core.ncall, Core.settings_broken = ncall, settings_broken
+Core.LOGS, Core.Logs, Core.Debug, Core.ESP = LOGS, Logs, Debug, nil
 
 -- ONE ANSWER A FRAME (performance.share_answers): in a chase nearly half of all calls into the game asked again what had been asked a moment before in the same frame, above all where
 -- she is and how many stars she has. The game changes neither within a frame, so the first answer is kept until the next one. Only about HER, and only these four questions:
@@ -446,5 +449,6 @@ Core.SLOW, Core.S, Core.VAULTS = SLOW, S, {}
 Core.DRILL_PROP_KEY = "0x608107FCED69F20E" -- the drill as an object
 
 Core.CFG, Core.N = CFG, N
-Core.log, Core.nat, Core.dist, Core.player, Core.resolve_names = log_, nat, dist, player, resolve_names
+Core.log = log_
+Core.nat, Core.dist, Core.player, Core.resolve_names = nat, dist, player, resolve_names
 return Core

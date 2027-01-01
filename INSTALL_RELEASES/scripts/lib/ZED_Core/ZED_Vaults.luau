@@ -1,10 +1,10 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Hud = require("ZED_Core/ZED_Hud")
-local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
+local CFG, N, nat, dist = Core.CFG, Core.N, Core.nat, Core.dist
 local SLOW, S, VAULTS, ACQ = Core.SLOW, Core.S, Core.VAULTS, Hud.ACQ
 local Vaults = {} :: any
 
@@ -160,12 +160,6 @@ local function nearest_vault(x: number, y: number, z: number, maxd: number)
 	return best, bi, bd
 end
 
-local function hex16(b): string
-	local t = {}
-	for i = 0, buffer.len(b) - 1 do t[#t + 1] = string.format("%02x", buffer.readu8(b, i)) end
-	return table.concat(t)
-end
-
 local DOOR_KEYS = { "0x6019027016986FC1", "0xEE9320A659DC5F42", "0x88F8E77793317CE0", "0xAC811E2FB2108556" }
 
 Vaults.last_hit = nil
@@ -179,7 +173,7 @@ local function find_door(ped, door)
 	local flags = Vaults.ray_flags or 16
 	local probe = nat(N.LOS_PROBE, sx, sy, sz, ex, ey, ez, flags, ped, 4)
 	if type(probe) ~= "number" or probe == 0 then
-		if LOGS then log_("door ray: no probe handle") end
+
 		return nil
 	end
 	local hit = buffer.create(64)
@@ -189,14 +183,11 @@ local function find_door(ped, door)
 	local status = nat(N.SHAPE_RESULT, probe, hit, hpos, hnorm, hent, false)
 	local did = buffer.readi32(hit, 0)
 	local ent = buffer.tostring(hent)
-	if LOGS then log_(string.format("door ray flags=" .. tostring(flags) .. ": status=%s hit=%d at (%.2f, %.2f, %.2f) entity_valid=%s",
-		tostring(status), did, buffer.readf32(hpos, 0), buffer.readf32(hpos, 4), buffer.readf32(hpos, 8),
-		tostring(vise.native.handle_valid(ent)))) end
-	if LOGS then log_("door ray: raw entity bytes " .. hex16(hent) .. "  raw hit " .. hex16(hit):sub(1, 16)) end
+
 	Vaults.last_hit = { buffer.readf32(hpos, 0), buffer.readf32(hpos, 4), buffer.readf32(hpos, 8) }
 	if did ~= 0 and vise.native.handle_valid(ent) then
 		local model = nat(N.GET_ENTITY_MODEL, ent)
-		if LOGS then log_("door ray: hit entity model " .. tostring(model)) end
+
 		return ent, model
 	end
 	return nil
@@ -230,17 +221,17 @@ local function load_vault_interior(v): ()
 		ix, iy, iz = v.door.x - math.sin(rad) * 3.0, v.door.y + math.cos(rad) * 3.0, v.door.z
 	end
 	local int = nat(N.INTERIOR_AT, ix, iy, iz)
-	if LOGS then log_(string.format("vault interior at (%.1f, %.1f, %.1f) = %s", ix, iy, iz, tostring(int))) end
+
 	if type(int) ~= "number" or int == 0 then return end
 	nat(N.PIN_INTERIOR, int)
 	for t = 1, 90 do
 		if nat(N.INTERIOR_READY, int) == true then
-			if LOGS then log_("vault interior ready after " .. t .. " tick(s)") end
+
 			return
 		end
 		vise.wait(0)
 	end
-	if LOGS then log_("vault interior not ready after 90 ticks") end
+
 end
 
 local function vault_door_id(v: any, ent: any): any
@@ -259,7 +250,7 @@ local function find_door_by_model(door)
 		local k = DOOR_KEYS[i]
 		if nat(N.OBJ_EXISTS, door.x, door.y, door.z, 5.0, k, false) == true then
 			local ent = Props.near(door.x, door.y, door.z, 5.0, k)
-			if LOGS then log_("door by model " .. k .. ": present, handle_valid=" .. tostring(ent ~= nil and vise.native.handle_valid(ent))) end
+
 			if ent ~= nil and vise.native.handle_valid(ent) then return ent, k end
 		end
 	end
@@ -312,7 +303,7 @@ local function open_door(ped, door, v): boolean
 				if type(rr) == "number" then r = rr end
 				if math.abs(r - r0) > 0.02 then moved_ds = true break end
 			end
-			if LOGS then log_(string.format("door system: id %s ratio %.2f -> %.2f (target %.0f) moved=%s", id, r0, r, sign, tostring(moved_ds))) end
+
 			if moved_ds then
 				rec.door_id = id
 				rec.sign = sign
@@ -322,7 +313,7 @@ local function open_door(ped, door, v): boolean
 			end
 			nat(N.DOOR_SET_RATIO, id, r0, false, 2)
 		else
-			if LOGS then log_("door system: no door id for this entity (" .. tostring(id) .. ")") end
+
 		end
 	end
 
@@ -350,7 +341,7 @@ local function open_door(ped, door, v): boolean
 				vise.wait(0)
 			end
 			moved, nz = yaw_moved()
-			if LOGS then log_(string.format("door push dir=%.0f side=%.1f -> yaw %s (moved=%s)", dir, side, tostring(nz), tostring(moved))) end
+
 			if moved then break end
 		end
 		if moved then break end
@@ -358,7 +349,7 @@ local function open_door(ped, door, v): boolean
 
 	end
 	if moved then Props.hold(ent, true) end
-	if LOGS then log_(string.format("door swing: yaw %.1f -> %s (moved=%s, model %s)", rz, tostring(nz), tostring(moved), tostring(model))) end
+
 	if not moved and CFG.door_hold_open then
 		rec.hold = { rx, ry, rz }
 		rec.target = rz + sign * (CFG.rot_radians and math.rad(CFG.door_swing_deg) or CFG.door_swing_deg)
@@ -366,14 +357,14 @@ local function open_door(ped, door, v): boolean
 		rec.vault = v
 		LAST_DOOR_REC = rec
 		Props.solid(ent, false)
-		if LOGS then log_("door: holding it open by re-applying the rotation every tick (test)") end
+
 		return true
 	end
 	if not moved and CFG.door_hide_fallback then
 		Props.solid(ent, false)
 		Props.show(ent, false)
 		rec.hidden = true
-		if LOGS then log_("door: swing did not stick - hidden and collision off") end
+
 	end
 	return true
 end
@@ -483,7 +474,7 @@ function SLOW.shut_far(x: number, y: number, z: number): ()
 				Props.show(r.ent, true)
 			end
 			table.remove(OPENED, i)
-			if LOGS then log_("vault door: you left the bank, it closes again") end
+
 		end
 	end
 end
@@ -499,7 +490,7 @@ function SLOW.shut_near(vi: number, near: number): ()
 	end
 	if near > 12.0 then return end
 	if d.locked then nat(N.DOOR_FLAGS, d.id, true, 1, 1, 0) end
-	if LOGS then log_(string.format("vault %d door: closed again, ratio %s", vi, tostring(r))) end
+
 	SLOW.shut[vi] = nil
 	SLOW.shut_save()
 end
@@ -521,7 +512,7 @@ function SLOW.door_open(ped, vi: number, v, dt: number): boolean
 	if type(id) ~= "string" or id == "0x0000000000000000" or id == "0" then c.open = false return false end
 	local r = nat(N.DOOR_GET_RATIO, id)
 	local open = type(r) == "number" and math.abs(r) > 0.2
-	if open ~= c.open then if LOGS then log_(string.format("vault %d door: open ratio %.2f (%s)", vi, r, open and "already open" or "closed")) end end
+
 	c.open = open
 	return open
 end

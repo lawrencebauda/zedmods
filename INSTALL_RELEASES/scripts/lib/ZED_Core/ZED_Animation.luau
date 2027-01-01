@@ -1,8 +1,8 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Props = require("ZED_Core/ZED_Props")
-local N, nat, log_, SLOW = Core.N, Core.nat, Core.log, Core.SLOW
+local N, nat, SLOW = Core.N, Core.nat, Core.SLOW
 
 local Input = require("ZED_Core/ZED_Input")
 local Animation = {}
@@ -158,7 +158,7 @@ function Hand.tick(self: any, now: number): ()
 				if i == 1 and off < 20 then break end
 			end
 		end
-		if LOGS then log_(string.format("animation: the hand is read with %.0f degrees of error%s", best, best < 20 and "" or ", too much: props change their hold at once")) end
+
 		if best < 20 then self.order = found else self:stop() end
 		return
 	end
@@ -199,7 +199,7 @@ function Animation.hand(ped: any, bone: number, model: string, hidden: any): any
 			return self
 		end
 	end
-	if LOGS then log_("animation: no helper at the hand, props change their hold at once") end
+
 	return nil
 end
 
@@ -218,7 +218,7 @@ function Hands.check(self: any, step: string): ()
 	if not self.weapon or self.lost then return end
 	if nat(OWNS, self.ped, self.weapon, 0, false) == false then
 		self.lost = true
-		if LOGS then log_(string.format("hands: weapon 0x%08X is no longer hers after: %s", self.weapon, step)) end
+
 	end
 end
 local function selected(self: any): number?
@@ -238,7 +238,7 @@ function Hands.empty(self: any): ()
 	if not self.weapon and not w then return end
 	self.weapon = self.weapon or w
 	if w then nat(N.SET_CURRENT_WEAPON, self.ped, self.none, true, 0, false, false, 0) end
-	if LOGS then log_(string.format("hands: weapon 0x%08X put away %s, can be holstered: %s", self.weapon, w and "at once, it was still in the hand after the walk" or "by the game", tostring(self.holsters))) end
+
 	self:check("putting it away")
 end
 function Animation.carried(ped: any): (number, string)
@@ -249,7 +249,7 @@ function Animation.carried(ped: any): (number, string)
 end
 function Hands.carrying(self: any): number
 	local n, says = Animation.carried(self.ped)
-	if LOGS then log_("hands: " .. says) end
+
 	return n
 end
 function Hands.draw(self: any): ()
@@ -272,7 +272,7 @@ vise.on_tick(function(_dt: number)
 	local f = table.remove(jobs, 1)
 	if not f then return end
 	local ok, err = pcall(f)
-	if not ok then if LOGS then log_("animation: " .. tostring(err)) end end
+
 end)
 
 function Animation.stand_back(spot: any, metres: number): any
@@ -294,7 +294,7 @@ function Animation.walk_straight(ped: any, spot: any, pace: number?, slide: numb
 		cells[i + 1] = string.format("0x%08X%08X", buffer.readu32(s, i * 8 + 4), buffer.readu32(s, i * 8))
 	end
 	local ok, err = pcall(vise.native.call, "0xB0E190742894A84B", "h,u64,u64,u64,u64,u64,u64,u64,u64,u64,u64->", ped, table.unpack(cells))
-	if not ok then if LOGS then log_("animation: straight walk refused: " .. tostring(err)) end end
+
 	return ok
 end
 
@@ -536,7 +536,7 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 					info.cancelled = true
 					nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 				end
-				if LOGS then log_(string.format("scene: facing the prompt, %.0f degrees off before, %.0f now%s", before, after, ok and "" or "; the player walked on")) end
+
 			end
 			if ok and dh then
 				local p = buffer.create(0x200)
@@ -559,8 +559,7 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 			self.state = "over"
 			hands:draw()
 		end
-		if LOGS then log_(string.format("scene: %s, started %.2f m away, stopped %.2f m and %.0f degrees off, now %.0f degrees; the spot was %.2f m ahead, %.2f m to the right%s",
-			ok and "there" or "NOT there", info.start, info.gap, info.off, info.turn, info.ahead, info.side, info.cancelled and "; the player walked on" or "")) end
+
 		told = true
 		if o.done then o.done(ok, info) end
 
@@ -573,7 +572,7 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 					local off = math.abs(math.deg(turn_to(ped, o.face)))
 					if off > 4.0 and self.state == "there" then
 						n += 1
-						if n <= 3 then if LOGS then log_(string.format("scene: turned %.0f degrees away from the prompt during the clip, turned back", off)) end end
+
 						ease_turn(ped, o.face, o.clock, function(): boolean return self.state ~= "there" end)
 					end
 				end
@@ -584,7 +583,6 @@ function Animation.at_place(ped: any, spot: any, o: any): any
 		local fine, err = pcall(whole)
 		if fine then return end
 
-		if LOGS then log_("scene: " .. tostring(err)) end
 		self.state = "over"
 		nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 		if self.hands then self.hands:draw() end
@@ -600,7 +598,7 @@ vise.on_tick(function(_dt: number)
 	local f = table.remove(sides, 1)
 	if not f then return end
 	local ok, err = pcall(f)
-	if not ok then if LOGS then log_("animation: beside it: " .. tostring(err)) end end
+
 end)
 local eases = {} :: { [any]: any }
 function Animation.ease(ped: any, to: any, clock: any, seconds: number, o: any?): ()
@@ -646,7 +644,7 @@ function Animation.flow_place(ped: any, spot: any, o: any): any
 	self = Animation.at_place(ped, to, { clock = o.clock, dict = o.dict, clip = o.clip, blend = o.blend, face = o.face, flow = 0.15, done = function(ok: boolean, info: any)
 		if ok and info.flow then
 			Animation.ease(ped, { x = to.x, y = to.y, h = to.h }, o.clock, 0.4, { keep = o.dict ~= nil, alive = function(): boolean return self == nil or self.state == "there" end })
-			if LOGS then log_(string.format("animation: no pause, the clip took over %.1f s after the button, %.2f m before the spot, %.0f degrees to turn", o.clock() - t0, info.gap, info.turn)) end
+
 		end
 		if o.done then o.done(ok, info) end
 	end })
@@ -674,7 +672,7 @@ local function chain(ped: any, steps: any, clock: any, off: any, free: any, each
 		local ready = true
 		for _, s in ipairs(steps) do ready = ready and nat(N.ANIM_DICT_LOADED, vise.joaat(s.clip[1])) == true end
 		if ready then break end
-		if clock() - t0 > 3.0 then if LOGS then log_("animation: the clips for her hands did not load") end return true end
+		if clock() - t0 > 3.0 then  return true end
 		if off() then return false end
 		vise.wait(0)
 	end
@@ -709,7 +707,7 @@ local function chain(ped: any, steps: any, clock: any, off: any, free: any, each
 			end
 		end
 		if not done then s.fn() end
-		if not seen then if LOGS then log_("animation: " .. s.clip[2] .. " did not play") end break end
+		if not seen then  break end
 	end
 	return true
 end
@@ -723,7 +721,7 @@ local function hands_on(ped: any, o: any, what: string, prepare: any, scene: any
 			if hit then return end
 			hit = true
 			local fine, err = pcall(o.take or o.touch)
-			if not fine then if LOGS then log_("animation: " .. what .. ": " .. tostring(err)) end end
+
 		end
 		local fine, err = pcall(function()
 			local off = Input.move_watch(o.clock)
@@ -770,11 +768,11 @@ local function hands_on(ped: any, o: any, what: string, prepare: any, scene: any
 				return
 			end
 			hands:empty()
-			if LOGS then log_(string.format("animation: %s: the clip starts %.1f s after the button", what, o.clock() - t0)) end
+
 			ok = scene(T, off, function(): boolean return not hit end, full > 0 and Animation.OVER_CARRY or 0, act)
 		end)
 		if not fine then
-			if LOGS then log_("animation: " .. what .. ": " .. tostring(err)) end
+
 			nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 			ok = true
 		end
@@ -789,7 +787,7 @@ local function hands_on(ped: any, o: any, what: string, prepare: any, scene: any
 			if tidy.ready then tidy.clean() end
 		end
 		hands:draw()
-		if LOGS then log_(string.format("animation: %s: %s", what, hit and "done" or "the player walked on")) end
+
 		if o.done then pcall(o.done, hit) end
 	end)
 end
@@ -945,13 +943,13 @@ local function act_step(e: any, A: any, dt: number): boolean
 	end
 	if o.order then
 		local ok, err = pcall(o.order, e)
-		if not ok then if LOGS then log_("animation: " .. tostring(err)) end end
+
 	elseif o.scenario then
 		nat({ "0xEDD6EAB0ADB4ABC9", "h,u32,i32,b,u32,f32,b->" }, e, vise.joaat(o.scenario), -1, true, 0, tonumber(nat(N.GET_ENTITY_HEADING, e)) or 0.0, false)
 	end
 	if told < 15 and (A.left or A.walked > 0 or A.turned > 0) then
 		told += 1
-		if LOGS then log_(string.format("animation: npc: ended what he did in %.1f s, walked %.1f m, turned %.0f degrees, then %s", A.left or 0.0, A.walked, A.turned, o.scenario or "his next order")) end
+
 	end
 	return true
 end
@@ -960,7 +958,7 @@ function Animation.people(dt: number): ()
 	for e, A in pairs(table.clone(acts)) do
 		if acts[e] == A then
 			local ok, over = pcall(act_step, e, A, dt)
-			if not ok then if LOGS then log_("animation: npc: " .. tostring(over)) end end
+
 			if (not ok or over) and acts[e] == A then acts[e] = nil end
 		end
 	end

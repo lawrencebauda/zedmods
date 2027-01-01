@@ -1,13 +1,13 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Notice = require("ZED_Core/ZED_Notice")
 local Props = require("ZED_Core/ZED_Props")
 local Input = require("ZED_Core/ZED_Input")
 local Hud = require("ZED_Core/ZED_Hud")
 local Animation = require("ZED_Core/ZED_Animation")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
-local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
+local CFG, N, nat = Core.CFG, Core.N, Core.nat
 local SLOW = Core.SLOW
 local DRILL_PROP_KEY = Core.DRILL_PROP_KEY
 local UI, TEXT, ACQ, toast, notice = Hud.UI, Hud.TEXT, Hud.ACQ, Hud.toast, Hud.notice
@@ -82,8 +82,7 @@ local function verified_bank_refund(amount: number, before_balance: number?): bo
 		if start_bal >= 0 and after_bal >= start_bal + amount then
 			return true
 		end
-		if LOGS then log_(string.format("refund verification failed (attempt %d): expected +%d, got %d -> %d",
-			attempt, amount, start_bal, after_bal)) end
+
 	end
 	return false
 end
@@ -97,13 +96,12 @@ function YAS.pay(price: number): string
 		local okb, bank = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
 		bank = okb and tonumber(bank) or -1
 		if bank < 0 then
-			if LOGS then log_("BuckMe balance could not be read") end
+
 			return if CFG.fix.enabled and CFG.fix.bank_message then "bank_unread" else "poor"
 		end
 		if bank < from_bank then return "poor" end
 		local okd, paid = pcall(vise.native.call, "VISE::_BANK_DEBIT", "i64->i64", from_bank)
 		if not okd or tonumber(paid) ~= from_bank then
-			if LOGS then log_("BuckMe debit failed: " .. tostring(paid)) end
 
 			local got = okd and tonumber(paid) or 0
 			local oka, after = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
@@ -145,12 +143,12 @@ local function yas_buy(i: number): ()
 		Hud.no_funds(money(price))
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
-		if LOGS then log_("Yasmani: a breaching charge bought for " .. money(price)) end
+
 		if price > 0 then Hud.paid() end
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()
-		if LOGS then log_(string.format("Yasmani: %d drill charges bought for %s, she has %d", n, money(price), KIT.charges)) end
+
 		Hud.item(string.format("+%d %s", n, if n == 1 then TEXT.item_charge else TEXT.item_charges), price > 0)
 	else
 		Notice.show("purchase_failed")
@@ -209,7 +207,7 @@ local function yas_open_list(): ()
 		end
 	end)
 	if not ok then
-		if LOGS then log_("charges rows did not open: " .. tostring(err)) end
+
 		Notice.show("list_failed")
 		return
 	end
@@ -253,19 +251,19 @@ local function phone_text(): boolean
 	if not CFG.phone_text then return false end
 	local okp, had = pcall(vise.storage.get, "phone_msg")
 	if okp and type(had) == "number" then
-		if LOGS then log_(string.format("phone text 0x%08X is already in the phone - not adding another", had)) end
+
 		return true
 	end
 	for _, hash in ipairs(PHONE_CANDIDATES) do
 		local labelled = phone_words(hash)
 		if not labelled then
-			if LOGS then log_(string.format("phone text 0x%08X: our words cannot be put on it here - card notice only", hash)) end
+
 			return false
 		end
 		local ok, added = pcall(vise.native.call, "VISE::_ADD_TEXT_MESSAGE", "u32->b", hash)
-		if LOGS then log_(string.format("phone text 0x%08X: words %s, added %s", hash, tostring(labelled), tostring(added))) end
+
 		if not ok then
-			if LOGS then log_("phone text: this VISE cannot add text messages - card notice only") end
+
 			if labelled then pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", hash) end
 			return false
 		end
@@ -286,7 +284,7 @@ local function phone_relabel(): ()
 	local ok, h = pcall(vise.storage.get, "phone_msg")
 	if ok and type(h) == "number" then
 		local again = phone_words(h)
-		if LOGS then log_(string.format("phone text 0x%08X: our words again: %s", h, tostring(again))) end
+
 	end
 end
 
@@ -317,7 +315,7 @@ local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -
 				local ph = nat(N.ANIM_TIME, ped, dh, ch)
 				if type(ph) == "number" and ph >= (at or 0.5) then
 					done = true
-					if LOGS then log_(string.format("anim: %s phase %.2f at frame %d", clip, ph, f)) end
+
 					pcall(fn :: any)
 					if cut then return true, f end
 				end
@@ -345,7 +343,7 @@ local function hand_bone(ped): number
 	local pick = -1
 	for _, t in ipairs(tries) do
 		local ok, b = pcall(t[2])
-		if LOGS then log_(string.format("hand drill: %s -> %s", t[1], tostring(ok and b or "error"))) end
+
 		if pick < 1 and ok and type(b) == "number" and b > 0 then pick = b end
 	end
 	return pick
@@ -391,7 +389,7 @@ local function twin_make(frames: number): ()
 	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
 	COUNTER.twin = nil
 	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
-	if not COUNTER.twin then if LOGS then log_("pickup: no second drill for her hand, she takes the one from the counter") end end
+
 end
 local function counter_remove(): ()
 	twin_remove()
@@ -423,7 +421,7 @@ local function drills_sweep(x: number, y: number, z: number, r: number): number
 		n += 1
 		vise.wait(0)
 	end
-	if n > 0 then if LOGS then log_(string.format("pickup: removed %d leftover drill(s)", n)) end end
+
 	return n
 end
 local T_ENTER = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@stand_enter"
@@ -444,9 +442,7 @@ COUNTER.spawn = function(ped): boolean
 	local r = Props.make(DRILL_PROP_KEY, p.x, p.y, p.z + 1.0)
 	if not r then
 		COUNTER.fails = (COUNTER.fails or 0) + 1
-		if COUNTER.fails == 1 or COUNTER.fails % 20 == 0 then
-			if LOGS then log_(string.format("pickup: VISE refused the counter drill spawn (%s), try %d", tostring(r), COUNTER.fails)) end
-		end
+
 		return false
 	end
 	for _ = 1, 180 do
@@ -460,11 +456,11 @@ COUNTER.spawn = function(ped): boolean
 			Props.hold(h, true)
 			counter_pose(ped)
 			twin_make(45)
-			if LOGS then log_("pickup: the drill is on Yasmani's counter") end
+
 			return true
 		end
 	end
-	if LOGS then log_("pickup: counter drill not found after the spawn") end
+
 	return false
 end
 
@@ -494,14 +490,14 @@ function Shop.charge_on_desk(want: boolean, dt: number): ()
 			L.step = "find"
 		else
 			L.step, L.fails = "rest", L.fails + 1
-			if L.fails == 1 then if LOGS then log_("desk: the game refused the breaching charge, only the prompt is there") end end
+
 		end
 	elseif L.step == "find" then
 		local h = SLOW.fresh_closest(p.x, p.y, p.z + 1.0, 1.5, L.key, L.old)
 		if not h then
 			if L.t > 3.0 then
 				L.step, L.t, L.fails = "rest", 0.0, L.fails + 1
-				if LOGS then log_("desk: the breaching charge was not found after it was made") end
+
 			end
 			return
 		end
@@ -521,13 +517,13 @@ function Shop.charge_on_desk(want: boolean, dt: number): ()
 			local up = low and foot and COUNTER.fit.up + low + foot or COUNTER.fit.up
 			if up ~= up or math.abs(up - COUNTER.fit.up) > 0.3 then up = COUNTER.fit.up end
 			L.up = up
-			if LOGS then log_(string.format("desk: the breaching charge lies at up %.3f (drill low %s, charge foot %s)", up, tostring(low), tostring(foot))) end
+
 		end
 		local fx, fy, rx, ry = -math.sin(p.h), math.cos(p.h), math.cos(p.h), math.sin(p.h)
 		nat(N.SET_COORDS, h, p.x + fx * L.fwd + rx * L.side, p.y + fy * L.fwd + ry * L.side, p.z + (L.up or 0.0), false, false, false, 0.0)
 		nat(N.SET_ROT, h, math.rad(L.pitch), 0.0, p.h, 2, false)
 		L.ent = h
-		if LOGS then log_("desk: the breaching charge is on Yasmani's desk") end
+
 	elseif L.t > 2.0 then
 		L.step, L.t = "load", 0.0
 	end
@@ -544,7 +540,7 @@ COUNTER.hands_full = function(ped, dt: number): boolean
 		COUNTER.full = n >= 2
 		if says ~= COUNTER.says then
 			COUNTER.says = says
-			if LOGS then log_("hands at the desk: " .. says .. (COUNTER.full and ", the prompt is greyed out" or "")) end
+
 		end
 	end
 	return COUNTER.full == true
@@ -588,7 +584,7 @@ local function pickup_scene(ped, hands: any): any
 			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel, carry)
 			if played then
 				hand_remove()
-				if LOGS then log_("pickup: the drill went into the bag (natural pickup)") end
+
 				return true
 			end
 			if stopped then
@@ -605,7 +601,7 @@ local function pickup_scene(ped, hands: any): any
 			end
 			for _, st in ipairs({ { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, take } }) do
 				local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
-				if LOGS then log_(string.format("pickup: %s played=%s, ~%d frames", st[2], tostring(ok), frames)) end
+
 			end
 		end
 		if not HAND.ent then take() end
@@ -618,9 +614,9 @@ local function pickup_scene(ped, hands: any): any
 		COUNTER.switch_to_put(ped)
 		local ok, frames = anim_once(ped, D_HD2, "putaway", 0.5, function() hand_remove() end, false, CFG.kit_pickup_blend or 0.5)
 		ANIM_STATE.each = nil
-		if LOGS then log_(string.format("pickup: putaway played=%s, ~%d frames", tostring(ok), frames)) end
+
 		hand_remove()
-		if LOGS then log_("pickup: the drill went into the bag (simple pickup)") end
+
 		return true
 	end
 	pickup_snap(ped)
@@ -652,13 +648,13 @@ local function pickup_scene(ped, hands: any): any
 		or { { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, grab, TOOL.cut } }
 	for _, st in ipairs(steps) do
 		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4], st[5])
-		if LOGS then log_(string.format("pickup: %s played=%s, ~%d frames", st[2], tostring(ok), frames)) end
+
 	end
 	if not HAND.ent then grab() end
 	hand_use("look", ped)
 	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back" }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
 		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
-		if LOGS then log_(string.format("pickup: look %s played=%s, ~%d frames", st[2], tostring(ok), frames)) end
+
 		if not ok then break end
 	end
 	hand_use("look", ped)
@@ -685,7 +681,7 @@ function STORY.past(dt: number): boolean
 	local function give_up(why: string): boolean
 		if not STORY.said then
 			STORY.said = true
-			if LOGS then log_("story check off (" .. why .. "): Yasmani gets in touch on the timer") end
+
 		end
 		STORY.done = true
 		return true
@@ -717,8 +713,7 @@ function STORY.past(dt: number): boolean
 		local okn, h = pcall(st.flow_active_node, i)
 		if okn and STORY.after[h] then
 			STORY.done = true
-			if LOGS then log_(string.format("story: past VCIA Takedown (active node 0x%08X) - Yasmani gets in touch in %d s", h,
-				math.floor(CFG.yasmani_text_after))) end
+
 			SLOW.save_settings()
 			return true
 		end
@@ -733,16 +728,14 @@ function STORY.past(dt: number): boolean
 		STORY.waits = (STORY.waits or 0) + 1
 		if STORY.waits == 30 and open_before then
 			local t = STORY.before[STORY.blocker]
-			if LOGS then log_(string.format("story: still before VCIA Takedown - open main mission 0x%08X (%s). Already past it? "
-				.. "VISE menu > Bank Heist Mod > skip the mission check", STORY.blocker or 0, type(t) == "string" and t or "no title")) end
+
 		end
 		return false
 	end
 	STORY.clear = (STORY.clear or 0) + 1
 	if STORY.clear >= 3 then
 		STORY.done = true
-		if LOGS then log_(string.format("story: no mission up to VCIA Takedown open (%d active nodes) - Yasmani gets in touch in %d s",
-			count, math.floor(CFG.yasmani_text_after))) end
+
 		SLOW.save_settings()
 		return true
 	end
@@ -771,7 +764,7 @@ local function she_plays(dt: number): boolean
 		if Input.moving() and went > 0.03 and went < 8.0 then P.moved += step end
 		if P.moved < 0.5 then return false end
 		P.ok = true
-		if LOGS then log_("Yasmani: she has the character in her hands, his first message comes in " .. math.floor(CFG.yasmani_text_after) .. " s") end
+
 	end
 	P.on = true
 	return true

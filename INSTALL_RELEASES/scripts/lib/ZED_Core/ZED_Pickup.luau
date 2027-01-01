@@ -1,8 +1,8 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
-local CFG, N, nat, log_, dist = Core.CFG, Core.N, Core.nat, Core.log, Core.dist
+local CFG, N, nat, dist = Core.CFG, Core.N, Core.nat, Core.dist
 local Animation = require("ZED_Core/ZED_Animation")
 local j32, ANIM_STATE, anim_params = Drill.j32, Drill.ANIM_STATE, Drill.anim_params
 
@@ -11,14 +11,14 @@ return function(COUNTER, c)
 
 	local jump = {} :: any
 	local function watch(ped, what: string): ()
-		if not LOGS then return end
+		do return end
 		local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 		local h, now = nat(N.GET_ENTITY_HEADING, ped), ANIM_STATE.clock or 0
 		if type(x) ~= "number" or type(h) ~= "number" then return end
 		if jump.x and now - jump.t < 0.2 then
 			local d = math.sqrt((x - jump.x) ^ 2 + (y - jump.y) ^ 2)
 			local a = math.abs(math.deg(math.atan2(math.sin(h - jump.h), math.cos(h - jump.h))))
-			if d > 0.08 or a > 12 then if LOGS then log_(string.format("pickup: JUMP of %.2f m and %.0f degrees in one frame, %s", d, a, what)) end end
+
 		end
 		jump.x, jump.y, jump.h, jump.t = x, y, h, now
 	end
@@ -72,7 +72,7 @@ return function(COUNTER, c)
 			vise.wait(0)
 			if off() then return false, "cancelled" end
 		end
-		if not ready then COUNTER.early_stop() if LOGS then log_("pickup: the pick-up clips did not load") end return false end
+		if not ready then COUNTER.early_stop()  return false end
 		local function reach(): number?
 			if not COUNTER.ent or HAND.bone < 1 then return nil end
 			local ok, bx, by, bz = pcall(vise.native.call, "ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, HAND.bone)
@@ -116,7 +116,7 @@ return function(COUNTER, c)
 				if ANIM_STATE.each then ANIM_STATE.each() end
 				watch(ped, string.format("%s at %.2f", st.clip, phase))
 				if off() then
-					if LOGS then log_(string.format("pickup: the player moved her at %.2f of %s, cancelled", phase, st.clip)) end
+
 					return false, "cancelled"
 				end
 				local now = ANIM_STATE.clock or 0
@@ -139,8 +139,7 @@ return function(COUNTER, c)
 						st.fn()
 						if two and hand and HAND.ent then hand:has(HAND.ent, COUNTER.hold_take) end
 						if turns then hand:tick(now) end
-						if LOGS then log_(string.format("pickup: %s at %.2f of %s%s", st.reach and (two and "drill swapped (table -> hand)" or "drill taken") or "drill put away", phase, st.clip,
-							d and string.format(", hand %.2f m away, closest %.2f m", d, best) or "")) end
+
 					end
 
 					local run = now - c0
@@ -150,9 +149,9 @@ return function(COUNTER, c)
 					break
 				end
 			end
-			if not seen then if LOGS then log_("pickup: " .. st.clip .. " did not play") end COUNTER.hold_end() return false end
+			if not seen then  COUNTER.hold_end() return false end
 			if not done then taken = true st.fn() end
-			if LOGS then log_(string.format("pickup: %s played naturally, %.1f s, on to the next at %.2f", st.clip, (ANIM_STATE.clock or 0) - t0, phase)) end
+
 		end
 		COUNTER.hold_end()
 		return true
@@ -172,7 +171,7 @@ return function(COUNTER, c)
 			vise.wait(0)
 		end
 		if not ready then
-			if LOGS then log_("pickup: the put-down clips did not load, using the normal pickup clips") end
+
 			return false
 		end
 		local len = math.clamp(tonumber(CFG.kit_pickup_reverse_time) or 1.5, 0.3, 5.0)
@@ -220,13 +219,12 @@ return function(COUNTER, c)
 					if leaving or (st.lift and phase <= latest) then
 						taken = true
 						take()
-						if LOGS then log_(string.format("pickup: drill taken in %s at %.2f (%s), hand %.2f m away, closest %.2f m", st.clip, phase,
-							leaving and "hand reached it" or "latest moment", d or -1, best)) end
+
 					end
 				end
 				vise.wait(0)
 			end
-			if LOGS then log_(string.format("pickup: %s played backwards", st.clip)) end
+
 		end
 		return true
 	end
@@ -277,7 +275,7 @@ return function(COUNTER, c)
 				local to = Animation.stand_back(spot, stand_back())
 				local w = Animation.walk_into(ped, to, 0.15, { clock = clock, cancel = cancel })
 				if w then
-					if LOGS then log_(string.format("pickup: up to the desk without a pause, %.1f s, %.2f m before the spot, %.0f degrees to turn%s", w.walked, w.gap, w.turn, w.cancelled and "; the player moved her, cancelled" or "")) end
+
 					if w.cancelled then COUNTER.early_stop() return false, "cancelled" end
 					Animation.ease(ped, { x = to.x, y = to.y, h = to.h }, clock, 0.35)
 					return true
@@ -288,14 +286,12 @@ return function(COUNTER, c)
 				frame = function(): () watch(ped, "on the way to the desk") end,
 				cancel = cancel,
 			})
-			if LOGS then log_(string.format("pickup: at the desk, started %.2f m away, walked %.2f m in %d order(s), stopped %.2f m and %.0f degrees off, now %.2f m and %.0f degrees; the spot was %.2f m ahead, %.2f m to her right, %.2f m back from the desk%s",
-				w.start, w.walked, w.orders, w.gap, w.off, w.away, w.turn, w.ahead, w.side, stand_back(),
-				w.cancelled and "; the player moved her, cancelled" or "")) end
+
 			if not ok then COUNTER.early_stop() end
 			if ok then
 				local there, off = Animation.face(ped, { x = spot.x - math.sin(spot.h) * COUNTER.fit.fwd, y = spot.y + math.cos(spot.h) * COUNTER.fit.fwd, z = spot.z },
 					{ clock = function(): number return ANIM_STATE.clock or 0 end, cancel = cancel })
-				if LOGS then log_(string.format("pickup: facing the drill, %.0f degrees off", off)) end
+
 				if not there then COUNTER.early_stop() return false, "cancelled" end
 			end
 			return ok, w.cancelled and "cancelled" or nil
@@ -397,7 +393,7 @@ return function(COUNTER, c)
 			wait_walk(function() return away() <= slow_from + 0.2 end)
 		end
 		if away() > 0.08 then walk_up_slowly() end
-		local arrive = speed
+
 		if away() > near then
 			how = "around"
 			closest = math.huge
@@ -414,7 +410,7 @@ return function(COUNTER, c)
 		local left = away()
 		nat(N.CLEAR_TASKS_SOFT, ped, false, false)
 		if left > 0.6 then
-			if LOGS then log_(string.format("pickup: could not reach the desk, %.2f m short (started %.2f m away, walked %.2f m)", left, start, walked)) end
+
 			return false
 		end
 
@@ -443,11 +439,7 @@ return function(COUNTER, c)
 			while clock() - t0 < pause do vise.wait(0) end
 			local exact = away() <= 0.02 and math.abs(turn_left()) <= 0.02
 		until exact or tries >= 3
-		if LOGS then log_(string.format("pickup: at the desk (%s), started %.2f m away, walked %.2f m, arrived at %.2f m/s, stopped %.2f m and %.0f degrees off",
-			how, start, walked, arrive, gap, off)) end
-		if LOGS then log_(string.format("pickup: speed on the way in m/s: %s; curved in: %s", table.concat(speeds, ", "), tostring(curved))) end
-		if LOGS then log_(string.format("pickup: starting the animation %.3f m and %.1f degrees off the spot (lined up %d time(s))",
-			away(), math.deg(turn_left()), tries)) end
+
 		return true
 	end
 end

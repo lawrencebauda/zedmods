@@ -1,7 +1,7 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
 local Notice = require("ZED_Core/ZED_Notice")
-local CFG, N, nat, log_, SLOW, LOGS = Core.CFG, Core.N, Core.nat, Core.log, Core.SLOW, Core.LOGS
+local CFG, N, nat, SLOW = Core.CFG, Core.N, Core.nat, Core.SLOW
 local Profile = {} :: any
 
 N.PRO_WHO = { "0x726FFB7950D1EB82", "->u32" }
@@ -51,7 +51,7 @@ function Profile.reward(points: any, title: string): boolean
 	if not who or not old or old >= 10 or Profile.irredeemable(who) then return false end
 	nat(N.PRO_SET, who, math.min(10, old + points))
 	local new = nat(N.PRO_GET, who)
-	if LOGS then log_(string.format("criminal profile (%s): %.1f -> %s", title, old, tostring(new))) end
+
 	if type(new) == "number" and new > old then
 		Notice.show("profile", math.max(1, math.floor(new - old + 0.5)))
 		return true
@@ -98,13 +98,13 @@ local function look(C: any, dt: number): ()
 		C.was[who], C.late = now, 0.0
 	elseif was == nil then
 		C.was[who] = now
-		if LOGS then log_("criminal profile: Irredeemable already before the robbery, left as it is") end
+
 	elseif was < IRREDEEMABLE then
 		if C.on then
 			local ok, why = pcall(vise.native.call, N.PRO_BREAK[1], N.PRO_BREAK[2], who, was)
 			told += 1
 			local new = condition(who)
-			if told <= 10 then if LOGS then log_(string.format("criminal profile: the game made her Irredeemable, back to Psycho (condition %d -> %s, accepted=%s)", now, tostring(new), ok and "true" or tostring(why))) end end
+
 		else
 			C.late += step
 			if C.late > 10.0 then C.was[who] = now end
@@ -119,7 +119,7 @@ Core.each_frame(function(dt: number)
 		local ok, why = pcall(look, C, dt)
 		if not ok and not C.failed then
 			C.failed = true
-			if LOGS then log_("criminal profile: " .. tostring(why)) end
+
 		end
 	end
 end)

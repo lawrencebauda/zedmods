@@ -1,12 +1,12 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Sound = require("ZED_Core/ZED_Sound")
 local NPC = require("ZED_Core/ZED_NPC")
 
 return function(E)
  local VAULTS, S, SLOW, save_state = Core.VAULTS, Core.S, Core.SLOW, E.save_state
- local log_, snd_alarm = Core.log, Sound.alarm
+ local snd_alarm = Sound.alarm
 function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: number, quiet: boolean?, from_zone: boolean?): ()
 	local T = SLOW.heist
 
@@ -15,7 +15,7 @@ function SLOW.trip_vault_alarm(vi: number, ped: any, x: number, y: number, z: nu
 	if T.rung[vi] and not from_zone then return end
 
 	NPC.evacuate(vi)
-	if LOGS then log_("bank alarm: vault " .. vi) end
+
 	if not quiet then
 		local rv = VAULTS[vi]
 		if rv and rv.door then

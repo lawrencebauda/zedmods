@@ -66,6 +66,8 @@ Notice.LIST = {
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
+	settings_broken = { text = "ZED_Settings.luau has a mistake: the mod runs with its own values", seconds = 12, native = true },
+
 	-- Small banks: vault, security PC, recordings
 	security_off = { text = "Access status: Unrestricted.", seconds = 5, native = true },
 	hack_stopped = { text = "Hack interrupted", seconds = 5, native = true },
@@ -173,4 +175,13 @@ function Notice.show(name: string, ...: any): ()
 	if Notice.draw then Notice.draw(text, e.warn == true, seconds, e.look, tonumber(e.fade_in), tonumber(e.fade_out)) end
 end
 
+-- a typo in the settings when the game starts: the release writes no log, so she reads it on the screen, 10 seconds after the start
+if Core.settings_broken then
+	local left = 10.0
+	Core.each_frame(function(dt: number)
+		if left <= 0.0 then return end
+		left -= dt
+		if left <= 0.0 then Notice.show("settings_broken") end
+	end)
+end
 return Notice

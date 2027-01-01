@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.248: Jason and Lucia are never evacuated with the customers and never count as witnesses; heist_seconds and red_zone_seconds of the settings count in DEVELOPMENT too") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.249: INSTALL_RELEASES has no log, diagnostic or debugging code in it at all any more") -- raise with every release, tells which files run
 
 local VAULTS = Core.VAULTS
 
@@ -122,8 +122,7 @@ local toast, notice = Hud.toast, Hud.notice
 -- Every prompt of the mod: lib/ZED_Core/ZED_CustomPrompt.luau
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt") -- a mistake in that file stops this version here; after a hot reload VISE keeps the running one
 if not UI or not CustomPrompt.ready() then
-	vise.log("[ZED_BankHeist] ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.")
-	return
+	error("ZED_BankHeist needs VISE 0.9 or newer (its ui_kit / prompt_helpers scripts are missing) - not started.", 0) -- VISE itself writes that down
 end
 local WP: { [string]: any } = CustomPrompt.slots
 for _, name in { "drill", "pc", "kit", "box", "buy" } do CustomPrompt.slot(name) end

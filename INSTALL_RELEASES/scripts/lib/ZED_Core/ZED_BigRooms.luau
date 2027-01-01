@@ -2,13 +2,13 @@
 return function(E: any): ()
 local CFG = E.CFG
 local KIT = E.KIT
-local LOGN = E.LOGN
+
 local S = E.S
 local SLOW = E.SLOW
 local STATUS = E.STATUS
 local UI = E.UI
 local VAULTS = E.VAULTS
-local log_ = E.log_
+
 local nearest_vault = E.nearest_vault
 
 SLOW.ROOM = { dots = {}, always = false, t = 0 } :: any

@@ -1,11 +1,11 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local Hud = require("ZED_Core/ZED_Hud")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 
 return function()
- local CFG, log_ = Core.CFG, Core.log
+ local CFG = Core.CFG
  local LOOK, TEXT, VAULTS, SLOW = Hud.LOOK, Hud.TEXT, Core.VAULTS, Core.SLOW
 function SLOW.response_clear(i: number)
 	local R = SLOW.heist.responses[i]
@@ -47,9 +47,8 @@ function SLOW.zone_retire(i: number)
 	end
 	table.clear(Z.blips)
 	local stars = tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
-	if stars > 0 then if LOGS then log_(string.format("red zone expired: bank=%d; she has %d stars, the units stay in pursuit", i, stars)) end return end
-	if LOGS then log_(string.format("red zone expired: bank=%d; scene closed, cruisers/drivers withdrawing (despawn %.0fm), helicopter (despawn %.0fm)",
-		i, tonumber(CFG.zone_cruiser_despawn_distance) or 175.0, tonumber(CFG.zone_despawn_distance) or 450.0)) end
+	if stars > 0 then  return end
+
 end
 function SLOW.zone_clear(only: number?)
 	for vi, Z in pairs(SLOW.heist.zones) do
@@ -60,7 +59,7 @@ function SLOW.zone_clear(only: number?)
 	end
 	if not only then
 		for i in pairs(SLOW.heist.responses) do SLOW.response_clear(i) end
-		if Core.ESP then Core.ESP.units_clear() end
+
 	end
 end
 function SLOW.redzone_coords(i: number)
@@ -104,16 +103,16 @@ function SLOW.zone_appear_blink(Z: any, dt: number)
 		if not Z.appear_blink_hidden then
 			zone_blip_set_hidden(Z, true)
 			Z.appear_blink_hidden = true
-			if LOGS then log_(string.format("red-zone arrival blink: bank=%d hidden cadence=%.2fs (same blip)", Z.i, interval)) end
+
 		else
 			zone_blip_set_hidden(Z, false)
 			Z.appear_blink_hidden = false
 			Z.appear_blink_cycles = (Z.appear_blink_cycles or 0) + 1
-			if LOGS then log_(string.format("red-zone arrival blink: bank=%d visible cycle=%d/%d cadence=%.2fs (same blip)", Z.i, Z.appear_blink_cycles, count, interval)) end
+
 			if Z.appear_blink_cycles >= count then
 				Z.appear_blink_active = false
 				Z.appear_blink_done = true
-				if LOGS then log_(string.format("red-zone arrival blink complete: bank=%d cycles=%d; blip handle retained", Z.i, count)) end
+
 			end
 		end
 	end
@@ -131,7 +130,7 @@ function SLOW.zone_blink(Z: any, dt: number)
 		Z.blink_started = true
 		Z.blink_elapsed = 0.0
 		Z.blink_hidden = false
-		if LOGS then log_(string.format("red-zone blink started: bank=%d remaining=%.2fs", Z.i, Z.left)) end
+
 	end
 	Z.blink_elapsed = (Z.blink_elapsed or 0.0) + math.max(0.0, tonumber(dt) or 0.0)
 	local urgent = Z.left <= 2.0
@@ -143,11 +142,11 @@ function SLOW.zone_blink(Z: any, dt: number)
 	if not Z.blink_hidden then
 		zone_blip_set_hidden(Z, true)
 		Z.blink_hidden = true
-		if LOGS then log_(string.format("red-zone blink: bank=%d hidden remaining=%.2fs cadence=%.2fs (same blip)", Z.i, Z.left, interval)) end
+
 	else
 		zone_blip_set_hidden(Z, false)
 		Z.blink_hidden = false
-		if LOGS then log_(string.format("red-zone blink: bank=%d visible remaining=%.2fs cadence=%.2fs (same blip)", Z.i, Z.left, interval)) end
+
 	end
 end
 
@@ -160,7 +159,7 @@ function SLOW.zone_make(i: number)
 
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
-		if LOGS then log_("clean-up: bank " .. i .. " is robbed again, the units of the time before leave on their own") end
+
 	elseif existing then
 		return existing
 	end
@@ -181,24 +180,20 @@ function SLOW.zone_make(i: number)
 		wrecks = pending_response and pending_response.wrecks or nil,
 		wreck_seen = pending_response and pending_response.wreck_seen or nil,
 		helicopter_cooldown = pending_response and pending_response.helicopter_cooldown or 0.0 }
-	if pending_response then
-		if LOGS then log_(string.format("bank response transferred into red-zone state; bank=%d cruiser_spawn_in_flight=%s helicopter_active=%s",
-			i, tostring(Z.spawn_state ~= nil), tostring(Z.helicopter ~= nil))) end
-	end
+
 	local function red(what: string, ok: boolean, id: any)
 		if not ok or type(id) ~= "number" or id == 0 then
-			if LOGS then log_("red zone: " .. what .. " was not made: " .. tostring(id)) end
+
 			return
 		end
 		table.insert(Z.blips, id)
-		if LOGS then log_(string.format("red zone: %s %d, radius %.0f m, lifetime %.1f s", what, id, r, Z.left)) end
 
 		if not SLOW.zone_key then
 			local ok_key, key, why = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
 			if ok_key and type(key) == "number" then
 				SLOW.zone_key = key
 			else
-				if LOGS then log_("red zone: no name text: " .. tostring(if ok_key then why else key)) end
+
 			end
 		end
 		if SLOW.zone_key then
@@ -226,14 +221,14 @@ local function big_circle(Z: any): ()
 	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.r, false)
 	if ok and type(id) == "number" and id ~= 0 then
 		table.insert(Z.blips, id)
-		if LOGS then log_(string.format("red zone: big bank, circle %d, radius %.0f m", id, Z.r)) end
+
 		if not SLOW.zone_key then
 			local ok_key, key = pcall(function() return vise.gameui.text_key(TEXT.zone_name) end)
 			if ok_key and type(key) == "number" then SLOW.zone_key = key end
 		end
 		if SLOW.zone_key then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, SLOW.zone_key) end
 	else
-		if LOGS then log_("Big One red zone: native radius blip was not created: " .. tostring(id)) end
+
 	end
 end
 
@@ -253,7 +248,7 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 	if K.gone < 1.0 or K.n >= 5 then return end
 	K.gone, K.n = 0.0, K.n + 1
 	Core.nat(Core.N.SET_WANTED, SLOW.ped, K.most)
-	if K.n <= 2 or K.n == 5 then if LOGS then log_(string.format("red zone: big bank, her stars went from %d to %d near it, given back%s", K.most, wanted, K.n == 5 and " for the last time in this minute" or "")) end end
+
 end
 
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
@@ -261,7 +256,7 @@ function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: nu
 	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then
 		if not Z.held then
 			Z.held = true
-			if LOGS then log_("red zone: big bank, it stays while she is wanted near the bank") end
+
 		end
 		Z.left = last
 	end
@@ -274,7 +269,7 @@ function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: nu
 	local there = ok and type(bx) == "number" and (bx ~= 0 or by ~= 0)
 	if there ~= Z.circle_there then
 		Z.circle_there = there
-		if LOGS then log_("red zone: big bank, circle " .. tostring(id) .. (there and " is on the map" or " is NOT on the map")) end
+
 	end
 	if not there and (Z.circle_new or 0) < 3 then
 		Z.circle_new = (Z.circle_new or 0) + 1
@@ -301,7 +296,7 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 		if SLOW.heist.zones[i + 1000] then SLOW.zone_clear(i + 1000) end
 		SLOW.heist.zones[i + 1000], SLOW.heist.zones[i] = existing, nil
 		existing.no_more = true
-		if LOGS then log_("Big One: a new alarm while the units of the last one leave, new ones are sent") end
+
 	elseif existing then
 		return existing
 	end
@@ -322,8 +317,7 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	Z.flip_t, Z.blink_hidden = 0, false
 	Z.patrol_t = CFG.zone_patrol_refresh or 6.0
 	SLOW.heist.zones[i] = Z
-	if LOGS then log_(string.format("Big One dispatched through ZED red-zone lifecycle: id=%d centre=(%.1f, %.1f) radius=%.1f lifetime=%.1f",
-		i, cx, cy, radius, Z.left)) end
+
 	return Z
 end
 

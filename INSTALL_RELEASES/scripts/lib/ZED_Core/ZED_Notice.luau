@@ -1,7 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
-local log_ = Core.log
+
 local Notice = {} :: any
 
 Notice.LOOK = {
@@ -36,6 +35,8 @@ Notice.LIST = {
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
+	settings_broken = { text = "ZED_Settings.luau has a mistake: the mod runs with its own values", seconds = 12, native = true },
+
 	security_off = { text = "Access status: Unrestricted.", seconds = 5, native = true },
 	hack_stopped = { text = "Hack interrupted", seconds = 5, native = true },
 	recordings_gone = { text = "Recordings destroyed", seconds = 5, native = true },
@@ -67,11 +68,7 @@ Notice.LIST = {
 	music_picked = { text = "Big One vault music: %s", seconds = 8, native = true },
 
 	doors_updated = { text = "Doors updated: %s", seconds = 8, native = true },
-	dev_charge_game = { text = "The game's charge did not load. Pick our own one in F9.", seconds = 5, native = true },
-	dev_charge_own = { text = "The charge model is not loaded. Close the game completely and start it again.", seconds = 5, native = true },
-	dev_no_stars = { text = "The wanted level is locked at 0. Is Never Wanted on in the VISE menu?", seconds = 5, native = true },
-	dev_not_sitting = { text = "%s does not sit yet. Written to vise.log.", seconds = 5, native = true },
-	dev_no_way = { text = "%s can't get to point %d.", seconds = 5, native = true },
+
 } :: { [string]: any }
 
 Notice.LINES = {
@@ -114,9 +111,9 @@ function Notice.again(name: string, ...: any): ()
 end
 function Notice.show(name: string, ...: any): ()
 	local e = Notice.LIST[name]
-	if not e then if LOGS then log_("notice: there is no notice called " .. tostring(name)) end return end
+	if not e then  return end
 	local text = Notice.words(name, ...)
-	if LOGS then log_("notice: " .. text) end
+
 	local seconds = math.clamp(tonumber(e.seconds) or 3.0, 0.5, 60.0)
 	if e.native then
 		if Notice.now - (shown_at[name] or -99.0) < seconds and shown_words[name] == text then return end
@@ -131,9 +128,17 @@ function Notice.show(name: string, ...: any): ()
 			last.name, last.id, last.ends = name, id, Notice.now + seconds
 			return
 		end
-		if LOGS then log_("notice: the game did not take it (" .. tostring(ok and why or id) .. "), the mod's own instead") end
+
 	end
 	if Notice.draw then Notice.draw(text, e.warn == true, seconds, e.look, tonumber(e.fade_in), tonumber(e.fade_out)) end
 end
 
+if Core.settings_broken then
+	local left = 10.0
+	Core.each_frame(function(dt: number)
+		if left <= 0.0 then return end
+		left -= dt
+		if left <= 0.0 then Notice.show("settings_broken") end
+	end)
+end
 return Notice

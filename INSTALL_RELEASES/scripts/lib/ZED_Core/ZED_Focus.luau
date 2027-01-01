@@ -1,7 +1,7 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
-local N, nat, log_, dist = Core.N, Core.nat, Core.log, Core.dist
+
+local N, nat, dist = Core.N, Core.nat, Core.dist
 local Focus = {} :: any
 
 local FOCUS_ON = { "PLAYER::IS_SPECIAL_ABILITY_ACTIVE", "h,i32->b" }
@@ -28,7 +28,7 @@ end
 function Focus.next_look(): number
 	local K = kinds.cards
 	picked = math.floor(tonumber(picked or K and K.cfg.card_focus_look) or LOOK) % 35 + 1
-	if LOGS then log_("focus: look of the cards is now " .. picked) end
+
 	return picked :: number
 end
 local pause = 0
@@ -49,7 +49,7 @@ function Focus.tick(ped: any): ()
 		if active ~= K.active then
 			K.active = active
 			K.said += 1
-			if K.said <= 4 then if LOGS then log_(string.format("focus: %s %s", name, active and "glow, look " .. look or "off")) end end
+
 		end
 		local wanted = {}
 		if active then
@@ -133,7 +133,7 @@ function Focus.draw(Draw: any, dt: number): ()
 		if rings.pic == nil then
 			local ok, pic = pcall(Draw.picture, "ZED_Images/card_ring.png")
 			rings.pic = ok and pic or false
-			if not rings.pic then if LOGS then log_("focus: ZED_Images/card_ring.png did not load, no rings") end end
+
 			return
 		end
 		if W == 0 then W, H = Draw.width(), Draw.height() end

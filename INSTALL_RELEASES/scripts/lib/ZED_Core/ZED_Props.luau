@@ -1,6 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local N, nat, SLOW = Core.N, Core.nat, Core.SLOW
 local Props = {}
 
@@ -143,7 +143,7 @@ function SLOW.kill_all(): number
 	local list, n = {}, 0
 	for e in pairs(SLOW.MINE) do list[#list + 1] = e end
 	for _, e in ipairs(list) do if SLOW.kill(e) then n += 1 end end
-	if n > 0 then if LOGS then Core.log("clean-up: " .. n .. " object(s) of ours taken away at the end") end end
+
 	return n
 end
 

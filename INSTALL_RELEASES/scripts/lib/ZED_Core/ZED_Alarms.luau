@@ -5,7 +5,7 @@ return {
 	pc_wipes_cameras = true,
 	pc_radius = 1.2,
 	pc_seconds = 4,
-	heist_seconds = 13,
+	heist_seconds = 80,
 	red_zone_seconds = 60,
 	zone_blink_start = 4.0,
 	zone_blink_speed = 0.35,

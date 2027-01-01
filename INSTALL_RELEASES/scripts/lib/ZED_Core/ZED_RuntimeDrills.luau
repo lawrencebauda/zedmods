@@ -1,9 +1,8 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
 
 local function build(): any
- local CFG, N, log_, nat = Core.CFG, Core.N, Core.log, Core.nat
+ local CFG, N, nat = Core.CFG, Core.N, Core.nat
 
 local DRILL_DICT = "scripted@contact_interaction@ci_up_hcrbpr@ig1_safe_cracking"
 local DRILL_CLIPS = { "drill_loop_lucia", "drill_use_idle_lucia", "drill_base_idle_lucia" }
@@ -94,8 +93,7 @@ local function kneel_down(ped, dh: number): boolean
 		if (ANIM_STATE.clock or 0) - t0 > 2.5 then break end
 	end
 	local x1, y1 = nat(N.GET_ENTITY_COORDS, ped, true)
-	if LOGS then log_(string.format("kneel: %s, %.2f to %.2f of it in %.1f s, the clip moved her %.2f m", seen and "the game's clip played" or "THE CLIP DID NOT PLAY", first or -1, last or -1,
-		(ANIM_STATE.clock or 0) - t0, type(x) == "number" and type(x1) == "number" and math.sqrt((x1 - x) ^ 2 + (y1 - y) ^ 2) or -1)) end
+
 	return seen
 end
 
@@ -110,7 +108,7 @@ local function play_drill_anim(ped): boolean
 		vise.wait(0)
 	end
 	if not loaded then
-		if LOGS then log_("drill anim: dict did not load") end
+
 		return false
 	end
 	local order = {}
@@ -125,7 +123,7 @@ local function play_drill_anim(ped): boolean
 		nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, eh, { name = "enter", dur = -1, flags = 2 }))
 		for _ = 1, 12 do vise.wait(0) end
 		local entered = nat(N.IS_PLAYING_ANIM, ped, dh, eh, 3) == true
-		if LOGS then log_("drill anim: " .. DRILL_ENTER .. " playing=" .. tostring(entered)) end
+
 		if entered then wait_clip(ped, dh, eh, CFG.enter_cut, CFG.enter_max_seconds, h0) end
 	end
 	local soft = 0.3
@@ -136,7 +134,7 @@ local function play_drill_anim(ped): boolean
 			nat(N.PLAY_SCRIPTED_ANIM, ped, anim_params(dh, chash, { dur = var.dur, flags = var.flags, blend = not CFG.enter_anim and soft or nil, over = not CFG.enter_anim and -1.0 or nil }))
 			for _ = 1, 12 do vise.wait(0) end
 			if nat(N.IS_PLAYING_ANIM, ped, dh, chash, 3) == true then
-				if LOGS then log_("drill anim: " .. clip .. " playing (variant " .. var.name .. ")") end
+
 				pcall(vise.storage.set, "anim_variant3", var.name)
 				ANIM_STATE.playing = true
 				ANIM_STATE.clip = clip
@@ -144,7 +142,7 @@ local function play_drill_anim(ped): boolean
 				return true
 			end
 		end
-		if LOGS then log_("drill anim: " .. clip .. " did not play") end
+
 	end
 	ANIM_STATE.tried = true
 	return false

@@ -221,7 +221,7 @@ Keep the file names.
 <summary><b>Nothing happens in the game</b></summary>
 
 - Is `ZED_DLC.luau` in your VISE `scripts` folder, and not in `scripts/INSTALL_RELEASES/scripts`?
-- Do you have build 229 or newer? Build 228 does not start. `vise.log` in your VISE folder says which build it is.
+- Do you have build 229 or newer? Build 228 does not start. `scripts/ZED_Licenses/BUILD.txt` says which build it is.
 - Is your VISE 1.2.0 or newer, and your game 1.0.2.1?
 - Walk a few steps, then wait about 20 seconds. During a story mission the mod stays out of the way.
 </details>
@@ -255,8 +255,8 @@ Set `zone_cruisers_max` to 2 and `zone_helicopter_enabled` to false in the setti
 <details>
 <summary><b>I found a bug</b></summary>
 
-1. Close the game, so that VISE finishes its file `vise.log`.
-2. Open an [issue](https://github.com/lawrencebauda/zedmods/issues) here. Say what you did and what went wrong, and add the file `vise.log` from your VISE folder.
+1. Close the game, so that VISE finishes its file `vise.log`. The mod itself writes nothing into it, but VISE writes its errors there.
+2. Open an [issue](https://github.com/lawrencebauda/zedmods/issues) here. Say what you did and what went wrong, which build you have (`scripts/ZED_Licenses/BUILD.txt`), and add the file `vise.log` from your VISE folder.
    Look through the log first: it can contain folder names from your PC.
 </details>
 

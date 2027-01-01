@@ -1,14 +1,11 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 return function(E: any): ()
-local RELEASE = E.RELEASE
+
 local SLOW = E.SLOW
 
 SLOW.BUILT = {} :: any
 function SLOW.heist_data(k: string): (boolean, any)
-	if not RELEASE then
-		local ok, v = pcall(vise.storage.get, k)
-		if ok and v ~= nil then return true, v end
-	end
+
 	return true, SLOW.BUILT[k]
 end
 SLOW.BUILT.heist_marks = {

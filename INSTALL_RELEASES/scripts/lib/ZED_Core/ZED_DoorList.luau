@@ -119,6 +119,6 @@ function DoorList.door_bind(rec: any, e: any, model: string): ()
 		end
 	end
 end
-if Core.ESP then Core.ESP.big_one(E) end
+
 end
 return DoorList

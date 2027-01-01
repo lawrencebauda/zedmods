@@ -1,6 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 local Core = require("ZED_Core/ZED_Core")
-local LOGS = Core.LOGS
+
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
 local Drill = require("ZED_Core/ZED_RuntimeDrills")()
@@ -16,7 +16,7 @@ local Shop = require("ZED_Core/ZED_Shop")
 local Sound = require("ZED_Core/ZED_Sound")
 
 local N, nat, dist = Core.N, Core.nat, Core.dist
-local function log_(text: string): () if LOGS then Core.log("[Big One] " .. tostring(text)) end end
+
 local function load(key: string): any
 	local ok, data = pcall(vise.storage.get, key)
 	return ok and data or nil
@@ -31,8 +31,8 @@ local CFG = { kit_required = true, leave_radius = 120.0, status_badges = false, 
 do
 	local ok, settings = pcall(require, "ZED_Core/ZED_Settings")
 	if ok and type(settings) == "table" and type(settings.big_one) == "table" then for key, value in pairs(settings.big_one) do CFG[key] = value end end
-	for _, text in require("ZED_Core/ZED_DoorList").read(CFG.doors) do vise.log("[ZED_BankHeist] doors: " .. text) end
-	if Core.Debug then for key, value in pairs(Core.Debug.BIG) do CFG[key] = value end end
+	for _, text in require("ZED_Core/ZED_DoorList").read(CFG.doors) do  end
+
 	local music = load("zed_big_music")
 	if type(music) == "table" then
 		if type(music.enabled) == "boolean" then CFG.vault_music = music.enabled end
@@ -118,7 +118,7 @@ function SLOW.call_police(ped: any, stars: number): ()
 	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
 	if type(x) ~= "number" or not near(x, y, 400.0) then return end
 	local ok, zone = DeathSquad.to_big_bank()
-	if not ok then if LOGS then log_("our units could not be sent: " .. tostring(zone)) end end
+
 end
 
 function SLOW.big_clock_set(seconds: number?): ()
@@ -135,7 +135,7 @@ function Core.SLOW.big_clock_tick(ped: any, dt: number): ()
 	left -= dt
 	Core.SLOW.big_clock = left
 	if left <= 0 then
-		if LOGS then log_("the countdown is over, the alarm rings") end
+
 		Core.SLOW.big_clock = nil
 		NPC.eye_alarm(ped, "the time is up", "", nil)
 	elseif left <= (Core.CFG.timer_sound_at or 10.0) then
@@ -151,7 +151,7 @@ function SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 	local came = w > 0 and H.stars == 0
 
 	local inside = came and (SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and Core.SLOW.indoors(ped))
-	if came then if LOGS then log_(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end end
+
 	if inside then
 		if NPC.CROWD.react and not SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 		else DeathSquad.big_alarm("the game gave her stars in the bank") end
@@ -186,7 +186,7 @@ function SLOW.big_away(): ()
 	if ok_dead and is_dead == true then
 		V.away, V.rewarded = nil, true
 		SLOW.rest_save()
-		if LOGS then log_("Big One: no getaway, player died") end
+
 		return
 	end
 	if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 or nat(N.WITNESSES, ped) == true then return end
@@ -211,7 +211,7 @@ function SLOW.rest_end(reason: string): ()
 	SLOW.NAT.got, SLOW.NAT.base = 0, nil
 	SLOW.vm_done, SLOW.vm_took, SLOW.vm_chk, SLOW.vm_lost_n = {}, {}, {}, {}
 	SLOW.rest_save()
-	if LOGS then log_("Sinfrontera bank reopened: " .. reason) end
+
 	local ped = Core.player()
 	if ped and SLOW.vm_spots then
 		for _, spot in SLOW.vm_spots() do
@@ -241,7 +241,7 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 		V.away, V.rewarded = true, false
 		SLOW.rest_save()
 		if SLOW.fill_clear then pcall(SLOW.fill_clear) end
-		if LOGS then log_("Big One robbed; bank closed for " .. CFG.big_closed_days .. " in-game days") end
+
 	end
 	if V.at and now < V.at then SLOW.rest_end("an older save was loaded") end
 	if V.at and now - V.at >= CFG.big_closed_days * 1440 and not near then SLOW.rest_end("the closure period expired") end
@@ -260,7 +260,7 @@ end, "profile_cap_big")
 function SLOW.nat_got(amount: number): ()
 	SLOW.NAT.got = (SLOW.NAT.got or 0) + amount
 	SLOW.NAT.t = 0.0
-	if LOGS then log_(string.format("vault loot accounted: $%d", amount)) end
+
 end
 
 SLOW.mine_pack = Core.SLOW.mine_pack
@@ -270,7 +270,7 @@ local E = {
 	ACQ = ACQ, ANIM_BLEND = 0.25, CFG = CFG, KIT = KIT, LOGN = { n = 0 }, MAP = { on = false, page = "main", sel = 1, status = {} }, N = N, RELEASE = true, S = S, SLOW = SLOW,
 	STATUS = { lines = {}, badges = nil }, TR = TR, UI = nil, UI_KEEP = { t = 0.0 }, VAULTS = {}, WP = WP, YAS = { at_counter = false, pick = false },
 	clock = function(): number return Drill.ANIM_STATE.clock or 0 end, anim_once = Shop.anim_once, anim_params = Drill.anim_params, j32 = Drill.j32,
-	dist = dist, log_ = log_, nat = nat, player = Core.player, save_kit = save_kit, save_state = save_state, nearest_vault = function(...) return nil, nil, math.huge end,
+	dist = dist,  nat = nat, player = Core.player, save_kit = save_kit, save_state = save_state, nearest_vault = function(...) return nil, nil, math.huge end,
 	notice = function(title, message) Hud.notice(title, message) end, toast = Hud.toast, world_prompt = world_prompt, wp_drop = wp_drop,
 	pad_axis = Input.pad_axis, pad_down = Input.pad_down, pad_just = Input.pad_just, pad_on = Input.pad_on,
 }
@@ -281,7 +281,7 @@ for _, name in { "ZED_BigData", "ZED_BigLoot", "ZED_BigCards", "ZED_BigPuzzles",
 		part(E)
 	end)
 	if not ok then
-		if LOGS then log_("the big bank cannot start: " .. name .. ": " .. tostring(why)) end
+
 		local function nothing(): () end
 		return { ready = false, start = nothing, go = nothing, unload = nothing, player_changed = nothing, busy = function(): boolean return false end }
 	end
@@ -300,7 +300,7 @@ if Hud.UI then
 		local ok, why = pcall(fn, ...)
 		if ok or said[name] then return end
 		said[name] = true
-		if LOGS then log_("screen: " .. name .. ": " .. tostring(why)) end
+
 	end
 	pcall(Hud.UI.hud, function(dt: number)
 		try("focus", Focus.draw, Hud.UI.draw, dt or 0.0)
@@ -336,14 +336,14 @@ local KEYS = {
 }
 
 local function run(label: string, fn: any, ...): boolean
-	local t0, f0 = LOGS and Core.Logs.ms() or nil, Core.frame()
+
 	local ok, why = pcall(fn, ...)
-	if t0 and f0 == Core.frame() then Core.Logs.part("big bank, " .. label, (Core.Logs.ms() or t0) - t0) end
+
 	if not ok then
 		local E = HEIST.err[label]
 		if type(E) ~= "table" or E.why ~= tostring(why) then E = { why = tostring(why), n = 0 } HEIST.err[label] = E end
 		E.n += 1
-		if E.n == 1 or E.n == 10 or E.n % 100 == 0 then if LOGS then log_(string.format("%s: %s (%d times)", label, E.why, E.n)) end end
+
 	end
 	return ok
 end
@@ -353,7 +353,7 @@ local LATER = {
 	{ "locked puzzles", 1.0, 0.5, function(_ped: any, x: number, y: number, z: number): () if next(SLOW.TRY) ~= nil then SLOW.try_far(x, y, z) end end, true },
 	{ "free doors", 0.18, 0.1, function(_ped: any, x: number, y: number, z: number): () SLOW.marks_step(x, y, z) end },
 	{ "hidden things", 2.0, 0.7, function(ped: any, x: number, y: number, z: number): () SLOW.hide_tick(ped, x, y, z) end },
-	{ "vault money", 2.0, 1.4, function(ped: any, x: number, y: number, z: number): () if not SLOW.vm_adj then SLOW.vm_tick(ped, x, y, z) end end },
+	{ "vault money", 2.0, 1.4, function(ped: any, x: number, y: number, z: number): () do SLOW.vm_tick(ped, x, y, z) end end },
 } :: { any }
 for _, J in LATER do J.t = J[2] - J[3] end
 local function later(here: boolean, ped: any, x: number, y: number, z: number, dt: number): ()
@@ -445,7 +445,7 @@ local function start(): ()
 		GO.busy, CustomPrompt.hold = false, nil
 		if not ok and HEIST.err.tick ~= tostring(why) then
 			HEIST.err.tick = tostring(why)
-			if LOGS then log_("its tick failed: " .. tostring(why)) end
+
 		end
 	end)
 end
@@ -487,7 +487,7 @@ local function unload(cleanup_ped: any?): ()
 	for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
 	save_state()
 	save_kit()
-	if LOGS then log_("people, objects, prompts, music and the mark on the map are cleaned up") end
+
 end
 local function player_changed(previous_ped: any?): ()
 	unload(previous_ped)
@@ -523,9 +523,9 @@ Core.SLOW.charge_shop = {
 	order = function(): ()
 		KIT.order = (tonumber(KIT.order) or 0) + 1
 		save_kit()
-		if LOGS then log_("breach: a charge was bought, " .. KIT.order .. " on his counter, she carries " .. tostring(KIT.breach or 0)) end
+
 	end,
 }
-if LOGS then log_("the big bank is ready") end
+
 return { ready = true, start = start, go = go, busy = function(): boolean return GO.busy end, unload = unload, player_changed = player_changed }
 end
