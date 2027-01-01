@@ -305,7 +305,7 @@ return {
 		pc_wipes_cameras = true, -- the security PC hack also wipes the cloud CCTV (no need to shoot the rack)
 		pc_radius = 1.2, -- how close to the security PC you must be to cut the alarm there
 		pc_seconds = 4, -- hold E this long at the security PC to cut the vault alarm
-		heist_seconds = 80, -- (the testing time: ZED_Debug.luau) countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
+		heist_seconds = 80, -- countdown after the alarm is cut (0 = off); at zero the bank alarm goes off
 		wanted_on_alarm = 4, -- wanted level when the vault opens with the alarm still armed
 		leave_radius = 120.0, -- "left the bank" after a robbery: further than this
 		bank_radius = 45.0, -- only for vaults with no area points: "in the bank" within this distance of the door
@@ -316,7 +316,7 @@ return {
 	-- Lifetime, warning blink and the bank-by-bank zone geometry.
 	-- ========================================================================
 	red_zone = {
-		red_zone_seconds = 300, -- (the testing time: ZED_Debug.luau) AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
+		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_zone_seen = true, -- BIG BANK: inside its red zone your stars stay lit, on the roof and underground as well: no shaded search phase until you leave the circle. false = the game decides

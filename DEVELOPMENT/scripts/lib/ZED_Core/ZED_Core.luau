@@ -209,6 +209,9 @@ local Logs, Debug = optional("ZED_Logs"), optional("ZED_Debug")
 local LOGS = Logs ~= nil
 if Debug then
 	merge_cfg(Debug.SETTINGS)
+	for key, value in pairs(Debug.TIMES) do
+		pcall(vise.log, string.format("[ZED_BankHeist] testing: %s = %s from ZED_Debug.luau counts, not the %s in ZED_Settings.luau", key, tostring(value), tostring(CFG[key])))
+	end
 	merge_cfg(Debug.TIMES)
 end
 

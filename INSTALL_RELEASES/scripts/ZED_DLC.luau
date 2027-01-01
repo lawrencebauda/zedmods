@@ -11,7 +11,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2026-12-31.247: the old entries of the door list (card, keycard, rammable ...) are gone, the log says what to write instead")
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.248: Jason and Lucia are never evacuated with the customers and never count as witnesses; heist_seconds and red_zone_seconds of the settings count in DEVELOPMENT too")
 
 local VAULTS = Core.VAULTS
 
@@ -1095,4 +1095,4 @@ end)
 State.watch()
 
 vise.log(string.format("[ZED_BankHeist] ZED_BankHeist v%s loaded (%s build). %d vault(s). ZED_Debug.luau: %s, ZED_Logs.luau: %s", MOD_VERSION, RELEASE and "public" or "dev", #VAULTS,
-	ESP and "there, testing times" or "not there", LOGS and "there" or "not there"))
+	ESP and "there" or "not there", LOGS and "there" or "not there"))

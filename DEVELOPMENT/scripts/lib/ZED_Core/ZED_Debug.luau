@@ -27,10 +27,9 @@
 local Debug = {} :: any
 Debug.on = true -- false = as if this file was not there
 
--- THE TIMES FOR TESTING. They count instead of the ones in ZED_Settings.luau, as long as this file is there. Take a line out to test with the real time.
+-- OTHER TIMES ONLY FOR TESTING: what stands in here counts INSTEAD of ZED_Settings.luau, as long as this file is there. Empty since build .248: heist_seconds = 13 and red_zone_seconds = 60
+-- stood here, so whatever was written into the settings did nothing (reported by the user). vise.log names everything that stands in here. Example:   heist_seconds = 13,
 Debug.TIMES = {
-	heist_seconds = 13, -- small banks: seconds from the security PC to the alarm (players: 80)
-	red_zone_seconds = 60, -- small banks: how long the red zone stays (players: 300)
 }
 -- THE SWITCHES
 Debug.SETTINGS = {

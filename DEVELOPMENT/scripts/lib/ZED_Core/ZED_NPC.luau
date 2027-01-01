@@ -51,6 +51,14 @@ function NPC.knocked(e: any): boolean
 	return ok and type(health) == "number" and health > 0 and health <= 10
 end
 function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true or NPC.knocked(e)) end
+-- JASON AND LUCIA, whichever of them is not played just now (reported by the user, vise.log of build .247: Jason stood in bank 3 and was sent out like a customer). Nobody of the bank, so no
+-- order, no evacuation, no witness. By their models (VISE: player-swap-and-mods-1.0.2.1.md, trainer.cpp), so it also holds after switching from one to the other.
+NPC.HEROES = {} :: { [string]: string }
+for model, name in { ["0xFBF1DAE41545B75D"] = "Jason", ["0xB7431D4F0C0A634F"] = "Jason", ["0x6B13B6B43F959856"] = "Lucia", ["0xA6B910D64A400959"] = "Lucia" } do NPC.HEROES[Core.model_key(model)] = name end
+function NPC.hero(e: any): string? -- "Jason", "Lucia" or nil
+	local model = nat(N.GET_ENTITY_MODEL, e)
+	return model ~= nil and NPC.HEROES[Core.model_key(model)] or nil
+end
 function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end -- PED::IS_PED_RAGDOLL
 -- SHOT DOWN BUT AWAKE: he lies wounded, holds himself and tries to crawl away. The game calls him neither incapacitated nor ragdoll nor fighting then, only "fleeing", and every order (fight,
 -- go and look, take a pistol) makes him begin his animation again (reported by the user, vise.log of build .235: guard 18, orders 2 to 5). So: he was on the floor once, does not fight
@@ -435,6 +443,14 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if ped == player() then return end
 	local model = nat(N.GET_ENTITY_MODEL, ped)
 	if DeathSquad.is_ours(model) then return end
+	local hero = NPC.hero(ped)
+	if hero then
+		if not E.hero then
+			E.hero = true
+			if LOGS then log_("civilian evacuation: " .. hero .. " is with her, left alone; bank=" .. tostring(bank_index)) end
+		end
+		return
+	end
 	-- The checks below ignore the height: nobody in the air over the bank (helicopters) or high up in a building.
 	local _, _, bank_z = SLOW.center(v, "bank")
 	if type(pz) == "number" and pz > bank_z + 12.0 then return end
@@ -785,7 +801,7 @@ local function look_around(W: any, me: string, dt: number): ()
 		W.left -= 1
 		if oka and type(p) == "string" and p ~= me and W.people[p] == nil and vise.native.handle_valid(p) then
 			local px, py = nat(N.GET_ENTITY_COORDS, p, true)
-			if type(px) == "number" and (px - cx) ^ 2 + (py - cy) ^ 2 <= NEAR * NEAR and not NPC.down(p) then
+			if type(px) == "number" and (px - cx) ^ 2 + (py - cy) ^ 2 <= NEAR * NEAR and not NPC.down(p) and not NPC.hero(p) then -- her partner is no witness
 				W.people[p] = true
 				W.n += 1
 			end

@@ -129,7 +129,7 @@ prompt the mod shows), `ZED_Hud` (everything else drawn on the screen), `ZED_NPC
 - **Two files may be missing, and the mod must play exactly the same without them** (rule of the owner, build .230). Only `ZED_Core.luau` loads them, never `require` them elsewhere:
   - `ZED_Debug.luau`: everything for testing (labels, borders, dots, debug menu, position editor, its switches, the short testing times). Everywhere else: `if Core.ESP then Core.ESP.frame(dt) end`.
   - `ZED_Logs.luau`: everything that writes to vise.log. Every log line: `if LOGS then log_("text") end` with `local LOGS = Core.LOGS`. A log line only writes: never give ammunition, set a text or change anything inside one.
-- The real times stand in `ZED_Settings.luau`, testing times in `Debug.TIMES`.
+- The times stand in `ZED_Settings.luau` and count in DEVELOPMENT as well. `Debug.TIMES` is EMPTY since build .248 (the owner changed `heist_seconds` and nothing happened): never ship a time in there.
 - **Nothing is obfuscated**, in neither folder (rule of the owner, 2027-01-01).
 - **One answer a frame** (`Core.nat`, build .231): her ped, place, stars and "in a vehicle" are asked once a frame, the first answer counts until the next one. Ask them with `nat(N...)`, never with a call of your own; whatever the mod does to her through `nat` forgets them at once. Something new only joins with `Core.share(entry)` if the game cannot change it within a frame.
 - **At most eight `vise.on_tick` in the whole mod**, or VISE refuses it (build .231 did not start). Both versions have all eight since build .233 (the last one is the big bank's). Something new that runs every frame and never waits: `Core.each_frame(f)`. `dev/load_check.py` counts them.

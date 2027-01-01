@@ -24,6 +24,13 @@ function NPC.knocked(e: any): boolean
 	return ok and type(health) == "number" and health > 0 and health <= 10
 end
 function NPC.down(e: any): boolean return NPC.ok(e) and (dead(e) == true or nat(N.INCAPACITATED, e) == true or NPC.knocked(e)) end
+
+NPC.HEROES = {} :: { [string]: string }
+for model, name in { ["0xFBF1DAE41545B75D"] = "Jason", ["0xB7431D4F0C0A634F"] = "Jason", ["0x6B13B6B43F959856"] = "Lucia", ["0xA6B910D64A400959"] = "Lucia" } do NPC.HEROES[Core.model_key(model)] = name end
+function NPC.hero(e: any): string?
+	local model = nat(N.GET_ENTITY_MODEL, e)
+	return model ~= nil and NPC.HEROES[Core.model_key(model)] or nil
+end
 function NPC.falls(e: any): boolean return nat({ "0xA7E3A4AAB81B1688", "h->b" }, e) == true end
 
 function NPC.fell(G: any): () G.fell, G.fell_told, G.lies, G.runs = true, nil, nil, 0 end
@@ -369,6 +376,14 @@ local function evac_add_candidate(bank_index: number, v: any, ped: string): ()
 	if ped == player() then return end
 	local model = nat(N.GET_ENTITY_MODEL, ped)
 	if DeathSquad.is_ours(model) then return end
+	local hero = NPC.hero(ped)
+	if hero then
+		if not E.hero then
+			E.hero = true
+			if LOGS then log_("civilian evacuation: " .. hero .. " is with her, left alone; bank=" .. tostring(bank_index)) end
+		end
+		return
+	end
 
 	local _, _, bank_z = SLOW.center(v, "bank")
 	if type(pz) == "number" and pz > bank_z + 12.0 then return end
@@ -683,7 +698,7 @@ local function look_around(W: any, me: string, dt: number): ()
 		W.left -= 1
 		if oka and type(p) == "string" and p ~= me and W.people[p] == nil and vise.native.handle_valid(p) then
 			local px, py = nat(N.GET_ENTITY_COORDS, p, true)
-			if type(px) == "number" and (px - cx) ^ 2 + (py - cy) ^ 2 <= NEAR * NEAR and not NPC.down(p) then
+			if type(px) == "number" and (px - cx) ^ 2 + (py - cy) ^ 2 <= NEAR * NEAR and not NPC.down(p) and not NPC.hero(p) then
 				W.people[p] = true
 				W.n += 1
 			end
