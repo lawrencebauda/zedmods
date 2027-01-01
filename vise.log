@@ -1,9 +1,3 @@
-[INFO] vise_core bootstrap started; version=1.2.5; root=C:\GAMES\Grand Theft Auto VI\VODKA
-[INFO] loaded config from 'vise.ini': tick_hz=60 game_tick=frame enable_plugin_watch=false poll_interval_ms=25 log_level=INFO enable_luau_watch=true enable_overlay=true overlay_defer_until_ready=true overlay_init_delay_ms=2000 frame_gen_compat=auto game_input_fallback=auto update_reminder=true profiles_dir='profiles' plugins_dir='plugins' scripts_dir='scripts'
-[INFO] language: en (setting=auto, menu=en, os=en)
-[INFO] loaded native map build='1.0.2.1' entries=6829 from 'natives.1.0.2.1.json'
-[INFO] loaded profile build='1.0.2.1' executable='game_scarlett_master.exe' image_size=184995840 coff_timestamp=0x6AF783D4 from '1.0.2.1.json'
-[INFO] native map catalog load complete: files=1, entries=6829
 [STAGE] bootstrap
 [STAGE] waiting-for-game-image
 [INFO] matched target image: build='1.0.2.1' executable='game_scarlett_master.exe' base=0x00007FF8EBBD0000 image_size=184995840 coff_timestamp=0x6AF783D4
@@ -18,7 +12,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 581 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 588 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -129,7 +123,6 @@
 [INFO] custom-radio: remembered: last choice another station
 [INFO] logo: using bundled CUSTOM artwork as Custom's logo
 [INFO] text: hooked dictionary lookup at game+4FFE10; Custom label F60CF1EA
-[INFO] controller: no PlayStation controller found yet (keeps looking)
 [INFO] native radio: VISE 0.9 or newer; using the radio's own pause row
 [INFO] native radio: pause entries: settings tabs entry bytes differ; nothing installed
 [INFO] native radio: Settings already in use. Using the pause-only compatibility panel.
@@ -141,7 +134,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=108 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=25 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -169,17 +162,18 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=247 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=202 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 136 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000000808BE
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 175 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000001A0922
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
+[INFO] controller: no PlayStation controller found yet (keeps looking)
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\gta6-custom-radio-logo\logo.jpg' as 'gta6cr_logo' 256x256 key=0x42AC288AB66BC91B
 [WARN] game ui picture: decoded first=#43145CFF checksum=0x6D498ACE (262144 bytes)
-[INFO] [vise-menu] live tick active: ped=(0x973D382B40C74754,0x200016B372610) pos=(1595.6,28.7,3.2) clock=15:29 base=0x7FF8EBBD0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x197B4FEB8603DE74,0x200016B372C09) pos=(970.6,1949.0,2.3) clock=18:29 base=0x7FF8EBBD0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -202,8 +196,9 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 11 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000001A0922 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8EBBD0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
 [INFO] overlay: game picture 3840x2160, game window 2560x1440
@@ -219,47 +214,47 @@
 [INFO] text: template text at +08 (UTF-8): "Thrillbilly Mud Club Radio"
 [INFO] text: Custom label F60CF1EA now reads "SPOTIFY"
 [INFO] custom-radio: Custom text label check: exists
-[INFO] wheel: obj d0dc06b20 count 141 wheel 22
-[INFO] wheel: tpl +000: a08d9d300d000000 0e00000000000000 2000000003000000 c08d9d300d000000
-[INFO] wheel: tpl +020: f06d807f0e000000 b054827f0e000000 4031867f0e000000 0000000000000000
-[INFO] wheel: tpl +040: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +060: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +080: c00d0000f87f0000 0000000000000000 0100000000000000 0000000000000000
-[INFO] wheel: tpl +0A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +0E0: 200e0000f87f0000 0000000000000000 0100000000000000 0000000000000000
-[INFO] wheel: tpl +100: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 d8d0f926304e0d20 69f4bf5650d341e2
-[INFO] wheel: tpl +140: 6af87d321e4c13b0 64e5bf957aadb47c a22c9c1d7badb47c 00000000ffffffff
-[INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 00000000e8030000 0000000000000000
-[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 388f9d300d000000 0000000000000000
-[INFO] wheel: tpl +1A0: e00e0000f87f0000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +1E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +200: 400f0000f87f0000 0000000000000000 0100000000000000 0000000000000000
-[INFO] wheel: tpl +220: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +240: 0000000000000000 0000000000000000 0000000000000000 ffffffff00000000
-[INFO] wheel: tpl +260: 0100000000000000 10909d300d000000 0100000000000000 0000000000000000
+[INFO] wheel: obj d0c695a00 count 141 wheel 22
+[INFO] wheel: tpl +000: c059e1300d000000 0e0002310d000000 2000000003000000 e059e1300d000000
+[INFO] wheel: tpl +020: b06d807f0e000000 7054827f0e000000 0031867f0e000000 74210c9201020808
+[INFO] wheel: tpl +040: 0000000000000000 0000000000000000 881c8f4a0001d823 7800060001230042
+[INFO] wheel: tpl +060: 01610400008008a0 4421009201020808 0000000000000000 0000000000000000
+[INFO] wheel: tpl +080: 6c4bfdf50001d321 4000000001230042 0121000000800080 4021001201020808
+[INFO] wheel: tpl +0A0: 0000000000000000 0000000000000000 1112a9ed0001d223 400006c00123005a
+[INFO] wheel: tpl +0C0: 0121040000003880 7021081201020008 0000000000000000 0000000000000000
+[INFO] wheel: tpl +0E0: df64d8ef2011db2b 600007c00123005a 01e1040008c008b2 44610c9201d20888
+[INFO] wheel: tpl +100: 0100000000000000 0000000000000000 8d5fe1c12001db2b 600007c00123005a
+[INFO] wheel: tpl +120: 0a0000000a000000 0000000000000000 b877ef9d54bb688d 60adb47c64adb47c
+[INFO] wheel: tpl +140: d8d0f926304e0d20 69f4bf5650d341e2 6af87d321e4c13b0 00000000ffffffff
+[INFO] wheel: tpl +160: 7f00000000000000 0000000000000000 e4beb752e8030000 0000000000000000
+[INFO] wheel: tpl +180: 0000000000000000 0100000000000000 585be1300d000000 0000000000000000
+[INFO] wheel: tpl +1A0: 7c65dbb02001d32b 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +1C0: 2400000000000000 0000000000000000 7bff70192001db2b 600007c001230042
+[INFO] wheel: tpl +1E0: 01e10400488008b2 44210c9201d20888 0100000000000000 0000000000000000
+[INFO] wheel: tpl +200: d9b5a78e0009d731 4400c710232300e6 0525040000258880 402130d24902280b
+[INFO] wheel: tpl +220: 0000000000000000 0000000000000000 bf0ff6550011d821 4000060001230042
+[INFO] wheel: tpl +240: 01610400088008a0 40210c1201020808 0000000000000000 ffffffff00000000
+[INFO] wheel: tpl +260: 0100000000000000 305ce1300d000000 0525040000258880 402130d24902280b
 [INFO] wheel: tpl +280: 0000000000000000 0000000000000000 0000000000000000 2400000000000000
-[INFO] wheel: tpl +2A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +2C0: 00100000f87f0000 0000000000000000 0100000000000000 0000000000000000
-[INFO] wheel: tpl +2E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +300: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +320: 60100000f87f0000 0000000000000000 ffffffff00000000 0000000000000000
+[INFO] wheel: tpl +2A0: 0525040000258880 402130d24902280b 0000000000000000 0000000000000000
+[INFO] wheel: tpl +2C0: 38defdd60011d321 4000000001230042 0121000000800080 4021001201020808
+[INFO] wheel: tpl +2E0: 0000000000000000 0000000000000000 e6c250bb0001d321 400000000123005a
+[INFO] wheel: tpl +300: 0121180000803080 7021001201020808 0000000000000000 0000000000000000
+[INFO] wheel: tpl +320: 5a4cbe0b00008801 8001060000218000 ffffffff00000000 0000000081010080
 [INFO] wheel: tpl +340: 7f00000000000000 7f00000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +360: 30d5e20d0d000000 0000000000000000 0000000000000000 a40ee30d0d000000
-[INFO] wheel: tpl +380: 2886e10d0d000000 0000000000000000 0000000000000000 b900b9d75c48da3f
-[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 2094da300d000000
-[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 f053cd300d000000 1d00000000000000
-[INFO] wheel: tpl +3E0: 13000000f87f0001 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +400: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +420: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +440: 00000000f87f0000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +460: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +480: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4A0: 00000000f87f0000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +4E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +360: c01ac90d0d000000 0000000000000000 0000000000000000 3454c90d0d000000
+[INFO] wheel: tpl +380: b8cbc70d0d000000 0000000000000000 0000000000000000 8d327a5bd6ead83f
+[INFO] wheel: tpl +3A0: 000000000000f0bf 0000000000000000 0000000000000000 0047d12f0d000000
+[INFO] wheel: tpl +3C0: 0b00000000000000 0700000000000001 60bdcd300d000000 1d00000000000000
+[INFO] wheel: tpl +3E0: 1300000000000001 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +400: 0000000000000000 0000000000000000 000000002001db21 0000000000000000
+[INFO] wheel: tpl +420: 00000000488008a0 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +440: 000000002001db23 0000000000000000 00000000488008a0 0000000000000000
+[INFO] wheel: tpl +460: 0000000000000000 0000000000000000 000000000011d321 0000000000000000
+[INFO] wheel: tpl +480: 0000000000800080 0000000000000000 0000000000000000 0000000000000000
+[INFO] wheel: tpl +4A0: 000000000001d823 0000000000000000 00000000008008a0 0000000000000000
+[INFO] wheel: tpl +4C0: 0000000000000000 0000000000000000 000000000011d321 0000000000000000
+[INFO] wheel: tpl +4E0: 0000000000800080 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +500: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +520: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +540: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
@@ -268,22 +263,22 @@
 [INFO] wheel: tpl +5A0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5C0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +5E0: 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 d1583d64ffffffff
+[INFO] wheel: tpl +600: 0000000007000000 0000000000000000 0700000000000000 d21992f5ffffffff
 [INFO] wheel: tpl +620: 000000002deebd43 0000000000000000 0000000000000000 0000000000000000
 [INFO] wheel: tpl +640: 20bcbe4c0000803f ffffffff00000100 0000000100000000 0000000000000000
-[INFO] wheel: tpl +660: 00949d3060060000 7006000000000104 10949d300d000000 1100000000000000
+[INFO] wheel: tpl +660: 2060e13060060000 7006000000000104 3060e1300d000000 110002310d000000
 [INFO] wheel: long show: Custom plays station 914C61B6's track list (11 entries)
 [INFO] wheel: tpl-asset +000: 1002a0aaaa000000 352808f2d0070000 000000007a222000 b0282000b1282000
 [INFO] wheel: tpl-asset +020: 7f28200042282000 43282000ffffffff db27200000000000 0600000007000000
 [INFO] wheel: tpl-asset +040: b2282000ffffffff 04000000b3282000 ffffffff04000000 b4282000ffffffff
 [INFO] wheel: tpl-asset +060: 00000000b5282000 ffffffff00000000 b6282000ffffffff 00000000b7282000
-[INFO] wheel: clone 00000293F5A10000 (F60CF1EA) from template d309d8da0 (4 self-pointers rebased, asset 224 bytes)
+[INFO] wheel: clone 00000276D1710000 (F60CF1EA) from template d30e159c0 (4 self-pointers rebased, asset 224 bytes)
 [INFO] world mix: Custom has no genre of its own (world_genre=any): world_share decides how often
 [INFO] wheel: Custom added to the wheel at slot 22 (wheel now 23, total 142)
-[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 01000101497f72de
-[INFO] wheel: obj +020: 50139d300d000000 000000008cd29547 a0269d300d000000 010000008afece35
-[INFO] wheel: ui table d30857590 count 24 capacity 24
-[INFO] wheel: ui table moved to 00000293F5A20000 with a F60CF1EA record (label F60CF1EA) ok
+[INFO] wheel: obj +000: 0000000017000000 0000000000000000 0000000000000000 0100010100000000
+[INFO] wheel: obj +020: d04679300d000000 0000000000ffff15 205a79300d000000 01000000000000f0
+[INFO] wheel: ui table d2ff24250 count 24 capacity 24
+[INFO] wheel: ui table moved to 00000276D1720000 with a F60CF1EA record (label F60CF1EA) ok
 [INFO] spotify: follow car radio power OFF (parked fade)
 [INFO] custom-radio: on foot, no car radio to restore; the restore wait is over
 [INFO] radio HUD: for VISE's overlay: body font ready, heading font ready, 41 button pictures
@@ -293,33 +288,44 @@
 [INFO] radio HUD: renderer=window
 [INFO] native radio: Custom gets its own shuffle bag (18 slots)
 [INFO] native radio: Custom gets its own track table
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[INFO] [ZED_BankHeist] BUILD 2027-01-01.250: crashes only damage a cruiser SHE drives; their own drivers keep their engine and catch up again after a bump; nothing overrides heist_seconds of ZED_Settings.luau any more
+[INFO] [ZED_BankHeist] countdown after the alarm is cut: 80 s (heist_seconds), red zone 300 s, from ZED_Settings.luau
+[INFO] [ZED_BankHeist] death squad: ready
+[INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
+[INFO] [ZED_BankHeist] [Big One] the big bank is ready
+[INFO] [ZED_BankHeist] ZED_BankHeist v1.0.26 loaded (public build). 8 vault(s). ZED_Debug.luau: there, ZED_Logs.luau: there
 [WARN] game ui atlas: the font file was read when the game opened its archive at start-up
-[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D4C0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D4D0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\lib\ui_kit_atlas.png' as 'vise_ui_kit_atlas' 2048x1024 key=0xBBA10EB7CA441936
 [WARN] game ui picture: decoded first=#FFFFFFFF checksum=0xA076A642 (8388608 bytes)
 [INFO] ui_kit: sprite native by name: 0x9F47B86CD5A28148; calling it by hash 0x9F47B86CD5A28148
 [INFO] ui_kit: atlas lib/ui_kit_atlas.png loaded as 0xBBA10EB7CA441936, in its dictionary: true
 [INFO] ui_kit: drawing with game (game sprites)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DCC0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DCD0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[WARN] perf hitch: severe 103947us top vise-luau 103736us, gta6-custom-radio 130us, vise-menu 51us
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DDC0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 151809, box 3
+[WARN] perf hitch: severe 114705us top vise-luau 114317us, gta6-custom-radio 193us, vise-compat-vicehook 156us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0200000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DDD0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
+[INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
+[INFO] [ZED_BankHeist] prop ESP: 57 objects in the game, 0 within 15 m, first look took 1.1 s
 [WARN] game ui picture: d3d12 probe 'vise_ui_kit_game_atlas' 2048x1024 memory=0xD9CB90000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 937 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 911 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[INFO] radios: radio object 000200106B372615: off (station 00000000)
-[INFO] radios: radio object 000200506B372616: off (station 00000000)
+[INFO] radios: radio object 000200276B372C0E: off (station 00000000)
+[INFO] radios: radio object 000200686B372C0E: off (station 00000000)
+[INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
 [INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000001A0922 (no separate ViceHookOverlay window)
 [INFO] radio HUD: VISE overlay bound (HUD callback)
 [INFO] radio HUD: renderer=VISE
 [INFO] bar: watching the swap chain's size (VISE's overlay draws in it)
-[INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
+[INFO] [ZED_BankHeist] ESP: drawn with VISE's overlay, no limit of 400 pieces
 [INFO] native radio: no script ticks while paused (VISE 0.6); the settings page runs from the overlay's frames
 [INFO] [ViceHook] [Kerosene] remember: wardrobe.Keep Changes in Save = 0
 [INFO] [ViceHook] [Kerosene] remember: player.God Mode = 1
@@ -330,738 +336,700 @@
 [INFO] [ViceHook] [Kerosene] remember: npc_inspector.3D Selection Marker = 0
 [INFO] [ViceHook] [Kerosene] remember: 7 option(s) restored
 [INFO] [ViceHook] [Kerosene] Restored 7 options from last time (Settings > Remember Options)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000000808BE (no separate ViceHookOverlay window)
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000000808BE seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
-[INFO] radios: radio object 000203036B37261B: off (station 00000000)
-[INFO] script ticks: 444 in the last 10 s (44.4 Hz, every game frame); 926 game script contexts passed over (no resource container)
+[INFO] script ticks: 463 in the last 10 s (46.3 Hz, every game frame); 647 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 1: 4 calls to the game a frame, 4 saved (49 %), slowest part 2.4 ms (menu and capture), 48 frames a second, memory at most 8.1 of 16 MB
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] ui_kit: last 600 ticks: 4 game frames without a tick, most pieces in a frame 46, dropped at most 0
+[INFO] radios: a radio object is gone
+[INFO] [ZED_BankHeist] ESP menu: opened
+[INFO] [ZED_BankHeist] ESP menu: on the screen, the game's pieces in this frame 0
+[INFO] [vise-menu] Noclip ON (WASD / Space / Ctrl)
+[INFO] [ViceHook] [Kerosene] camera rotations are radians
+[INFO] [ZED_BankHeist] all ESP off
+[INFO] [ZED_BankHeist] ESP menu: closed
+[INFO] [vise-menu] Noclip OFF
+[INFO] script ticks: 449 in the last 10 s (44.9 Hz, every game frame); 75 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 2: 3 calls to the game a frame, 3 saved (50 %), slowest part 0.1 ms (big bank, his message), 50 frames a second, memory at most 7.8 of 16 MB
+[WARN] game ui phone: home registered home=0000001A83D65578
+[WARN] game ui phone: call screen registered screen=0000001A839C00C8
+[INFO] custom-radio: phone call connected (Spotify level)
+[WARN] game ui phone: grid clear field=0000001A83D655A0 home=0000001A83D65578
+[WARN] game ui phone: grid clear field=0000001A83D655A8 home=0000001A83D65578 (not home+0x28)
+[WARN] game ui phone: call screen unregistered
+[INFO] save blob: SARC0008 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
+[INFO] [ZED_BankHeist] new player ped (save loaded or character switched): resetting the mod's session state
+[INFO] [ZED_BankHeist] [Big One] map: the bank's marker removed
+[INFO] [ZED_BankHeist] [Big One] people, objects, prompts, music and the mark on the map are cleaned up
+[INFO] [ZED_BankHeist] [Big One] big bank: back to the start, player character changed
+[INFO] [ZED_BankHeist] bank: wanted nil -> 0, witnesses active=false, score=0, alarm armed
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 137218, box 11522
+[INFO] [ZED_BankHeist] moving in the bank: the game says indoors: false, our map: false, flag on already: false
+[INFO] script ticks: 332 in the last 10 s (33.2 Hz, every game frame); 88 game script contexts passed over (no resource container)
+[INFO] radios: a radio object is gone
+[INFO] custom-radio: phone call ended
+[INFO] [ZED_BankHeist] new player ped (save loaded or character switched): resetting the mod's session state
+[INFO] [ZED_BankHeist] [Big One] map: the bank's marker removed
+[INFO] [ZED_BankHeist] [Big One] people, objects, prompts, music and the mark on the map are cleaned up
+[INFO] [ZED_BankHeist] [Big One] big bank: back to the start, player character changed
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1618.06, 50.10, 3.63) entity_valid=false
+[INFO] [ZED_BankHeist] door ray: raw entity bytes 00000000000000000000000000000000  raw hit 0100000000000000
+[INFO] radios: radio object 000203B76B372C33: off (station 00000000)
+[INFO] radios: radio object 000200EB6B372C34: off (station 00000000)
+[INFO] radios: radio object 0002039F6B372C35: off (station 00000000)
+[INFO] [ZED_BankHeist] performance 3: 2 calls to the game a frame, 2 saved (52 %), slowest part 0.2 ms (main tick total), 46 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 2050, box 185860
+[INFO] radios: radio object 000201076B372C39: off (station 00000000)
+[INFO] script ticks: 504 in the last 10 s (50.4 Hz, every game frame); 812 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 4: 2 calls to the game a frame, 2 saved (52 %), slowest part 0.0 ms (big bank, mark on the map), 57 frames a second, memory at most 7.8 of 16 MB
+[WARN] game ui phone: home registered home=0000001A83D61E78
+[WARN] game ui phone: grid clear field=0000001A83D61EA0 home=0000001A83D61E78
+[WARN] game ui phone: grid clear field=0000001A83D61EA8 home=0000001A83D61E78 (not home+0x28)
+[INFO] radios: a radio object is gone
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
 [INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] [ViceHook] [Kerosene] camera rotations are radians
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 1; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] script ticks: 523 in the last 10 s (52.3 Hz, every game frame); 2061 game script contexts passed over (no resource container)
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[WARN] game ui phone: home registered home=0000001A83D65DB8
-[WARN] game ui phone: call screen registered screen=0000001A839C0098
-[INFO] custom-radio: phone call connected (Spotify level)
-[INFO] script ticks: 528 in the last 10 s (52.8 Hz, every game frame); 340 game script contexts passed over (no resource container)
-[WARN] game ui phone: grid clear field=0000001A83D65DE0 home=0000001A83D65DB8
-[WARN] game ui phone: grid clear field=0000001A83D65DE8 home=0000001A83D65DB8 (not home+0x28)
-[WARN] game ui phone: call screen unregistered
-[INFO] custom-radio: phone call ended
-[WARN] game ui phone: home registered home=0000001A83D65F38
-[WARN] game ui phone: call screen registered screen=0000001A839C0098
-[INFO] custom-radio: phone call connected (Spotify level)
 [INFO] radios: a radio object is gone
 [INFO] [ViceHook] [Kerosene] vehicle windsor2 (Coupes & Sedans): a road vehicle
 [INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
 [INFO] custom-radio: car radio off
 [INFO] custom-radio: game radio station A7E557A1 (wheel current=clone: 0)
-[INFO] radios: radio object 000200106B372615: off (station A7E557A1)
+[INFO] radios: radio object 000203B76B372C33: off (station A7E557A1)
 [INFO] [ViceHook] [Kerosene] keyboard: in the driver's seat the layer makes W and S the throttle and brake itself: nothing added
-[WARN] game ui phone: grid clear field=0000001A83D65F60 home=0000001A83D65F38
-[WARN] game ui phone: grid clear field=0000001A83D65F68 home=0000001A83D65F38 (not home+0x28)
+[INFO] radios: a radio object is gone
+[INFO] [ZED_BankHeist] performance 5: 2 calls to the game a frame, 2 saved (52 %), slowest part 0.0 ms (menu and capture), 49 frames a second, memory at most 7.6 of 16 MB
+[INFO] [ViceHook] [Kerosene] keyboard: in the driver's seat the layer doesn't make W the throttle (its pad: LT 0.00, RT 0.00, left stick Y 0.00): Kerosene adds it while the key is held (settings.ini keyboard_driving=0 turns this off)
+[INFO] script ticks: 486 in the last 10 s (48.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] radios: radio object 000202B26B372C50: off (station A7E557A1)
+[WARN] game ui phone: home registered home=0000001A83D61FF8
+[INFO] radios: radio object 000202B26B372C50: off (station 00000000)
+[WARN] game ui phone: call screen registered screen=0000001A839C0098
+[INFO] custom-radio: phone call connected (Spotify level)
+[WARN] game ui phone: grid clear field=0000001A83D62028 home=0000001A83D61FF8 (not home+0x28)
+[WARN] game ui phone: call screen unregistered
+[WARN] game ui phone: call screen registered screen=0000001A83F3C498
+[INFO] ui_kit: last 600 ticks: 1806 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 6: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.6 ms (main tick total), 49 frames a second, memory at most 7.7 of 16 MB
+[INFO] radios: a radio object is gone
+[WARN] game ui phone: grid clear field=0000001A83D62020 home=0000001A83D61FF8
 [WARN] game ui phone: call screen unregistered
 [INFO] custom-radio: phone call ended
-[INFO] script ticks: 473 in the last 10 s (47.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3094; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] [ViceHook] [Kerosene] keyboard: in the driver's seat the layer doesn't make S the brake (its pad: LT 0.00, RT 0.00, left stick Y 0.00): Kerosene adds it while the key is held (settings.ini keyboard_driving=0 turns this off)
-[INFO] script ticks: 466 in the last 10 s (46.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] ui_kit: last 600 ticks: 1548 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 498 in the last 10 s (49.8 Hz, every game frame); 139 game script contexts passed over (no resource container)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 577 in the last 10 s (57.7 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 60.8 s (waiting for music; position 1316862 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 60.8 s for music
-[INFO] [ViceHook] [Kerosene] failsafe: Jason's restore point saved: 42 pieces (head, body ok)
+[INFO] native radio: a voice of station buffer 0 ended after 23.8 s (waiting for music; position 75327224 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 23.8 s for music
 [INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] performance 7: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.5 ms (main tick total), 55 frames a second, memory at most 7.6 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[WARN] game ui phone: home registered home=0000001A83D660B8
-[WARN] game ui phone: grid clear field=0000001A83D660E0 home=0000001A83D660B8
-[WARN] game ui phone: text during fill args=0x0000000000000000,0x00000000E068B475,0x0000001A83ED64D0
-[WARN] game ui phone: fill end args=0x0000000000000000,0x00000000A7853678,0x0000001A839C4BA0
-[INFO] [ViceHook] [Kerosene] ScooterBros: thrax
-[INFO] [ViceHook] [Kerosene] vpreview: the game's vehicle pictures, from C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf (found through a file the game has open, 66 ms)
-[INFO] [ViceHook] [Kerosene] pictures from pixels: ViceHook's createTextureFromPixels
-[INFO] [ViceHook] [Kerosene] vpreview: thrax decoded in 4.1 ms (512x256)
-[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
-[INFO] [ViceHook] [Kerosene] ScooterBros: windsor2
-[INFO] [ViceHook] [Kerosene] vpreview: windsor2 decoded in 3.8 ms (512x256)
-[INFO] [ViceHook] [Kerosene] ScooterBros: penumbraff
-[INFO] [ViceHook] [Kerosene] vpreview: penumbraff decoded in 10.0 ms (512x256)
-[INFO] [ViceHook] [Kerosene] ScooterBros: alvinov1
-[INFO] [ViceHook] [Kerosene] ScooterBros: elegy
-[INFO] [ViceHook] [Kerosene] ScooterBros: cheetah2
-[INFO] [ViceHook] [Kerosene] ScooterBros: kamacho
-[INFO] [ViceHook] [Kerosene] ScooterBros: cheetah2
-[INFO] [ViceHook] [Kerosene] ScooterBros: elegy
-[INFO] [ViceHook] [Kerosene] ScooterBros: alvinov1
-[INFO] [ViceHook] [Kerosene] ScooterBros: penumbraff
-[INFO] [ViceHook] [Kerosene] ScooterBros: windsor2
-[INFO] [ViceHook] [Kerosene] ScooterBros: thrax
-[INFO] [ViceHook] [Kerosene] ScooterBros: hidden
-[WARN] game ui phone: grid clear field=0000001A83D660E0 home=0000001A83D660B8
-[WARN] game ui phone: grid clear field=0000001A83D660E8 home=0000001A83D660B8 (not home+0x28)
-[WARN] game ui phone: grid clear field=0000001A83D660E0 home=0000001A83D660B8
-[INFO] radios: radio object 000203026B37266A: off (station C93A6878)
-[INFO] radios: radio object 000203026B37266A: off (station 00000000)
+[INFO] [ZED_BankHeist] performance 8: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.8 ms (main tick total), 58 frames a second, memory at most 7.6 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (the lead you play is checked after a change, 0x4)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's track starts (sound 002FFE96)
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 8303; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] [ViceHook] [Kerosene] failsafe: the game's saves go ahead again (the waiting one now)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] [ViceHook] [Kerosene] vehicle thrax (Super): a road vehicle
 [INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] radios: radio object 000200106B372615: off (station 00000000)
-[INFO] radios: radio object 000203026B37266A: off (station C93A6878)
+[INFO] custom-radio: game radio station A7E557A1 (wheel current=clone: 0)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
 [INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] performance 9: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.7 ms (main tick total), 50 frames a second, memory at most 7.7 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 10: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.7 ms (main tick total), 50 frames a second, memory at most 7.8 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 11: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.4 ms (main tick total), 49 frames a second, memory at most 7.7 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 12: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.6 ms (main tick total), 49 frames a second, memory at most 7.6 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 13: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.4 ms (main tick total), 48 frames a second, memory at most 7.6 of 16 MB
+[INFO] [ZED_BankHeist] performance 14: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.5 ms (main tick total), 49 frames a second, memory at most 7.6 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] performance 15: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.7 ms (main tick total), 50 frames a second, memory at most 7.6 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 16: 3 calls to the game a frame, 3 saved (52 %), slowest part 0.9 ms (main tick total), 50 frames a second, memory at most 7.6 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] new player ped (save loaded or character switched): resetting the mod's session state
+[INFO] [ZED_BankHeist] [Big One] map: the bank's marker removed
+[INFO] [ZED_BankHeist] [Big One] people, objects, prompts, music and the mark on the map are cleaned up
+[INFO] [ZED_BankHeist] [Big One] big bank: back to the start, player character changed
+[INFO] [ZED_BankHeist] performance 17: 3 calls to the game a frame, 3 saved (51 %), slowest part 0.6 ms (main tick total), 55 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 168194, box 136453
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 18: 3 calls to the game a frame, 3 saved (51 %), slowest part 0.6 ms (main tick total), 56 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's restore point unchanged: 42 pieces (head, body ok)
 [INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 33.0 s (waiting for music; position 8861696 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 33.0 s for music
-[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] performance 19: 3 calls to the game a frame, 3 saved (51 %), slowest part 0.8 ms (main tick total), 54 frames a second, memory at most 7.6 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] moving in the bank: the game says indoors: true, our map: false, flag on already: false
+[INFO] [ZED_BankHeist] in the bank: normal movement rules on, she can sprint while shooting
+[INFO] [ZED_BankHeist] performance 20: 3 calls to the game a frame, 3 saved (51 %), slowest part 0.5 ms (main tick total), 60 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1618.09, 49.02, 3.63) entity_valid=true
+[INFO] [ZED_BankHeist] door ray: raw entity bytes 74de0386eb4f7b19e12c376b53030200  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray: hit entity model 0x8E00E7BD58804666
+[INFO] [ZED_BankHeist] vault 3 door: closed again, ratio -0
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] performance 21: 5 calls to the game a frame, 4 saved (45 %), slowest part 0.2 ms (main tick total), 59 frames a second, memory at most 7.6 of 16 MB
+[INFO] [ZED_BankHeist] shot in bank: hit model 0x19C1DCF503E4D576 at (1623.1, 41.7, 2.4)
+[INFO] [ZED_BankHeist] shooting on the move: 1.4 m/s, she moves by herself
+[INFO] [ZED_BankHeist] shot in bank: hit model 0x7A0560E1931C1ECE at (1621.8, 30.1, 2.9)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] hands: weapon 0x9FCAD864 put away by the game, can be holstered: true
+[INFO] [ZED_BankHeist] hands: carrying something = false, filled carry slots = 0
+[INFO] [ZED_BankHeist] performance 22: 5 calls to the game a frame, 5 saved (46 %), slowest part 0.6 ms (main tick total), 58 frames a second, memory at most 7.6 of 16 MB
+[INFO] [ZED_BankHeist] scene: facing the prompt, -7 degrees off before, -4 now
+[INFO] [ZED_BankHeist] scene: there, started 0.11 m away, stopped 0.10 m and -4 degrees off, now -4 degrees; the spot was -0.10 m ahead, 0.02 m to the right
+[INFO] [ZED_BankHeist] [ZED_BankHeist] security PC sound request accepted: 3D id=1
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\ring_fill.png' as 'ZED_Bank_ring_fill' 1024x1024 key=0xED6CD542C7BD3C77
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x137CC356 (4194304 bytes)
-[WARN] perf hitch: severe 27470us top vise-luau 27269us, gta6-custom-radio 139us, vise-compat-vicehook 31us
+[WARN] perf hitch: severe 28316us top vise-luau 28076us, gta6-custom-radio 178us, vise-compat-vicehook 31us
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/security_alarm.wav active=true
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\ring_zone.png' as 'ZED_Bank_ring_zone' 1024x1024 key=0x2271DD05635BCD84
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x00FFFC35 (4194304 bytes)
-[WARN] game ui picture: upload avg 0.92 ms (max 2.09) over 8: lock 0.00, write 0.92 (create_texture 0.91), unlock 0.00 ms
+[WARN] game ui picture: upload avg 0.97 ms (max 2.82) over 8: lock 0.00, write 0.97 (create_texture 0.96), unlock 0.00 ms
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\drill.png' as 'ZED_Bank_ring_drill' 256x256 key=0x03B897C5D04166CE
 [WARN] game ui picture: decoded first=#00000000 checksum=0xDBF39F42 (262144 bytes)
+[INFO] [ZED_BankHeist] notice: Access status: Unrestricted.
+[INFO] [ZED_BankHeist] recordings: wiped at the security PC, vault 3
+[INFO] [ZED_BankHeist] alarm disabled at the security PC, vault 3
+[INFO] [ZED_BankHeist] bank alarm: the game's own alarm is held back (alarm cut, countdown running)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] success sound request accepted: 3D id=2
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/success.wav active=true
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 146, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 136, dropped at most 0
+[INFO] [ZED_BankHeist] performance 23: 6 calls to the game a frame, 5 saved (46 %), slowest part 0.7 ms (main tick total), 59 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1626.94, 39.90, 3.60) entity_valid=true
+[INFO] [ZED_BankHeist] door ray: raw entity bytes 74de0386eb4f7b19002d376b05020200  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray: hit entity model 0xEE9320A659DC5F42
+[INFO] [ZED_BankHeist] bank alarm: the game's own alarm is held back (alarm cut, countdown running)
+[INFO] [ZED_BankHeist] bank alarm: the plugin kept the game's own alarm silent 0 time(s)
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 1558, box 163602
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1626.94, 39.90, 3.60) entity_valid=true
+[INFO] [ZED_BankHeist] door ray: raw entity bytes 74de0386eb4f7b19002d376b05020200  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray: hit entity model 0xEE9320A659DC5F42
+[INFO] [ZED_BankHeist] drill: 0.29 m to go to the door, 0.34 m to the right: she walks up
+[INFO] [ZED_BankHeist] hands: weapon 0x9FCAD864 put away by the game, can be holstered: true
+[INFO] [ZED_BankHeist] hands: carrying something = false, filled carry slots = 0
+[INFO] [ZED_BankHeist] scene: there, started 0.27 m away, stopped 0.14 m and 3 degrees off, now 3 degrees; the spot was 0.14 m ahead, -0.01 m to the right
+[INFO] [ZED_BankHeist] drill: she stands at the door, 0.14 m from the exact spot, surface 0.29 m from the vault's spot
+[INFO] [ZED_BankHeist] drill: out of the walk into the kneeling after 0.1 s, 0.14 m before the spot, 3 degrees to turn
+[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 52, dropped at most 0
+[INFO] [ZED_BankHeist] kneel: the game's clip played, 0.25 to 0.35 of it in 0.9 s, the clip moved her 0.13 m
+[INFO] [ZED_BankHeist] drill anim: drill_loop_lucia playing (variant loop)
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1626.61, 39.87, 3.60) entity_valid=true
+[INFO] [ZED_BankHeist] door ray: raw entity bytes 74de0386eb4f7b19002d376b05020200  raw hit 0100000000000000
+[INFO] [ZED_BankHeist] door ray: hit entity model 0xEE9320A659DC5F42
+[INFO] [ZED_BankHeist] drill prop: surface 0.47 m ahead
+[INFO] [ZED_BankHeist] drill prop: placed at (1626.61, 39.88, 3.03)
+[INFO] [ZED_BankHeist] drill prop: own clip playing=true
+[INFO] [ZED_BankHeist] drilling started at vault 3 (anim=true)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=3
+[INFO] [ZED_BankHeist] performance 24: 7 calls to the game a frame, 6 saved (43 %), slowest part 0.8 ms (main tick total), 60 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=4
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=5
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=6
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=7
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 179, dropped at most 0
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=8
+[INFO] [ZED_BankHeist] performance 25: 11 calls to the game a frame, 6 saved (36 %), slowest part 0.7 ms (main tick total), 60 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=9
+[INFO] [ZED_BankHeist] [ZED_BankHeist] drill sound accepted: ZED_Sounds/drill_run.wav result_type=number result=10
+[INFO] [ZED_BankHeist] [ZED_BankHeist] success sound request accepted: 3D id=11
+[INFO] [ZED_BankHeist] vault 3 is open
+[INFO] [ZED_BankHeist] first bank: vault 3 is open; the loud way: the timer has to run out, 3 officers, getaway; or only the getaway for one of the banks
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/success.wav active=false
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 119, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 53, dropped at most 0
+[INFO] [ZED_BankHeist] door ray flags=-1: status=2 hit=1 at (1626.94, 39.90, 3.60) entity_valid=true
+[INFO] [ZED_BankHeist] door system: id 0x766BC6B957C75A9B ratio -0.00 -> 0.02 (target -1) moved=true
+[INFO] [ZED_BankHeist] performance 26: 7 calls to the game a frame, 4 saved (37 %), slowest part 0.6 ms (main tick total), 60 frames a second, memory at most 7.7 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 18, dropped at most 0
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
+[INFO] [ZED_BankHeist] performance 27: 7 calls to the game a frame, 6 saved (47 %), slowest part 0.3 ms (main tick total), 60 frames a second, memory at most 7.7 of 16 MB
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
+[INFO] native radio: Custom's track starts (sound 002FFE96)
 [INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
 [INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 6185; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 4457; lowest game buffer 0 bytes, short pumps 0, cushion used 0
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] native radio: a voice of station buffer 0 ended after 6.8 s (waiting for music; position 20434432 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 6.8 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: a radio object is gone
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 21.4 s (waiting for music; position 21293568 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 21.4 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 0.0 s (waiting for music; position 22310400 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.0 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 2.2 s (waiting for music; position 22766080 of 481352000; 0.00 s of music ready)
+[INFO] native radio: a voice of station buffer 0 ended after 2.2 s (waiting for music; position 97497336 of 481352000; 0.00 s of music ready)
 [INFO] native radio: ... it had waited 2.2 s for music
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
 [INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] getaway: witnesses and crimes cleared (left the bank unseen); in a crime area false/false/false/false -> false/false/false/false
+[INFO] [ZED_BankHeist] performance 28: 7 calls to the game a frame, 6 saved (47 %), slowest part 0.7 ms (main tick total), 59 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] moving in the bank: the game says indoors: false, our map: false, flag on already: true
 [INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
 [INFO] native radio: Custom's voice playing
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 2.4 s (waiting for music; position 23262720 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 2.4 s for music
+[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
+[INFO] custom-radio: game radio station A7E557A1 (wheel current=clone: 0)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
+[INFO] [ZED_BankHeist] performance 29: 6 calls to the game a frame, 5 saved (46 %), slowest part 0.7 ms (main tick total), 54 frames a second, memory at most 7.7 of 16 MB
 [INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
+[INFO] [ZED_BankHeist] performance 30: 6 calls to the game a frame, 5 saved (46 %), slowest part 0.5 ms (main tick total), 53 frames a second, memory at most 7.7 of 16 MB
+[INFO] native radio: a voice of station buffer 0 ended after 18.3 s (waiting for music; position 98489080 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 18.3 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] vault door: you left the bank, it closes again
+[INFO] [ZED_BankHeist] robbery site of vault 3: 3797974088, kind 0x3A15DB98, state 4
+[INFO] [ZED_BankHeist] close bank 3: site 3797974088 state 4 -> 4
+[INFO] [ZED_BankHeist] getaway: witnesses and crimes cleared (nobody after you); in a crime area false/false/false/false -> false/false/false/false
+[INFO] [ZED_BankHeist] clean getaway: bank 3, no wanted level from the drill to the way out
+[INFO] [ZED_BankHeist] criminal profile (clean getaway, small bank): -6.1 -> -3.1499996185302734
+[INFO] [ZED_BankHeist] notice: Criminal profile +3
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ZED_BankHeist] red zone: circle 160517, radius 25 m, lifetime 300.0 s
+[INFO] [ZED_BankHeist] timer expiry: red-zone state active for bank 3 at (1627.0, 39.6), radius 25.0 m
+[INFO] [ZED_BankHeist] timer expired with her outside the red zone of bank 3: no stars for this alarm (she had 0)
+[INFO] [ZED_BankHeist] civilian evacuation started for bank 3 (bank guards alerted, not evacuated)
+[INFO] [ZED_BankHeist] bank alarm: vault 3
+[INFO] [ZED_BankHeist] [ZED_BankHeist] bank alarm request accepted: 3D id=12
+[INFO] [ZED_BankHeist] first bank: the time is up, the police are coming
+[INFO] [ZED_BankHeist] [ZED_BankHeist] heist timer expired: bank=3 location=outside red_zone=true alarm=triggered
+[INFO] [ZED_BankHeist] spawn 1: cruiser, the game holds 320 of 600 people and 519 of 700 vehicles
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=1 model=0x4A107770FE63D53A spawn=(1650.0,127.6,3.1), out of her view, target=(1627.0,39.6,3.1)
+[INFO] [ZED_BankHeist] bank alarm: the game's own alarm can ring again
+[INFO] [ZED_BankHeist] bank alarm: the plugin kept the game's own alarm silent 1 time(s)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/bank_zone.wav active=true
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 hidden cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 15/15 native tuning calls accepted; armour parts queued for check
+[INFO] [ZED_BankHeist] civilian evacuation: scanning the live ped pool (306 peds) instead of probing
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XD68D46CA7D2123C teller=true guard=false inside=true
+[INFO] [ZED_BankHeist] civilian evacuation: bank teller flees; bank=3
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route pending
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 visible cycle=1/2 cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=2 radius=39.6m nearest_unit=infm
+[INFO] [ZED_BankHeist] dispatch road node bank=3 slot=2 style=786740 node=(1661.2,59.4,2.1) bank_dist=39.6m parking_radius=7.0m separation=15.0m heading=-3.1
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 hidden cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: FULL loadout strip pass 1 (12 native removals accepted, spread over frames); held before strip: 0x5875B5DC Klose K17
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XCB497456903293DE teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XAF03E34B3CAEFB2A teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X571CB5EC54825BA3 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] red-zone arrival blink: bank=3 visible cycle=2/2 cadence=0.20s (same blip)
+[INFO] [ZED_BankHeist] red-zone arrival blink complete: bank=3 cycles=2; blip handle retained
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X571CB5EC54825BA3 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XE020EF3A1A48776F teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XCB497456903293DE teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X34AC974D6DDD663E teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] spawn 2: helicopter, the game holds 282 of 600 people and 515 of 700 vehicles
+[INFO] [ZED_BankHeist] Buzzard async vehicle spawn requested for bank 3 at (1588.2, 147.9, 33.1), out of her view
+[INFO] [ZED_BankHeist] bank alarm: native site lookup failed for bank 3 (result=0); retrying
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XD9A837F1D496EC8B teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: FULL loadout strip pass 2 (12 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] helicopter paint: slot 0xFDB508CB gets 0x8C773885, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: slot 0x5A3D8325 gets 0x7D8D706C, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: slot 0x96853611 gets 0xFE99FBE0, rgb 38 38 38
+[INFO] [ZED_BankHeist] helicopter paint: 0 of 3 slots black, 3 fitted now (look 1); bank=3
+[INFO] [ZED_BankHeist] Buzzard flight mode=orbit bank=3, patrol height 18 m, at most 30 m
+[INFO] [ZED_BankHeist] native Buzzard airborne police patrol started; pilot=s_m_x_vd_policehelicopter_00 bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=false, 57 m
+[INFO] [ZED_BankHeist] performance 31: 8 calls to the game a frame, 5 saved (40 %), slowest part 4.1 ms (main tick total), 45 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] bank alarm: native site lookup failed for bank 3 (result=0); retrying
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XD9A837F1D496EC8B teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser check: 15/15 upgrades on again, 3 armour parts fitted again, tyres bulletproof: true
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 56 m
+[INFO] [ZED_BankHeist] bank alarm: native site lookup failed for bank 3 (result=0); retrying
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XF591D57CA7291F83 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XCB497456903293DE teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XAF03E34B3CAEFB2A teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] helicopter paint: 3 of 3 slots black, 0 fitted now (look 2); bank=3
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X571CB5EC54825BA3 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XE020EF3A1A48776F teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X34AC974D6DDD663E teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X34AC974D6DDD663E teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: flash grenade: he has one
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XD9A837F1D496EC8B teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=driving: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 50 m
+[INFO] [ZED_BankHeist] helicopter paint: factory paint / premix slots hold 0x00000000 0x00000000 0x00000000 0x00000000; bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 49 m
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XF591D57CA7291F83 teller=false guard=false inside=false
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 18, dropped at most 0
+[INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XE020EF3A1A48776F teller=false guard=false inside=false
 [INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
 [INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 1.7 s (waiting for music; position 23792640 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.7 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 4721; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 ended after 5.5 s (waiting for music; position 24340992 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 5.5 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 3.0 s (waiting for music; position 25314304 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 3.0 s for music
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[WARN] game ui phone: home registered home=0000001A83C95938
-[WARN] game ui phone: grid clear field=0000001A83C95960 home=0000001A83C95938
-[WARN] game ui phone: text during fill args=0x0000000000000000,0x00000000E068B475,0x0000001A83ED64A0
-[WARN] game ui phone: fill end args=0x0000000000000000,0x00000000A7853678,0x0000001A839C4970
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] ScooterBros: windsor2
-[INFO] [ViceHook] [Kerosene] ScooterBros: thrax
-[INFO] [ViceHook] [Kerosene] ScooterBros: hidden
-[WARN] game ui phone: grid clear field=0000001A83C95960 home=0000001A83C95938
-[WARN] game ui phone: grid clear field=0000001A83C95968 home=0000001A83C95938 (not home+0x28)
-[WARN] game ui phone: grid clear field=0000001A83C95960 home=0000001A83C95938
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 000202D56B37273D: off (station C93A6878)
-[INFO] radios: radio object 000202D56B37273D: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] radios: radio object 000202D56B37273D: off (station C93A6878)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 45.9 s (waiting for music; position 25662464 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 45.9 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 1.4 s (waiting for music; position 29897728 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.4 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 8957; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: radio object 000202926B372764: off (station 00000000)
-[INFO] native radio: a voice of station buffer 0 ended after 2.6 s (waiting for music; position 30220800 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 2.6 s for music
-[INFO] radios: radio object 000202A46B372764: off (station 00000000)
-[INFO] radios: radio object 000202AD6B372764: off (station 00000000)
-[INFO] radios: radio object 000202AC6B372764: off (station 00000000)
-[INFO] radios: radio object 000202B66B372764: off (station 00000000)
-[INFO] native radio: a voice of station buffer 0 ended after 1.2 s (waiting for music; position 30490112 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.2 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 1.2 s (waiting for music; position 30612480 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.2 s for music
-[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations get The Vault's track table back (still with their own sound)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 0.5 s (waiting for music; position 30742528 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.5 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 2.7 s (waiting for music; position 30965760 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 2.7 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: radio object 000200736B372773: off (station 00000000)
-[INFO] radios: radio object 000200796B372773: off (station 00000000)
-[INFO] radios: radio object 000200846B372773: off (station 00000000)
-[INFO] radios: radio object 000200856B372773: off (station 00000000)
-[INFO] radios: radio object 000200866B372773: off (station 00000000)
-[INFO] radios: radio object 000203626B37276E: on (station F7AA5DA0)
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 000201936B372778: off (station 00000000)
-[INFO] radios: radio object 000201926B372778: off (station 00000000)
-[INFO] radios: radio object 0002019B6B372778: off (station 00000000)
-[INFO] radios: radio object 0002019A6B372778: off (station 00000000)
-[INFO] radios: radio object 000201AD6B372778: off (station 00000000)
-[INFO] radios: radio object 000201B66B372778: off (station 00000000)
-[INFO] radios: radio object 000201BC6B372778: on (station A9A65866)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] radios: a radio object is gone
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: game action back (game menu) fires, menu open: false
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 164, dropped at most 0
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: game action extra (game menu) fires, menu open: false
-[INFO] ui_kit: game action down (game menu) fires, menu open: false
-[INFO] ui_kit: game action down (frontend) fires, menu open: false
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 10427; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] radios: radio object 000202FA6B3727A6: off (station A9A65866)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 170, dropped at most 0
-[INFO] radios: radio object 000202FA6B3727A6: off (station 00000000)
-[INFO] radios: radio object 000202FF6B3727A6: off (station 00000000)
-[INFO] radios: radio object 000203056B3727A6: off (station 00000000)
-[INFO] radios: radio object 000203046B3727A6: off (station 00000000)
-[INFO] radios: radio object 000203066B3727A6: off (station 00000000)
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 ended after 68.6 s (waiting for music; position 31433728 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 68.6 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 3.7 s (waiting for music; position 39235584 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 3.7 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 146, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 169, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 161, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 101, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3798; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 7.2 s (waiting for music; position 55367678 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 7.2 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 15.5 s (waiting for music; position 57571326 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 15.5 s for music
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] vehicle buffalo (Coupes & Sedans): a road vehicle
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station 6C585BEC (wheel current=clone: 0)
-[INFO] radios: radio object 000202D56B37273D: off (station 00000000)
-[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 4256; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] radios: radio object 000201596B372908: off (station 00000000)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 31.7 s (waiting for music; position 67927038 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 31.7 s for music
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 5.7 s (waiting for music; position 71091710 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 5.7 s for music
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 3.0 s (waiting for music; position 71757310 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 3.0 s for music
-[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 0.2 s (waiting for music; position 72121342 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.2 s for music
-[INFO] radios: radio object 000202656B37291B: off (station 00000000)
-[INFO] radios: radio object 0002026D6B37291B: off (station A9A65866)
-[INFO] radios: radio object 0002026D6B37291B: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 4.0 s (waiting for music; position 72586750 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 4.0 s for music
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 ended after 0.3 s (waiting for music; position 73009150 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.3 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 1.1 s (waiting for music; position 73050622 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.1 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] [ViceHook] [Kerosene] vehicle landstalker2 (SUVs & Pickups): a road vehicle
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station 89290E4E (wheel current=clone: 0)
-[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 95, dropped at most 0
-[INFO] radios: radio object 0002024A6B37293D: off (station 00000000)
-[INFO] radios: radio object 0002025C6B37293D: off (station A9A65866)
-[INFO] radios: radio object 0002025C6B37293D: off (station 00000000)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: radio object 000203AC6B372942: off (station 00000000)
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 8633; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 8.4 s (waiting for music; position 78310910 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 8.4 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] vehicle gauntlet4 (Muscle): a road vehicle
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station 2D31AB60 (wheel current=clone: 0)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 1572; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 4.2 s (waiting for music; position 84202494 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 4.2 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 0.1 s (waiting for music; position 84619774 of 481352000; 0.00 s of music ready)
+[INFO] native radio: a voice of station buffer 0 ended after 0.1 s (waiting for music; position 101334776 of 481352000; 0.00 s of music ready)
 [INFO] native radio: ... it had waited 0.1 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 1.7 s (waiting for music; position 84634110 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 1.7 s for music
-[INFO] native radio: FALLBACK (8 Custom track starts within 3 s): the stations play The Vault's sound again (your music still replaces it)
-[INFO] native radio: a voice of station buffer 0 ended after 0.2 s (waiting for music; position 84804606 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.2 s for music
+[INFO] [ZED_BankHeist] spawn 3: cruiser, the game holds 325 of 600 people and 572 of 700 vehicles
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=5 model=0x4A107770FE63D53A spawn=(1547.7,84.2,3.1), out of her view, target=(1627.0,39.6,3.1)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 15/15 native tuning calls accepted; armour parts queued for check
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route pending
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=3 radius=42.6m nearest_unit=75.9m
+[INFO] [ZED_BankHeist] dispatch road node bank=3 slot=3 style=786740 node=(1616.0,-1.6,2.3) bank_dist=42.6m parking_radius=7.0m separation=15.0m heading=1.6
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XF591D57CA7291F83 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XAF03E34B3CAEFB2A teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: FULL loadout strip pass 1 (12 native removals accepted, spread over frames); held before strip: 0x5875B5DC Klose K17
+[INFO] [ZED_BankHeist] cruiser entering bank-side final park bank=3 target=(1657.8,57.4,2.1)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 51 m above the ground (orbit); bank=3
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: FULL loadout strip pass 2 (12 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser check: 15/15 upgrades on again, 3 armour parts fitted again, tyres bulletproof: true
+[INFO] [ZED_BankHeist] cruiser parked bank-side; dismount requested bank=3
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] native radio: a voice of station buffer 0 ended after 4.7 s (waiting for music; position 84831230 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 4.7 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 0.7 s (waiting for music; position 85305342 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.7 s for music
-[INFO] native radio: a voice of station buffer 0 ended after 0.5 s (waiting for music; position 85383678 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.5 s for music
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=exiting: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] civilian evacuation: initial discovery window closed bank=3 civilians=0 guards_alerted=0 ped_pool=373 left alone=0
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: flash grenade: he has one
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#2 phase=driving: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] officer confirmed on foot after cruiser dismount bank=3
+[INFO] [ZED_BankHeist] helicopter visual confirmed; native wanted-search reporting eligible
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 65 m
+[INFO] native radio: a voice of station buffer 0 ended after 5.0 s (waiting for music; position 101439736 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 5.0 s for music
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=patrol: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] spawn 4: cruiser, the game holds 292 of 600 people and 567 of 700 vehicles
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=7 model=0x4A107770FE63D53A spawn=(1691.2,67.5,3.1), out of her view, target=(1627.0,39.6,3.1)
+[INFO] [ZED_BankHeist] Buffalo model spawned; VISE preset 0x1FD2CC6C applied
+[INFO] [ZED_BankHeist] [ZED_BankHeist] pursuit cruiser upgraded: 15/15 native tuning calls accepted; armour parts queued for check
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=false, 58 m
+[INFO] [ZED_BankHeist] VISE tracked cruiser + officer spawned for bank 3; road route pending
+[INFO] [ZED_BankHeist] unique parking node selected bank=3 slot=4 radius=43.3m nearest_unit=24.2m
+[INFO] [ZED_BankHeist] dispatch road node bank=3 slot=4 style=786740 node=(1640.2,-1.6,2.2) bank_dist=43.3m parking_radius=7.0m separation=15.0m heading=1.6
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: FULL loadout strip pass 1 (12 native removals accepted, spread over frames); held before strip: 0x9FCAD864 (stock/unknown)
+[INFO] [ZED_BankHeist] performance 32: 32 calls to the game a frame, 12 saved (27 %), slowest part 2.5 ms (main tick total), 46 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: FULL loadout strip pass 2 (12 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
 [INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] civilian evacuation: Jason is with her, left alone; bank=3
+[INFO] [ZED_BankHeist] [ZED_BankHeist] cruiser check: 15/15 upgrades on again, 3 armour parts fitted again, tyres bulletproof: true
+[INFO] [ZED_BankHeist] bank alarm: triggered site 0xE2607C48; wanted response deferred until red-zone entry
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: flash grenade: he has one
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#3 phase=driving: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] [ZED_BankHeist] native bank alarm activated; wanted response deferred until red-zone entry
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] spawn 5: cruiser, the game holds 286 of 600 people and 587 of 700 vehicles
+[INFO] [ZED_BankHeist] VISE tracked cruiser request bank=3 id=9 model=0x4A107770FE63D53A spawn=(1590.6,99.4,3.1), usual place, target=(1627.0,39.6,3.1)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 26 m above the ground (orbit, low patrol); bank=3
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: FULL loadout strip pass 1 (12 native removals accepted, spread over frames); held before strip: 0x5875B5DC Klose K17
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: FULL loadout strip pass 2 (12 native removals accepted); held now: 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: give 0x29EB8AE0 Kalinga .50 requested (attempt 1, call ok=true, game accepted=1)
+[INFO] [ZED_BankHeist] cruiser does not get to its parking place, he gets out here, 69 m from the bank; bank=3
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] officer confirmed on foot after cruiser dismount bank=3
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: weapon transition: (first read) -> 0x5595784F (stock/unknown)
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: acquisition check: HAS_PED_GOT_WEAPON(0x29EB8AE0 Kalinga .50)=true
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: flash grenade: he has one
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: armed: 0x29EB8AE0 Kalinga .50 acquired, equip requested (accepted=true)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#4 phase=driving: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=false, 45 m
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 42 m
+[INFO] [ZED_BankHeist] performance 33: 35 calls to the game a frame, 12 saved (25 %), slowest part 2.3 ms (main tick total), 54 frames a second, memory at most 7.7 of 16 MB
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 29 m
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 6524; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=false, 31 m
+[INFO] [ZED_BankHeist] helicopter height: ours flies 11 m above the ground (orbit, low patrol); bank=3
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 13.5 s (waiting for music; position 102378744 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 13.5 s for music
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] performance 34: 35 calls to the game a frame, 11 saved (25 %), slowest part 1.9 ms (main tick total), 58 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0XAF03E34B3CAEFB2A teller=false guard=false inside=true
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X984A14C449F3CDB2 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] helicopter height: ours flies 28 m above the ground (orbit, low patrol); bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=false, 49 m
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] GTA VI native helicopter blip created and entity-attached; bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 47 m
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X984A14C449F3CDB2 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] performance 35: 35 calls to the game a frame, 12 saved (25 %), slowest part 2.0 ms (main tick total), 56 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] getaway: stars possible again (back in the red zone), taken back 0 time(s)
+[INFO] [ZED_BankHeist] red zone: she walked in at bank 3, 4 stars
+[INFO] [ZED_BankHeist] bank alarm: vault 3
+[INFO] [ZED_BankHeist] assigned officers: she entered the red zone of bank 3, map icons on
+[INFO] [ZED_BankHeist] notice: Someone's into trouble.
+[INFO] [ZED_BankHeist] first bank: told her to kill the assigned officers
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (she is getting away, accepted=true); bank=3
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (wanted player, accepted=true); bank=3
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (she is getting away, accepted=true); bank=3
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (wanted player, accepted=true); bank=3
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 0.0 s, speed 8.2 m/s, 7 m from her; bank=3
+[INFO] [ZED_BankHeist] chase: she drives off, an officer runs back to his car, 59 m away; bank 3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 91 m from her: goes after her (accepted=true; so far chase worked 0, not 0, ram worked 0, not 0)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 91 m from her (close), 25 km/h, she 44 km/h, slid 0 times, top speed on her line 0 km/h, driver there, first look
+[INFO] [ZED_BankHeist] chase: she drives off, an officer runs back to his car, 30 m away; bank 3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 56 m from her: goes after her (accepted=true; so far chase worked 0, not 0, ram worked 0, not 0)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 56 m from her (close), 0 km/h, she 44 km/h, slid 0 times, top speed on her line 0 km/h, driver there, first look
+[INFO] [ZED_BankHeist] assigned officers: ZED_Images/bounty.png is their map icon
+[INFO] [ZED_BankHeist] assigned officers: map icon 9237 with the picture, moved along with him
+[INFO] [ZED_BankHeist] assigned officers: map icon 167189 with the picture, moved along with him
+[INFO] [ZED_BankHeist] assigned officers: map icon 2059 with the picture, moved along with him
+[INFO] [ZED_BankHeist] assigned officers: map icon 169473 with the picture, moved along with him
+[INFO] [ZED_BankHeist] helicopter flight: orbit for 1.0 s, speed 7.8 m/s, 23 m from her; bank=3
+[INFO] [ZED_BankHeist] bank alarm: triggered site 0xE2607C48; wanted response deferred until red-zone entry
+[INFO] [ZED_BankHeist] helicopter recognition complete; reported to the game once; bank=3
+[INFO] [ZED_BankHeist] helicopter: the pilot is handed to the game's police AI (TASK_POLICE: true); bank=3
+[INFO] [ZED_BankHeist] helicopter flight: police_ai for 0.0 s, speed 7.9 m/s, 30 m from her; bank=3
+[INFO] [ZED_BankHeist] helicopter flight: police_ai for 1.0 s, speed 8.7 m/s, 44 m from her; bank=3
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 53 m
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 62 m
+[INFO] [ZED_BankHeist] helicopter flight: police_ai for 2.0 s, speed 9.8 m/s, 54 m from her; bank=3
+[INFO] [ZED_BankHeist] helicopter height: ours flies 25 m above the ground (police_ai); bank=3
+[INFO] [ZED_BankHeist] helicopter flight: police_ai for 3.0 s, speed 10.4 m/s, 50 m from her; bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 154 m from her (far behind and unseen, on rails), 26 km/h, she 69 km/h, slid 0 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 42 m from her (behind), 73 km/h, she 69 km/h, slid 0 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] helicopter flight: police_ai for 4.0 s, speed 10.0 m/s, 40 m from her; bank=3
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ZED_BankHeist] performance 36: 72 calls to the game a frame, 15 saved (17 %), slowest part 1.8 ms (main tick total), 49 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] chase: car of bank 3, 74 m from her (far behind and unseen, on rails), 99 km/h, she 78 km/h, slid 0 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 38 m from her (close), 38 km/h, she 78 km/h, slid 0 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 74 m from her and unseen: on her line now, 97 km/h
+[INFO] [ZED_BankHeist] first bank: an officer is down, but not by her: he does not count
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=false, incapacitated=true, health=150, not in a car); bank=3
+[INFO] [ZED_BankHeist] chase: a car of bank 3 has no driver any more (he is down), 0 km/h: it is left alone
+[INFO] [ZED_BankHeist] spikes: a cruiser 52 m behind her wants to get in front of her to drop a spike strip, it has 3 left, he aims well
+[INFO] [ZED_BankHeist] spikes: prop_am_ld_stinger_01a is 0.24 x 1.90 m, 3 side by side
+[INFO] [ZED_BankHeist] police radio: the game says all the time that the radio is talking, that is not asked any more
+[INFO] [ZED_BankHeist] police radio: location, the game says true
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (he did not get into his car, on foot again, accepted=true); bank=3
+[INFO] [ZED_BankHeist] helicopter height: ours flies 50 m above the ground (police_ai); bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 118 m from her and unseen: on her line now, 16 km/h
+[INFO] [ZED_BankHeist] chase: car of bank 3, 124 m from her (far behind and unseen, on rails), 70 km/h, she 48 km/h, slid 1 times, top speed on her line 192 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 50 m from her (close), 1 km/h, she 48 km/h, slid 1 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] spikes: he did not make it: lost her after 4.8 s, 57 m behind her, -11.7 m to the side, 0.1 m higher, he -12 and she 56 km/h, 50 degrees apart, strip ready
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] clean-up: an officer who was down is up again, he goes on; bank=3
+[INFO] [ZED_BankHeist] assigned officers: map icon 1807 with the picture, moved along with him
+[INFO] [ZED_BankHeist] performance 37: 62 calls to the game a frame, 15 saved (20 %), slowest part 1.8 ms (main tick total), 45 frames a second, memory at most 7.8 of 16 MB
+[INFO] native radio: a voice of station buffer 0 ended after 4.0 s (waiting for music; position 106525432 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 4.0 s for music
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ZED_BankHeist] wounded officers: one lies there, no orders for him (fleeing=false, 0.0 m/s)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: bare hands in a fight: he draws his 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] chase: car of bank 3, 54 m from her (behind), 64 km/h, she 46 km/h, slid 2 times, top speed on her line 192 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 31 m from her (close), 78 km/h, she 46 km/h, slid 2 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X5937DFEB3631FAB4 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=false, incapacitated=true, health=150, not in a car); bank=3
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 1807 is taken away
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 167189 is taken away
+[INFO] [ZED_BankHeist] first bank: an officer is down, but not by her: he does not count
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X5937DFEB3631FAB4 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] spikes: a cruiser 34 m behind her wants to get in front of her to drop a spike strip, it has 3 left, he aims well
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=false, incapacitated=true, health=150, not in a car); bank=3
+[INFO] [ZED_BankHeist] chase: a car of bank 3 has no driver any more (he is down), 0 km/h: it is left alone
+[INFO] [ZED_BankHeist] civilian evacuation probe: bank=3 model=0X5937DFEB3631FAB4 teller=false guard=false inside=false
+[INFO] [ZED_BankHeist] helicopter height: ours flies 39 m above the ground (police_ai); bank=3
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 93 m
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 97 m
+[INFO] [ZED_BankHeist] chase: car of bank 3, 108 m from her (close), 63 km/h, she 146 km/h, slid 2 times, top speed on her line 192 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 61 m from her (behind), 97 km/h, she 146 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] clean-up: an officer who was down is up again, he goes on; bank=3
+[INFO] [ZED_BankHeist] assigned officers: map icon 119299 with the picture, moved along with him
+[INFO] [ZED_BankHeist] chase: car of bank 3, 225 m from her: goes after her (accepted=true; so far chase worked 2, not 0, ram worked 0, not 0)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 225 m from her (close), 50 km/h, she 158 km/h, slid 0 times, top speed on her line 0 km/h, driver there, first look
+[INFO] [ZED_BankHeist] spikes: he did not make it: lost her after 5.5 s, 74 m behind her, -4.7 m to the side, 0.0 m higher, he 141 and she 162 km/h, 2 degrees apart, strip ready
+[INFO] [ZED_BankHeist] clean-up: an officer who was down is up again, he goes on; bank=3
+[INFO] [ZED_BankHeist] assigned officers: map icon 169731 with the picture, moved along with him
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] wounded officers: one is on the move again, he goes on
+[INFO] [ZED_BankHeist] performance 38: 70 calls to the game a frame, 15 saved (18 %), slowest part 1.8 ms (main tick total), 43 frames a second, memory at most 7.8 of 16 MB
+[INFO] [ZED_BankHeist] chase: she drives off, an officer runs back to his car, 32 m away; bank 3
+[INFO] [ZED_BankHeist] police radio: suspect, the game says true
+[INFO] native radio: a voice of station buffer 0 ended after 6.5 s (waiting for music; position 107294456 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 6.5 s for music
+[INFO] [ZED_BankHeist] chase: car of bank 3, 227 m from her (close), 113 km/h, she 185 km/h, slid 2 times, top speed on her line 192 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 71 m from her (close), 178 km/h, she 185 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 174 m
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 184 m
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] chase: car of bank 3, 393 m from her (close), 56 km/h, she 188 km/h, slid 1 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] first bank: got away from bank 3 (411 m, 4 stars): was counted before, 2 of 3 different banks
+[INFO] [ZED_BankHeist] helicopter height: ours flies 61 m above the ground (police_ai); bank=3
+[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ZED_BankHeist] chase: car of bank 3, 295 m from her and unseen: on her line now, 142 km/h
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 254 m
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 260 m
+[INFO] [ZED_BankHeist] chase: car of bank 3, 314 m from her (far behind and unseen, on rails), 147 km/h, she 215 km/h, slid 2 times, top speed on her line 192 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 88 m from her (close), 170 km/h, she 215 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 266 m
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 280 m
+[INFO] [ZED_BankHeist] chase: car of bank 3, 547 m from her (close), 131 km/h, she 222 km/h, slid 1 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 319 m
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 2794; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 325 m
+[INFO] [ZED_BankHeist] performance 39: 80 calls to the game a frame, 15 saved (16 %), slowest part 1.9 ms (main tick total), 43 frames a second, memory at most 8.0 of 16 MB
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 127 m from her and unseen: on her line now, 195 km/h
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=false, shown=true, 361 m
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] [ZED_BankHeist] helicopter marks: sees her now=true, shown=true, 374 m
+[INFO] [ZED_BankHeist] chase: car of bank 3, 403 m from her (close), 137 km/h, she 226 km/h, slid 2 times, top speed on her line 192 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (he did not get into his car, on foot again, accepted=true); bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 134 m from her (far behind and unseen, on rails), 297 km/h, she 226 km/h, slid 2 times, top speed on her line 296 km/h, driver there, falling behind
+[INFO] native radio: a voice of station buffer 0 ended after 3.5 s (waiting for music; position 108653304 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 3.5 s for music
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 169731 is taken away
+[INFO] [ZED_BankHeist] chase: car of bank 3, 632 m from her (close), 152 km/h, she 117 km/h, slid 1 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] [ZED_BankHeist] helicopter height: ours flies 60 m above the ground (police_ai); bank=3
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 318 m from her (close), 159 km/h, she 41 km/h, slid 2 times, top speed on her line 192 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 45 m from her (close), 97 km/h, she 41 km/h, slid 2 times, top speed on her line 300 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 503 m from her (close), 94 km/h, she 60 km/h, slid 1 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] spikes: a cruiser 32 m behind her wants to get in front of her to drop a spike strip, it has 3 left, he aims well
+[INFO] [ZED_BankHeist] chase: car of bank 3, 286 m from her and unseen: on her line now, 165 km/h
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 40: 66 calls to the game a frame, 15 saved (18 %), slowest part 2.0 ms (main tick total), 43 frames a second, memory at most 7.9 of 16 MB
+[INFO] [ZED_BankHeist] assigned officers: map icon 169985 with the picture, moved along with him
+[INFO] [ZED_BankHeist] chase: car of bank 3, 20 m from her: RAMS HER (accepted=true; so far chase worked 3, not 0, ram worked 0, not 0)
+[INFO] [ZED_BankHeist] police radio: location, the game says false
+[INFO] [ZED_BankHeist] chase: car of bank 3, 221 m from her and unseen: on her line now, 177 km/h
+[INFO] [ZED_BankHeist] wounded officers: one lies there, no orders for him (fleeing=false, 0.0 m/s)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 208 m from her (far behind and unseen, on rails), 177 km/h, she 136 km/h, slid 2 times, top speed on her line 220 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 3 m from her (close), 179 km/h, she 136 km/h, slid 2 times, top speed on her line 300 km/h, driver there, catching up
+[INFO] native radio: a voice of station buffer 0 ended after 9.0 s (waiting for music; position 109029624 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 9.0 s for music
+[INFO] [ZED_BankHeist] chase: car of bank 3, 494 m from her (close), 146 km/h, she 153 km/h, slid 1 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] police radio: suspect, the game says true
+[INFO] [ZED_BankHeist] helicopter height: ours flies 47 m above the ground (police_ai); bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 41 m from her: goes after her (accepted=true; so far chase worked 3, not 0, ram worked 1, not 0)
+[INFO] [ZED_BankHeist] helicopter: the game's own police helicopter is after her, 250 m away: ours leaves (not the one of the big bank)
+[INFO] [ZED_BankHeist] helicopter: ours makes room for the game's own and flies away (accepted=true); bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 192 m from her (far behind and unseen, on rails), 167 km/h, she 186 km/h, slid 2 times, top speed on her line 226 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 10 m from her: RAMS HER (accepted=true; so far chase worked 4, not 0, ram worked 1, not 0)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 10 m from her (close), 156 km/h, she 186 km/h, slid 2 times, top speed on her line 300 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 169985 is taken away
+[INFO] [ZED_BankHeist] chase: car of bank 3, 484 m from her (close), 170 km/h, she 192 km/h, slid 1 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 169473 is taken away
+[INFO] [ZED_BankHeist] performance 41: 68 calls to the game a frame, 14 saved (17 %), slowest part 1.8 ms (main tick total), 40 frames a second, memory at most 7.9 of 16 MB
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] chase: car of bank 3, 45 m from her: goes after her (accepted=true; so far chase worked 4, not 0, ram worked 2, not 0)
+[INFO] [ZED_BankHeist] helicopter: ours is gone, 309 m from her; bank=3
+[INFO] [ZED_BankHeist] spikes: a cruiser drops them 51 m in front of her, -1.3 m to the side (in her way), she 190 km/h, 5.7 m of road, it has 2 left
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/SPIKESTRIP.wav active=true
+[INFO] [ZED_BankHeist] spikes: piece 1 lies at 141.71 506.64 13.98, the road there is at 13.94, the car's middle was at 14.72, "height above ground" 0.69
+[INFO] [ZED_BankHeist] spikes: piece 2 lies at 143.08 507.96 13.95, the road there is at 13.92, the car's middle was at 14.72, "height above ground" 0.69
+[INFO] [ZED_BankHeist] spikes: piece 3 lies at 144.45 509.27 14.83, the road there is at 14.79, the car's middle was at 14.72, "height above ground" 0.69
+[INFO] [ZED_BankHeist] chase: car of bank 3, 373 m from her (close), 81 km/h, she 193 km/h, slid 2 times, top speed on her line 226 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 51 m from her (behind), 186 km/h, she 193 km/h, slid 3 times, top speed on her line 300 km/h, driver there, falling behind
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 655 m from her (close), 93 km/h, she 189 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 2, dropped at most 0
+[INFO] [ZED_BankHeist] spikes: her tyre 1 was over them: flat (try 3)
+[INFO] [ZED_BankHeist] spikes: her tyre 5 was over them: flat (try 3)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x29EB8AE0 Kalinga .50 -> 0x5595784F (stock/unknown)
+[INFO] [ZED_BankHeist] assigned officers: map icon 158472 with the picture, moved along with him
+[INFO] [ZED_BankHeist] chase: car of bank 3, 5 m from her: RAMS HER (accepted=true; so far chase worked 5, not 0, ram worked 2, not 0)
+[INFO] [ZED_BankHeist] [WEAPON] bank=3 lead#1 phase=combat: weapon transition: 0x5595784F (stock/unknown) -> 0x29EB8AE0 Kalinga .50
+[INFO] native radio: a voice of station buffer 0 ended after 6.6 s (waiting for music; position 110672120 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 6.6 s for music
+[INFO] [ZED_BankHeist] chase: car of bank 3, 436 m from her (close), 126 km/h, she 138 km/h, slid 2 times, top speed on her line 226 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] chase: car of bank 3, 3 m from her (close), 135 km/h, she 138 km/h, slid 4 times, top speed on her line 300 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 158472 is taken away
+[INFO] [ZED_BankHeist] chase: car of bank 3, 674 m from her (close), 147 km/h, she 134 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] performance 42: 60 calls to the game a frame, 11 saved (15 %), slowest part 1.8 ms (main tick total), 42 frames a second, memory at most 7.9 of 16 MB
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 9237 is taken away
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=false, incapacitated=true, health=10, in a car at 0 km/h); bank=3
+[INFO] [ZED_BankHeist] chase: a car of bank 3 has no driver any more (he is down), 0 km/h: it is left alone
+[INFO] [ZED_BankHeist] first bank: an officer is down, but not by her: he does not count
+[INFO] [ZED_BankHeist] chase: car of bank 3, 366 m from her (close), 131 km/h, she 35 km/h, slid 2 times, top speed on her line 226 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 672 m from her (close), 6 km/h, she 53 km/h, slid 2 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] native radio: Custom's voice plays your music (song FF7E, buffer 0)
+[INFO] native radio: Custom's voice playing
+[INFO] [ZED_BankHeist] chase: car of bank 3, 297 m from her and unseen: on her line now, 150 km/h
+[INFO] [ZED_BankHeist] chase: car of bank 3, 278 m from her (far behind and unseen, on rails), 154 km/h, she 80 km/h, slid 2 times, top speed on her line 226 km/h, driver there, catching up
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 741 m from her (close), 74 km/h, she 76 km/h, slid 2 times, top speed on her line 0 km/h, driver there, falling behind
+[INFO] [ZED_BankHeist] performance 43: 41 calls to the game a frame, 9 saved (18 %), slowest part 1.9 ms (main tick total), 42 frames a second, memory at most 7.9 of 16 MB
+[INFO] [ZED_BankHeist] assigned officers: map icon 132611 with the picture, moved along with him
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (she stopped or is out of sight, accepted=true); bank=3
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (she stopped or is out of sight, accepted=true); bank=3
+[INFO] [ZED_BankHeist] chase: car of bank 3, 145 m from her (far behind and unseen, on rails), 176 km/h, she 63 km/h, slid 2 times, top speed on her line 226 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] chase: car of bank 3, 694 m from her (close), 137 km/h, she 55 km/h, slid 2 times, top speed on her line 0 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] police radio: location, the game says false
+[INFO] [ZED_BankHeist] chase: car of bank 3, 677 m from her: goes after her (accepted=true; so far chase worked 5, not 0, ram worked 3, not 0)
+[INFO] [ZED_BankHeist] chase: car of bank 3, 78 m from her: goes after her (accepted=true; so far chase worked 5, not 0, ram worked 3, not 0)
+[INFO] [ZED_BankHeist] police radio: suspect, the game says true
+[INFO] [ZED_BankHeist] chase: car of bank 3, 25 m from her (close), 83 km/h, she 32 km/h, slid 2 times, top speed on her line 226 km/h, driver there, catching up
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 132611 is taken away
+[INFO] [ZED_BankHeist] performance 44: 38 calls to the game a frame, 9 saved (19 %), slowest part 1.7 ms (main tick total), 47 frames a second, memory at most 7.9 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=true, incapacitated=false, health=0, in a car at 19 km/h); bank=3
+[INFO] [ZED_BankHeist] chase: a car of bank 3 has no driver any more (he is down), 19 km/h: it is left alone
+[INFO] [ZED_BankHeist] pursuit: officer handed to the game's police AI (she stopped or is out of sight, accepted=true); bank=3
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 7910; lowest game buffer 0 bytes, short pumps 0, cushion used 0
+[INFO] [ZED_BankHeist] performance 45: 33 calls to the game a frame, 9 saved (21 %), slowest part 1.7 ms (main tick total), 42 frames a second, memory at most 7.9 of 16 MB
+[INFO] [ZED_BankHeist] assigned officers: map icon 158475 with the picture, moved along with him
+[INFO] [ZED_BankHeist] police radio: location, the game says true
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] native radio: a voice of station buffer 0 ended after 32.3 s (waiting for music; position 112200440 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 32.3 s for music
+[INFO] [ZED_BankHeist] performance 46: 29 calls to the game a frame, 9 saved (23 %), slowest part 1.6 ms (main tick total), 42 frames a second, memory at most 7.9 of 16 MB
+[INFO] native radio: Custom's voice stopped
+[INFO] native radio: Custom's voice playing
+[INFO] native radio: a voice of station buffer 0 ended after 1.0 s (waiting for music; position 115690744 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 1.0 s for music
+[INFO] [ZED_BankHeist] wounded officers: one has not moved for 12 s but does not flee: one order, then he is left alone
+[INFO] [ZED_BankHeist] assigned officers: one is down, his map icon 158475 is taken away
+[INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] clean-up: an officer is down, no more orders for him (dead=true, incapacitated=false, health=0, not in a car); bank=3
 [INFO] native radio: Custom's voice playing
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
+[INFO] [ZED_BankHeist] performance 47: 27 calls to the game a frame, 9 saved (24 %), slowest part 1.6 ms (main tick total), 38 frames a second, memory at most 7.9 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 7.1 s (waiting for music; position 86832638 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 7.1 s for music
+[INFO] [ZED_BankHeist] assigned officers: map icon 169475 with the picture, moved along with him
+[INFO] native radio: a voice of station buffer 0 ended after 8.2 s (waiting for music; position 116057848 of 481352000; 0.00 s of music ready)
+[INFO] native radio: ... it had waited 8.2 s for music
 [INFO] native radio: Custom's voice stopped
+[INFO] [ZED_BankHeist] performance 48: 27 calls to the game a frame, 9 saved (24 %), slowest part 1.6 ms (main tick total), 45 frames a second, memory at most 7.9 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: radio object 0002011B6B3729CB: off (station 00000000)
-[INFO] radios: radio object 0002011D6B3729CB: off (station 00000000)
-[INFO] radios: radio object 0002011C6B3729CB: off (station 00000000)
-[INFO] radios: radio object 0002012A6B3729CB: off (station 00000000)
-[INFO] radios: radio object 0002012C6B3729CB: off (station 00000000)
-[INFO] radios: a radio object is gone
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station F7AA5DA0 (wheel current=clone: 0)
-[INFO] radios: a radio object is gone
-[INFO] custom-radio: this vehicle has no radio of its own: Custom plays as on foot
+[INFO] radios: radio object 0002000B6B372E1B: off (station 00000000)
+[INFO] radios: radio object 0002001A6B372E1B: off (station 00000000)
+[INFO] radios: radio object 0002001B6B372E1B: off (station 00000000)
+[INFO] radios: radio object 000200196B372E1B: off (station 00000000)
+[INFO] radios: radio object 0002001F6B372E1B: off (station 00000000)
+[INFO] [ZED_BankHeist] performance 49: 27 calls to the game a frame, 9 saved (24 %), slowest part 2.2 ms (main tick total), 47 frames a second, memory at most 7.9 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 000201B06B3729D7: off (station 00000000)
-[INFO] radios: radio object 000201AF6B3729D7: off (station 00000000)
-[INFO] radios: radio object 000201B16B3729D7: off (station 00000000)
-[INFO] radios: radio object 000201B66B3729D7: off (station 00000000)
-[INFO] radios: radio object 000201C16B3729D7: off (station 00000000)
-[INFO] ui_kit: last 600 ticks: 2 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: radio object 000203B56B3729E3: off (station 00000000)
+[INFO] [ZED_BankHeist] performance 50: 28 calls to the game a frame, 9 saved (24 %), slowest part 1.5 ms (main tick total), 42 frames a second, memory at most 7.9 of 16 MB
+[INFO] [ZED_BankHeist] performance 51: 28 calls to the game a frame, 9 saved (24 %), slowest part 1.8 ms (main tick total), 43 frames a second, memory at most 8.0 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] radios: radio object 000202CE6B372E35: off (station 00000000)
+[INFO] radios: radio object 0002000B6B372E1B: on (station A9A65866)
+[INFO] [ZED_BankHeist] performance 52: 28 calls to the game a frame, 9 saved (24 %), slowest part 1.7 ms (main tick total), 40 frames a second, memory at most 7.9 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 53: 29 calls to the game a frame, 9 saved (24 %), slowest part 1.7 ms (main tick total), 40 frames a second, memory at most 7.9 of 16 MB
+[INFO] radios: radio object 000202CE6B372E35: on (station A7E557A1)
 [INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3589; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 000201886B3729EA: off (station 00000000)
-[INFO] radios: radio object 0002018A6B3729EA: off (station 00000000)
-[INFO] radios: radio object 000201876B3729EA: off (station 00000000)
-[INFO] radios: radio object 000201896B3729EA: off (station 00000000)
-[INFO] radios: radio object 000201866B3729EA: off (station 00000000)
-[INFO] radios: radio object 000201916B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201966B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201956B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201946B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201936B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201926B3729EB: off (station 00000000)
-[INFO] radios: radio object 0002018F6B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201976B3729EB: off (station 00000000)
+[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3476; lowest game buffer 0 bytes, short pumps 0, cushion used 0
 [INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 0002019F6B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201A56B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201A46B3729EB: off (station 00000000)
-[INFO] radios: radio object 000201A96B3729EB: off (station 00000000)
+[INFO] [ZED_BankHeist] performance 54: 29 calls to the game a frame, 9 saved (24 %), slowest part 1.6 ms (main tick total), 38 frames a second, memory at most 7.9 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: a voice of station buffer 0 ended after 10.7 s (waiting for music; position 91964414 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 10.7 s for music
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 ended after 0.2 s (waiting for music; position 93477886 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 0.2 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 ended after 4.4 s (waiting for music; position 95678974 of 481352000; 0.00 s of music ready)
-[INFO] native radio: ... it had waited 4.4 s for music
-[INFO] native radio: Custom's voice stopped
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
-[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W 0x73; the game's pad: buttons 0x0000, LT 0.00, RT 1.00, left stick 0.00 0.00
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3402; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: Custom's voice stopped
-[INFO] [ViceHook] [Kerosene] keyboard check (menu open, S held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: S 0x73; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 -1.00
-[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000000808BE (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000000808BE. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
-[INFO] [ViceHook] [Kerosene] teleport: bank 1: exact spot (1610.8, 33.5, 3.1), collision reported loaded in 333 ms
-[INFO] [ViceHook] [Kerosene] Teleported to bank 1
-[INFO] radios: radio object 000200046B372A37: off (station A7E557A1)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: radio object 000200046B372A37: off (station 00000000)
-[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000000808BE (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000000808BE. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
-[INFO] [ViceHook] [Kerosene] teleport: yasmani: exact spot (-1220.7, 85.6, 1.1), collision reported loaded in 458 ms
-[INFO] [ViceHook] [Kerosene] Teleported to yasmani
-[INFO] radios: radio object 0002031F6B372A42: off (station 00000000)
-[INFO] radios: radio object 000203216B372A42: off (station 00000000)
-[INFO] radios: radio object 0002031E6B372A42: off (station 00000000)
-[INFO] radios: radio object 000203206B372A42: off (station 00000000)
-[INFO] radios: radio object 000203256B372A42: off (station 00000000)
-[INFO] native radio: Custom's voice playing
-[INFO] radios: radio object 000202D56B37273D: off (station 00000000)
-[INFO] radios: radio object 000203386B372A42: off (station 00000000)
-[INFO] radios: radio object 0002034A6B372A42: on, on Custom (station F60CF1EA)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] ui_kit: game action up (game menu) fires, menu open: false
-[INFO] ui_kit: game action up (frontend) fires, menu open: false
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 170, dropped at most 0
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] radios: radio object 000203EA6B372A53: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] radios: radio object 0002008D6B372A5F: off (station 00000000)
-[INFO] radios: radio object 000200986B372A5F: off (station 00000000)
-[INFO] radios: radio object 0002009D6B372A5F: off (station 00000000)
-[INFO] radios: radio object 0002009C6B372A5F: off (station 00000000)
-[INFO] radios: radio object 000200A56B372A5F: off (station 00000000)
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion -0.00 s, rebuilt 0, waiting pumps 4679; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice playing
-[WARN] game ui phone: messenger registered object=0000001A839C49E8
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 163, dropped at most 0
-[INFO] radios: a radio object is gone
-[WARN] game ui phone: messenger registered object=0000001A839C40C0
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[WARN] game ui phone: home registered home=0000001A83D202B8
-[WARN] game ui phone: grid clear field=0000001A83D202E0 home=0000001A83D202B8
-[WARN] game ui phone: text during fill args=0x0000000000000000,0x00000000E068B475,0x0000001A83ED64A0
-[WARN] game ui phone: fill end args=0x0000000000000000,0x00000000A7853678,0x0000001A839C47A0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ViceHook] [Kerosene] ScooterBros: windsor2
-[INFO] [ViceHook] [Kerosene] ScooterBros: hidden
-[INFO] [ViceHook] [Kerosene] ScooterBros: thrax
-[INFO] [ViceHook] [Kerosene] ScooterBros: hidden
-[WARN] game ui phone: grid clear field=0000001A83D202E0 home=0000001A83D202B8
-[WARN] game ui phone: grid clear field=0000001A83D202E8 home=0000001A83D202B8 (not home+0x28)
-[WARN] game ui phone: grid clear field=0000001A83D202E0 home=0000001A83D202B8
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] radios: radio object 0002034D6B372A73: off (station 00000000)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] [ViceHook] [Kerosene] vehicle thrax (Super): a road vehicle
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] radios: radio object 0002034D6B372A73: off (station C93A6878)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: radio object 0002017E6B372A83: off (station A7E557A1)
-[INFO] radios: radio object 0002017E6B372A83: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: radio object 000202436B372A86: on (station A9A65866)
-[INFO] native radio: a voice of station buffer 0 has waited 2 s for music (0.00 s ready)
-[INFO] radios: radio object 000201C86B372A96: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 8414; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] radios: radio object 0002020D6B372A9D: off (station 00000000)
-[INFO] radios: radio object 000202126B372A9D: off (station 00000000)
-[INFO] radios: radio object 0002023D6B372A9E: off (station 00000000)
-[INFO] radios: radio object 0002023E6B372A9E: off (station 00000000)
-[INFO] radios: radio object 0002024E6B372A9E: off (station 00000000)
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] radios: radio object 000202956B372AB8: on (station D1394ACD)
-[INFO] radios: radio object 000202EE6B372AB9: off (station 00000000)
-[INFO] radios: radio object 000202F26B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F36B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F16B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F66B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F76B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F46B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202F86B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202FD6B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202FE6B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202FC6B372ABA: off (station 00000000)
-[INFO] radios: radio object 0002030C6B372ABA: off (station 00000000)
-[INFO] radios: radio object 0002030D6B372ABA: off (station 00000000)
-[INFO] radios: radio object 000203166B372ABA: off (station A7E557A1)
-[INFO] radios: radio object 000203176B372ABA: off (station A7E557A1)
-[INFO] radios: radio object 000203186B372ABA: off (station A7E557A1)
-[INFO] radios: radio object 000203156B372ABA: off (station A7E557A1)
-[INFO] radios: radio object 000203166B372ABA: off (station 00000000)
-[INFO] radios: radio object 000203176B372ABA: off (station 00000000)
-[INFO] radios: radio object 000203186B372ABA: off (station 00000000)
-[INFO] radios: radio object 000203156B372ABA: off (station 00000000)
-[INFO] radios: radio object 0002031D6B372ABA: off (station 00000000)
-[INFO] radios: radio object 000202956B372AB8: off (station 00000000)
-[INFO] radios: radio object 000202956B372AB8: on (station D1394ACD)
-[INFO] radios: radio object 000202956B372AB8: off (station 00000000)
-[INFO] radios: radio object 000202956B372AB8: on (station D1394ACD)
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 5473; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000000808BE (class sgaWindowClass, 2560x1440, fills the screen, style 0x14000000), overlay exists, drawn over window 00000000000808BE. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] [ViceHook] [Kerosene] Vehicle repaired
-[INFO] native radio: Custom's voice stopped
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] native radio: Custom's voice playing
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: radio object 000200986B372B03: off (station 00000000)
-[INFO] radios: radio object 000200986B372B03: off (station CBECB4F9)
-[INFO] radios: radio object 000200986B372B03: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: a radio object is gone
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 5796; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] radios: radio object 0002012F6B372B1E: off (station 00000000)
-[INFO] radios: radio object 0002012F6B372B1E: off (station A9A65866)
-[INFO] native radio: Custom's voice stopped
-[INFO] radios: radio object 0002012F6B372B1E: off (station 00000000)
-[INFO] radios: a radio object is gone
-[INFO] native radio: Custom's voice playing
-[INFO] native radio: 0 s of music played; music in 0.0/s, taken 0.0/s (+0.000%); cushion 0.00 s, rebuilt 0, waiting pumps 3906; lowest game buffer 0 bytes, short pumps 0, cushion used 0
-[INFO] custom-radio: game radio station 00000000 (wheel current=clone: 0)
-[INFO] custom-radio: game radio station C93A6878 (wheel current=clone: 0)
-[INFO] native radio: Custom's voice stopped
-[INFO] native radio: Custom's voice playing
-[INFO] radios: radio object 0002038D6B372B6C: off (station 00000000)
-[INFO] radios: radio object 000203996B372B6C: off (station 00000000)
-[INFO] native radio: Custom's voice stopped
+[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
