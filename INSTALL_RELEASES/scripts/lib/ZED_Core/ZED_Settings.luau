@@ -273,6 +273,7 @@ return {
 		strength_cruiser = 1.0,
 		cruiser_damaged_engine = true,
 		cruiser_engine_fails_at = 0.15,
+		cruiser_crash_own_drivers = false,
 		cruiser_crash_damage = 1.0,
 		cruiser_hit_pause = 1.0,
 		zone_cruiser_power_pct = 60.0,

@@ -135,7 +135,7 @@ The **Sinfrontera National Bank** has guards, cameras, over 100 doors and a vaul
 
 ## Tactical Response Unit
 When the alarm rings, the TRU comes on top of the game's own police: up to 4 fast cruisers and a black helicopter at a small bank, more at the Big One.
-Bullets don't stop their cruisers, but **crashes damage them**, until the engine dies.
+Neither bullets nor crashes stop their cruisers. **Crashes only damage one that you drive yourself**, until the engine dies.
 
 **When you drive away, they chase you**
 - They **ram** you and go for the rear corner of your car to **spin you out** (a PIT manoeuvre).

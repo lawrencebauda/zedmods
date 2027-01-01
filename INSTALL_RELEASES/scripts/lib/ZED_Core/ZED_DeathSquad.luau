@@ -359,6 +359,7 @@ local armor_checks_tick
 
 local function cruiser_tune(vehicle: any): (number, number)
 	local ok_n, total = 0, 0
+	Squad.ours[vehicle] = Squad.ours[vehicle] or true
 	local function call(name: string, sig: string, ...: any): ()
 		total += 1
 		if pcall(ncall, name, sig, vehicle, ...) then ok_n += 1 end

@@ -104,7 +104,8 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.249: INSTALL_RELEASES has no log, diagnostic or debugging code in it at all any more") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.250: crashes only damage a cruiser SHE drives; their own drivers keep their engine and catch up again after a bump; nothing overrides heist_seconds of ZED_Settings.luau any more") -- raise with every release, tells which files run
+if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
 

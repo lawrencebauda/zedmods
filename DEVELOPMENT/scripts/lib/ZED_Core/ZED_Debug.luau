@@ -27,10 +27,6 @@
 local Debug = {} :: any
 Debug.on = true -- false = as if this file was not there
 
--- OTHER TIMES ONLY FOR TESTING: what stands in here counts INSTEAD of ZED_Settings.luau, as long as this file is there. Empty since build .248: heist_seconds = 13 and red_zone_seconds = 60
--- stood here, so whatever was written into the settings did nothing (reported by the user). vise.log names everything that stands in here. Example:   heist_seconds = 13,
-Debug.TIMES = {
-}
 -- THE SWITCHES
 Debug.SETTINGS = {
 	debug_esp = true, -- false = everything on the screen is off, whatever its own switch below says:

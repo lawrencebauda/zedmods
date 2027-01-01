@@ -90,6 +90,8 @@ end
 --   G.eng   its engine, 0 to 1. What the game takes from it, and every crash by how hard it was (cruiser_crash_damage; since build .228, they were indestructible, reported by the user). Below 0.6 it loses power and all help, more and more;
 --           at cruiser_engine_fails_at it stops for good.     strength_cruiser: 2 = half the damage, 0.5 = double
 --   G.over  done for: engine dead, or on its roof / side for four seconds. The officers get out and go on on foot
+-- WHO TAKES CRASH DAMAGE (rule of the user, build .250): only a cruiser SHE drives. With one of ours at the wheel a crash costs neither engine nor the help to catch up
+-- (every bump took the help away for a second and the car off her line, vise.log of build .248: they had lost her). cruiser_crash_own_drivers = true: theirs too, as before.
 local ALL_WHEELS = { "VEHICLE::IS_VEHICLE_ON_ALL_WHEELS", "h->b" }
 local ENGINE, BODY = { "0xBC4DDF7E6F240053", "h->f32" }, { "0x81CC3E91BDEEC47A", "h->f32" } -- VEHICLE::GET_VEHICLE_ENGINE_HEALTH, _BODY_HEALTH: 0 to 1 in this game, not 0 to 1000
 local SET_ENGINE = "0x74B9AB107423A466" -- VEHICLE::SET_VEHICLE_ENGINE_HEALTH, 0 to 1
@@ -141,6 +143,36 @@ local function damage(Z: any, car: any, G: any): () -- three times a second
 		Squad.set_gear(car, G)
 	end
 end
+local function crash_look(car: any, G: any, dt: number): () -- every frame: has it just hit something?
+	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, car, false)
+	if type(vx) ~= "number" then return end
+	local v = math.sqrt(vx * vx + vy * vy)
+	-- a crash is over in a few frames: the most it loses within a fifth of a second, against the speed before it
+	if G.crash and G.crash.t > 0.0 then
+		G.crash.t -= dt
+		G.crash.most = math.max(G.crash.most, G.crash.v - v)
+	end
+	if G.was_v and G.was_v - v > 2.5 + 30.0 * dt then
+		if not G.crash and not G.rail and not G.far then G.crash = { t = 0.2, v = G.was_v, most = G.was_v - v } end
+		if G.hit <= 0.0 then G.hits = (G.hits or 0) + 1 end
+		G.hit = math.clamp(tonumber(CFG.cruiser_hit_pause) or 1.0, 0.0, 5.0)
+	end
+	G.was_v = v
+end
+local function engine_off(car: any): ()
+	pcall(ncall, SET_ENGINE, "h,f32->", car, 0.0)
+	pcall(ncall, Squad.N_SET_VEHICLE_ENGINE_ON[1], Squad.N_SET_VEHICLE_ENGINE_ON[2], car, false, true, true)
+	pcall(ncall, "VEHICLE::SET_VEHICLE_UNDRIVEABLE", "h,b->", car, true)
+end
+local function fails(G: any): boolean
+	return CFG.cruiser_damaged_engine ~= false and (G.eng or 1.0) <= math.clamp(tonumber(CFG.cruiser_engine_fails_at) or 0.15, 0.0, 0.9)
+end
+local function keep_engine(car: any, G: any): () -- one of ours drives it: what a crash took from its engine comes back. Dead (blown up) stays dead
+	local e = tonumber(nat(ENGINE, car))
+	if not e or e > 1.01 then return end
+	G.eng = e > 0.0 and 1.0 or 0.0
+	if e > 0.0 and e < 0.98 then pcall(ncall, SET_ENGINE, "h,f32->", car, 1.0) end
+end
 local function done_for(Z: any, car: any, G: any, why: string): ()
 	G.over, G.pit, G.lines, G.rail, G.far, G.help = true, nil, false, nil, false, false
 	Spikes.stop(Z, car, why)
@@ -150,34 +182,60 @@ end
 function Squad.car_state(Z: any, car: any, G: any, dt: number): ()
 	G.hit, G.air = math.max(0.0, (G.hit or 0.0) - dt), G.air or 0.0
 	if G.over then return end
-	local vx, vy = nat(SLOW.N_ENTITY_VELOCITY, car, false)
-	if type(vx) == "number" then
-		local v = math.sqrt(vx * vx + vy * vy)
-		-- a crash is over in a few frames: the most it loses within a fifth of a second, against the speed before it
-		if G.crash and G.crash.t > 0.0 then
-			G.crash.t -= dt
-			G.crash.most = math.max(G.crash.most, G.crash.v - v)
-		end
-		if G.was_v and G.was_v - v > 2.5 + 30.0 * dt then
-			if not G.crash and not G.rail and not G.far then G.crash = { t = 0.2, v = G.was_v, most = G.was_v - v } end
-			if G.hit <= 0.0 then G.hits = (G.hits or 0) + 1 end
-			G.hit = math.clamp(tonumber(CFG.cruiser_hit_pause) or 1.0, 0.0, 5.0)
-		end
-		G.was_v = v
-	end
+	local takes = CFG.cruiser_crash_own_drivers == true
+	if takes then crash_look(car, G, dt) end
 	G.air = nat(ALL_WHEELS, car) == true and 0.0 or G.air + dt
 	if G.air > 4.0 and (G.was_v or 0.0) < 4.0 then return done_for(Z, car, G, "on its roof or its side") end
 	G.look_t = (G.look_t or 0.0) - dt
 	if G.look_t > 0.0 then return end
 	G.look_t = 0.33
-	damage(Z, car, G)
-	if CFG.cruiser_damaged_engine ~= false and (G.eng or 1.0) <= math.clamp(tonumber(CFG.cruiser_engine_fails_at) or 0.15, 0.0, 0.9) then
-		pcall(ncall, SET_ENGINE, "h,f32->", car, 0.0)
-		pcall(ncall, Squad.N_SET_VEHICLE_ENGINE_ON[1], Squad.N_SET_VEHICLE_ENGINE_ON[2], car, false, true, true)
-		pcall(ncall, "VEHICLE::SET_VEHICLE_UNDRIVEABLE", "h,b->", car, true)
+	if takes then damage(Z, car, G) else keep_engine(car, G) end
+	if fails(G) then
+		engine_off(car)
 		done_for(Z, car, G, "engine dead")
 	end
 end
+-- SHE has taken one of their cruisers: this one takes the crash damage, by the same settings (strength_cruiser, cruiser_crash_damage, cruiser_damaged_engine, cruiser_engine_fails_at)
+Squad.ours = {} :: any -- every cruiser of ours, from cruiser_tune
+local hers, hers_t = nil :: any, 0.0
+local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
+local function her_cruiser(dt: number): any
+	hers_t -= dt
+	if hers_t > 0.0 then return hers end
+	hers_t = 0.25
+	if next(Squad.ours) == nil then return nil end
+	local me, car = player(), nil :: any
+	if me and nat(SLOW.N_IN_VEHICLE, me, false) == true then
+		local ok, v = pcall(ncall, "PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
+		if ok and v and Squad.ours[v] and nat(SEAT, v, -1) == me then car = v end
+	end
+	if not car then
+		for c in pairs(Squad.ours) do
+			if not X.exists(c) then Squad.ours[c] = nil end
+		end
+		return nil
+	end
+	local G = type(Squad.ours[car]) == "table" and Squad.ours[car] or { n = 1, no_pull = true }
+	Squad.ours[car] = G
+	if not hers or hers.car ~= car then G.was_v, G.crash, G.hit = nil, nil, 0.0 end -- she has just got in
+	return { car = car, G = G }
+end
+Core.each_frame(function(dt: number)
+	if SLOW.paused or dt <= 0.0 then return end
+	hers = her_cruiser(dt)
+	if not hers or hers.G.over or not X.exists(hers.car) then return end
+	local car, G = hers.car, hers.G
+	crash_look(car, G, math.min(dt, 0.1))
+	G.look_t = (G.look_t or 0.0) - dt
+	if G.look_t > 0.0 then return end
+	G.look_t = 0.33
+	damage({ i = "hers" }, car, G)
+	if fails(G) then
+		G.over = true
+		engine_off(car)
+		if LOGS then state_say("the one she drives: engine dead") end
+	end
+end)
 function Squad.get_out(Z: any, O: any, her: any): () -- once a second for somebody whose car is done for
 	if O.out_for == O.vehicle then return end
 	if nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then

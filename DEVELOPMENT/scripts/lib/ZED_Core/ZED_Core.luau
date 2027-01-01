@@ -197,7 +197,7 @@ end
 
 -- TWO FILES THAT MAY BE MISSING (wished by the user, 2027-01-01): without them the mod plays the same and does not lose a moment on testing. INSTALL_RELEASES has neither.
 --   ZED_Logs.luau    everything that writes to vise.log. LOGS = it is there. Every log line stands in "if LOGS then ... end", so without it the line is not even put together
---   ZED_Debug.luau   every ESP, the debug menu, the switches and the short times for testing. Core.Debug = it is there; ZED_DLC.luau starts it, from then on Core.ESP
+--   ZED_Debug.luau   every ESP, the debug menu and its switches. Core.Debug = it is there; ZED_DLC.luau starts it, from then on Core.ESP
 local function optional(name: string): any
 	local ok, file = pcall(require, "ZED_Core/" .. name)
 	if ok and type(file) == "table" then return file.on ~= false and file or nil end
@@ -211,10 +211,7 @@ local Logs, Debug = optional("ZED_Logs"), optional("ZED_Debug")
 local LOGS = Logs ~= nil
 if Debug then
 	merge_cfg(Debug.SETTINGS)
-	for key, value in pairs(Debug.TIMES) do
-		pcall(vise.log, string.format("[ZED_BankHeist] testing: %s = %s from ZED_Debug.luau counts, not the %s in ZED_Settings.luau", key, tostring(value), tostring(CFG[key])))
-	end
-	merge_cfg(Debug.TIMES)
+	-- (Debug.TIMES is gone since build .250: an older ZED_Debug.luau still held heist_seconds = 13 and won over the settings, vise.log. Times stand in ZED_Settings.luau, nowhere else)
 end
 
 -- Normalize externally edited CFG values once at load. Invalid values fall back

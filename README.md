@@ -5,7 +5,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-Build **.229**, the only file you need for playing. (The repo is at **.249**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
+Build **.229**, the only file you need for playing. (The repo is at **.250**: the same game, but with much less work for your PC.) All versions: [releases page](https://github.com/lawrencebauda/zedmods/releases). The long guide for players: [docs/README_RELEASE.md](docs/README_RELEASE.md).
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
@@ -126,7 +126,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast cruisers with tactical officers, and a black helicopter.
-- **Cruisers:** bullets don't stop them, but crashes damage their engine until it dies. One that ends up on its roof is out of it, and its officers go on on foot.
+- **Cruisers:** bullets don't stop them, and with their own driver crashes don't either: they catch up again after a bump. Crashes only damage one that you drive yourself. One that ends up on its roof is out of it, and its officers go on on foot.
 - **In a chase** they ram you, spin you out (PIT) and drop spike strips in front of you. They catch up out of your sight, but you can escape: no help beyond 300 metres, and only 15 seconds at a time.
 - **On foot** they throw flash grenades at where they see you, or have just seen you.
 - **Steal one of their cruisers** and press **B** to deploy its spike strips, 3 per car.
@@ -177,7 +177,8 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `robbery_cooldown_seconds` | 300 | Until you can rob the same vault again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
-| `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much cruisers take, and how much a crash costs them |
+| `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
+| `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
 | `zone_pit`, `zone_spikes`, `zone_flash` | true | They spin you out, drop spike strips, throw flash grenades |
 | `zone_big_chase_cruisers` / `zone_big_chase_again` | 6 / 30 | Big One: most cruisers in a chase, and seconds until a new one |
 | `zone_big_helicopter_gunners` / `zone_big_helicopter_again` | 2 / 120 | Big One: snipers in the helicopter, and seconds until the next one |
@@ -242,7 +243,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | | Bank Heist Mod | ZED_BankHeist |
 | :--- | :--- | :--- |
 | **Who comes** | The game's own police, because of your stars | That, **and** units of our own sent to the bank |
-| **Cruisers** | None of its own | Up to 4 per bank, more at the Big One. Faster, bullets don't stop them but crashes do, half of them with a second officer |
+| **Cruisers** | None of its own | Up to 4 per bank, more at the Big One. Faster, neither bullets nor crashes stop them, half of them with a second officer |
 | **In a chase** | As the game does it | They ram, spin you out and drop spike strips. You can steal a cruiser and use its strips |
 | **Officers** | None of its own | Tactical units with a Kalinga .50 who search the bank on foot |
 | **Helicopter** | None of its own | A black one over the bank, and another when you shoot it down. At the Big One it carries two snipers and follows you |
