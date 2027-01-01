@@ -355,14 +355,25 @@ return {
 	civilians = {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
-		renzu_getout_delay = 1.5, -- seconds he stays in his seat after you made him angry, before he opens the door (0 to 60); his lines start at once
-		renzu_chase_delay = 1.5, -- seconds he then stands beside his car and looks at you, before he comes after you (0 to 60)
 		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
 		renzu_voice = true, -- he speaks when you shoot at his car, with a subtitle; false = he says nothing
-		renzu_voice_volume = 1.0, -- how loud, 0 to 4
+		renzu_voice_volume = 1.0, -- how loud all of his lines are, 0 to 4; each line has a volume of its own in renzu_lines
 		renzu_voice_8d = true, -- his voice all around you: from him, and faintly back from the walls of the street, turning with your head; false = only from him
 		renzu_name_color = "~r~", -- his name in the subtitle: "~r~" = red, "" = white. If you ever see the signs ~r~ on the screen, use ""
 		renzu_trunk = true, -- you can open and close the trunk of his car; its doors stay locked
+		-- WHAT RENZU SAYS: one row = one voice line with everything that belongs to it. Rows with the same scenario belong together: ALL of them are said, from top to bottom.
+		--   scenario  "shot" = you shoot at him or his car | "punched" = you punch him or his car | "bombed" = a blast at his car | "burned" = fire at his car, a molotov
+		--             "killed" = his punch has killed you | "back" = he sits in his car again. No row for a scenario = he says nothing then
+		--   file      the recording in scripts/ZED_Sounds (wav, mono)      text   the words of the subtitle      length   how long the recording is, in seconds
+		--   volume    how loud this line is, 0 to 4 (1 = as recorded)
+		--   delay     seconds of silence before this line: after you provoked him, or after the line above it
+		--   get_out   seconds after THIS line has begun he opens his door; false = this line does not make him get out
+		--   chase     seconds after THIS line has begun he comes after you; false = this line does not. Is he still getting out by then, he comes as soon as he stands
+		--             The first row of a scenario with a number counts. No number in any of them, or no row at all = at once. (Not for "killed" and "back".)
+		renzu_lines = {
+			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, delay = 0.0,  get_out = 1.5,   chase = false },
+			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, delay = 0.35, get_out = false, chase = 3.5 },
+		},
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 		civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank
 		civilian_evacuation_scan_seconds = 8.0, -- keep discovering civilians briefly after alarm activation

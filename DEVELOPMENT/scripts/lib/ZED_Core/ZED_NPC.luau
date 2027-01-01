@@ -2063,7 +2063,7 @@ function NPC.renzu_drop(why: string): ()
 	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
-	Z.talk = nil
+	Z.talk, Z.chase = nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
@@ -2430,27 +2430,34 @@ local function renzu_attack(Z: any, her: any): ()
 	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	Z.order = 3.0
 end
--- WHAT HE SAYS, by category (wished by the owner, build .279): one category for one scenario, and ALL its lines are said, one after the other. An empty one = he says nothing then.
--- A new line: the recording into ZED_Sounds (mono), python3 dev/make_echo.py for its echoes, and here { file, text = the words of the subtitle, length = seconds of the recording }.
-NPC.RENZU_LINES = {
-	shot = { -- she shoots at him or his car
-		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4 },
-		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", length = 1.3 },
-	},
-	punched = {}, -- she punches him or his car
-	bombed = {}, -- a blast at his car
-	burned = {}, -- fire at his car, a molotov
-	killed = {}, -- his punch has killed her
-	back = {}, -- he sits in his car again
-} :: any
-local PAUSE = 0.35 -- seconds between two lines
+-- WHAT HE SAYS: renzu_lines in ZED_Settings.luau, one row = one line with all that belongs to it, also when he gets out and when he comes (wished by the owner, build .281). All rows of a scenario are
+-- said, from top to bottom. A new line: the recording into ZED_Sounds (mono), python3 dev/make_echo.py for its echoes, a row in the settings.
+local function secs(v: any, most: number): number return math.clamp(tonumber(v) or 0.0, 0.0, most) end
+local function renzu_rows(scenario: string): { any }
+	local out = {}
+	for _, q in type(CFG.renzu_lines) == "table" and CFG.renzu_lines or {} do
+		if type(q) == "table" and q.scenario == scenario and type(q.file) == "string" then out[#out + 1] = q end
+	end
+	return out
+end
+-- when he gets out and when he comes after her, in seconds from now, out of the rows of this scenario
+function NPC.renzu_plan(scenario: string): (number, number)
+	local t, get_out, chase = 0.0, nil :: number?, nil :: number?
+	for _, q in renzu_rows(scenario) do
+		t += secs(q.delay, 60.0)
+		if not get_out and type(q.get_out) == "number" then get_out = t + secs(q.get_out, 60.0) end
+		if not chase and type(q.chase) == "number" then chase = t + secs(q.chase, 60.0) end
+		t += secs(q.length, 30.0)
+	end
+	return get_out or 0.0, chase or 0.0
+end
 local CATEGORY: { [string]: string } = { ["she shot at him"] = "shot", ["she punched him"] = "punched", ["she punched his car"] = "punched", ["a blast at his car"] = "bombed", ["fire at his car"] = "burned" }
 -- the shop behind him and the other side of the street, both run north to south: the x of each front
 local FRONTS = { { file = "_WALL", x = -1212.5, loud = 0.4 }, { file = "_STREET", x = -1188.0, loud = 0.45 } }
 function NPC.renzu_say(Z: any, category: string): () -- starts a category; what he was saying before is over
-	local lines = NPC.RENZU_LINES[category]
-	if not lines or #lines == 0 or CFG.renzu_voice == false then return end
-	Z.talk = { name = category, lines = lines, i = 0, t = 0.0 }
+	local lines = renzu_rows(category)
+	if #lines == 0 or CFG.renzu_voice == false then return end
+	Z.talk = { name = category, lines = lines, i = 0, t = secs(lines[1].delay, 60.0) }
 end
 function NPC.renzu_talk(Z: any, d: number, dt: number): () -- every frame: the next line, once the one before is over
 	local T, him = Z.talk, Z.ped
@@ -2460,26 +2467,30 @@ function NPC.renzu_talk(Z: any, d: number, dt: number): () -- every frame: the n
 	T.i += 1
 	local q = T.lines[T.i]
 	if not q or not there(him) then Z.talk = nil return end
-	T.t = q.length + PAUSE
+	local length, after = secs(q.length, 30.0), T.lines[T.i + 1]
+	local gap = after and secs(after.delay, 60.0) or 0.0
+	T.t = length + gap
 	-- the voice is heard from him, the words are the game's own subtitle (VISE::_SHOW_SUBTITLE), at the bottom like for everybody else
 	local heard = require("ZED_Core/ZED_Sound").voice(q.file, function()
 		if not there(him) then return nil end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
 		if type(x) ~= "number" then return nil end
 		return x, y, z + 0.6
-	end, tonumber(CFG.renzu_voice_volume) or 1.0, CFG.renzu_voice_8d ~= false and FRONTS or nil)
+	end, (tonumber(CFG.renzu_voice_volume) or 1.0) * (tonumber(q.volume) or 1.0), CFG.renzu_voice_8d ~= false and FRONTS or nil)
 	local red = tostring(CFG.renzu_name_color or "")
 	local name = red ~= "" and red .. "Renzu:~s~" or "Renzu:" -- ~s~ = back to the usual colour. Not proven for subtitles: shows the game the signs themselves, renzu_name_color = ""
 	local shown = nil
-	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor((q.length + PAUSE) * 1000)) end
-	if LOGS then log_(string.format("Renzu: says \"%s\" (%s, %d of %d), sound: %s, subtitle: %s", q.text, T.name, T.i, #T.lines, tostring(heard), tostring(shown))) end
+	if d < 50.0 and type(q.text) == "string" and q.text ~= "" then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor((length + 0.35) * 1000)) end
+	if LOGS then log_(string.format("Renzu: says \"%s\" (%s, %d of %d), sound: %s, subtitle: %s", tostring(q.text), T.name, T.i, #T.lines, tostring(heard), tostring(shown))) end
 end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
-	local wait = math.clamp(tonumber(CFG.renzu_getout_delay) or 0.0, 0.0, 60.0)
-	if LOGS then log_(string.format("Renzu: %s, he gets out in %.1f s", why, wait)) end
-	Z.state, Z.t = "provoked", wait
+	local scenario = CATEGORY[why] or ""
+	local get_out, chase = NPC.renzu_plan(scenario)
+	if LOGS then log_(string.format("Renzu: %s (%s), he gets out after %.1f s and comes after %.1f s", why, scenario, get_out, chase)) end
+	Z.state, Z.t, Z.chase = "provoked", get_out, chase
+	NPC.renzu_say(Z, scenario)
 end
--- the scene, timed with what he says (wished by the owner, build .280): he stays in his seat for renzu_getout_delay seconds, gets out, stands there and looks at her for renzu_chase_delay seconds, then comes
+-- the scene, timed by the rows of renzu_lines: he stays in his seat, gets out, stands there and looks at her, then comes
 function STEP.provoked(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t -= dt
 	if Z.t > 0 then return end
@@ -2499,7 +2510,7 @@ function STEP.out(Z: any, L: any, dt: number, d: number, her: any): ()
 		nat(N.CLEAR_TASKS, Z.ped, false, false)
 		nat(N.SET_COORDS, Z.ped, Z.spot.x - math.cos(Z.at.h) * 1.8, Z.spot.y - math.sin(Z.at.h) * 1.8, Z.spot.z + 0.2, false, false, false, 0.0)
 	elseif Z.t < 0.5 then return end
-	Z.state, Z.t = "stares", math.clamp(tonumber(CFG.renzu_chase_delay) or 0.0, 0.0, 60.0)
+	Z.state, Z.t = "stares", math.max(0.0, Z.chase or 0.0)
 	if Z.t > 0 then rz("TASK::TASK_TURN_PED_TO_FACE_ENTITY", "h,h,i32,f32,f32,f32->", Z.ped, her, math.floor(Z.t * 1000) + 500, 0.0, 0.0, 0.0) end
 end
 function STEP.stares(Z: any, L: any, dt: number, d: number, her: any): ()
@@ -2632,6 +2643,7 @@ function NPC.renzu_tick(dt: number): ()
 	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
 	NPC.renzu_talk(Z, d, dt)
+	if Z.chase and Z.state ~= "stares" then Z.chase -= dt end -- runs from the moment she provoked him
 	STEP[Z.state](Z, L, dt, d, her)
 	if not Z.spot or not Z.car or not Z.ped or Z.state == "none" then return end
 	-- she cannot get in, whatever she tries
@@ -2650,7 +2662,6 @@ function NPC.renzu_tick(dt: number): ()
 			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
 			if why then
 				NPC.renzu_angry(Z, her, why)
-				NPC.renzu_say(Z, CATEGORY[why] or "")
 				return
 			end
 		end

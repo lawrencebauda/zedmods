@@ -244,14 +244,17 @@ return {
 	civilians = {
 		renzu = true,
 		renzu_fights = true,
-		renzu_getout_delay = 1.5,
-		renzu_chase_delay = 1.5,
 		renzu_one_punch = true,
 		renzu_voice = true,
 		renzu_voice_volume = 1.0,
 		renzu_voice_8d = true,
 		renzu_name_color = "~r~",
 		renzu_trunk = true,
+
+		renzu_lines = {
+			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, delay = 0.0,  get_out = 1.5,   chase = false },
+			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, delay = 0.35, get_out = false, chase = 3.5 },
+		},
 		civilian_evacuation = true,
 		civilian_evacuation_scan_radius = 55.0,
 		civilian_evacuation_scan_seconds = 8.0,
