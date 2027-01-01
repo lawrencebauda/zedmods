@@ -1,4 +1,4 @@
-# 🎆 ZED Bank Heist DLC
+# 🎆 ZED MOD - Enhanced
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).** Built for VISE and prepared for VODKA / LARP setups.
 
