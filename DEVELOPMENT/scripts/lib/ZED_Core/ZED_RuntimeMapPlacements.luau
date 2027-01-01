@@ -345,6 +345,17 @@ end
 SLOW.big_star_free = top_off
 Core.each_frame(function(dt: number)
 	if SLOW.paused or not SLOW.ped then return end
+	-- EVERY FRAME while it holds (reported by the user, build .265: six stars all the same): giving stars raises the game's highest level by itself, and other mods may raise it too
+	if TOP.on then
+		local cap = math.clamp(math.floor(tonumber(CFG.big_star_cap) or 5), 1, 5)
+		local high, now = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0, tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
+		if high > cap or now > cap then
+			Core.nat(Core.N.SET_MAX_WANTED, cap)
+			if now > cap then Core.nat(Core.N.SET_WANTED, SLOW.ped, cap) end
+			TOP.n = (TOP.n or 0) + 1
+			if TOP.n <= 12 then if LOGS then log_(string.format("big bank: stars held at %d: she had %d, the game allowed %d (%d)", cap, now, high, TOP.n)) end end
+		end
+	end
 	TOP.look += dt
 	if TOP.look < 0.25 then return end
 	local step = TOP.look

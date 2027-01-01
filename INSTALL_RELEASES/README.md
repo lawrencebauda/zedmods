@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.265**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.266**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -83,6 +83,14 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Memory and runtime behavior were improved through the newer builds.
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
+
+### Build 266: star limit, trunk, helicopter, stolen cruiser (in this folder, not in the published ZIP yet)
+- The Big One: never more than 5 stars for **30 minutes** after you first have 5, now held every frame (`big_star_cap`, `big_star_cap_minutes`).
+- The Zombix lies in the trunk of a TRU cruiser: open it and take it with the game's own prompt. No notice any more.
+- A stolen TRU cruiser drives about like Andrew Node's Thrax: 288 km/h and much stronger acceleration (`cruiser_stolen_speed`, `cruiser_stolen_pull`).
+- TRU cruisers are fitted out a moment later and get a missing headlight part, so their lights work, also for you.
+- The TRU helicopter always has its searchlight part, its pilot aims it at you; a fallen gunner is replaced after 30 seconds (`zone_big_helicopter_gunner_again`).
+- The notice about the security card comes the first time you step into the elevator, once per visit.
 
 ### Build 265: alarm, guards and lights (in this folder, not in the published ZIP yet)
 - The Big One: ramming, kicking or blowing open any of its doors rings the bank's own alarm, from the roof as well, and every blast at the vault rings it again. Also with the alarm box cut (`big_doors_ring`, `big_cut_keeps_quiet`).

@@ -126,7 +126,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 				tostring(f), L.vault, L.roof, L.cx and string.format("%.2f, %.2f, %.2f", L.cx, L.cy, L.cz) or "?")) end
 		end
 		L.inside = inside
-		-- the notice about the card: once per visit. A new visit = she was out on the street for 10 s (as wished by the user)
+		-- the notice about the card: the first time she steps into the elevator, whether she has one already or not (wished by the user, build .266), once per visit. A new visit = she was out on the street for 10 s (as wished by the user)
 		local r = not inside and z < 12.0 and SLOW.room_near(x, y, z) or nil
 		L.out = if inside or z >= 12.0 or r and r.kind ~= "outside" then 0.0 else (L.out or 0.0) + L.look
 		L.look = 0.0
@@ -134,7 +134,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 		local card = SLOW.cards.have.card1 == true or SLOW.cards.have.card2 == true
 		if inside then
 			if L.set ~= card then SLOW.lift_floors(card) end
-			if not card and not L.nag then L.nag = true Notice.show("security_needed") end
+			if not L.nag then L.nag = true Notice.show("security_needed") end
 		elseif L.set == false and card then
 			SLOW.lift_floors(true)
 		end

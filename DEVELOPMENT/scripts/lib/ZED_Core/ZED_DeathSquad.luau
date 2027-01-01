@@ -3028,9 +3028,14 @@ local function zone_spawn_cruiser(Z: any, player_ped: unknown, step: number, lat
 			return
 		end
 		if not P.vehicle then
-			local status, entity = tracked_poll(P.vehicle_req)
+			local status, entity = "ready", P.raw
+			if not P.raw then status, entity = tracked_poll(P.vehicle_req) end
 			if status == "failed" then zone_spawn_fail(Z, "vehicle model rejected (buffalo MM3-64=0x4A107770FE63D53A; request result state=3)") return end
 			if status == "ready" then
+				-- its parts come a few frames after the car: the police version on a half built car left some out, the headlights among them (VISE waits as well, release 0.6.0)
+				P.raw, P.built = entity, (P.built or 0) + 1
+				if not zone_entity_exists(entity) then zone_spawn_fail(Z, "the car was gone before it was fitted out") return end
+				if P.built < 6 then return end
 				P.vehicle, P.vehicle_req = entity, nil
 				-- Apply the requested VISE Menu preset to the correctly spawned Buffalo model.
 				local preset_ok, preset_err = pcall(ncall,

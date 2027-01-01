@@ -16,7 +16,6 @@ local Core = require("ZED_Core/ZED_Core")
 local LOGS = Core.LOGS -- ZED_Logs.luau is there
 local Props = require("ZED_Core/ZED_Props")
 local CustomPrompt = require("ZED_Core/ZED_CustomPrompt")
-local Notice = require("ZED_Core/ZED_Notice")
 local Prompts = require("ZED_Core/ZED_Prompts")
 local Spikes = require("ZED_Core/ZED_SpikeStrip")
 local CFG, N, log_, nat, dist, player, ncall, SLOW = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player, Core.ncall, Core.SLOW
@@ -202,6 +201,9 @@ end
 Squad.ours = {} :: any -- every cruiser of ours, from cruiser_tune
 local hers, hers_t = nil :: any, 0.0
 local SEAT = { "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h" }
+-- LIKE ANDREW NODE'S THRAX (wished by the user, build .266: 9.1 top speed, 9.3 acceleration, 8.2 handling when upgraded). Turned into numbers with the formulas of the game's own rating (Kerosene,
+-- src/vehperf.cpp): 288 km/h; about 9.1 s for the quarter mile, for which this car with its mod shop parts needs about twice its power; the handling those parts give it already. So: the parts,
+-- cruiser_stolen_pull more torque, cruiser_stolen_speed as the limit. Estimated, not measured: vise.log says how long it takes to 100 km/h.
 -- NERFED IN HER HANDS (wished by the user, build .260): what makes their cruisers fast is for their officers. In hers it is an ordinary Buffalo: cruiser_stolen_power, no extra pull, no driver tuning.
 -- Nothing else is touched: bulletproof body, glass, tyres and tank, strips do nothing to it, and its own strips stay. Said again every three seconds (the tuning at the spawn is repeated as well).
 -- OUR HELICOPTER IS A POLICE HELICOPTER (wished by the user, build .262: it was called an unidentified aircraft). A plain Buzzard with a police pilot is a civilian one for the game. So it gets the
@@ -217,7 +219,7 @@ end
 function Squad.stolen_gear(car: any, G: any): ()
 	local left = Squad.engine(G)
 	pcall(ncall, "VEHICLE::MODIFY_VEHICLE_TOP_SPEED", "h,f32->", car, math.clamp(tonumber(CFG.cruiser_stolen_power) or 0.0, -90.0, 100.0) * left - 70.0 * (1.0 - left))
-	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, 0.0)
+	pcall(ncall, "VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE", "h,f32->", car, math.clamp(tonumber(CFG.cruiser_stolen_pull) or 1.1, 0.0, 3.0) * left)
 	pcall(ncall, Squad.N_DRIVER_TUNE[1], Squad.N_DRIVER_TUNE[2], car, 1.0, 1.0, 1.0)
 end
 -- THE BEST THE GAME'S OWN MOD SHOP HAS FOR IT (wished by the user, build .261: without the police tuning it felt sluggish and drifted). Only real parts, nothing to see from outside. Which ones, and
@@ -350,6 +352,16 @@ Core.each_frame(function(dt: number)
 		end
 		shop_tick(car, G, dt)
 		stolen_cap(car, G, dt)
+		local v = tonumber(nat(SLOW.N_GET_ENTITY_SPEED, car)) or 0.0 -- 0 to 100 km/h, the first five times, for vise.log
+		if v < 0.5 then G.run = 0.0
+		elseif G.run then
+			G.run += dt
+			if v >= 27.8 then
+				G.runs = (G.runs or 0) + 1
+				if G.runs <= 5 then if LOGS then state_say(string.format("her cruiser: 0 to 100 km/h in %.1f s", G.run)) end end
+				G.run = nil
+			end
+		end
 	else G.stolen = nil end
 	crash_look(car, G, math.min(dt, 0.1))
 	G.look_t = (G.look_t or 0.0) - dt
@@ -905,7 +917,8 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 			local state, ped = X.poll(H.gun_req)
 			if state == "ready" then
 				H.gun_req, H.gun_t = nil, 0.0
-				local seat = #H.gunners + 1 -- 1 and 2: the back, left and right. -1 is the pilot
+				local seat = 1 -- 1 and 2: the back, left and right. -1 is the pilot
+				for _, G in ipairs(H.gunners) do if G.seat == seat then seat = 2 end end
 				pcall(ncall, Squad.N_SET_PED_INTO_VEH[1], Squad.N_SET_PED_INTO_VEH[2], ped, H.vehicle, seat)
 				pcall(ncall, Squad.N_SET_ENTITY_VISIBLE[1], Squad.N_SET_ENTITY_VISIBLE[2], ped, true)
 				pcall(ncall, "PED::SET_PED_KEEP_TASK", "h,b->", ped, true)
@@ -931,9 +944,23 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 		local step = O.look
 		O.look = 0.0
 		if not X.exists(O.ped) then table.remove(H.gunners, i) H.gun_fails = 4 continue end -- not made again in the same helicopter
-		if O.down or Squad.down(O.ped) then
-			if not O.down then if LOGS then gun_say("one of them is down") end end
-			O.down = true
+		-- down = for three seconds on end: a stunned one comes round again. Up to build .265 one look was enough, and then he never fired again (reported by the user)
+		O.down_n = (O.dead or Squad.down(O.ped)) and (O.down_n or 0) + 1 or 0
+		if O.down_n > 0 then
+			if O.down_n == 12 then
+				O.dead, O.dead_t = true, 0.0
+				if LOGS then gun_say("one of them is down") end
+			end
+			if O.dead then
+				local again = tonumber(CFG.zone_big_helicopter_gunner_again) or 30.0
+				O.dead_t += step
+				if again > 0.0 and O.dead_t >= again and not H.leaving then -- his place for the next one
+					Squad.erase(O.ped)
+					table.remove(H.gunners, i)
+					H.gun_t = 0.0
+					if LOGS then gun_say("the next one takes his place") end
+				end
+			end
 			continue
 		end
 		X.arm(Z, O, step)
@@ -1326,25 +1353,84 @@ function Squad.handover(her: any, dt: number): ()
 	end
 	if n > 0 then if LOGS then log_(string.format("another character in the chase: %d officers go on after the one she is now", n)) end end
 end
--- SOMETHING IN THE TRUNK (wished by the user, build .263). The cargo is the game's own: parts of this Buffalo called "Propset Cargo" (names from Kerosene, data/vehicle_parts.txt). Which of them shows
--- what is not known, so every cruiser gets the next one of the five and vise.log says which. Fitted three times like the armour, the game does not always take a part at once.
--- The Zombix is a real one: VISE puts it into her inventory (item 0x2D06662E). Behind the car, nobody at its wheel, it stands: the prompt; the trunk opens, she has it, it shuts again. Once per car.
-local Trunk = { sets = { 0xBD4D6DA8, 0xD162A6AC, 0x13531AF3, 0xD989D296, 0x0D89461C }, zombix = 0x2D06662E, cars = {} :: any, t = 0.0, at = nil :: any, open = {} :: any }
+-- SOMETHING IN THE TRUNK (wished by the user, builds .263 and .266). The cargo is the game's own: parts of this Buffalo called "Propset Cargo" (names from Kerosene, data/vehicle_parts.txt), one of five in
+-- turn, fitted three times like the armour. THE ZOMBIX LIES IN IT: an object of the game that can be picked up like the vault money, with the game's own prompt, nothing of ours on the screen. It is made when
+-- the trunk is open and hangs on the car, and goes when the trunk shuts; what she has taken does not come back. The only prompt of ours opens the trunk (not shown when it is open already).
+-- Which object is the Zombix is not written anywhere: the first of Trunk.keys the game knows. When she takes one and has no more Zombix than before, she gets it from VISE, without a word.
+local Trunk = { sets = { 0xBD4D6DA8, 0xD162A6AC, 0x13531AF3, 0xD989D296, 0x0D89461C }, zombix = 0x2D06662E, cars = {} :: any, t = 0.0, at = nil :: any, open = {} :: any,
+	keys = { "0x4436D42CE653B23C", "0x4DB6C93F5D4A56F6", "0x2789529865D53B4E", "0xC02A6676CD0FD867", "0xCA9223713F6EC255", "0xB1DBBDCB99195042" }, -- prop_am_com_zombix_01a, _zombix_box_01a, _pills_zombix_01a, _pills_bottle_zombix_01a, _drugs_zombix_01a; the last is known: prop_am_com_pills_bottle_02a
+	key = nil :: string? }
 Squad.Trunk = Trunk
+-- HEADLIGHTS DEAD, also for her (reported by the user, build .265): a car fault, not the driver's. The police version may come without the part "Headlights" (slot 0x1E614435), or with the lights locked. So
+-- when a cruiser is fitted out: is there such a part? If not, the Buffalo's own ("Light 1"). And both locks the game has for lights are off. WHETHER they are on is never said here.
+local function lamps(car: any, T: any): ()
+	local cur = tonumber(nat(Squad.N_SLOT_ITEM, car, 0x1E614435)) or 0
+	local none = cur == 0 or cur == 0xFFFFFFFF or cur == 0x1E614435
+	if none then pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, 0xECEABCD5, false) end
+	pcall(ncall, "VEHICLE::_SET_VEHICLE_LIGHTS_FORCED_OFF", "h,b->", car, false)
+	pcall(ncall, "VEHICLE::_SET_VEHICLE_CAN_OPERATE_LIGHTS", "h,b->", car, true)
+	if T.n == 3 and (Trunk.told or 0) < 8 then
+		Trunk.told = (Trunk.told or 0) + 1
+		local _, left = pcall(ncall, "VEHICLE::GET_IS_LEFT_VEHICLE_HEADLIGHT_DAMAGED", "h->b", car)
+		local _, right = pcall(ncall, "VEHICLE::GET_IS_RIGHT_VEHICLE_HEADLIGHT_DAMAGED", "h->b", car)
+		if LOGS then state_say(string.format("headlights: part in the slot 0x%08X, broken left %s, right %s", cur, tostring(left), tostring(right))) end
+	end
+end
 local function trunk_fit(car: any, T: any): ()
 	T.n += 1
-	local slot = tonumber(nat(Squad.N_ITEM_SLOT, T.set)) or 0
-	if slot <= 0 or slot >= 0xFFFFFFFF then slot = 0xD450D996 end -- "Cargo"
-	local ok, cur = pcall(ncall, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, slot)
-	local fits = ok and cur == T.set
-	if not fits then
-		if ok and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot then pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", car, cur) end
-		pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, T.set, false)
+	lamps(car, T)
+	if CFG.cruiser_trunk_cargo ~= false then
+		local slot = tonumber(nat(Squad.N_ITEM_SLOT, T.set)) or 0
+		if slot <= 0 or slot >= 0xFFFFFFFF then slot = 0xD450D996 end -- "Cargo"
+		local ok, cur = pcall(ncall, "VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE", "h,u32->u32", car, slot)
+		T.fits = ok and cur == T.set
+		if not T.fits then
+			if ok and type(cur) == "number" and cur ~= 0 and cur ~= 0xFFFFFFFF and cur ~= slot then pcall(ncall, "VEHICLE::_REMOVE_MOD_ITEM_FROM_VEHICLE", "h,u32->", car, cur) end
+			pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", car, T.set, false)
+		end
 	end
-	if fits or T.n >= 4 then
+	if T.n >= 4 then
 		T.fit = true
-		if LOGS then state_say(string.format("trunk: cargo set 0x%08X in slot 0x%08X, fitted: %s", T.set, slot, tostring(fits))) end
+		if LOGS then state_say(string.format("trunk: cargo set 0x%08X, fitted: %s", T.set, tostring(T.fits))) end
 	end
+end
+local function zombix(): number -- how many she has
+	local ok, inv = pcall(ncall, "INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED", "h->i32", player())
+	if not ok or type(inv) ~= "number" then return -1 end
+	local ok2, n = pcall(ncall, "INVENTORY::_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID", "i32,u32,b->u32", inv, Trunk.zombix, false)
+	return ok2 and tonumber(n) or -1
+end
+local function trunk_fill(car: any, T: any): () -- one piece after the other, each time the trunk is open
+	T.items = T.items or {}
+	local W = T.make
+	if W then
+		W.t += 0.1
+		local e = Props.new(W.x, W.y, W.z, 1.2, Trunk.key, W.old)
+		if e then
+			T.make = nil
+			table.insert(T.items, e)
+			Props.attach(e, car, 0, (#T.items - (T.left + 1) * 0.5) * 0.16, -1.85, 0.28, 0.0, 0.0, 0.6)
+			if LOGS then state_say(string.format("trunk: piece %d of %d lies in it, model %s", #T.items, T.left, tostring(Trunk.key))) end
+		elseif W.t > 3.0 then
+			T.make, T.fails = nil, (T.fails or 0) + 1
+		end
+		return
+	end
+	if #T.items >= T.left or (T.fails or 0) >= 3 then return end
+	if not Trunk.key then
+		for _, k in Trunk.keys do if Props.valid(k) then Trunk.key = k break end end
+		if LOGS then state_say("trunk: the Zombix is model " .. tostring(Trunk.key)) end
+		if not Trunk.key then T.fails = 3 return end
+	end
+	if not Props.loaded(Trunk.key) then Props.want(Trunk.key) return end
+	local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+	if type(x) ~= "number" then return end
+	T.make = { x = x, y = y, z = z + 1.4, t = 0.0, old = Props.before(x, y, z + 1.4, 1.2, Trunk.key) }
+	if not Props.make(Trunk.key, x, y, z + 1.4) then T.make, T.fails = nil, (T.fails or 0) + 1 end
+end
+local function trunk_empty(T: any): () -- shut, or she is gone: what still lies there goes, it comes back with the next opening
+	for _, e in ipairs(T.items or {}) do Props.kill(e) end
+	T.items, T.make = nil, nil
 end
 local function trunk_leave(): ()
 	if not Trunk.at then return end
@@ -1353,11 +1439,50 @@ local function trunk_leave(): ()
 end
 Core.each_frame(function(dt: number)
 	if SLOW.paused or dt <= 0.0 then return end
-	for car, left in pairs(Trunk.open) do -- it shuts again
-		Trunk.open[car] = left - dt
-		if left - dt <= 0.0 then
-			Trunk.open[car] = nil
-			if X.exists(car) then pcall(ncall, "VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", car, 5, false) end
+	Trunk.slow = (Trunk.slow or 0.0) + dt
+	if Trunk.slow >= 0.1 then
+		Trunk.slow = 0.0
+		if Trunk.owed then -- a piece is gone: has the game given her a Zombix for it?
+			Trunk.owed.t += 0.1
+			if Trunk.owed.t >= 1.5 then
+				local now = zombix()
+				local O = Trunk.owed.O
+				local missing = Trunk.owed.n - math.max(0, now - O.had)
+				if missing > 0 then pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", player(), Trunk.zombix, missing) end
+				if LOGS then state_say(string.format("trunk: she took %d, Zombix before %d, after %d, given by VISE %d", Trunk.owed.n, O.had, now, math.max(0, missing))) end
+				O.had = now + math.max(0, missing)
+				Trunk.owed = nil
+			end
+		end
+		for car, O in pairs(Trunk.open) do
+			local T = Trunk.cars[car]
+			if not T or not X.exists(car) then
+				if T then trunk_empty(T) end
+				Trunk.open[car] = nil
+				continue
+			end
+			trunk_fill(car, T)
+			for i = #(T.items or {}), 1, -1 do
+				local e = T.items[i]
+				if not vise.native.handle_valid(e) or not X.exists(e) then
+					table.remove(T.items, i)
+					T.left -= 1
+					local W = Trunk.owed or { O = O, n = 0 }
+					W.n, W.t = W.n + 1, 0.0
+					Trunk.owed = W
+				end
+			end
+			local me = player()
+			local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+			local hx, hy, hz = nil :: any, nil :: any, nil :: any
+			if me then hx, hy, hz = nat(N.GET_ENTITY_COORDS, me, true) end
+			local near = type(x) == "number" and type(hx) == "number" and dist(x, y, z, hx, hy, hz) < 7.0 and nat(SLOW.N_IN_VEHICLE, me, false) ~= true
+			O.t = near and T.left > 0 and 0.0 or O.t + 0.1
+			if O.t >= (near and 6.0 or 2.0) then
+				pcall(ncall, "VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", car, 5, false)
+				trunk_empty(T)
+				Trunk.open[car] = nil
+			end
 		end
 	end
 	Trunk.t += dt
@@ -1376,12 +1501,12 @@ Core.each_frame(function(dt: number)
 			local T = Trunk.cars[car]
 			if not T then
 				Trunk.turn = (Trunk.turn or 0) % #Trunk.sets + 1
-				T = { set = Trunk.sets[Trunk.turn], n = 0, fit = CFG.cruiser_trunk_cargo == false, left = true }
+				T = { set = Trunk.sets[Trunk.turn], n = 0, fit = false, left = most }
 				Trunk.cars[car] = T
 				continue -- half a second later: it may still be loading
 			end
 			if not T.fit then trunk_fit(car, T) end
-			if not afoot or not T.left or most == 0 then continue end
+			if not afoot or T.left <= 0 or Trunk.open[car] then continue end
 			local cx, cy, cz = nat(N.GET_ENTITY_COORDS, car, true)
 			if type(cx) ~= "number" or dist(x, y, z, cx, cy, cz) > 6.0 then continue end
 			local fx, fy = nat({ "ENTITY::GET_ENTITY_FORWARD_VECTOR", "h->v3" }, car)
@@ -1390,23 +1515,21 @@ Core.each_frame(function(dt: number)
 			if type(driver) == "string" and X.exists(driver) then continue end
 			local sx, sy = cx - fx * 2.6, cy - fy * 2.6 -- its back
 			local d = dist(x, y, z, sx, sy, cz)
+			-- open already, by the game's own prompt or anybody: no prompt of ours
+			if d < 3.0 then
+				local okr, ratio = pcall(ncall, "VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", car, 5)
+				if okr and type(ratio) == "number" and ratio > 0.3 then Trunk.open[car] = { t = 0.0, had = zombix() } continue end
+			end
 			if d < near then best, near = { car = car, x = sx, y = sy, z = cz }, d end
 		end
 		if best then Trunk.at = best else trunk_leave() end
 	end
 	local A = Trunk.at
 	if not A then return end
-	if not CustomPrompt.show("trunk", 1, { x = A.x, y = A.y, z = A.z, h = 0.0, grey = Prompts.faded("trunk_search") }, 0.0, 0.35, Prompts.get("trunk_search"), dt) then return end
-	local T = Trunk.cars[A.car]
+	if not CustomPrompt.show("trunk", 1, { x = A.x, y = A.y, z = A.z, h = 0.0, grey = Prompts.faded("trunk_open") }, 0.0, 0.35, Prompts.get("trunk_open"), dt) then return end
 	trunk_leave()
-	if not T or not T.left then return end
-	T.left = false
 	pcall(ncall, "VEHICLE::SET_VEHICLE_DOOR_OPEN", "h,i32,b,b->", A.car, 5, false, false)
-	Trunk.open[A.car] = 12.0
-	local most = math.clamp(math.floor(tonumber(CFG.cruiser_trunk_zombix) or 1), 0, 5)
-	local ok, got = pcall(ncall, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32->i32", player(), Trunk.zombix, most)
-	if LOGS then state_say(string.format("trunk: searched, %d Zombix given: %s, the game says %s", most, tostring(ok), tostring(got))) end
-	Notice.show(ok and got ~= 0 and got ~= false and "trunk_zombix" or "trunk_empty")
+	Trunk.open[A.car] = { t = 0.0, had = zombix() }
 end)
 -- THE SEARCHLIGHT OF OUR HELICOPTER (reported by the user, build .264). The game's own, given to its pilot: he aims it. Switched on when it is dark, off by day; asked every 3 seconds, told only when it
 -- is not as it should be. Headlights of our cruisers are NOT here: the game's drivers switch them on at night by themselves.
@@ -1419,11 +1542,28 @@ Core.each_frame(function(dt: number)
 			H.lamp_t = (H.lamp_t or 1.0) - dt
 			if H.lamp_t > 0.0 then continue end
 			H.lamp_t = 3.0
+			-- its searchlight is a part of this helicopter ("Searchlight Heli 1", Kerosene, data/vehicle_parts.txt); only some of the police versions have it on (vise.log of build .265: yes, no, no)
+			H.lamp_n = (H.lamp_n or 0) + 1
+			if H.lamp_n <= 3 then pcall(ncall, "VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE", "h,u32,b->", H.vehicle, 0x4B4B5159, false) end
 			local hour = tonumber(nat({ "CLOCK::GET_CLOCK_HOURS", "->i32" })) or 12
 			local dark = hour >= 20 or hour < 6
 			local ok, on = pcall(ncall, "VEHICLE::IS_VEHICLE_SEARCHLIGHT_ON", "h->b", H.vehicle)
 			if ok and (on == true) ~= dark then pcall(ncall, "VEHICLE::SET_VEHICLE_SEARCHLIGHT", "h,b,b,b->", H.vehicle, dark, true, false) end
-			if dark and not H.lamp_said then
+			-- POINTED AT HER (reported by the user, build .265): the pilot aims it at whom he chases. On our own way he had only the order to circle, so he gets the game's chase order as well, again every
+			-- 15 seconds; where it flies is still decided in Squad.heli_follow
+			if H.flight_mode == "follow" then
+				H.aim_t = (H.aim_t or 99.0) + 3.0
+				local her = player()
+				if her and (H.aim_t >= 15.0 or H.aim_at ~= her) then
+					H.aim_t, H.aim_at = 0.0, her
+					local okc, why = pcall(ncall, Squad.N_TASK_HELI_CHASE[1], Squad.N_TASK_HELI_CHASE[2], H.pilot, her, 0.0, -30.0, 45.0)
+					if not H.aim_said then
+						H.aim_said = true
+						if LOGS then log_("helicopter: the pilot chases her, his searchlight goes with him: " .. (okc and "accepted" or tostring(why))) end
+					end
+				end
+			else H.aim_at = nil end
+			if dark and H.lamp_n >= 3 and not H.lamp_said then
 				H.lamp_said = true
 				local _, has = pcall(ncall, "VEHICLE::_DOES_VEHICLE_HAVE_A_SEARCHLIGHT", "h->b", H.vehicle)
 				if LOGS then log_(string.format("helicopter: it is dark (%d h), searchlight built in: %s, on: %s", hour, tostring(has), tostring(on))) end

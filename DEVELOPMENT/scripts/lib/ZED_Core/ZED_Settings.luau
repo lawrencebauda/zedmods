@@ -325,7 +325,7 @@ return {
 		big_bag = true, -- BIG BANK: the vault's money takes less room in your bag and one press takes a whole pile (needs plugins/ZED_DLC.asi); false = the bag is full after a few bundles and the game gives you a new one
 		big_bag_max = 140000, -- BIG BANK: dollars from the vault until a bag counts as full (one pile is 20000). Bank Heist Mod has tried 140000; more is not tested
 		big_star_cap = 5, -- BIG BANK: never more than this many stars for robbing it ... (1 to 5; 0 = no limit)
-		big_star_cap_minutes = 15.0, -- ... until you have had that many for this many minutes; then the limit goes and the game decides, 6 stars as well. Losing all your stars ends it too
+		big_star_cap_minutes = 30.0, -- ... until you have had that many for this many minutes; then the limit goes and the game decides, 6 stars as well. Losing all your stars ends it too
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_zone_seen = true, -- BIG BANK: inside its red zone your stars stay lit, on the roof and underground as well: no shaded search phase until you leave the circle. false = the game decides
 		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
@@ -408,10 +408,11 @@ return {
 		cruiser_damaged_engine = true, -- a damaged or bent cruiser loses power, more and more, until its engine dies; false = never
 		cruiser_engine_fails_at = 0.15, -- its engine dies when so much of it is left (1 = new, 0 = only when the game kills it); the officers get out
 		cruiser_trunk_cargo = true, -- police cargo in the trunk of every DQ cruiser, one of the sets the game has for this car
-		cruiser_trunk_zombix = 1, -- and this many Zombix in it: stand behind the car while nobody sits at its wheel and search the trunk, once per car (0 = none, at most 5)
-		cruiser_stolen_nerf = true, -- a cruiser YOU are in (stolen, also with your partner at the wheel) loses the police tuning: no extra power, no extra pull. It stays bulletproof and keeps its spike strips; false = as fast as theirs
+		cruiser_trunk_zombix = 1, -- and this many Zombix lying in it: open the trunk behind the car while nobody sits at its wheel and take them like anything else in the game (0 = none, at most 5)
+		cruiser_stolen_nerf = true, -- a cruiser YOU are in (stolen, also with your partner at the wheel) drives by the numbers below instead of the police tuning. It stays bulletproof and keeps its spike strips; false = as fast as theirs
 		cruiser_stolen_parts = true, -- ... but it gets the best performance parts the game's own mod shop has for it: engine, gearbox, air intake, handling and tire grip; false = the parts it came with
-		cruiser_stolen_speed = 0, -- ... and its top speed in km/h, never faster: 0 = what the game itself gives for this car with those parts, 180 = at most 180 (0 to 400)
+		cruiser_stolen_speed = 288, -- ... and its top speed in km/h, never faster: 288 = Andrew Node's Thrax, upgraded (9.1 of 10 in the game's rating); 0 = what the game itself gives for this car with those parts (0 to 400)
+		cruiser_stolen_pull = 1.1, -- ... and how much stronger it pulls than a Buffalo with those parts: 1.1 = about the Thrax (9.3 of 10), 0 = not at all (0 to 3)
 		cruiser_stolen_power = 0.0, -- ... its power then, in percent more or less than an ordinary Buffalo: 0 = ordinary, -30 = weaker, 60 = what their officers have at least (-90 to 100)
 		cruiser_crash_own_drivers = false, -- false = crashes only damage a cruiser YOU drive; their own drivers lose no engine and keep catching up after a bump. true = theirs take it too
 		cruiser_crash_damage = 1.0, -- how much of its engine a crash costs a cruiser, by how hard it was: 0 = only what the game takes, 2 = double (0 to 10). At 1: 72 km/h lost = a third
@@ -531,6 +532,7 @@ return {
 		zone_big_helicopter_icon_size = 1.5, -- BIG BANK only: size of its icon on the minimap, 1 = like the officers. It only shows while it is after you
 		zone_big_helicopter_range_feet = 600.0, -- BIG BANK only: from how far its two gunners shoot
 		zone_big_helicopter_gunners = 2, -- BIG BANK only: officers with an FF-50 in the back of the helicopter (0 to 2). Aim and time between shots: zone_big_ff50_*
+		zone_big_helicopter_gunner_again = 30.0, -- BIG BANK only: seconds until a fallen gunner is replaced while the helicopter flies; 0 = never
 		zone_big_helicopter_damage = 45, -- BIG BANK only: damage of their shots (the game does not let passengers shoot this rifle, the mod does it for them)
 		zone_big_helicopter_altitude = 75.0, -- BIG BANK only: how high above the street it patrols (55 to 200). The roof is about 50 m high; lower than that it flew into the building
 		zone_big_helicopter_delay = 15.0, -- BIG BANK only: seconds after its alarm until our helicopter comes; 0 = at once

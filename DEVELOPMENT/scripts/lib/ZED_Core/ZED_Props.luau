@@ -56,6 +56,10 @@ N.IS_MISSION_ENT = { "0xB24B442EEC7E6F09", "h->b" }
 function Props.is(model: any, key: string): boolean return "0x" .. string.upper(string.sub(tostring(model), 3)) == key end
 function Props.want(key: string): () nat(N.REQ_MODEL, key, false) end
 function Props.loaded(key: string): boolean return nat(N.MODEL_LOADED, key) == true end
+function Props.valid(key: string): boolean -- does the game have a model with this key?
+	local ok, is = pcall(vise.native.call, "STREAMING::IS_MODEL_VALID", "u64->b", key)
+	return ok and is == true
+end
 function Props.load(key: string, frames: number?): boolean
 	Props.want(key)
 	for _ = 1, frames or 90 do

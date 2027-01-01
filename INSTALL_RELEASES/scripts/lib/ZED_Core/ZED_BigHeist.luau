@@ -72,7 +72,7 @@ function SLOW.lift_tick(ped, x: number, y: number, z: number, dt: number): ()
 		local card = SLOW.cards.have.card1 == true or SLOW.cards.have.card2 == true
 		if inside then
 			if L.set ~= card then SLOW.lift_floors(card) end
-			if not card and not L.nag then L.nag = true Notice.show("security_needed") end
+			if not L.nag then L.nag = true Notice.show("security_needed") end
 		elseif L.set == false and card then
 			SLOW.lift_floors(true)
 		end
