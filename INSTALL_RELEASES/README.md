@@ -17,11 +17,11 @@ Yasmani's shop is story-gated. You must reach the required story progression bef
 
 ### Player-ready package: [INSTALL_RELEASES folder](https://github.com/lawrencebauda/zedmods/tree/main/INSTALL_RELEASES)
 
-This folder is the current player build: **2027-01-01.254**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
+This folder is the current player build: **2027-01-01.255**. The old [RELEASE page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) is build **229** and is not the current package.
 
 **You do not need to compile anything.** Use only the contents of INSTALL_RELEASES, not the development files.
 
-**Downloading build 254 right now:** the old RELEASE page still has build 229, and a standalone build 254 ZIP has not been attached to a release yet. Until the new ZIP is published, open the repository's green **Code** menu, choose **Download ZIP**, extract the repository, and use only the INSTALL_RELEASES folder inside it. Copy that folder's scripts and plugins contents into the matching VISE folders. Do not install the repository root or DEVELOPMENT.
+**Downloading build 255 right now:** the old RELEASE page still has build 229, and a standalone build 255 ZIP has not been attached to a release yet. Until the new ZIP is published, open the repository's green **Code** menu, choose **Download ZIP**, extract the repository, and use only the INSTALL_RELEASES folder inside it. Copy that folder's scripts and plugins contents into the matching VISE folders. Do not install the repository root or DEVELOPMENT.
 
 1. **Install VISE first**, if you have not already. Get it from [github.com/letilav0/VISE](https://github.com/letilav0/VISE) and follow its installation steps. ZED_BankHeist cannot run without it.
 2. **Find your VISE folder.** It is the folder with vise.ini and the scripts and plugins folders next to your VISE-enabled launcher's executable.
@@ -108,7 +108,7 @@ The mod uses the game's own cars, characters, props, animations, notifications, 
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.254**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.255**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -136,8 +136,9 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 251–254 pursuit and gameplay refinements
+### Build 251–255 pursuit and gameplay refinements
 - Build 254 made spike strips stronger: tyres **blow out down to the rim** instead of only going flat (`spikes_blow_tyres`).
+- Build 255: only the tyres that actually roll over a strip blow out, for other cars as well, so they can steer around yours.
 - Build 251 improved police support against very fast vehicles, with catch-up support from as far as **500 metres** when you are travelling at **160 km/h or faster**.
 - Build 251 brought the spike-strip drop point closer: approximately **7–20 metres ahead**, adjusted according to your speed.
 - Build 251 limited how long staring at a cruiser can hold it back to **2 seconds**.
