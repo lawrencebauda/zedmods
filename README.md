@@ -20,7 +20,7 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
 1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
 2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
-3. Download the repository ZIP from the green **Code** menu → **Download ZIP**, extract it, and open the `INSTALL_RELEASES` folder inside it. Copy the contents of its `scripts` and `plugins` folders into the matching folders in your VISE folder:
+3. Download **`ZED_MOD.zip` only from the official [GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases)**. Verify its SHA-256 using the value below before extracting it. Copy the ZIP's `scripts` and `plugins` folder contents into the matching folders in your VISE folder:
 
    | From the ZIP | Into your launcher's folder |
    | :--- | :--- |
@@ -300,7 +300,7 @@ If one of these matters to you, the original is the better choice:
 1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
    check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
-3. Pack the folder `INSTALL_RELEASES` as `INSTALL_RELEASES.zip` and put its SHA-256 into this README, `docs/README_RELEASE.md` and `docs/RELEASE_NOTES.md`.
+3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256 and update the prominent checksum and download-safety warning in this README, `INSTALL_RELEASES/README.md`, and `docs/RELEASE_BODY_2027-01-01.255.md`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
 
 Nothing is obfuscated, in neither folder.
