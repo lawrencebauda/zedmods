@@ -66,6 +66,7 @@ Each small-bank vault uses one drill charge. The Big One requires a breaching ch
 - Use the security PC to disable the cameras and gain **80 seconds** before the alarm by default.
 - Drill the vault, collect the cash, and escape.
 - Customers, tellers, guards, and witnesses react to what happens.
+- Your inactive story partner (Jason or Lucia) is not treated as a customer or a witness, and is not evacuated with the crowd.
 - A red zone stays around the robbery scene for **5 minutes** by default.
 - You can rob the same bank again after its **5-minute** cooldown.
 - A clean getaway without a wanted level contributes to the game's **Professional** criminal-profile progress.
@@ -76,6 +77,7 @@ Only **Lucia** can drill with the default settings.
 The **Sinfrontera National Bank** is a much larger robbery, with guards, security systems, card access, a server room, and a vault in the basement.
 
 - Find the security card to open many of the locked doors.
+- Customers, staff, and guards are placed out of sight or behind walls and floors, so they do not pop into view or disappear while you are looking at them.
 - Reach the roof and work through the alarm-control puzzle.
 - Find the blank card and prepare the server card at the bank's computer.
 - Reach the server room and deal with the security recordings.
@@ -97,7 +99,7 @@ The mod adds its own **Tactical Response Unit (TRU)** on top of the game's polic
 - The Big One helicopter can follow you in a vehicle chase and may return after it is shot down.
 - You can escape. At small banks, reinforcements stop once the wanted level is cleared. At the Big One, the extended hunt continues until you lose your stars.
 
-**Cruiser durability:** their vehicles are resistant to bullets. A collision does not permanently stop a cruiser driven by its own officer; it can recover and continue pursuing. A cruiser you drive yourself can take crash damage.
+**Cruiser durability:** their vehicles are resistant to bullets. By default, a collision damages only a TRU cruiser you drive yourself. A cruiser driven by its own officer keeps its engine and can continue catching up after a collision. Set `cruiser_crash_own_drivers = true` to restore the older crash-damage behavior.
 
 **Steal a TRU cruiser:** its spike strips become available to you. Press **B** to deploy one. Each cruiser carries **3** by default.
 
@@ -114,12 +116,14 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Door and card access was refined, including corrected security-card requirements for specific doors and readers on both sides where needed.
 - Rooftop and basement detection and guard behavior were improved. Officers can use the elevator to reach the roof, and the basement remains part of the active response.
 - The Big One robbery is protected from pushing the game's criminal profile into **Irredeemable**.
+- Build 242 improved how the Big One's customers, staff, and guards appear: they are placed out of sight or behind walls and floors, rather than popping into view or disappearing in front of you.
+- Build 248 keeps your inactive story partner (Jason or Lucia) out of civilian evacuation and witness detection.
 
 ### Police response and pursuits
 - The response flow has been refined so officers and their partners can return to their cruisers and evacuate when a robbery scene ends.
 - Officers who are wounded or incapacitated are handled more carefully instead of continuing to receive inappropriate movement orders.
 - The Big One response escalates when you stay at the bank. Officers push in rather than allowing you to remain safely camped outside or inside indefinitely.
-- Cruisers can recover after crashes and continue pursuing you.
+- Build 250 changed crash behavior: by default, only a cruiser you drive yourself takes crash damage. Officer-driven cruisers keep their engine and can continue catching up after a collision. The `cruiser_crash_own_drivers` setting can restore the older behavior.
 - At the eight small banks, reaching **5 stars** can bring another cruiser every **30 seconds**, provided you have not already escaped the first chase. Since build 252, this follow-up group is capped at **3 active cruisers**; another one is sent only when one of those three is no longer active.
 - From **160 km/h**, fast vehicles can receive catch-up support from as far as **500 metres** behind you, with shorter recovery breaks.
 - Staring at a cruiser holds it back for only **2 seconds**. Briefly looking away and back does not repeatedly restart that delay.
@@ -191,6 +195,8 @@ The menu is separated into categories:
 | zone_helicopter_enabled | true | Enable or disable the response helicopter |
 | zone_fast_from | 160 | Speed threshold for fast-car catch-up support, in km/h |
 | zone_fast_distance | 500 | Maximum fast-car catch-up distance, in metres |
+| cruiser_crash_damage | 1.0 | Crash-damage multiplier for a TRU cruiser you drive yourself |
+| cruiser_crash_own_drivers | false | Set to true to let collisions damage officer-driven TRU cruisers too, restoring the older behavior |
 
 The settings file also contains options for ramming, PIT manoeuvres, spike strips, flash grenades, officer behavior, Big One escalation, sounds, and performance.
 
