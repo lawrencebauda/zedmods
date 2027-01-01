@@ -55,7 +55,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.278**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.279**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -84,7 +84,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 278: Renzu (in this folder, not in the published ZIP yet)
+### Build 279: Renzu (in this folder, not in the published ZIP yet)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). Shoot and you hear what he thinks of it, from all around you (`renzu_voice`, `renzu_voice_8d`).
 - You can open and close the trunk of his car (`renzu_trunk`). Its glass is bulletproof.

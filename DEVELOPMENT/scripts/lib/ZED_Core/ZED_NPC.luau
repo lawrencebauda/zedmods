@@ -2063,6 +2063,7 @@ function NPC.renzu_drop(why: string): ()
 	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
+	Z.talk = nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
@@ -2429,20 +2430,38 @@ local function renzu_attack(Z: any, her: any): ()
 	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	Z.order = 3.0
 end
--- WHAT HE SAYS: the voice is a recording (ZED_Sounds), heard from him; the words are the game's own subtitle (VISE::_SHOW_SUBTITLE), at the bottom like for everybody else. One more line: add it here.
+-- WHAT HE SAYS, by category (wished by the owner, build .279): one category for one scenario, and ALL its lines are said, one after the other. An empty one = he says nothing then.
+-- A new line: the recording into ZED_Sounds (mono), python3 dev/make_echo.py for its echoes, and here { file, text = the words of the subtitle, length = seconds of the recording }.
 NPC.RENZU_LINES = {
-	["she shot at him"] = { -- in turns
-		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", seconds = 2.5 },
-		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", seconds = 2.5 },
+	shot = { -- she shoots at him or his car
+		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4 },
+		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", length = 1.3 },
 	},
+	punched = {}, -- she punches him or his car
+	bombed = {}, -- a blast at his car
+	burned = {}, -- fire at his car, a molotov
+	killed = {}, -- his punch has killed her
+	back = {}, -- he sits in his car again
 } :: any
+local PAUSE = 0.35 -- seconds between two lines
+local CATEGORY: { [string]: string } = { ["she shot at him"] = "shot", ["she punched him"] = "punched", ["she punched his car"] = "punched", ["a blast at his car"] = "bombed", ["fire at his car"] = "burned" }
 -- the shop behind him and the other side of the street, both run north to south: the x of each front
 local FRONTS = { { file = "_WALL", x = -1212.5, loud = 0.4 }, { file = "_STREET", x = -1188.0, loud = 0.45 } }
-function NPC.renzu_say(Z: any, why: string, d: number): ()
-	local lines = NPC.RENZU_LINES[why]
-	if not lines or CFG.renzu_voice == false then return end
-	Z.line = (Z.line or 0) % #lines + 1
-	local q, him = lines[Z.line], Z.ped
+function NPC.renzu_say(Z: any, category: string): () -- starts a category; what he was saying before is over
+	local lines = NPC.RENZU_LINES[category]
+	if not lines or #lines == 0 or CFG.renzu_voice == false then return end
+	Z.talk = { name = category, lines = lines, i = 0, t = 0.0 }
+end
+function NPC.renzu_talk(Z: any, d: number, dt: number): () -- every frame: the next line, once the one before is over
+	local T, him = Z.talk, Z.ped
+	if not T then return end
+	T.t -= dt
+	if T.t > 0 then return end
+	T.i += 1
+	local q = T.lines[T.i]
+	if not q or not there(him) then Z.talk = nil return end
+	T.t = q.length + PAUSE
+	-- the voice is heard from him, the words are the game's own subtitle (VISE::_SHOW_SUBTITLE), at the bottom like for everybody else
 	local heard = require("ZED_Core/ZED_Sound").voice(q.file, function()
 		if not there(him) then return nil end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
@@ -2452,8 +2471,8 @@ function NPC.renzu_say(Z: any, why: string, d: number): ()
 	local red = tostring(CFG.renzu_name_color or "")
 	local name = red ~= "" and red .. "Renzu:~s~" or "Renzu:" -- ~s~ = back to the usual colour. Not proven for subtitles: shows the game the signs themselves, renzu_name_color = ""
 	local shown = nil
-	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor(q.seconds * 1000)) end
-	if LOGS then log_(string.format("Renzu: says \"%s\", sound: %s, subtitle: %s", q.text, tostring(heard), tostring(shown))) end
+	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor((q.length + PAUSE) * 1000)) end
+	if LOGS then log_(string.format("Renzu: says \"%s\" (%s, %d of %d), sound: %s, subtitle: %s", q.text, T.name, T.i, #T.lines, tostring(heard), tostring(shown))) end
 end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
 	if LOGS then log_("Renzu: " .. why .. ", he gets out") end
@@ -2488,6 +2507,7 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 		if CFG.renzu_one_punch ~= false and apart < 3.0 and rz("0xEEBC537984918413", "h,h,b,b->b", her, Z.ped, true, false) == true then -- ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY
 			if LOGS then log_("Renzu: his punch landed, she is dead") end
 			rz("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", her, 0, Z.ped, false, false)
+			NPC.renzu_say(Z, "killed")
 			return
 		end
 		Z.gone = (d > AWAY or apart > AWAY) and Z.gone + dt or 0.0
@@ -2516,6 +2536,7 @@ function STEP.back(Z: any, L: any, dt: number): ()
 	if sits then
 		Z.state, Z.calm, Z.shot = "there", 0.0, 0.0
 		NPC.renzu_safe()
+		NPC.renzu_say(Z, "back")
 		if LOGS then log_("Renzu: he sits in his car again") end
 	elseif Z.order <= 0 then
 		Z.order = 10.0
@@ -2596,6 +2617,7 @@ function NPC.renzu_tick(dt: number): ()
 	local d = dist(x, y, z, Z.at.x, Z.at.y, Z.at.z)
 	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
+	NPC.renzu_talk(Z, d, dt)
 	STEP[Z.state](Z, L, dt, d, her)
 	if not Z.spot or not Z.car or not Z.ped or Z.state == "none" then return end
 	-- she cannot get in, whatever she tries
@@ -2614,7 +2636,7 @@ function NPC.renzu_tick(dt: number): ()
 			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
 			if why then
 				NPC.renzu_angry(Z, her, why)
-				NPC.renzu_say(Z, why, d)
+				NPC.renzu_say(Z, CATEGORY[why] or "")
 				return
 			end
 		end

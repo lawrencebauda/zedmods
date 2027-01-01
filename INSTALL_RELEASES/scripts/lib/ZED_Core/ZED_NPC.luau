@@ -1902,6 +1902,7 @@ function NPC.renzu_drop(why: string): ()
 	
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
+	Z.talk = nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 
@@ -2258,18 +2259,35 @@ local function renzu_attack(Z: any, her: any): ()
 end
 
 NPC.RENZU_LINES = {
-	["she shot at him"] = {
-		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", seconds = 2.5 },
-		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", seconds = 2.5 },
+	shot = {
+		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4 },
+		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", length = 1.3 },
 	},
+	punched = {},
+	bombed = {},
+	burned = {},
+	killed = {},
+	back = {},
 } :: any
+local PAUSE = 0.35
+local CATEGORY: { [string]: string } = { ["she shot at him"] = "shot", ["she punched him"] = "punched", ["she punched his car"] = "punched", ["a blast at his car"] = "bombed", ["fire at his car"] = "burned" }
 
 local FRONTS = { { file = "_WALL", x = -1212.5, loud = 0.4 }, { file = "_STREET", x = -1188.0, loud = 0.45 } }
-function NPC.renzu_say(Z: any, why: string, d: number): ()
-	local lines = NPC.RENZU_LINES[why]
-	if not lines or CFG.renzu_voice == false then return end
-	Z.line = (Z.line or 0) % #lines + 1
-	local q, him = lines[Z.line], Z.ped
+function NPC.renzu_say(Z: any, category: string): ()
+	local lines = NPC.RENZU_LINES[category]
+	if not lines or #lines == 0 or CFG.renzu_voice == false then return end
+	Z.talk = { name = category, lines = lines, i = 0, t = 0.0 }
+end
+function NPC.renzu_talk(Z: any, d: number, dt: number): ()
+	local T, him = Z.talk, Z.ped
+	if not T then return end
+	T.t -= dt
+	if T.t > 0 then return end
+	T.i += 1
+	local q = T.lines[T.i]
+	if not q or not there(him) then Z.talk = nil return end
+	T.t = q.length + PAUSE
+
 	local heard = require("ZED_Core/ZED_Sound").voice(q.file, function()
 		if not there(him) then return nil end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
@@ -2279,7 +2297,7 @@ function NPC.renzu_say(Z: any, why: string, d: number): ()
 	local red = tostring(CFG.renzu_name_color or "")
 	local name = red ~= "" and red .. "Renzu:~s~" or "Renzu:"
 	local shown = nil
-	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor(q.seconds * 1000)) end
+	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring(name .. " " .. q.text .. "\0"), math.floor((q.length + PAUSE) * 1000)) end
 	
 end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
@@ -2315,6 +2333,7 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 		if CFG.renzu_one_punch ~= false and apart < 3.0 and rz("0xEEBC537984918413", "h,h,b,b->b", her, Z.ped, true, false) == true then
 			
 			rz("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", her, 0, Z.ped, false, false)
+			NPC.renzu_say(Z, "killed")
 			return
 		end
 		Z.gone = (d > AWAY or apart > AWAY) and Z.gone + dt or 0.0
@@ -2343,6 +2362,7 @@ function STEP.back(Z: any, L: any, dt: number): ()
 	if sits then
 		Z.state, Z.calm, Z.shot = "there", 0.0, 0.0
 		NPC.renzu_safe()
+		NPC.renzu_say(Z, "back")
 		
 	elseif Z.order <= 0 then
 		Z.order = 10.0
@@ -2422,6 +2442,7 @@ function NPC.renzu_tick(dt: number): ()
 	local d = dist(x, y, z, Z.at.x, Z.at.y, Z.at.z)
 	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
+	NPC.renzu_talk(Z, d, dt)
 	STEP[Z.state](Z, L, dt, d, her)
 	if not Z.spot or not Z.car or not Z.ped or Z.state == "none" then return end
 
@@ -2440,7 +2461,7 @@ function NPC.renzu_tick(dt: number): ()
 			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
 			if why then
 				NPC.renzu_angry(Z, her, why)
-				NPC.renzu_say(Z, why, d)
+				NPC.renzu_say(Z, CATEGORY[why] or "")
 				return
 			end
 		end
