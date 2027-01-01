@@ -551,6 +551,8 @@ return {
 		locker_gems = 0.8,
 		pro_points_big = 10,
 		big_closed_days = 3,
+		big_close_distance = 150.0,
+		big_close_alarm = true,
 		language_key = "F10",
 		music_key = "F11",
 		music_select_key = "F12",

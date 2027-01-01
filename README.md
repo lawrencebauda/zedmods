@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 256 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 257 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -127,7 +127,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - With any bank card the garage door is unlocked. It stays shut until you use its switch.
 - Blowing the last door before the vault open sets off the alarm at once.
 - Its red zone stays for 10 minutes, and your stars stay as long as you are within 300 metres of it.
-- Afterwards the bank stays closed for 3 game days.
+- Once you are away, the bank is **closed for 3 game days**: nobody in it, no cards, no money. That also goes when only its alarm rang. The police chase goes on.
 
 ## Police
 Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ or death squad.

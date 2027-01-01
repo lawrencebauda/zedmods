@@ -269,6 +269,13 @@ function SLOW.door_free(id: string): ()
 	-- does nothing. Adapted (changed) from Bank Heist Mod v1.1.0 by SIEMIPIER (gar_free).
 	nat(N.DOOR_FLAGS, id, true, (rule.button or rule.prompt) and 0x380001 or 1, 0, 0)
 end
+function SLOW.door_back(id: string, was_locked: boolean): () -- given back to the game, as it had it
+	if was_locked then
+		nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+		nat(N.DOOR_LOCK_STATE, id, 1)
+		nat(N.DOOR_FLAGS, id, true, 1, 1, 0) -- plain lock, nothing else asked for
+	else SLOW.door_free(id) end
+end
 -- Once after every start or hot reload: brings all doors near the player to what the settings say, in this very frame.
 function SLOW.door_apply(x: number, y: number, z: number): ()
 	local C = SLOW.cards
@@ -288,11 +295,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 	end
 	for id, was_locked in table.clone(SLOW.HOT.nat) do
 		if not held[id] then
-			if was_locked then
-				nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
-				nat(N.DOOR_LOCK_STATE, id, 1)
-				nat(N.DOOR_FLAGS, id, true, 1, 1, 0) -- given back to the game: plain lock, nothing else asked for
-			else SLOW.door_free(id) end
+			SLOW.door_back(id, was_locked)
 			SLOW.HOT.nat[id] = nil
 		end
 	end

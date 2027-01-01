@@ -238,6 +238,13 @@ function SLOW.door_free(id: string): ()
 
 	nat(N.DOOR_FLAGS, id, true, (rule.button or rule.prompt) and 0x380001 or 1, 0, 0)
 end
+function SLOW.door_back(id: string, was_locked: boolean): ()
+	if was_locked then
+		nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
+		nat(N.DOOR_LOCK_STATE, id, 1)
+		nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
+	else SLOW.door_free(id) end
+end
 
 function SLOW.door_apply(x: number, y: number, z: number): ()
 	local C = SLOW.cards
@@ -257,11 +264,7 @@ function SLOW.door_apply(x: number, y: number, z: number): ()
 	end
 	for id, was_locked in table.clone(SLOW.HOT.nat) do
 		if not held[id] then
-			if was_locked then
-				nat(N.DOOR_SET_RATIO, id, 0.0, false, 2)
-				nat(N.DOOR_LOCK_STATE, id, 1)
-				nat(N.DOOR_FLAGS, id, true, 1, 1, 0)
-			else SLOW.door_free(id) end
+			SLOW.door_back(id, was_locked)
 			SLOW.HOT.nat[id] = nil
 		end
 	end

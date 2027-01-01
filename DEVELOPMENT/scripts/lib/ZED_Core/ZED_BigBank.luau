@@ -181,6 +181,7 @@ function SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 	local inside = came and (SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and Core.SLOW.indoors(ped))
 	if came then if LOGS then log_(string.format("her first stars (%d) at %.1f, %.1f, %.1f: %s", w, x, y, z, inside and "in the bank, alarm" or "outside, no alarm of ours")) end end
 	if inside then
+		SLOW.REST.rang = true
 		if NPC.CROWD.react and not SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 		else DeathSquad.big_alarm("the game gave her stars in the bank") end
 	end
@@ -236,7 +237,7 @@ function SLOW.big_away(): ()
 end
 function SLOW.rest_end(reason: string): ()
 	local V = SLOW.REST
-	V.at, V.closed, V.away, V.rewarded = nil, false, nil, false
+	V.at, V.closed, V.away, V.rewarded, V.robbed, V.rang = nil, false, nil, false, nil, nil
 	SLOW.NAT.got, SLOW.NAT.base = 0, nil
 	SLOW.up_open = nil
 	SLOW.vm_done, SLOW.vm_took, SLOW.vm_chk, SLOW.vm_lost_n = {}, {}, {}, {}
@@ -250,10 +251,70 @@ function SLOW.rest_end(reason: string): ()
 	end
 	if SLOW.fill_clear then pcall(SLOW.fill_clear) end
 end
+-- HIT = CLOSED (wished by the user, build .257). Up to .256 only a pile of money that the mod had booked closed the bank: with stars, the vault blown and a chase behind her she came back and
+-- everybody stood there again as if nothing had happened. Now: once she has robbed it, or its alarm has rung, and she is further away than big_close_distance, it is closed for
+-- big_closed_days. Then our whole bank goes (SLOW.big_drop): people, cards, money, readers, prompts, our hold on the doors; tick() runs nothing of it. What stays is what hunts her: our
+-- officers, cruisers, helicopter, red zone, countdown and stars. They live in ZED_DeathSquad.luau and the zone list, not in here.
+--   V.robbed = money taken or the vault blown      V.rang = the alarm rang, or the game gave her stars in there
+function SLOW.big_hit(): ()
+	local V = SLOW.REST
+	if V.at then return end
+	V.robbed = V.robbed or next(SLOW.vm_took) ~= nil or (SLOW.NAT.got or 0) > 0 or SLOW.BANG ~= nil and SLOW.BANG.blown == true
+	V.rang = V.rang or NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
+	if V.rang and not V.robbed then -- she died in there with nothing: she may try again
+		local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", Core.player())
+		if ok and dead == true then V.rang = nil end
+	end
+end
+function SLOW.big_drop(ped: any): ()
+	SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+	Core.SLOW.big_puzzle = false
+	for name in table.clone(NPC.CROWD and NPC.CROWD.live or {}) do pcall(NPC.drop, name) end
+	for kind in SLOW.CARD_KIND or {} do pcall(SLOW.card_drop, kind) end
+	if SLOW.vm_spots and SLOW.vm_base then
+		for _, spot in SLOW.vm_spots() do
+			if SLOW.vm_base[spot.id] then pcall(SLOW.vm_wipe, ped, spot) end
+		end
+	end
+	pcall(SLOW.place_end) -- not left standing at a PC
+	pcall(SLOW.bang_remove, ped)
+	for _, pad in SLOW.cards and SLOW.cards.pad or {} do
+		pcall(SLOW.kill, pad.copy)
+		pad.copy, pad.copy_key = nil, nil
+		pcall(SLOW.keypad_show, ped, pad, true)
+	end
+	if SLOW.LIFT and SLOW.LIFT.set == false then pcall(SLOW.lift_floors, true) end
+	-- what of the game's was only out of sight comes back
+	for e in pairs(SLOW.HID) do
+		if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
+			Props.show(e, true)
+			Props.solid(e, true)
+		end
+	end
+	table.clear(SLOW.HID)
+	pcall(SLOW.song_stop)
+	pcall(SLOW.fill_clear)
+	for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
+end
+local function shut_down(): () -- closed from now on
+	local ped = Core.player()
+	if not ped then return end
+	SLOW.big_drop(ped)
+	pcall(SLOW.big_fresh, "robbed, the bank is closed")
+	-- every door the mod held goes back to the game, shut; taken over again, as the settings say, when it opens
+	local n = 0
+	for id, was_locked in pairs(table.clone(SLOW.HOT.nat)) do
+		pcall(SLOW.door_back, id, was_locked)
+		SLOW.HOT.nat[id] = nil
+		n += 1
+	end
+	SLOW.cards.applied = nil
+	if LOGS then log_(string.format("closed: people, cards, money and readers are gone, %d doors are the game's again; the police and the red zone go on", n)) end
+end
 function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 	local V = SLOW.REST
-	local now = SLOW.game_minute()
-	if not now then return end
+	V.played = (V.played or 0) + 1
+	local now = SLOW.game_minute() or V.played // 2 + 1 -- the game's clock says nothing: our own, two seconds are a minute there
 	if V.at == nil and not V.read then
 		V.read = true
 		local ok, data = pcall(vise.storage.get, "zed_big_robbed")
@@ -265,19 +326,24 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 			end
 		end
 	end
-	if not V.at and next(SLOW.vm_took) ~= nil and not near then
+	if near then SLOW.big_hit() end
+	if not V.at and (V.robbed or next(SLOW.vm_took) ~= nil or V.rang and CFG.big_close_alarm ~= false) and not near then
+		local robbed = V.robbed == true or next(SLOW.vm_took) ~= nil
 		V.at = now
 		V.clean = V.wiped == true or SLOW.cards.wiped == true
-		V.away, V.rewarded = true, false
+		V.away, V.rewarded = robbed or nil, not robbed -- only the alarm: closed, but no getaway to be counted
+		V.robbed, V.rang = nil, nil
 		SLOW.rest_save()
 		if SLOW.fill_clear then pcall(SLOW.fill_clear) end
-		if LOGS then log_("Big One robbed; bank closed for " .. CFG.big_closed_days .. " in-game days") end
+		if LOGS then log_(string.format("Big One %s; bank closed for %s in-game days", robbed and "robbed" or "alarm, nothing taken", tostring(CFG.big_closed_days))) end
 	end
 	if V.at and now < V.at then SLOW.rest_end("an older save was loaded") end
 	if V.at and now - V.at >= CFG.big_closed_days * 1440 and not near then SLOW.rest_end("the closure period expired") end
 	if near then V.wiped = nil elseif V.at and not V.rewarded then V.away = true end
 	if V.away then SLOW.big_away() end
+	local was = V.closed
 	V.closed = V.at ~= nil
+	if V.closed and not was then shut_down() end
 end
 -- NEVER IRREDEEMABLE FOR ROBBING THIS BANK (wished by the user, build .241): she is at it in the building, in its red zone, and once its alarm rings. The rest, and the escape: ZED_CriminalProfile.luau
 Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
@@ -387,16 +453,16 @@ local function run(label: string, fn: any, ...): boolean
 end
 -- every so many seconds, each at its own moment: never two of them in one frame because they began together
 local LATER = {
-	{ "closed or open", 1.0, 0.0, function(_ped: any, x: number, y: number, z: number): () SLOW.rest_tick(x, y, z, near(x, y, CFG.leave_radius * 2)) end, true }, -- true: also far away
+	{ "closed or open", 1.0, 0.0, function(_ped: any, x: number, y: number, z: number): () SLOW.rest_tick(x, y, z, near(x, y, math.clamp(tonumber(CFG.big_close_distance) or 150.0, 80.0, 600.0))) end, true }, -- true: also far away
 	{ "locked puzzles", 1.0, 0.5, function(_ped: any, x: number, y: number, z: number): () if next(SLOW.TRY) ~= nil then SLOW.try_far(x, y, z) end end, true },
-	{ "free doors", 0.18, 0.1, function(_ped: any, x: number, y: number, z: number): () SLOW.marks_step(x, y, z) end }, -- one door at a time, all of them in 2 s
+	{ "free doors", 0.18, 0.1, function(_ped: any, x: number, y: number, z: number): () SLOW.marks_step(x, y, z) end, false, true }, -- the last true: also while it is closed, it keeps the entrances locked. One door at a time, all of them in 2 s
 	{ "hidden things", 2.0, 0.7, function(ped: any, x: number, y: number, z: number): () SLOW.hide_tick(ped, x, y, z) end },
 	{ "vault money", 2.0, 1.4, function(ped: any, x: number, y: number, z: number): () if not SLOW.vm_adj then SLOW.vm_tick(ped, x, y, z) end end },
 } :: { any }
 for _, J in LATER do J.t = J[2] - J[3] end
-local function later(here: boolean, ped: any, x: number, y: number, z: number, dt: number): ()
+local function later(here: boolean, closed: boolean, ped: any, x: number, y: number, z: number, dt: number): ()
 	for _, J in LATER do
-		if here or J[5] then
+		if here and (not closed or J[6]) or J[5] then
 			J.t += dt
 			if J.t >= J[2] then
 				J.t = 0.0
@@ -442,10 +508,20 @@ local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 	HEIST.calm = if near(x, y, 400.0) then 8.0 else math.max(0.0, HEIST.calm - dt) -- it goes on for 8 s after she is farther than 400 m
 	Core.SLOW.big_ui = near(x, y, 150.0) -- within 150 m: keep our HUD drawing
 	local here = HEIST.calm > 0
-	later(here, ped, x, y, z, dt)
+	later(here, SLOW.REST.closed == true, ped, x, y, z, dt)
 	if not here then
 		Core.SLOW.big_puzzle = false
 		SLOW.CODE.on = false -- far away: nothing of it goes on, its music neither
+		return
+	end
+	if SLOW.REST.closed then -- robbed: nothing of our bank runs any more (SLOW.big_drop), only what closes the vault door behind her
+		Core.SLOW.big_puzzle, SLOW.CODE.on = false, false
+		if SLOW.cards.reshut and near(x, y, 60.0) then
+			SLOW.cards.reshut = nil
+			run("vault door", SLOW.bang_shut, ped)
+			nat(N.DOOR_LOCK_STATE, SLOW.BANG.id, 1)
+		end
+		run("closed notice", SLOW.closed_tip, x, y)
 		return
 	end
 	-- 2. at the bank
@@ -497,34 +573,9 @@ end
 local function unload(cleanup_ped: any?): ()
 	local current_ped = cleanup_ped or Core.player()
 	if current_ped then
-	for name in NPC.CROWD and NPC.CROWD.live or {} do pcall(NPC.drop, name) end
-		for kind in SLOW.CARD_KIND or {} do pcall(SLOW.card_drop, kind) end
-		if SLOW.vm_spots and SLOW.vm_base then
-			for _, spot in SLOW.vm_spots() do
-				if SLOW.vm_base[spot.id] then pcall(SLOW.vm_wipe, current_ped, spot) end
-			end
-		end
-		pcall(SLOW.place_end) -- not left standing at a PC
-		pcall(SLOW.bang_remove, current_ped)
-		for _, pad in SLOW.cards and SLOW.cards.pad or {} do
-			pcall(SLOW.kill, pad.copy)
-			pad.copy, pad.copy_key = nil, nil
-			pcall(SLOW.keypad_show, current_ped, pad, true)
-		end
-		if SLOW.LIFT and SLOW.LIFT.set == false then pcall(SLOW.lift_floors, true) end
+		SLOW.big_drop(current_ped)
 	end
-	-- what of the game's was only out of sight comes back
-	for e in pairs(SLOW.HID) do
-		if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
-			Props.show(e, true)
-			Props.solid(e, true)
-		end
-	end
-	table.clear(SLOW.HID)
-	pcall(SLOW.song_stop)
-	pcall(SLOW.fill_clear)
 	pcall(SLOW.mark_drop)
-	for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
 	save_state()
 	save_kit()
 	if LOGS then log_("people, objects, prompts, music and the mark on the map are cleaned up") end
@@ -542,6 +593,7 @@ Core.SLOW.big_loaded = function(): ()
 	if NPC.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (SLOW.NAT.got or 0) > 0 or SLOW.BANG.blown then
 		SLOW.big_fresh("a save was loaded")
 	end
+	SLOW.REST.robbed, SLOW.REST.rang = nil, nil
 end
 -- what Yasmani's list (ZED_Shop.luau) needs to sell more breaching charges after the first free one
 Core.SLOW.charge_shop = {

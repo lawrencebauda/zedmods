@@ -153,6 +153,7 @@ function SLOW.alarm_stars(ped: any, x: number, y: number, z: number): ()
 	local inside = came and (SLOW.room_near(x, y, z) ~= nil or (x + 960) ^ 2 + (y + 1240) ^ 2 < 1600 and Core.SLOW.indoors(ped))
 
 	if inside then
+		SLOW.REST.rang = true
 		if NPC.CROWD.react and not SLOW.REST.closed then NPC.eye_alarm(ped, "the game gave her stars in the bank", "", nil)
 		else DeathSquad.big_alarm("the game gave her stars in the bank") end
 	end
@@ -207,7 +208,7 @@ function SLOW.big_away(): ()
 end
 function SLOW.rest_end(reason: string): ()
 	local V = SLOW.REST
-	V.at, V.closed, V.away, V.rewarded = nil, false, nil, false
+	V.at, V.closed, V.away, V.rewarded, V.robbed, V.rang = nil, false, nil, false, nil, nil
 	SLOW.NAT.got, SLOW.NAT.base = 0, nil
 	SLOW.up_open = nil
 	SLOW.vm_done, SLOW.vm_took, SLOW.vm_chk, SLOW.vm_lost_n = {}, {}, {}, {}
@@ -221,10 +222,66 @@ function SLOW.rest_end(reason: string): ()
 	end
 	if SLOW.fill_clear then pcall(SLOW.fill_clear) end
 end
+
+function SLOW.big_hit(): ()
+	local V = SLOW.REST
+	if V.at then return end
+	V.robbed = V.robbed or next(SLOW.vm_took) ~= nil or (SLOW.NAT.got or 0) > 0 or SLOW.BANG ~= nil and SLOW.BANG.blown == true
+	V.rang = V.rang or NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
+	if V.rang and not V.robbed then
+		local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", Core.player())
+		if ok and dead == true then V.rang = nil end
+	end
+end
+function SLOW.big_drop(ped: any): ()
+	SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+	Core.SLOW.big_puzzle = false
+	for name in table.clone(NPC.CROWD and NPC.CROWD.live or {}) do pcall(NPC.drop, name) end
+	for kind in SLOW.CARD_KIND or {} do pcall(SLOW.card_drop, kind) end
+	if SLOW.vm_spots and SLOW.vm_base then
+		for _, spot in SLOW.vm_spots() do
+			if SLOW.vm_base[spot.id] then pcall(SLOW.vm_wipe, ped, spot) end
+		end
+	end
+	pcall(SLOW.place_end)
+	pcall(SLOW.bang_remove, ped)
+	for _, pad in SLOW.cards and SLOW.cards.pad or {} do
+		pcall(SLOW.kill, pad.copy)
+		pad.copy, pad.copy_key = nil, nil
+		pcall(SLOW.keypad_show, ped, pad, true)
+	end
+	if SLOW.LIFT and SLOW.LIFT.set == false then pcall(SLOW.lift_floors, true) end
+
+	for e in pairs(SLOW.HID) do
+		if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
+			Props.show(e, true)
+			Props.solid(e, true)
+		end
+	end
+	table.clear(SLOW.HID)
+	pcall(SLOW.song_stop)
+	pcall(SLOW.fill_clear)
+	for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
+end
+local function shut_down(): ()
+	local ped = Core.player()
+	if not ped then return end
+	SLOW.big_drop(ped)
+	pcall(SLOW.big_fresh, "robbed, the bank is closed")
+
+	local n = 0
+	for id, was_locked in pairs(table.clone(SLOW.HOT.nat)) do
+		pcall(SLOW.door_back, id, was_locked)
+		SLOW.HOT.nat[id] = nil
+		n += 1
+	end
+	SLOW.cards.applied = nil
+
+end
 function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 	local V = SLOW.REST
-	local now = SLOW.game_minute()
-	if not now then return end
+	V.played = (V.played or 0) + 1
+	local now = SLOW.game_minute() or V.played // 2 + 1
 	if V.at == nil and not V.read then
 		V.read = true
 		local ok, data = pcall(vise.storage.get, "zed_big_robbed")
@@ -236,10 +293,13 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 			end
 		end
 	end
-	if not V.at and next(SLOW.vm_took) ~= nil and not near then
+	if near then SLOW.big_hit() end
+	if not V.at and (V.robbed or next(SLOW.vm_took) ~= nil or V.rang and CFG.big_close_alarm ~= false) and not near then
+		local robbed = V.robbed == true or next(SLOW.vm_took) ~= nil
 		V.at = now
 		V.clean = V.wiped == true or SLOW.cards.wiped == true
-		V.away, V.rewarded = true, false
+		V.away, V.rewarded = robbed or nil, not robbed
+		V.robbed, V.rang = nil, nil
 		SLOW.rest_save()
 		if SLOW.fill_clear then pcall(SLOW.fill_clear) end
 
@@ -248,7 +308,9 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 	if V.at and now - V.at >= CFG.big_closed_days * 1440 and not near then SLOW.rest_end("the closure period expired") end
 	if near then V.wiped = nil elseif V.at and not V.rewarded then V.away = true end
 	if V.away then SLOW.big_away() end
+	local was = V.closed
 	V.closed = V.at ~= nil
+	if V.closed and not was then shut_down() end
 end
 
 Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
@@ -350,16 +412,16 @@ local function run(label: string, fn: any, ...): boolean
 end
 
 local LATER = {
-	{ "closed or open", 1.0, 0.0, function(_ped: any, x: number, y: number, z: number): () SLOW.rest_tick(x, y, z, near(x, y, CFG.leave_radius * 2)) end, true },
+	{ "closed or open", 1.0, 0.0, function(_ped: any, x: number, y: number, z: number): () SLOW.rest_tick(x, y, z, near(x, y, math.clamp(tonumber(CFG.big_close_distance) or 150.0, 80.0, 600.0))) end, true },
 	{ "locked puzzles", 1.0, 0.5, function(_ped: any, x: number, y: number, z: number): () if next(SLOW.TRY) ~= nil then SLOW.try_far(x, y, z) end end, true },
-	{ "free doors", 0.18, 0.1, function(_ped: any, x: number, y: number, z: number): () SLOW.marks_step(x, y, z) end },
+	{ "free doors", 0.18, 0.1, function(_ped: any, x: number, y: number, z: number): () SLOW.marks_step(x, y, z) end, false, true },
 	{ "hidden things", 2.0, 0.7, function(ped: any, x: number, y: number, z: number): () SLOW.hide_tick(ped, x, y, z) end },
 	{ "vault money", 2.0, 1.4, function(ped: any, x: number, y: number, z: number): () do SLOW.vm_tick(ped, x, y, z) end end },
 } :: { any }
 for _, J in LATER do J.t = J[2] - J[3] end
-local function later(here: boolean, ped: any, x: number, y: number, z: number, dt: number): ()
+local function later(here: boolean, closed: boolean, ped: any, x: number, y: number, z: number, dt: number): ()
 	for _, J in LATER do
-		if here or J[5] then
+		if here and (not closed or J[6]) or J[5] then
 			J.t += dt
 			if J.t >= J[2] then
 				J.t = 0.0
@@ -405,10 +467,20 @@ local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 	HEIST.calm = if near(x, y, 400.0) then 8.0 else math.max(0.0, HEIST.calm - dt)
 	Core.SLOW.big_ui = near(x, y, 150.0)
 	local here = HEIST.calm > 0
-	later(here, ped, x, y, z, dt)
+	later(here, SLOW.REST.closed == true, ped, x, y, z, dt)
 	if not here then
 		Core.SLOW.big_puzzle = false
 		SLOW.CODE.on = false
+		return
+	end
+	if SLOW.REST.closed then
+		Core.SLOW.big_puzzle, SLOW.CODE.on = false, false
+		if SLOW.cards.reshut and near(x, y, 60.0) then
+			SLOW.cards.reshut = nil
+			run("vault door", SLOW.bang_shut, ped)
+			nat(N.DOOR_LOCK_STATE, SLOW.BANG.id, 1)
+		end
+		run("closed notice", SLOW.closed_tip, x, y)
 		return
 	end
 
@@ -458,34 +530,9 @@ end
 local function unload(cleanup_ped: any?): ()
 	local current_ped = cleanup_ped or Core.player()
 	if current_ped then
-	for name in NPC.CROWD and NPC.CROWD.live or {} do pcall(NPC.drop, name) end
-		for kind in SLOW.CARD_KIND or {} do pcall(SLOW.card_drop, kind) end
-		if SLOW.vm_spots and SLOW.vm_base then
-			for _, spot in SLOW.vm_spots() do
-				if SLOW.vm_base[spot.id] then pcall(SLOW.vm_wipe, current_ped, spot) end
-			end
-		end
-		pcall(SLOW.place_end)
-		pcall(SLOW.bang_remove, current_ped)
-		for _, pad in SLOW.cards and SLOW.cards.pad or {} do
-			pcall(SLOW.kill, pad.copy)
-			pad.copy, pad.copy_key = nil, nil
-			pcall(SLOW.keypad_show, current_ped, pad, true)
-		end
-		if SLOW.LIFT and SLOW.LIFT.set == false then pcall(SLOW.lift_floors, true) end
+		SLOW.big_drop(current_ped)
 	end
-
-	for e in pairs(SLOW.HID) do
-		if vise.native.handle_valid(e) and nat(N.ENTITY_EXISTS, e) == true then
-			Props.show(e, true)
-			Props.solid(e, true)
-		end
-	end
-	table.clear(SLOW.HID)
-	pcall(SLOW.song_stop)
-	pcall(SLOW.fill_clear)
 	pcall(SLOW.mark_drop)
-	for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
 	save_state()
 	save_kit()
 
@@ -503,6 +550,7 @@ Core.SLOW.big_loaded = function(): ()
 	if NPC.eye_dirty() or next(C.have) ~= nil or next(C.open) ~= nil or C.alarm_cut or C.wiped or (SLOW.NAT.got or 0) > 0 or SLOW.BANG.blown then
 		SLOW.big_fresh("a save was loaded")
 	end
+	SLOW.REST.robbed, SLOW.REST.rang = nil, nil
 end
 
 Core.SLOW.charge_shop = {

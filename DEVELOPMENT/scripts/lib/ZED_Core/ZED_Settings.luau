@@ -741,6 +741,8 @@ return {
 		locker_gems = 0.8,            -- chance loot is gems
 		pro_points_big = 10,          -- pro points for a clean getaway
 		big_closed_days = 3,          -- in-game days the bank stays closed after a robbery
+		big_close_distance = 150.0,   -- it closes once you are further away from it than this many metres (80 to 600): you robbed it (money taken or the vault blown) or its alarm rang. No people, cards, money or prompts then; the police chase goes on
+		big_close_alarm = true,       -- true = its alarm alone closes it as well, also when you took nothing (not when you died in there); false = only a robbery
 		language_key = "F10",
 		music_key = "F11",
 		music_select_key = "F12",
