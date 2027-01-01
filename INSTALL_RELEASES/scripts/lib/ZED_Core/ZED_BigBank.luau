@@ -211,6 +211,7 @@ function SLOW.rest_end(reason: string): ()
 	V.at, V.closed, V.away, V.rewarded, V.robbed, V.rang = nil, false, nil, false, nil, nil
 	SLOW.NAT.got, SLOW.NAT.base = 0, nil
 	SLOW.up_open = nil
+	SLOW.vm_left = {}
 	SLOW.vm_done, SLOW.vm_took, SLOW.vm_chk, SLOW.vm_lost_n = {}, {}, {}, {}
 	SLOW.rest_save()
 

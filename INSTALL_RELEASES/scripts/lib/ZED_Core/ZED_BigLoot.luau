@@ -28,6 +28,7 @@ function SLOW.stack_save(): ()
 end
 
 SLOW.banked, SLOW.vm_lost, SLOW.vm_lost_n = {} :: any, {} :: any, {} :: any
+SLOW.vm_left = {} :: any
 
 SLOW.vm_way = 1
 function SLOW.vm_block(o: any, on: boolean): ()
@@ -67,7 +68,7 @@ function SLOW.stack_tick(): ()
 	local changed, waits = false, false
 	for i = #SLOW.sg, 1, -1 do
 		local g = SLOW.sg[i]
-		local left, lost = {}, nil :: any
+		local left, lost, hers = {}, nil :: any, false
 		for _, o in ipairs(g) do
 			if vise.native.handle_valid(o.e) and nat(N.ENTITY_EXISTS, o.e) == true then
 				left[#left + 1] = o
@@ -77,12 +78,19 @@ function SLOW.stack_tick(): ()
 				end
 			else
 				lost = lost or o
+
+				if o.hers == nil then o.hers = type(o.x) == "number" and dist(px, py, pz, o.x, o.y, o.z) <= 3.5 end
+				hers = hers or o.hers
 				SLOW.vm_taken(g, o)
 			end
 		end
 		SLOW.vm_tops(g, left)
 		if #left == #g then continue end
 		local f, n = g[1], SLOW.sg_no[g] and SLOW.banked[SLOW.sg_no[g]]
+		if hers and f.spot and f.pile then
+			SLOW.vm_left[f.spot] = SLOW.vm_left[f.spot] or {}
+			SLOW.vm_left[f.spot][f.pile + 1] = #left
+		end
 		local function rest(): number
 			for _, o in left do SLOW.kill(o.e) end
 			table.remove(SLOW.sg, i)
@@ -100,7 +108,7 @@ function SLOW.stack_tick(): ()
 			took()
 			SLOW.nat_got(n * 4000)
 
-		elseif lost and lost.x and dist(px, py, pz, lost.x, lost.y, lost.z) > 3.5 then
+		elseif lost and lost.x and not hers then
 			local d = rest()
 			if f.spot then SLOW.vm_lost[f.spot] = true end
 			LOGN.n = 0
@@ -129,7 +137,9 @@ function SLOW.stack_tick(): ()
 end
 function SLOW.vm_need(s: any): number
 	local n = (s.n or 10) * 5
-	for _ in SLOW.vm_took[s.id] or {} do n -= 5 end
+	local took = SLOW.vm_took[s.id] or {}
+	for _ in took do n -= 5 end
+	for pile, left in SLOW.vm_left[s.id] or {} do if not took[pile] then n -= 5 - left end end
 	return n
 end
 
@@ -432,22 +442,24 @@ function SLOW.vm_put(ped, s: any): number
 	local ch, sh = math.cos(s.h), math.sin(s.h)
 	local need = SLOW.vm_need(s)
 	for pile = 0, (s.n or 10) - 1 do
-		if SLOW.vm_took[s.id] and SLOW.vm_took[s.id][pile + 1] then continue end
+		if SLOW.vm_took[s.id] and SLOW.vm_took[s.id][pile + 1] or SLOW.vm_left[s.id] and SLOW.vm_left[s.id][pile + 1] == 0 then continue end
 		local ox, oy = SLOW.vm_seat(s, pile, 0)
 		local wx, wy = s.x + ox * ch - oy * sh, s.y + ox * sh + oy * ch
 		local g = {} :: { any }
+		local most = math.clamp(SLOW.vm_left[s.id] and SLOW.vm_left[s.id][pile + 1] or 5, 1, 5)
 		for _ = 1, 7200 do
 			if not (SLOW.CODE.on or SLOW.WIRE.on or SLOW.MIR.on) then break end
 			vise.wait(0)
 		end
 		SLOW.vm_trail(string.format("table %d, pile %d", s.id, pile + 1))
 		for round = 1, 6 do
-			for k = #g, 4 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
+			for k = #g, most - 1 do Props.make(SLOW.VM_KEY, wx, wy, s.z + 0.05 + k * (h + 0.01)) end
 			tries += 1
 			for _ = 1, 45 do
 				vise.wait(0)
+				pcall(SLOW.stack_tick)
 				for _, o in SLOW.scan_near(ped, wx, wy, s.z + 0.12, 0.45) do
-					if #g < 5 and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
+					if #g < most and Props.is(o.m, SLOW.VM_KEY) and not old[o.e]
 						and Props.made(o.e) and not Props.attached(o.e) then
 						SLOW.MINE[o.e] = true
 						SLOW.vm_solid(o.e)
@@ -458,9 +470,9 @@ function SLOW.vm_put(ped, s: any): number
 						g[#g + 1] = { e = o.e, spot = s.id, pile = pile, layer = #g, x = wx, y = wy, z = s.z, item = SLOW.SG_ITEM.BDC9610CA967B2BB, hex = table.concat(t) }
 					end
 				end
-				if #g >= 5 then break end
+				if #g >= most then break end
 			end
-			if #g >= 5 then break end
+			if #g >= most then break end
 		end
 		total += #g
 		if #g > 0 then table.insert(SLOW.sg, g) end
