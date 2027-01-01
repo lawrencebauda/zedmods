@@ -13,15 +13,19 @@ This release updates the previous public build **229** to the current player-rea
 - [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**
 - A VISE-enabled launcher folder (including supported VODKA / LARP setups)
 
-**Release asset:** `INSTALL_RELEASES.zip`
+**Release asset:** `ZED_MOD.zip`  
+**Build:** `2027-01-01.255`  
+**SHA-256:** `31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae`
+
+> **Security warning:** Download this ZIP only from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). Do not use third-party mirrors, re-uploads, or chat attachments. Verify the SHA-256 before extracting. If it does not match exactly, do not install the file.
 
 1. Install VISE first.
-2. Download and extract `INSTALL_RELEASES.zip`.
-3. Open the `INSTALL_RELEASES` folder in the extracted archive.
-4. Copy the contents of its `scripts` folder into your VISE `scripts` folder, and the contents of its `plugins` folder into your VISE `plugins` folder. Allow Windows to merge folders and replace older ZED files.
+2. Download `ZED_MOD.zip` from the official Releases page and verify its SHA-256 against the value above.
+3. Extract the ZIP. It contains `scripts` and `plugins` folders at the top level.
+4. Copy the contents of those folders into the matching VISE `scripts` and `plugins` folders. Allow Windows to merge folders and replace older ZED files.
 5. Start GTA VI through your VISE-enabled launcher.
 
-You need only the `INSTALL_RELEASES.zip` asset. Do not install the repository root or the `DEVELOPMENT` folder. This package contains the mod's scripts, plugin, images, and sounds; it does **not** contain GTA VI game files or replace original game files.
+You need only the `ZED_MOD.zip` asset. This package contains the mod's scripts, plugin, images, and sounds; it does **not** contain GTA VI game files or replace original game files.
 
 ## What's new since build 229
 
