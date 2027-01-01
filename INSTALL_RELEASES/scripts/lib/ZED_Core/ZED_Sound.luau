@@ -379,4 +379,35 @@ function Sound.success_flush(): ()
 	Sound.success_play(p.x, p.y, p.z)
 end
 
+local VOICE = {} :: { id: any, mouth: any }
+function Sound.voice(file: string, mouth: any, volume: number): boolean
+	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
+	local x, y, z = mouth()
+	if type(x) ~= "number" then return false end
+	if VOICE.id then pcall(vise.audio.stop, VOICE.id) end
+	Sound.listener()
+	local path = "ZED_Sounds/" .. file
+	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 50, volume = math.clamp(volume, 0.0, 4.0) })
+	if not ok or not audio_has_handle(id) then
+		VOICE.id = nil
+
+		return false
+	end
+	VOICE.id, VOICE.mouth = id, mouth
+	return true
+end
+Core.each_frame(function(_dt: number)
+	if not VOICE.id then return end
+	local ok, on = pcall(vise.audio.playing, VOICE.id)
+	if not ok or on ~= true then VOICE.id = nil return end
+	local x, y, z = VOICE.mouth()
+	if type(x) ~= "number" then
+		pcall(vise.audio.stop, VOICE.id)
+		VOICE.id = nil
+		return
+	end
+	Sound.listener()
+	pcall(vise.audio.move, VOICE.id, x, y, z)
+end)
+
 return Sound

@@ -2255,6 +2255,28 @@ local function renzu_attack(Z: any, her: any): ()
 	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	Z.order = 3.0
 end
+
+NPC.RENZU_LINES = {
+	["she shot at him"] = {
+		{ file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", seconds = 2.5 },
+		{ file = "RENZU_AYGAGO.wav", text = "Ay gago...", seconds = 2.5 },
+	},
+} :: any
+function NPC.renzu_say(Z: any, why: string, d: number): ()
+	local lines = NPC.RENZU_LINES[why]
+	if not lines or CFG.renzu_voice == false then return end
+	Z.line = (Z.line or 0) % #lines + 1
+	local q, him = lines[Z.line], Z.ped
+	local heard = require("ZED_Core/ZED_Sound").voice(q.file, function()
+		if not there(him) then return nil end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
+		if type(x) ~= "number" then return nil end
+		return x, y, z + 0.6
+	end, tonumber(CFG.renzu_voice_volume) or 1.0)
+	local shown = nil
+	if d < 50.0 then shown = rz("VISE::_SHOW_SUBTITLE", "buf,i32->u32", buffer.fromstring("Renzu: " .. q.text .. "\0"), math.floor(q.seconds * 1000)) end
+	
+end
 function NPC.renzu_angry(Z: any, her: any, why: string): ()
 	
 	Z.state, Z.t, Z.order, Z.gone = "out", 0.0, 0.0, 0.0
@@ -2412,7 +2434,11 @@ function NPC.renzu_tick(dt: number): ()
 		renzu_settle(Z, dt)
 		if not Z.loose and d < 120.0 and CFG.renzu_fights ~= false and not SLOW.paused and not her_dead(her) then
 			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
-			if why then NPC.renzu_angry(Z, her, why) return end
+			if why then
+				NPC.renzu_angry(Z, her, why)
+				NPC.renzu_say(Z, why, d)
+				return
+			end
 		end
 	end
 	if not out and d < 8.0 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then renzu_trunk(Z, x, y, z, dt)

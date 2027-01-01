@@ -8,6 +8,7 @@
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
 --   Sound.puzzle(on, dt)      music of the code puzzle, HACKING.wav over and over (every frame)       Sound.puzzle_move() / puzzle_cancel()
+--   Sound.voice(file, mouth, volume)   somebody says it: heard from mouth() -> x, y, z, and it moves with him; nil = he is gone, it stops
 --   Sound.spikes(x, y, z)     the spike strip drops from a cruiser (SPIKESTRIP.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
@@ -421,5 +422,36 @@ function Sound.success_flush(): ()
 	SUCCESS_SND.pending = nil
 	Sound.success_play(p.x, p.y, p.z)
 end
+-- SOMEBODY SPEAKS (build .277): the sound is where his mouth is, every frame, and VISE makes it quieter with the distance and puts it left or right
+local VOICE = {} :: { id: any, mouth: any }
+function Sound.voice(file: string, mouth: any, volume: number): boolean
+	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
+	local x, y, z = mouth()
+	if type(x) ~= "number" then return false end
+	if VOICE.id then pcall(vise.audio.stop, VOICE.id) end -- one mouth, one line
+	Sound.listener()
+	local path = "ZED_Sounds/" .. file
+	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 4, far = 50, volume = math.clamp(volume, 0.0, 4.0) })
+	if not ok or not audio_has_handle(id) then
+		VOICE.id = nil
+		if LOGS then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
+		return false
+	end
+	VOICE.id, VOICE.mouth = id, mouth
+	return true
+end
+Core.each_frame(function(_dt: number)
+	if not VOICE.id then return end
+	local ok, on = pcall(vise.audio.playing, VOICE.id)
+	if not ok or on ~= true then VOICE.id = nil return end
+	local x, y, z = VOICE.mouth()
+	if type(x) ~= "number" then
+		pcall(vise.audio.stop, VOICE.id)
+		VOICE.id = nil
+		return
+	end
+	Sound.listener()
+	pcall(vise.audio.move, VOICE.id, x, y, z)
+end)
 
 return Sound
