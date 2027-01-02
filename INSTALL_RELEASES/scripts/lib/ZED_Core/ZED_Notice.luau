@@ -35,6 +35,8 @@ Notice.LIST = {
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
+	update = { text = "ZED MOD %s is out. Get it at github.com/lawrencebauda/zedmods", seconds = 12, native = true },
+
 	settings_broken = { text = "ZED_Settings.luau has a mistake: the mod runs with its own values", seconds = 12, native = true },
 
 	security_off = { text = "Access status: Unrestricted.", seconds = 5, native = true },
@@ -111,8 +113,55 @@ end
 
 local later = {} :: { string }
 function Notice.show_next(name: string): () later[#later + 1] = name end
+
+local THIS_RELEASE = "1.2"
+local CALM = 20.0
+local U = { t = 0.0, ask = CALM - 2.0, tag = nil :: string? }
+Notice.asked = false
+function Notice.newer(tag: any, mine: string): string?
+	local other = string.match(tostring(tag), "%d[%d%.]*")
+	if not other then return nil end
+	other = string.gsub(other, "%.+$", "")
+	local a, b = string.split(other, "."), string.split(mine, ".")
+	for i = 1, math.max(#a, #b) do
+		local x, y = tonumber(a[i]) or 0, tonumber(b[i]) or 0
+		if x ~= y then return x > y and other or nil end
+	end
+	return nil
+end
+pcall(function() vise.events.on("ZED_Update_said", function(d: any) U.tag = type(d) == "table" and tostring(d.tag or "") or "" end) end)
+function Notice.update(dt: number): ()
+	local CFG = Core.CFG
+	U.t += dt
+	if CFG.update_notice == false or U.t > 90.0 and not U.tag then
+		Notice.asked = true
+
+		return
+	end
+	if U.t < CALM then return end
+	U.ask += dt
+	if U.ask < 2.0 then return end
+	U.ask = 0.0
+	if not U.tag then pcall(vise.events.emit, "ZED_Update_ask", {}) return end
+	local new = Notice.newer(U.tag, THIS_RELEASE)
+	if not new then
+
+		Notice.asked = true
+		return
+	end
+	local ok, calm = pcall(function(): boolean
+		local stars = Core.nat(Core.N.GET_WANTED, Core.player())
+		return not Core.SLOW.paused and (tonumber(stars) or 0) == 0 and require("ZED_Core/ZED_Hud").visible()
+	end)
+	if ok and not calm or Notice.now < last.ends + 1.0 then return end
+	Notice.asked = true
+	pcall(vise.events.emit, "ZED_Update_ask", { shown = 1 })
+
+	Notice.show("update", new)
+end
 function Notice.tick(dt: number): ()
 	Notice.now += dt
+	if not Notice.asked then Notice.update(dt) end
 	if #later > 0 and Notice.now >= last.ends + 0.3 then Notice.show(table.remove(later, 1) :: string) end
 end
 

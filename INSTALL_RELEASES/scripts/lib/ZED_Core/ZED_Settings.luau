@@ -3,6 +3,7 @@ return {
 
 	general = {
 		flow_animations = true,
+		update_notice = true,
 		pause_in_missions = true,
 		close_robbed_bank = true,
 		profile_cap_big = true,

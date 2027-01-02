@@ -51,6 +51,7 @@ You do not need to compile anything. The ZIP contains the ready-to-install `scri
 
 Your final layout should include:
 - plugins/ZED_DLC.asi
+- plugins/ZED_Update.asi (only for the notice about a new release; the mod works without it)
 - scripts/ZED_DLC.luau
 - scripts/lib/ZED_Core/
 - scripts/ZED_Images/
@@ -63,13 +64,13 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 **Starting over?** Close the game and delete scripts/.data/ZED_DLC.json from your VISE folder. This resets the mod's kit, charges, robbery progress, and saved settings. There is no way back unless you made a backup. Your GTA VI save is not deleted.
 
-**Removing the mod?** Close the game and remove scripts/ZED_DLC.luau, scripts/lib/ZED_Core/, scripts/ZED_Images/, scripts/ZED_Sounds/, scripts/ZED_Licenses/, and plugins/ZED_DLC.asi. Do not remove VISE's own files.
+**Removing the mod?** Close the game and remove scripts/ZED_DLC.luau, scripts/lib/ZED_Core/, scripts/ZED_Images/, scripts/ZED_Sounds/, scripts/ZED_Licenses/, plugins/ZED_DLC.asi, and plugins/ZED_Update.asi. Do not remove VISE's own files.
 
 ⚠️ Do not use this together with another mod that changes the same banks, vaults, alarms, or police response, including the original Bank Heist Mod. They may conflict with the same game entities and interactions.
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.298**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.299**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -98,7 +99,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 298: Renzu (in this folder, not in the published ZIP yet)
+### Build 299: Renzu (in this folder, not in the published ZIP yet)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there). His own icon on the map and the minimap shows where he is, also when he walks (`renzu_blip`, `renzu_blip_size`). He fights with his fists only and never fetches a gun (`renzu_only_fists`), as good as the game allows (`renzu_fist_skill`).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. His voice lines are switched off for now (`renzu_voice = true` brings them back).
 - The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). While the shop's menu is open, its keys do nothing in the game, so 1 does not take out your phone (`shop_keys_only`). Its glass is bulletproof.

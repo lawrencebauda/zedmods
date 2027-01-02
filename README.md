@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 298 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 299 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -226,6 +226,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `renzu_blip` / `renzu_blip_size` | true / 1.0 | His icon on the map and the minimap, it goes along with him; how big it is (0.5 to 2) |
 | `renzu_blip_world` | false | true = the icon also hangs over him in the world |
 | `renzu_car_height` | 0.0 | Metres his car stands higher (+) or lower (-) than its springs hold it |
+| `update_notice` | true | The game's own notice when a newer release is on GitHub, once per start; false = the mod never goes online |
 | `renzu_only_fists` | true | He never runs to a gun on the ground and never holds one |
 | `renzu_fist_skill` | 1.0 | How good he is with his fists, 0 to 1; 1 = the best the game knows |
 | `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch that lands kills, one you dodge does not; his trunk can be opened |
@@ -356,7 +357,8 @@ If one of these matters to you, the original is the better choice:
 2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
    check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
 3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256 and update the prominent checksum and download-safety warning in this README, `INSTALL_RELEASES/README.md`, and `docs/RELEASE_BODY_2027-01-01.255.md`.
-4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`.
+4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`. **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
+5. After that, raise `THIS_RELEASE` to the next number, and the heading "Next release" in `CHANGELOG.md` with it.
 
 Nothing is obfuscated, in neither folder.
 **The public builds .221 and .228 never started:** unscrambling their texts took more steps than VISE allows.

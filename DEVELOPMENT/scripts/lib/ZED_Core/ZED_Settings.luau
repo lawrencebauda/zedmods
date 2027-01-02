@@ -66,6 +66,7 @@ return {
 	-- ========================================================================
 	general = {
 		flow_animations = true, -- no pause between her last step and an animation (cards, PC, roof alarm, breaching charge, drill at Yasmani's); false = she stops first, as before
+		update_notice = true, -- a notice when a newer release is on GitHub, once per start of the game; false = the mod never goes online
 		pause_in_missions = true, -- during a game (story) mission the mod stays out of the way; a robbery already running goes on
 		close_robbed_bank = true, -- after a clean getaway the game counts the bank as robbed too (closed like after its own heists)
 		profile_cap_big = true, -- BIG BANK: while you rob it, and until its police have lost you, your criminal profile cannot fall below Psycho: never Irredeemable, which the game keeps for good. If you were Irredeemable before, it stays. false = the game decides

@@ -2,7 +2,7 @@
 
 What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [CHANGELOG_BUILDS.md](CHANGELOG_BUILDS.md).
 
-## Next release (not published yet)
+## Next release: 1.2 (not published yet)
 
 Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 
@@ -12,6 +12,9 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - The shop is in his trunk now: open it to take the drill and to buy drill charges and breaching charges.
 - He writes the mission messages instead of Yasmani, in a bubble like the game's own.
 - He has his own icon on the map and the minimap.
+
+**Update notice**
+- The game shows a notice when a newer release is out. Once per start, the mod asks GitHub for the number of the newest release; nothing is downloaded or sent along. `update_notice = false` switches it off.
 
 **Menu (Inventory)**
 - Complete the first mission at once, reset your mission progress, or delete your whole inventory of this mod.

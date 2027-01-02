@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.299** A notice of the game's own when a newer release is on GitHub
 - **.298** Renzu fights with his fists only, he does not run to guns on the ground any more; his car stands on its springs, not lifted
 - **.297** Renzu's icon is on the big map again and in its full size, still not in the world
 - **.296** Renzu's icon is only on the map and goes along with him, he fights as well as the game allows
