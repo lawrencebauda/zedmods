@@ -751,7 +751,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 	if #free == 0 then return end
 	table.sort(free, function(a, b) return a.d < b.d end)
 	local sent = 0
-	for i = 1, math.min(#free, most - #D.list) do
+	for i = 1, math.min(#free, most - #D.list, #D.hall) do -- one for each place in the hall, or two stand inside each other. The others with the next wave
 		local F = free[i]
 		local P = { O = F.O, n = i, t = 0.0, fails = 0, still = 0.0, order = 0.0 }
 		if F.O.phase == "patrol" then X.pursue(Z, F.O, her, "the vault is open", true) end -- still on his round at the bank
@@ -1061,7 +1061,7 @@ Core.each_frame(function(dt: number)
 	if radio_t < 1.0 then return end
 	radio_t = 0.0
 	local flies = false
-	if CFG.zone_helicopter_radio ~= true then
+	if CFG.zone_helicopter_radio ~= true and not SLOW.paused then
 		for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
 			for _, Z in pairs(list) do flies = flies or Z.helicopter ~= nil and Z.helicopter.vehicle ~= nil end
 		end

@@ -4145,7 +4145,7 @@ function Squad.big_alarm(why: string, quiet: boolean?): ()
 	if ok and type(zone) == "table" then
 
 		zone.quiet = quiet == true and CFG.big_zone_stars == false
-		if quiet == true and not zone.quiet and not there and zone.at_bank then zone.armed, zone.triggered = true, false end
+		if quiet == true and not zone.quiet and not there then zone.armed, zone.triggered = true, false end
 		if not there and not zone.helicopter then
 			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
 

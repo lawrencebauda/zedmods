@@ -331,7 +331,7 @@ return {
 	red_zone = {
 		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
 		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted inside it (zone_big_hold)
-		big_red_zone_metres = 3219, -- BIG BANK: how far its red zone reaches, metres from the bank (3219 = 2 miles). Inside it your stars stay lit, and coming back in gives you new ones. Police still start at the bank itself
+		big_red_zone_metres = 3219, -- BIG BANK: how far its red zone reaches, metres from the bank (3219 = 2 miles), when its alarm box was not cut; with the box cut only the bank itself. Inside it your stars stay lit, and coming back in gives you new ones. Police still start at the bank itself
 		big_bag = true, -- BIG BANK: the vault's money takes less room in your bag and one press takes a whole pile (needs plugins/ZED_DLC.asi); false = the bag is full after a few bundles and the game gives you a new one
 		big_bag_max = 140000, -- BIG BANK: dollars from the vault until a bag counts as full (one pile is 20000). Bank Heist Mod has tried 140000; more is not tested
 		big_star_cap = 5, -- BIG BANK: never more than this many stars for robbing it ... (1 to 5; 0 = no limit)

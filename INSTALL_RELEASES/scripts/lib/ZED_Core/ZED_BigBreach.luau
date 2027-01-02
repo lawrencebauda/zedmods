@@ -345,14 +345,18 @@ function SLOW.bang_loud(ped, dt: number): ()
 	if V.loud and V.loud <= 0 then V.loud = nil end
 end
 
+function SLOW.bang_unseal(): ()
+	local V = SLOW.BANG
+	if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
+	V.had = nil
+end
 function SLOW.bang_seal(x: number, y: number, z: number): ()
 	local V, m = SLOW.BANG, SLOW.cards.charge
 	if not m or false then return end
 	V.seal_n = (V.seal_n or 0) + 1
 	if V.seal_n % 30 ~= 1 then return end
 	if dist(x, y, z, m.x, m.y, m.z) > 60.0 then
-		if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
-		V.had = nil
+		SLOW.bang_unseal()
 		return
 	end
 	if not V.had then

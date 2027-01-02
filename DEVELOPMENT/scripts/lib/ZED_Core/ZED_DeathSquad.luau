@@ -4517,7 +4517,7 @@ function Squad.big_alarm(why: string, quiet: boolean?): () -- quiet = the alarm 
 	if ok and type(zone) == "table" then
 		-- the alarm box is cut: no siren. Its red zone works all the same, on the roof as well (reported by the user: it did nothing up there, and the units went home when the time was up)
 		zone.quiet = quiet == true and CFG.big_zone_stars == false
-		if quiet == true and not zone.quiet and not there and zone.at_bank then zone.armed, zone.triggered = true, false end -- at the bank: the stars at the next look. Away from it already: she got out unseen
+		if quiet == true and not zone.quiet and not there then zone.armed, zone.triggered = true, false end -- whoever is in it gets the stars at the next look, the others when they walk in
 		if not there and not zone.helicopter then -- its helicopter comes later than the cars (wished by the user)
 			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
 			if LOGS then log_(string.format("helicopter: comes in %.0f s; bank=99", zone.helicopter_cooldown)) end

@@ -279,6 +279,7 @@ function SLOW.big_drop(ped: any): ()
 	end
 	pcall(SLOW.place_end) -- not left standing at a PC
 	pcall(SLOW.bang_remove, ped)
+	pcall(SLOW.bang_unseal)
 	for _, pad in SLOW.cards and SLOW.cards.pad or {} do
 		pcall(SLOW.kill, pad.copy)
 		pad.copy, pad.copy_key = nil, nil
@@ -354,6 +355,7 @@ Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
 	local alarm = not Z and NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
 	return red or close and (alarm or SLOW.room_at(x, y, z) ~= nil), close
 end, "profile_cap_big")
+function Core.SLOW.big_alarm_cut(): boolean return SLOW.cards ~= nil and SLOW.cards.alarm_cut == true end
 function Core.SLOW.big_vault_open(): boolean return SLOW.BANG ~= nil and SLOW.BANG.blown == true and not SLOW.REST.closed end -- for our police
 function SLOW.nat_got(amount: number): ()
 	SLOW.NAT.got = (SLOW.NAT.got or 0) + amount

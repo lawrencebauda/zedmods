@@ -360,14 +360,18 @@ function SLOW.bang_loud(ped, dt: number): ()
 end
 -- ONLY THE BREACHING CHARGE OPENS IT (reported by the user, build .307: a C4 did). The game's own lock on this door gives way to any blast. So twice a second it gets the lock that does not (0x1FC3 -> 1, see
 -- SLOW.door_shut), and if it has moved all the same it is shut again. What the game had is given back once she is away.
+function SLOW.bang_unseal(): () -- also when the bank is closed or the script ends: a story mission may need the door
+	local V = SLOW.BANG
+	if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
+	V.had = nil
+end
 function SLOW.bang_seal(x: number, y: number, z: number): ()
 	local V, m = SLOW.BANG, SLOW.cards.charge
 	if not m or MAP.on then return end
 	V.seal_n = (V.seal_n or 0) + 1
 	if V.seal_n % 30 ~= 1 then return end
 	if dist(x, y, z, m.x, m.y, m.z) > 60.0 then
-		if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
-		V.had = nil
+		SLOW.bang_unseal()
 		return
 	end
 	if not V.had then

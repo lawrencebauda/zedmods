@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 308 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 309 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -146,7 +146,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm. One door has its own **BREACH** prompt.
 - With any bank card the garage door is unlocked. It stays shut until you use its switch.
 - Blowing the last door before the vault open sets off the alarm at once.
-- Its red zone reaches **2 miles** and stays for 10 minutes, or longer while you are wanted in it. Inside it your stars stay lit: get out of the circle to lose them. Once it is gone, they stay as long as you are within 300 metres of the bank.
+- Its red zone reaches **2 miles** if you did not cut the alarm on the roof; with the alarm cut it is only the bank itself. It stays for 10 minutes, or longer while you are wanted in it. Inside it your stars stay lit: get out of the circle to lose them. Once it is gone, they stay as long as you are within 300 metres of the bank.
 - Only the breaching charge opens the vault. Other explosives do not.
 - Once you are away, the bank is **closed for 3 game days**: nobody in it, no cards, no money. That also goes when only its alarm rang. The police chase goes on.
 
@@ -205,7 +205,7 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `heist_seconds` | 80 | Seconds until the alarm after you used the PC |
 | `big_heist_seconds` | 180 | The same at the Big One, after you cut the alarm on the roof |
 | `red_zone_seconds` / `big_red_zone_seconds` | 300 / 600 | How long the red zone stays: small banks / Big One |
-| `big_red_zone_metres` | 3219 | Big One: how far its red zone reaches, in metres (3219 = 2 miles) |
+| `big_red_zone_metres` | 3219 | Big One: how far its red zone reaches, in metres (3219 = 2 miles), when its alarm was not cut |
 | `drill_seconds` | 15 | How long a vault takes |
 | `drill_minigame` | false | true = drill with a minigame |
 | `robbery_cooldown_seconds` | 300 | Until you can rob the same vault again |

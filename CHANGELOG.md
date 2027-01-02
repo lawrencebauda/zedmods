@@ -22,7 +22,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 **The Big One**
 - Steadier: the mod reads how much room the game has left for things of mods and keeps some free, so the vault no longer crashes it when it is full, and there is a switch for slower PCs.
 - Jason and Lucia can both place the breaching charge, and nothing else opens the vault.
-- Its red zone reaches two miles: get out of it to lose your stars.
+- Its red zone reaches two miles if you did not cut the alarm on the roof: get out of it to lose your stars.
 - The helicopter comes back 1 minute after you shot it down, then sooner and sooner, one at a time.
 - It closes behind you once it is robbed or its alarm went off.
 - Forced doors and the blast of the vault set off the bank's alarm every time. With the vault open, the police push much faster.

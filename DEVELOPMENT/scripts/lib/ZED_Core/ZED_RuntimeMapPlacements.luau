@@ -453,7 +453,8 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	end
 	local Z = {
 		i = i, x = cx, y = cy, z = cz, r = radius, -- r = the scene: where the units park and start
-		red = math.max(radius, tonumber(CFG.big_red_zone_metres) or 3219.0), -- red = the red zone for her (wished by the user, build .308: two miles)
+		-- red = the red zone for her: two miles, but only the scene itself when she has cut the alarm box (rule of the user, build .309)
+		red = if SLOW.big_alarm_cut and SLOW.big_alarm_cut() then radius else math.max(radius, tonumber(CFG.big_red_zone_metres) or 3219.0),
 		left = lasts, armed = false, triggered = false,
 		big_one = true, blips = {}, dispatch_destinations = {},
 		officers = {}, cruisers = {}, cops = {}, spawn_state = nil,
@@ -461,7 +462,6 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 		helicopter_cooldown = 0.0,
 	}
 	local metres = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
-	Z.at_bank = metres <= radius
 	Z.triggered, Z.armed = metres <= Z.red, metres > Z.red
 	big_circle(Z)
 	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
