@@ -1,6 +1,6 @@
 # Changelog: the releases
 
-What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [DEVELOPMENT/CHANGELOG.md](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/CHANGELOG.md).
+What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [CHANGELOG_BUILDS.md](CHANGELOG_BUILDS.md).
 
 ## Next release (not published yet)
 

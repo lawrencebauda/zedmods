@@ -1,7 +1,7 @@
 # Changelog: every build
 
 Every build of ZED MOD - Enhanced, newest first, with the one line the build says about itself in `vise.log`. The number behind the dot is the one that counts up (`2027-01-01.296` is build .296).
-The days are the days the builds were put into this repository (UTC). What the published releases brought, in short: [INSTALL_RELEASES/CHANGELOG.md](../INSTALL_RELEASES/CHANGELOG.md).
+The days are the days the builds were put into this repository (UTC). What the published releases brought, in short: [CHANGELOG.md](CHANGELOG.md).
 
 "She" is the character you play.
 
