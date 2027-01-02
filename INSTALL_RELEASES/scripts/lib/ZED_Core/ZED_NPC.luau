@@ -1906,7 +1906,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
 	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm, Z.hangs, Z.retell, Z.hang_t = nil, nil, nil, nil, nil, nil, nil, nil
-	Z.way, Z.lies, Z.downs = nil, nil, nil
+	Z.way, Z.lies, Z.downs, Z.tell, Z.ranks = nil, nil, nil, nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -2347,7 +2347,28 @@ end
 local FIGHT_ON = { 7, 16, 17, 23, 38, 42, 43, 48, 50, 54, 85 }
 local FIGHT_OFF = { 8, 13, 15, 19, 22, 25, 64, 65, 76, 78, 90, 102, 115, 122, 123, 124, 145, 161 }
 local FIGHT_NUMBERS = { { 7, 0.0 }, { 8, 0.0 }, { 12, 0.0 }, { 44, 0.0 }, { 48, -1.0 }, { 50, -1.0 }, { 55, 0.0 }, { 61, 0.0 }, { 62, 0.0 }, { 69, 0.0 } }
-local STRONG = { 1, 2, 19, 20 }
+
+local STRONG = { 31, 32, 25, 26, 1, 2, 19, 20 }
+local function renzu_ranks(him: any): string
+	local out = {}
+	for i, k in STRONG do out[i] = k .. "=" .. tostring(rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", him, k)) end
+	return table.concat(out, " ")
+end
+local function renzu_strong(Z: any, skill: number): ()
+	local her = nat(N.PLAYER_PED_ID)
+	if not there(her) then return end
+	Z.ranks = renzu_ranks(Z.ped)
+	for _, k in STRONG do
+		local hers = tonumber(rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", her, k)) or 0
+		local want = (k == 25 or k == 26) and hers or math.max(hers, math.floor(100 * skill))
+		if want > 0 and want <= 1000 then rz("ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK", "h,i32,i32->", Z.ped, k, want) end
+	end
+	local moves, his = nil :: any, rz("PED::_GET_PED_BRAWLING_STYLE", "h->u32", Z.ped)
+	if CFG.renzu_her_moves ~= false then moves = rz("PED::_GET_PED_BRAWLING_STYLE", "h->u32", her) end
+	if type(moves) == "number" and moves ~= 0 and moves ~= his then rz("PED::_SET_PED_BRAWLING_STYLE", "h,u32->", Z.ped, moves) end
+	
+	
+end
 local function renzu_fists(Z: any): ()
 	local skill = math.clamp(tonumber(CFG.renzu_fist_skill) or 1.0, 0.0, 1.0)
 	rz("PED::SET_PED_COMBAT_ABILITY", "h,i32->", Z.ped, skill > 0.66 and 2 or skill > 0.33 and 1 or 0)
@@ -2358,12 +2379,10 @@ local function renzu_fists(Z: any): ()
 	for _, v in FIGHT_ON do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, v, true) end
 	for _, v in FIGHT_OFF do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, v, false) end
 	for _, v in FIGHT_NUMBERS do rz("PED::SET_COMBAT_FLOAT", "h,i32,f32->", Z.ped, v[1], v[2]) end
-	if Z.fists then return end
-	Z.fists = true
-	for _, k in STRONG do
-		local was = rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", Z.ped, k)
-		if type(was) == "number" and was >= 0 and was < 100 * skill then rz("ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK", "h,i32,i32->", Z.ped, k, math.floor(100 * skill)) end
-		local now = rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", Z.ped, k)
+	Z.fists = (tonumber(Z.fists) or 0) + 1
+	if Z.fists == 1 then renzu_strong(Z, skill)
+	elseif Z.fists == 2 then
+		local style, now = false, ""
 		
 	end
 end
@@ -2588,6 +2607,12 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 		Z.gone = (d > AWAY or apart > AWAY) and Z.gone + dt or 0.0
 		if Z.gone < 3.0 then
 			Z.order -= dt
+			Z.tell = (Z.tell or 0.0) + dt
+			if Z.tell >= 5.0 then
+				Z.tell = 0.0
+				
+				
+			end
 			if lies or Z.strip then return end
 			local runs = apart > (Z.way == "hits" and LOST or BESIDE)
 			if runs then

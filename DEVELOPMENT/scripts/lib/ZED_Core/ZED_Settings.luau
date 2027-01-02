@@ -367,6 +367,7 @@ return {
 		renzu_one_punch = true, -- one punch of his that lands (costs you health) kills you, one you get away from does not; false = only as much as the game gives it
 		renzu_only_fists = true, -- he never runs to a gun on the ground and never holds one; false = the game lets him fetch one
 		renzu_fist_skill = 1.0, -- how good and how strong he is with his fists, 0 to 1; 1 = the best the game knows
+		renzu_her_moves = true, -- he knows the punches, kicks and grapples your character knows; false = those of people on the street
 		renzu_chase_speed = 3.0, -- how he comes after you: 1 walks, 2 runs, 3 sprints
 		renzu_stands = true, -- nothing knocks him down; false = he can fall, and gets up by himself
 		renzu_voice = false, -- true = he says his lines (renzu_lines) with a subtitle; false = he says nothing, but gets out and comes after you at the same moments

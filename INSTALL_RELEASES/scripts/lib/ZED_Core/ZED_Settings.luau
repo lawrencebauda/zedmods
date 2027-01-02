@@ -256,6 +256,7 @@ return {
 		renzu_one_punch = true,
 		renzu_only_fists = true,
 		renzu_fist_skill = 1.0,
+		renzu_her_moves = true,
 		renzu_chase_speed = 3.0,
 		renzu_stands = true,
 		renzu_voice = false,
