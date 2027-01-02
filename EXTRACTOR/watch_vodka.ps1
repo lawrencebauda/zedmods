@@ -1,9 +1,10 @@
-﻿# Uploads the logs to GitHub every time the game (vodka.exe) has closed: vise.log, and the last session of the launcher's log.
+﻿# Uploads the logs to GitHub every time the game (vodka.exe) has closed: vise.log, the last session of the launcher's log, and which ZED MOD is installed.
 # Start it with Start_Vodka_Watcher.bat in the same folder; that also stops a watcher that is still running. $RepoDir = your clone of the repo.
 # --- CONFIGURATION ---
 $LogFilePath      = "C:\GAMES\Grand Theft Auto VI\VODKA\vise.log"
 $LauncherLogPath  = "$env:APPDATA\app.skuza.vodka\logs\launcher.log"
 $CrashDir         = "$env:APPDATA\app.skuza.vodka\data\7952987A"
+$ScriptsDir       = "C:\GAMES\Grand Theft Auto VI\VODKA\scripts"
 $RepoDir          = "C:\VodkaLogs"
 # The launcher's log holds every start of the game and grows without end. Only the last start is uploaded, at most this many lines of it.
 $LauncherMaxLines = 6000
@@ -66,6 +67,37 @@ function Copy-CrashLogs([string]$From, [string]$ToDir) {
     }
 }
 
+# installed.txt: which ZED MOD is in the game, so that nobody has to guess it from the log (the player version writes none).
+# The testing version has ZED_Logs.luau or ZED_Debug.luau and says its build in ZED_DLC.luau; a BUILD.txt beside it is a leftover of a player version.
+function Write-Installed([string]$Scripts, [string]$To) {
+    $Out = New-Object System.Collections.Generic.List[string]
+    $Core = Join-Path $Scripts "lib\ZED_Core"
+    $Main = Join-Path $Scripts "ZED_DLC.luau"
+    $Txt  = Join-Path $Scripts "ZED_Licenses\BUILD.txt"
+    $Build = "unknown"
+    if (-not (Test-Path $Main)) { $Out.Add("version: none, ZED MOD is not installed") }
+    else {
+        $Testing = (Test-Path (Join-Path $Core "ZED_Logs.luau")) -or (Test-Path (Join-Path $Core "ZED_Debug.luau"))
+        if ($Testing) {
+            $Found = [regex]::Match([System.IO.File]::ReadAllText($Main), "BUILD (\d[\d.\-]*):")
+            if ($Found.Success) { $Build = $Found.Groups[1].Value }
+            $Out.Add("version: DEVELOPMENT (testing)")
+        }
+        else {
+            if (Test-Path $Txt) { $Found = [regex]::Match([System.IO.File]::ReadAllText($Txt), "build (\S+)"); if ($Found.Success) { $Build = $Found.Groups[1].Value } }
+            $Out.Add("version: INSTALL_RELEASES (player)")
+        }
+        $Out.Add("build: $Build")
+        if (Test-Path $Txt) { $Out.Add("BUILD.txt says: " + [System.IO.File]::ReadAllText($Txt).Trim()) } else { $Out.Add("BUILD.txt: not there") }
+        $Out.Add("put there with the installer: " + $(if (Test-Path (Join-Path (Split-Path -Parent $Scripts) "ZED_Uninstall.exe")) { "yes" } else { "no" }))
+        $Out.Add("")
+        $Out.Add("files, with the start of their SHA-256:")
+        $Files = @(Get-Item $Main) + @(Get-ChildItem -Path $Core -Filter "*.luau" -File -ErrorAction SilentlyContinue | Sort-Object Name)
+        foreach ($File in $Files) { $Out.Add((Get-FileHash -Path $File.FullName -Algorithm SHA256).Hash.Substring(0, 12).ToLower() + "  " + $File.Name) }
+    }
+    Write-Clean $To ([string]::Join("`n", $Out) + "`n")
+}
+
 function Send-Logs {
     Set-Location $RepoDir
     # up to three times: somebody else may push in the same moment
@@ -81,6 +113,7 @@ function Send-Logs {
         if (Test-Path $LauncherLogPath) {
             try { Copy-LauncherLog $LauncherLogPath (Join-Path $RepoDir "launcher.log"); git add launcher.log } catch { Write-Host "launcher.log: $_" }
         }
+        try { Write-Installed $ScriptsDir (Join-Path $RepoDir "installed.txt"); git add installed.txt } catch { Write-Host "installed.txt: $_" }
         try {
             Copy-CrashLogs $CrashDir $RepoDir
             foreach ($File in @("crashes.log", "last_crash.log")) { if (Test-Path (Join-Path $RepoDir $File)) { git add $File } }
