@@ -626,6 +626,7 @@ return {
 		guard_accuracy = 65, -- BIG BANK guards only: how well they aim, 1 to 100 (100 = never miss, the game's characters have 10 to 45); 0 = the game decides
 		guard_native = true, -- BIG BANK: a guard who sees you where you may not be goes by the GAME'S own orders (he is alert and investigates); false = the mod walks him over to you
 		guard_roof_warning = 12.0, -- BIG BANK, on the roof: at least this many seconds from his warning to the alarm; he comes over to you at a run (3 to 60)
+		big_gate_explosives = false, -- BIG BANK: true = a sticky bomb or breaching charge opens the garage gate (X2); false = only a bank card does
 		big_doors_ring = true, -- BIG BANK: ramming, kicking or blowing open ANY of its doors rings the bank's own alarm, every time; false = only the doors whose line below says alarm = true
 		big_cut_keeps_quiet = false, -- BIG BANK: you have cut the alarm box on the roof: false = forced doors and the blast at the vault ring all the same, true = they stay silent as well
 		guard_roof_range = 30.0, -- BIG BANK, on the roof: how far its guards see you, 5 to 60 m (in the rooms it is 18). They still have to look your way, with nothing in between
@@ -685,7 +686,7 @@ return {
 		--             card1, card2, snap_gun and kick all false: OPEN from the start, nothing needed. Needs locked = true.
 		--   button    { x, y, z } = this door has a switch of the GAME there (X2, the garage door). Without its card it is dead and shows locked_prompt;
 		--             with the card the game's own OPEN is there, and once opened the door stays unlocked. card1 and card2 = false: anyone may use it.
-		--             prompt, snap_gun and kick do nothing on such a door. A sticky bomb or breaching charge opens it in any case.
+		--             prompt, snap_gun and kick do nothing on such a door. Explosives open it only with big_gate_explosives = true.
 		--   locked_prompt  what a locked door says while nothing opens it for you (no card, no snap gun where that is allowed):
 		--             "BANK CARD NEEDED" (any words, up to 60) = these words, faded
 		--             "auto", "" or no such entry = nothing changed: the game's own prompt (USE SNAP GUN, BREAK OPEN) stays; where the game has none, the mod

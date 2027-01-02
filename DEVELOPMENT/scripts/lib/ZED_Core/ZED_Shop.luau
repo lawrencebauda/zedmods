@@ -223,10 +223,7 @@ local function yas_open_list(): ()
 				UI.input.bind("ZED_Bank_pack_breach", { tostring(n + 1) }, with_pad and { "RB" } or {}, tostring(n + 1), "RB")
 				YAS.packs[n + 1] = UI.hold("ZED_Bank_pack_breach", "Breaching Charge   " .. money(tonumber(CFG.breach_price) or 20000), {
 					time = 0.5, block = true, cap_top = -2000,
-					on_done = function()
-						yas_shop_close()
-						yas_buy(0)
-					end,
+					on_done = function() yas_buy(0) end, -- the list stays open, as with the drill charges (reported by the user, build .311)
 				})
 			end
 			YAS.packs[#YAS.packs + 1] = UI.hold("ZED_Bank_leave", "Leave", { time = 0.3, block = true, cap_top = -2000, on_done = yas_shop_close })

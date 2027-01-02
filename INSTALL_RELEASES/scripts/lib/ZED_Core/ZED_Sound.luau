@@ -16,6 +16,8 @@ end
 local AUDIO_PROBES = {}
 
 local EARS = { t = 0.0 }
+
+local HERE = {} :: { any }
 local function hears(seconds: number): ()
 	EARS.t = math.max(EARS.t, seconds)
 	pcall(Sound.listener)
@@ -24,7 +26,7 @@ local function audio_probe_add(path: string, result: any): ()
 	if audio_has_handle(result) then table.insert(AUDIO_PROBES, { path = path, id = result, wait = 0.08 }) end
 end
 function Sound.probe_tick(dt: number): ()
-	if EARS.t > 0.0 then
+	if EARS.t > 0.0 or #HERE > 0 then
 		EARS.t -= math.max(0.0, tonumber(dt) or 0.0)
 		pcall(Sound.listener)
 	end
@@ -118,7 +120,13 @@ function Sound.listener(): any
 	if type(vise.audio) ~= "table" or type(vise.audio.listener) ~= "function" then return nil end
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local _, _, hz = nat(N.CAM_ROT, 2)
-	if type(cx) == "number" and type(hz) == "number" and pcall(vise.audio.listener, cx, cy, cz, hz) then return { cx, cy, cz } end
+	if type(cx) == "number" and type(hz) == "number" and pcall(vise.audio.listener, cx, cy, cz, hz) then
+		for i = #HERE, 1, -1 do
+			local ok, on = pcall(vise.audio.move, HERE[i], cx, cy, cz)
+			if not ok or on ~= true then table.remove(HERE, i) end
+		end
+		return { cx, cy, cz }
+	end
 	return nil
 end
 
@@ -131,6 +139,7 @@ local function play_here(path: string, vol: number, keep: any?): boolean
 		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 500, far = 1000, volume = vol })
 	end
 	if audio_has_handle(id) then
+		HERE[#HERE + 1] = id
 		if keep then keep.id = id else audio_probe_add(path, id) end
 		return true
 	end
@@ -161,6 +170,7 @@ function Sound.typing(on: boolean, dt: number?): ()
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/typing.wav", x, y, z, { near = 500, far = 1000, volume = vol })
 	if ok and audio_has_handle(id) then
 		TYPING.id = id
+		HERE[#HERE + 1] = id
 		audio_probe_add("ZED_Sounds/typing.wav", id)
 	else
 	end
@@ -204,7 +214,7 @@ function Sound.puzzle(on: boolean, dt: number): ()
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/HACKING.wav", x, y, z, { near = 500, far = 1000, volume = vol })
-	if ok and audio_has_handle(id) then MUSIC.id = id else  end
+	if ok and audio_has_handle(id) then MUSIC.id = id HERE[#HERE + 1] = id else  end
 end
 local STEP = { id = nil :: any }
 function Sound.puzzle_move(): ()

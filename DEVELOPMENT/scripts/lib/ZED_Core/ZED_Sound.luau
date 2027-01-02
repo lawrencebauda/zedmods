@@ -35,6 +35,9 @@ local AUDIO_PROBES = {}
 -- WHERE HER EARS ARE. VISE keeps the last place it was told, and up to build .252 it was only told while she drilled: after the first vault the security PC, the countdown, the alarm and the
 -- success sound were heard from wherever she had drilled last, so quiet, from the wrong side or not at all (reported by the user). Now every tick as long as a sound at a place may be playing.
 local EARS = { t = 0.0 }
+-- SOUNDS OF THE SCREEN (his message, the typing, the puzzles) go along with the camera. They stayed where the camera had been, and VISE only looks at the direction, however near a sound is: with every move of
+-- the camera they jumped from one ear to the other and got dull behind her (reported by the user, build .311).
+local HERE = {} :: { any }
 local function hears(seconds: number): () -- before a sound at a place is started
 	EARS.t = math.max(EARS.t, seconds)
 	pcall(Sound.listener)
@@ -43,7 +46,7 @@ local function audio_probe_add(path: string, result: any): ()
 	if audio_has_handle(result) then table.insert(AUDIO_PROBES, { path = path, id = result, wait = 0.08 }) end
 end
 function Sound.probe_tick(dt: number): ()
-	if EARS.t > 0.0 then
+	if EARS.t > 0.0 or #HERE > 0 then
 		EARS.t -= math.max(0.0, tonumber(dt) or 0.0)
 		pcall(Sound.listener)
 	end
@@ -150,7 +153,13 @@ function Sound.listener(): any -- the camera's place, nil = not known
 	if type(vise.audio) ~= "table" or type(vise.audio.listener) ~= "function" then return nil end
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local _, _, hz = nat(N.CAM_ROT, 2)
-	if type(cx) == "number" and type(hz) == "number" and pcall(vise.audio.listener, cx, cy, cz, hz) then return { cx, cy, cz } end
+	if type(cx) == "number" and type(hz) == "number" and pcall(vise.audio.listener, cx, cy, cz, hz) then
+		for i = #HERE, 1, -1 do
+			local ok, on = pcall(vise.audio.move, HERE[i], cx, cy, cz)
+			if not ok or on ~= true then table.remove(HERE, i) end -- it is over
+		end
+		return { cx, cy, cz }
+	end
 	return nil
 end
 -- a sound for something on the screen: played where the camera is
@@ -163,6 +172,7 @@ local function play_here(path: string, vol: number, keep: any?): boolean -- fals
 		ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = 500, far = 1000, volume = vol }) -- large: she may be driving away from where it began
 	end
 	if audio_has_handle(id) then
+		HERE[#HERE + 1] = id
 		if keep then keep.id = id else audio_probe_add(path, id) end -- keep.id = to stop it
 		return true
 	end
@@ -194,6 +204,7 @@ function Sound.typing(on: boolean, dt: number?): ()
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/typing.wav", x, y, z, { near = 500, far = 1000, volume = vol })
 	if ok and audio_has_handle(id) then
 		TYPING.id = id
+		HERE[#HERE + 1] = id
 		audio_probe_add("ZED_Sounds/typing.wav", id)
 	else if LOGS then log_("sound failed: ZED_Sounds/typing.wav (" .. tostring(id) .. ")") end
 	end
@@ -239,7 +250,7 @@ function Sound.puzzle(on: boolean, dt: number): () -- every frame, from ZED_Bank
 	local x, y, z = nat(N.CAM_COORD)
 	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
 	local ok, id = pcall(vise.audio.play_at, "ZED_Sounds/HACKING.wav", x, y, z, { near = 500, far = 1000, volume = vol })
-	if ok and audio_has_handle(id) then MUSIC.id = id else if LOGS then log_("sound failed: ZED_Sounds/HACKING.wav (" .. tostring(id) .. ")") end end
+	if ok and audio_has_handle(id) then MUSIC.id = id HERE[#HERE + 1] = id else if LOGS then log_("sound failed: ZED_Sounds/HACKING.wav (" .. tostring(id) .. ")") end end
 end
 local STEP = { id = nil :: any }
 function Sound.puzzle_move(): ()

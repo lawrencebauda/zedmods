@@ -227,7 +227,7 @@ end
 function SLOW.big_hit(): ()
 	local V = SLOW.REST
 	if V.at then return end
-	V.robbed = V.robbed or next(SLOW.vm_took) ~= nil or (SLOW.NAT.got or 0) > 0 or SLOW.BANG ~= nil and SLOW.BANG.blown == true
+	V.robbed = V.robbed or next(SLOW.vm_took) ~= nil or (SLOW.NAT.got or 0) > 0 or SLOW.BANG ~= nil and SLOW.BANG.blown == true and not SLOW.cards.reshut
 	V.rang = V.rang or NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
 	if V.rang and not V.robbed then
 		local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", Core.player())

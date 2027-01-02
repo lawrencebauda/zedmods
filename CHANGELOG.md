@@ -29,6 +29,12 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - No table in the vault is filled up again with money you have already taken, and the bag holds whole piles again.
 - At most 5 stars, held for 30 minutes.
 
+**Fixes**
+- The Big One opens again after it was closed. Driving past it used to close it for another 3 days.
+- Explosives no longer open its garage gate, only a bank card does.
+- Renzu's list stays open when you buy a breaching charge.
+- No spike strips from a TRU cruiser while you are dead or being arrested.
+
 **Police and chases**
 - When you die or get arrested, the red zone and all of our police are gone.
 - Our helicopter no longer sinks into the ground after a chase.

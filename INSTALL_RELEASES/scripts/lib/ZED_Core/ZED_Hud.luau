@@ -757,7 +757,7 @@ if UI then
 		end
 		local function card(dt: number): ()
 			if CARD.t <= 0 and not CARD.after then Sound.typing(false) return end
-			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end
+			if (UI.busy and UI.busy()) or SLOW.shop_open or not Hud.visible() then Sound.typing(false) return end
 			if CARD.t <= 0 then
 				Sound.typing(false)
 				CARD.wait -= dt or 0.0
@@ -1179,6 +1179,7 @@ if UI then
 
 	UI.hud(function(dt: number)
 		local open = YAS.list == "packs" and YAS.packs ~= nil
+		SLOW.shop_open = open
 		if YAS.packs then SLOW.shop_last = YAS.packs end
 		local shop_shade, away = 1.0, false
 		if open then shop_shade, away = look_away(list_away, LOOK.shop_fade_speed, dt or 0) else shop_shade = SLOW.shop_shade or 1.0 end

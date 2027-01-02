@@ -536,7 +536,7 @@ end
 -- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
 function SLOW.door_blast_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
-	if SLOW.FR.n % 3 ~= 0 then return end
+	if CFG.big_gate_explosives ~= true or SLOW.FR.n % 3 ~= 0 then return end -- not any more (wished by the user, build .312)
 	for _, m in C.doors do
 		if SLOW.door_rule(m.door_id).button and not (C.drive and C.drive[m.door_id]) and dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 			for _, tag in { 1, 58 } do

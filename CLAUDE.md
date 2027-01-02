@@ -37,7 +37,7 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 
 ## Known bugs and open points
 
-State of build .311 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+State of build .312 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
 
 - **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). One full vault run without a crash so far, keep watching.
 - **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
@@ -47,6 +47,8 @@ State of build .311 (2027-01-02). "Confirmed" = seen in the game or in the owner
 - **After her death** the red zone and our units stayed (.309). Since .310 `SLOW.fell_tick` clears them, tested only in simulation. A countdown that still runs when she dies is not stopped.
 - **Stars in the two-mile zone** (.311): `SLOW.big_stars` gives them back anywhere in it if the game takes them away, except after death or arrest. Tested only in simulation.
 - Our helicopter sank below the ground (-366 m) on patrol after a chase (log of .309): why the pilot did not hold it up is not known. Since .311 the mod pushes it up below 60 % of its patrol height, tested only in simulation. The log says "it sank to" when it happens.
+- **Big bank closed again after reopening** (log of .311): a stale `SLOW.BANG.blown` counted as a new robbery when she drove past. Fixed in .312 (`cards.reshut`), tested only in simulation. The closure (`zed_big_robbed`) is kept by VISE, not by the game's save: another save made within those 3 days still finds it closed.
+- **Sounds of the screen** follow the camera since .312 (`HERE` in `ZED_Sound.luau`), not heard in the game yet.
 - **RENZU instead of DJ at right click** (.305): the game accepts the title, not confirmed on the screen.
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.

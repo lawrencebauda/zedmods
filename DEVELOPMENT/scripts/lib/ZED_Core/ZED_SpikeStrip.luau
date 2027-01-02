@@ -657,6 +657,8 @@ local function player_tick(dt: number): ()
 		end
 	end
 	if not P.car then return end
+	local ped = Core.player()
+	if not ped or nat({ "ENTITY::IS_ENTITY_DEAD", "h->b" }, ped) == true or nat(Core.N.BEING_ARRESTED, ped, true) == true then P.want = 0.0 return end -- not on the WASTED or BUSTED screen
 	local left = Spikes.left(P.car, CFG.spikes_key_ammo)
 	if CFG.spikes_prompt ~= false then -- faded until the next one is ready; none left = it fades away (wished by the user)
 		if left > 0 then CustomPrompt.screen("spikes", CFG.key_spikes, CFG.pad_spikes, Prompts.get("spikes_drop"), P.off > 0.0 or Prompts.faded("spikes_drop")) end
