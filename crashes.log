@@ -1,20 +1,3 @@
-  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
-  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
-  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
-  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
-  #15 vodka.exe+0x2a9c2e
-  #16 KERNEL32.DLL+0x2dda7
-  #17 ntdll.dll+0xc9c6c
-  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
-unix time 1798457631, process 18788
-unix time 1798457631, process 18788
-unix time 1798457631, process 18788
-unix time 1798457631, process 18788
-unix time 1798457631, process 18788
-larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
-larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
-  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0xc60102 rsi 0xe66352910 rdi 0xe624987c0 rsp 0x1bc21fef90 rbp 0x6bafa00
-  r8 0x147d0479b58 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
 larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
   rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0xc600db rsi 0xe662be210 rdi 0xe624960c0 rsp 0x1bc1fff6a0 rbp 0x6bafa00
   r8 0x147d04790b8 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
@@ -398,3 +381,20 @@ larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xcb5a5b
   #12 ntdll.dll+0xc9c6c
   script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
   the title's thread-local block at 0x225a14b5fd0, +0x180 to +0x1c8: 0xd37d17770 0xd40925770 0x16000d 0xd397785c0 0x20000d 0xd3fc5c5b0 0x9b0018 0x1c2e5836b34c8660 0x40e36ed700100000 0xd38e48a00
+unix time 1798877245, process 19772
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  rax 0x3370001fffe rbx 0x0 rcx 0xe791daa90 rdx 0xe rsi 0x1 rdi 0xe63f1e860 rsp 0x8d08cfea10 rbp 0x0
+  r8 0xffffffff00000000 r9 0x0 r10 0x101 r11 0x0 r12 0xd149cb4a0 r13 0x0 r14 0xe791c3f40 r15 0x0
+  #0  larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  #1  larp-image-b99f876b74d4a77f.dll+0xba2ac7
+  #2  larp-image-b99f876b74d4a77f.dll+0x109f3c1
+  #3  larp-image-b99f876b74d4a77f.dll+0x109f350
+  #4  larp-image-b99f876b74d4a77f.dll+0x63e78
+  #5  larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #6  larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #7  larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #8  vodka.exe+0x2a9c2e
+  #9  KERNEL32.DLL+0x2dda7
+  #10 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x2340a18d640, +0x180 to +0x1c8: 0xd3475e0b0 0xd3cc20a60 0x15000b 0xd3e56cf30 0x20000c 0xd406532f0 0x99000d 0x8c476a71a37e0638 0x417787fa00100000 0xd37f5ca60

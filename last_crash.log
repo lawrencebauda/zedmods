@@ -2,27 +2,27 @@
 ###### DEBUG INFO ######
 
 ========= SYSTEM INFO =========
-Game Running Time: 0h:19m:8s
-Game Timestamp: [T:306921404]
-Game State: Game Running [T:305777230]
-Frame: 54624
+Game Running Time: 0h:26m:47s
+Game Timestamp: [T:386256000]
+Game State: Game Running [T:384653822]
+Frame: 71349
 Paused: No
-Streaming Requests: 120
-TileHeap: used (4257Mb) - total (6236Mb)
+Streaming Requests: 1
+TileHeap: used (3818Mb) - total (6236Mb)
 
 ========= MEMORYINFO =========
-Game Virtual: 1105115408/1228931056
+Game Virtual: 1076797808/1228931056
 Resource Virtual: 0/0
-Game Physical: 1431822464/4026531840
+Game Physical: 1349988544/4026531840
 Resource Physical: 0/0
 Unused: 0/590348272
-Pool: 595550400/624951280
+Pool: 592324800/624951280
 OS: 0/0
 Game External: 0/0
 OS External: 0/0
 
 ========= MISC INFO =========
-SharedId: eacdf5ce99d411dda563b903593c8146
+SharedId: 8f091c6e9a8c11ddbe946ce855bf482d
 Game Environment: prod
 Game Locale: US
 Game SKU: ROW
@@ -30,80 +30,80 @@ TitleID: 7952987a
 Conole Type: Anaconda
 Sandbox: RETAIL
 Version: 930.048.020-vb_sub_story
-Camera Position: <-965.726318, -1227.229614, -0.504558>
-Camera Front: <0.504184, 0.862154, -0.049890>
-Game Time: (16:54)
+Camera Position: <-966.815613, -1237.995850, 0.678813>
+Camera Front: <0.012275, 0.984626, -0.174245>
+Game Time: (19:56)
 System Language: English
-GFX Queue: 6a5d7011
+GFX Queue: 944fa9d9
 
 ========= MISSION =========
-Current Mission Name: 0xc267bc7c [F:1599]
-Current Mission Stage: 0xc267bc7c [F:1599]
-Last Mission Name: 0xc267bc7c
-Current SRL Name:  [T:0]
-Current SRL State:  [T:0]
+Current Mission Name: 0xacda5a3b [F:20752]
+Current Mission Stage: 0xacda5a3b [F:20752]
+Last Mission Name: 0xacda5a3b
+Current SRL Name:  [T:384886988]
+Current SRL State:  [T:384886988]
 
 ========= ANIMSCENE =========
 Current AnimScene: 0x0 [T:0]
 
 ========= SCRIPT =========
-Current script program: 0x0 [T:306921389]
+Current script program: 0x0 [T:386255986]
 Currently running script threads: 3
-   - (7) 0x5b5eeffe [T:305794303]
-   - (82) 0x52c3c328 [T:306816930]
-   - (83) 0xf13cb4b8 [T:306824000]
+   - (7) 0x5b5eeffe [T:384668235]
+   - (116) 0x52c3c328 [T:385617875]
+   - (128) 0xf13cb4b8 [T:386186581]
 
 ========= PLAYER =========
-Position: <-965.425659, -1225.735107, -1.154250> [T:306921390]
-Wanted Level: 5 [T:306648013]
+Position: <-967.288391, -1236.208008, -0.175508> [T:386255154]
+Wanted Level: 4 [T:386074006]
 Arrest State: None [T:0]
-Player Health: 140.00/140.00 [T:305952588]
+Player Health: 70.00/140.00 [T:385977142]
 Health State: Healthy [T:0]
-Current Vehicle:  [T:306921390]
+Current Vehicle:  [T:386255987]
 
 ========= POOLS =========
  - NOTHING: 0/0
- - BUILDING: 12779/22500
- - VEHICLE: 558/700
- - PED: 124/600
- - OBJECT: 13413/27500
+ - BUILDING: 10478/22500
+ - VEHICLE: 642/700
+ - PED: 149/600
+ - OBJECT: 9708/27500
  - PORTAL: 93/700
- - MLO: 41/120
+ - MLO: 24/120
  - NOTINPOOLS: 0/0
- - PARTICLESYSTEM: 58/512
- - LIGHT: 3992/8000
- - LIGHTEMITTER: 1262/3000
+ - PARTICLESYSTEM: 40/512
+ - LIGHT: 4299/8000
+ - LIGHTEMITTER: 1256/3000
  - COMPOSITE: 0/0
- - INSTANCE_LIST: 24814/45000
- - GRASS_INSTANCE_LIST: 1990/9000
- - VEHICLEGLASSCOMPONENT: 24/128
+ - INSTANCE_LIST: 20066/45000
+ - GRASS_INSTANCE_LIST: 1667/9000
+ - VEHICLEGLASSCOMPONENT: 45/128
 
 ========= PEDS =========
-Peds: 124/600 (real: 124, dummy: 0)
- - mission: 60
- - scenario: 2
- - wander: 32
- - perschar: 4
+Peds: 149/600 (real: 136, dummy: 13)
+ - mission: 65
+ - scenario: 10
+ - wander: 37
+ - perschar: 5
  - other: 0
 
 ========= VEHICLES =========
-Cars: 558/700 (real: 16(14 traffic), dummy: 0, superdummy: 86) - clones: 0
- - ambient: 160
- - mission: 11
- - parked: 387
+Cars: 642/700 (real: 24(17 traffic), dummy: 1, superdummy: 86) - clones: 0
+ - ambient: 232
+ - mission: 13
+ - parked: 397
  - reusePool: 0
- - scriptExtensions: 11
- - scriptHandlers: 11
+ - scriptExtensions: 13
+ - scriptHandlers: 13
 
 ========= NETWORK =========
-Telemetry PlSesId: 1798796765246
+Telemetry PlSesId: 1798875639494
 
 ========= ANIMMISC =========
 Misc Pool Usages:
- - CObjects: 13413
- - CMoveObjects: 293
- - CObjectAnimationComponents: 417
- - CWeapons: 199
- - CPedEquippedWeapons: 169
+ - CObjects: 9708
+ - CMoveObjects: 254
+ - CObjectAnimationComponents: 355
+ - CWeapons: 173
+ - CPedEquippedWeapons: 135
 
 ###### END OF DEBUG INFO ######
