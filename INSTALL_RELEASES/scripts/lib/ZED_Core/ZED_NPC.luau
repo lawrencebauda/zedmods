@@ -822,7 +822,7 @@ NPC.SAVED = {
 		{ slot = "0x4B4F3E06", item = 0xE19C2C7E, name = "piece, not removable", own = true },
 	},
 
-	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79,
+	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79, trunk = "front",
 
 		presets = { 0xFE87BF74, 0x8DF61C55, 0x46D282BF, 0xA9F344B2, 0xF030C1EE, 0x01EB6563, 0xB9880468, 0x632A1649, 0x75E93BC7, 0x87BEDF72, 0x98470086 }, parts = {
 		{ 0x90C4FF07, 0x93184C07, "Tires: Tyre Race 1" },
@@ -1902,7 +1902,7 @@ function NPC.renzu_drop(why: string): ()
 	
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
-	Z.talk, Z.chase = nil, nil
+	Z.talk, Z.chase, Z.swing, Z.plates = nil, nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 
@@ -2120,6 +2120,17 @@ local function renzu_him(Z: any, L: any): ()
 	if type(req) ~= "number" or req == 0 then NPC.renzu_drop("he himself was refused") Z.rest = 30.0 return end
 	Z.req, Z.state, Z.t = req, "him", 0.0
 end
+
+function NPC.renzu_plate(Z: any, L: any): ()
+	local want = string.gsub(L.car.plate, "%s+", "")
+	local buf = buffer.create(64)
+	local n = math.clamp(tonumber(rz("VISE::_GET_VEHICLE_PLATE_TEXT", "h,buf,i32->i32", Z.car, buf, 64)) or 0, 0, 32)
+	local has = string.gsub(string.match(buffer.readstring(buf, 0, n), "^[%w%s]*") or "", "%s+", "")
+	if has == want then return end
+	rz("VISE::_SET_VEHICLE_PLATE_TEXT", "h,buf->b", Z.car, buffer.fromstring(L.car.plate .. "\0"))
+	Z.plates = (Z.plates or 0) + 1
+	
+end
 function STEP.parts(Z: any, L: any, dt: number): ()
 	Z.n += 1
 	local W = Z.work
@@ -2152,7 +2163,7 @@ function STEP.parts(Z: any, L: any, dt: number): ()
 		for _, q in L.car.parts do if PAINT[q[1]] then W.list[#W.list + 1] = { q[1], q[2] } end end
 		Z.work, W.rims = W, slot_now(Z, RIMS)
 
-		rz("VISE::_SET_VEHICLE_PLATE_TEXT", "h,buf->b", Z.car, buffer.fromstring(L.car.plate .. "\0"))
+		NPC.renzu_plate(Z, L)
 		rz("VEHICLE::SET_VEHICLE_DIRT_LEVEL", "h,f32->", Z.car, 0.0)
 	end
 	if W.wait > 0 then W.wait -= 1 return end
@@ -2283,16 +2294,29 @@ function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: num
 	local near = beside(Z, x, y, z)
 	if near < CLOSE and Z.calm > 0.5 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
 		if rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true and rz("PED::GET_MELEE_TARGET_FOR_PED", "h->h", her) == Z.ped then return "she punched him" end
+
+		local acts = rz("PED::IS_PED_PERFORMING_MELEE_ACTION", "h,i32,u32->b", her, 0, 0) == true
 		local how = strikes()
 		if how then
 			local h = tonumber(nat(N.GET_ENTITY_HEADING, her)) or 0.0
 			local dx, dy = Z.spot.x - x, Z.spot.y - y
 			local facing = (-math.sin(h) * dx + math.cos(h) * dy) / math.max(0.01, math.sqrt(dx * dx + dy * dy))
-			told += 1
-			
-			if near < 1.5 and facing > 0.1 then return "she punched his car" end
+			if near < 1.5 and facing > 0.1 then Z.swing = { t = 1.0, how = how, acts = Z.acted == true } end
 		end
-	end
+		Z.acted = acts
+		local W = Z.swing
+		if W then
+			W.t -= dt
+			local melee = rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true
+			local hit = melee and "melee combat" or acts and not W.acts and "a melee action" or nil
+			if hit or W.t <= 0 then
+				Z.swing = nil
+				told += 1
+				
+				if hit then return "she punched his car" end
+			end
+		end
+	else Z.swing = nil end
 	Z.smell = (Z.smell or 0.0) - dt
 	if Z.smell <= 0 and d < 60.0 then
 		Z.smell = 0.1
@@ -2465,9 +2489,9 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 		
 	end
 	local fx, fy, p = -math.sin(Z.at.h), math.cos(Z.at.h), Z.spot
-	local best, near = nil :: any, 1.6
+	local best, near = nil :: any, 1.8
 	for door, has in pairs(Z.lids) do
-		local k = door == 5 and -2.6 or 2.6
+		local k = (door == 5 and NPC.SAVED.renzu.car.trunk ~= "front") and -2.6 or 2.25
 		local d = dist(x, y, z, p.x + fx * k, p.y + fy * k, p.z + 0.6)
 		if has and d < near then best, near = { door = door, x = p.x + fx * k, y = p.y + fy * k }, d end
 	end
@@ -2565,6 +2589,7 @@ function NPC.renzu_tick(dt: number): ()
 	if Z.look > 0 then return end
 	Z.look = d < 40.0 and 0.25 or 1.0
 	Z.again = (Z.again or 0) + 1
+	if Z.again % 8 == 0 then NPC.renzu_plate(Z, L) end
 	if Z.again % 8 == 0 then NPC.renzu_safe()
 	else
 		Props.hold(Z.car, true)
