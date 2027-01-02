@@ -37,20 +37,21 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 
 ## Known bugs and open points
 
-State of build .314 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+State of build .315 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
 
-- **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). One full vault run without a crash so far, keep watching.
+- **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). Four full vault runs without a crash so far (.307, .309, .311, .314).
 - **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
-- **Jason placing the breaching charge:** fixed in .307, tested only in simulation.
+- **Jason placing the breaching charge:** confirmed in the log of .314.
 - **New in .308, tested only in simulation:** only the breaching charge opens the big vault (`SLOW.bang_seal`; the game itself does not lock that door), officers go straight down once it is open (`deep_inside`), its red zone reaches 2 miles when the alarm box was not cut (`Z.red`, .309; `Z.r` stays the scene where units park and start), its helicopter comes back sooner each time (`Squad.heli_again`).
 - **"Unidentified aircraft" on the police radio:** the game does not take our helicopter for a police one (two fixes failed). Since .308 the police radio is silent while it flies (`Squad.radio_hush`), not confirmed in the game.
-- **After her death** the red zone and our units stayed (.309). Since .310 `SLOW.fell_tick` clears them, tested only in simulation. A countdown that still runs when she dies is not stopped.
+- **After her death** the red zone and our units stayed (.309). Since .310 `SLOW.fell_tick` clears them, confirmed in the log of .314. Since .315 it also ends a countdown, the drill and the puzzles, tested only in simulation.
 - **Stars in the two-mile zone** (.311): `SLOW.big_stars` gives them back anywhere in it if the game takes them away, except after death or arrest. Tested only in simulation.
 - Our helicopter sank below the ground (-366 m) on patrol after a chase (log of .309): why the pilot did not hold it up is not known. Since .311 the mod pushes it up below 60 % of its patrol height, tested only in simulation. The log says "it sank to" when it happens.
-- **Big bank closed again after reopening** (log of .311): a stale `SLOW.BANG.blown` counted as a new robbery when she drove past. Fixed in .312 (`cards.reshut`), tested only in simulation. The closure (`zed_big_robbed`) is kept by VISE, not by the game's save: another save made within those 3 days still finds it closed. Closures without `v = 2` (builds up to .313) are ignored since .314. Closed = no people, and the entrances only unlock when the game says she is indoors.
+- **Big bank closed again after reopening** (log of .311): a stale `SLOW.BANG.blown` counted as a new robbery when she drove past. Fixed in .312 (`cards.reshut`). Open with its people and C4 at the garage gate: confirmed in the log of .314. The closure (`zed_big_robbed`) is kept by VISE, not by the game's save: another save made within those 3 days still finds it closed. Closures without `v = 2` (builds up to .313) are ignored since .314. Closed = no people, and the entrances only unlock when the game says she is indoors.
 - **Sounds of the screen** follow the camera since .312 (`HERE` in `ZED_Sound.luau`), not heard in the game yet.
 - **Renzu's car radio** is one file per starting place since .313 (twelve pieces before, heard stumbling at the joins), not heard in the game yet.
 - **RENZU instead of DJ at right click** (.305): the game accepts the title, not confirmed on the screen.
+- A **newer** save loaded in the middle of a chase: that bank's red zone goes on until its time is over (an older one clears it).
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.
 - `jason_can_drill` is untested: the drill clips are made for Lucia.

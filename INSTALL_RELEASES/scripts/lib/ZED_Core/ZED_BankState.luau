@@ -468,7 +468,23 @@ function SLOW.fell_tick(ped, step: number): ()
 		return
 	end
 	SLOW.fell = nil
-	if next(SLOW.heist.zones) == nil and next(SLOW.heist.responses) == nil then return end
+
+	local T, x, y, z = SLOW.heist, nat(N.GET_ENTITY_COORDS, ped, true)
+	local over = false
+	if type(x) == "number" then
+		for i in pairs(table.clone(T.timers)) do
+			if VAULTS[i] and SLOW.to(VAULTS[i], "leave", x, y, z) > CFG.leave_radius then
+				T.timers[i], T.seen[i], S.alarm_off[i], over = nil, nil, nil, true
+				if T.focus == i then T.focus = nil end
+			end
+		end
+		if SLOW.big_clock and (x + 960) ^ 2 + (y + 1240) ^ 2 > 100.0 * 100.0 then SLOW.big_clock, over = nil, true end
+	end
+	if over then
+		pcall(Sound.timer_stop)
+		save_state()
+	end
+	if not over and next(T.zones) == nil and next(T.responses) == nil then return end
 	SLOW.zone_clear()
 	SLOW.save_heat()
 

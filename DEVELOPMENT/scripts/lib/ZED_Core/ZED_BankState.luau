@@ -513,7 +513,23 @@ function SLOW.fell_tick(ped, step: number): () -- four times a second
 		return
 	end
 	SLOW.fell = nil
-	if next(SLOW.heist.zones) == nil and next(SLOW.heist.responses) == nil then return end
+	-- a countdown of a bank she is no longer at ends with it: it went on, and the police came to an empty bank (found before release 1.2)
+	local T, x, y, z = SLOW.heist, nat(N.GET_ENTITY_COORDS, ped, true)
+	local over = false
+	if type(x) == "number" then
+		for i in pairs(table.clone(T.timers)) do
+			if VAULTS[i] and SLOW.to(VAULTS[i], "leave", x, y, z) > CFG.leave_radius then
+				T.timers[i], T.seen[i], S.alarm_off[i], over = nil, nil, nil, true
+				if T.focus == i then T.focus = nil end
+			end
+		end
+		if SLOW.big_clock and (x + 960) ^ 2 + (y + 1240) ^ 2 > 100.0 * 100.0 then SLOW.big_clock, over = nil, true end
+	end
+	if over then
+		pcall(Sound.timer_stop)
+		save_state()
+	end
+	if not over and next(T.zones) == nil and next(T.responses) == nil then return end
 	SLOW.zone_clear()
 	SLOW.save_heat()
 	if LOGS then log_("she died or was arrested: the red zones and all of our units are gone") end

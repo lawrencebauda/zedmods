@@ -14,21 +14,26 @@ Ignore "Source code (zip)" and "Source code (tar.gz)" below: GitHub adds them by
 
 **Updating by hand?** Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first. Coming from release **1.0**, delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` as well.
 
-How to play, controls and settings: [player guide](https://github.com/lawrencebauda/zedmods/blob/main/INSTALL_RELEASES/README.md)
+How to play, controls and settings: [README of 1.2](https://github.com/lawrencebauda/zedmods/blob/main/docs/README_RELEASE_1.2.md)
 
 ## New: Renzu
 - **Somebody you don't know writes to you.** Meet him in Little Cuba: his icon on the minimap shows you the way, wherever you are.
+- **He has a song on the car radio**, and his name when you look at him.
 - **His trunk is the shop now.** The drill, the drill charges and the breaching charge lie in his black Thrax. You no longer need Yasmani's shop.
 - **Don't touch his car.** He gets out, he is faster than you think, and one punch is enough.
 
 ## The Big One
-- Steadier: money, people and police share a limit, and there is a switch for slower PCs (`low_spec`, also in the menu).
-- It closes behind you once you have robbed it or its alarm went off.
+- **No more crash in the vault.** The mod reads how much room the game has left and keeps some free, and there is a switch for slower PCs (`low_spec`, also in the menu).
+- **Only the breaching charge opens the vault**, and Jason can place it as well now. C4 opens the garage gate.
+- **Alarm not cut? The red zone reaches 2 miles**, and you cannot lose your stars inside it. With the alarm cut it is only the bank itself.
 - Forced doors and the blast of the vault always set off the bank's alarm. With the vault open, the police push much faster.
+- Its helicopter comes back after you shot it down, sooner each time.
+- It closes behind you once you have robbed it or its alarm went off: locked and empty for 3 days in the game.
 - The bag holds whole piles again, and no table is filled up with money you already took.
 - At most 5 stars, held for 30 minutes.
 
 ## Police and chases
+- **Die or get arrested and it is over:** the red zone, the countdown and our police are gone when you are back.
 - Switch between Jason and Lucia in a chase, and the police stay after the one you are now.
 - A stolen TRU cruiser gets the best parts, stays bulletproof, keeps its spike strips, and its trunk holds a Zombix.
 - Your car stays on the road in a chase, and cruisers no longer lean on it.

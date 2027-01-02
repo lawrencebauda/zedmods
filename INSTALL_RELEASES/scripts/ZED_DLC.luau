@@ -552,6 +552,8 @@ vise.on_tick(function(dt: number)
 				end
 			end
 		end
+	elseif S.mode == "drilling" and SLOW.fell == 0.0 then
+		Drilling.stop_drilling(ped, "")
 	elseif S.mode == "drilling" then
 		local cur = VAULTS[S.vault]
 		local lh = Drilling.anchor and Drilling.anchor.h or ANIM_STATE.heading

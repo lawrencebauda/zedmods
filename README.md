@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 314 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 315 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -196,7 +196,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 Vault music is off and no song for the vault is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 
 ## Settings
-- **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**. The volume of the drill, the PC and the code puzzle is there too.
+- **In the game:** VISE's menu (Insert, on older installs F4) > Extensions & Custom Menus > **ZED MOD - Enhanced**. The volume of the drill, the PC and the code puzzle is there too.
 - **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. A change works as soon as you save. The file has no explanations in the playing version; every setting is explained in [the one of `DEVELOPMENT`](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau).
 - **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder. `faded = true` makes a prompt grey, pressing it does nothing.
 - **Sounds:** in `scripts/ZED_Sounds/`. Put another file there under the same name to change one.
@@ -392,7 +392,7 @@ Nothing is obfuscated, in neither folder.
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | [`CHANGELOG_BUILDS.md`](CHANGELOG_BUILDS.md) | Every build, one line each |
 | [`CHANGELOG.md`](CHANGELOG.md) | Every published release, and what the next one will bring |
-| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
+| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the README of release 1.2 (`README_RELEASE_1.2.md`), the long guide of 1.0 (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `backups/` | Copies to go back to: build .232, the last one before the big bank became our own code |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log, the game's crash logs and which ZED MOD is installed (`installed.txt`) to the repo each time the game closes (Windows) |
 | `reference/` | The code of the original mod by SIEMIPIER, v1.1.5, only to compare. `LOOKUP.md` in it says where to find what |

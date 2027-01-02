@@ -512,6 +512,10 @@ local function tick(ped: any, x: number, y: number, z: number, dt: number): ()
 		run("closed notice", SLOW.closed_tip, x, y)
 		return
 	end
+	if Core.SLOW.fell == 0.0 and puzzle_on() then
+		SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
+		pcall(SLOW.place_end)
+	end
 
 	run("cards and doors", SLOW.card_tick, ped, x, y, z)
 	run("alarm", SLOW.alarm_stars, ped, x, y, z)

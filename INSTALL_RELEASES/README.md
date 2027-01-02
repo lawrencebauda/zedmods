@@ -72,7 +72,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.314**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.315**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -101,13 +101,14 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 314: Renzu (in this folder, not in the published ZIP yet)
+### Build 315: Renzu (in this folder, not in the published ZIP yet)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there). His own icon on the map and the minimap comes with his text "Meet me in Little Cuba", blinks, and shows where he is, also when he walks. Until you have the drill it stays at the edge of the minimap when he is far away (`renzu_blip`, `renzu_blip_size`). He fights with his fists only and never fetches a gun (`renzu_only_fists`), as good as the game allows (`renzu_fist_skill`).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. His voice lines are switched off for now (`renzu_voice = true` brings them back).
 - The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). While the shop's menu is open, its keys do nothing in the game, so 1 does not take out your phone (`shop_keys_only`). Its glass is bulletproof.
 
-### Build 312 to 314: fixes
+### Build 312 to 315: fixes
 
+- Die or get arrested and the countdown, the drill and the puzzles stop as well.
 - The Big One no longer lets you in while it is closed, and a closure from an older build no longer counts.
 - The song on Renzu's car radio plays without stumbling and no longer jumps from one ear to the other (`renzu_radio_side`).
 - The Big One opens again after it was closed. Driving past it used to close it for another 3 days.
@@ -277,7 +278,7 @@ No music for the vault is included. To use your own, place files you own or are 
 
 ## Settings
 
-**In the game:** open VISE's menu with **F4**, then go to *Extensions & Custom Menus* > **ZED_BankHeist**.
+**In the game:** open VISE's menu with **Insert** (on older installs **F4**), then go to *Extensions & Custom Menus* > **ZED MOD - Enhanced**.
 
 The menu is separated into categories:
 - **Mission:** skip the VCIA Takedown story check if your save has already passed it but the mod does not recognize it.

@@ -37,7 +37,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - No spike strips from a TRU cruiser while you are dead or being arrested.
 
 **Police and chases**
-- When you die or get arrested, the red zone and all of our police are gone.
+- When you die or get arrested, the red zone, the countdown and all of our police are gone.
 - Our helicopter no longer sinks into the ground after a chase.
 - Switching characters in a chase keeps the police: they go on after the one you are now.
 - A stolen TRU cruiser gets the best mod shop parts, stays bulletproof, keeps its spike strips, and nobody gets in any more.
