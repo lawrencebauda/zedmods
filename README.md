@@ -18,6 +18,22 @@ The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Star
 ## Install
 You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
+### The easy way: the installer, build **2027-01-01.283**
+
+1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
+2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
+3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
+
+To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
+
+Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
+
+```text
+23003d840d05dbba4076dd44b92f67e8edc0233978386af739c374a1f4cff08f
+```
+
+### By hand, with the ZIP
+
 1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
 2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
 3. Download **`ZED_MOD.zip` only from the official [GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases)**. Verify its SHA-256 using the value below before extracting it. Copy the ZIP's `scripts` and `plugins` folder contents into the matching folders in your VISE folder:
@@ -335,6 +351,7 @@ Nothing is obfuscated, in neither folder.
 ## Files
 | Folder | What |
 | :--- | :--- |
+| `INSTALLER/` | `ZED_MOD_Setup.exe`, the installer for players, made from `INSTALL_RELEASES/` |
 | `INSTALL_RELEASES/` | The mod for playing. Made from `DEVELOPMENT/`, never edited by hand |
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |

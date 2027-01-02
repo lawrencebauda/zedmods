@@ -15,7 +15,21 @@ Rob **8 small banks** and **1 huge one**, then try to get away from police who r
 
 Yasmani's shop is story-gated. You must reach the required story progression before you can enter his shop and collect the normal vault kit.
 
-### Player-ready package: `ZED_MOD.zip` — build **2027-01-01.255**
+### The easy way: the installer, build **2027-01-01.283**
+
+1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
+2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
+3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
+
+To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
+
+Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
+
+```text
+23003d840d05dbba4076dd44b92f67e8edc0233978386af739c374a1f4cff08f
+```
+
+### By hand: the player-ready package `ZED_MOD.zip` — build **2027-01-01.255**
 
 **Download only from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases).** Do not use third-party download sites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may contain viruses or other unwanted modifications.
 
