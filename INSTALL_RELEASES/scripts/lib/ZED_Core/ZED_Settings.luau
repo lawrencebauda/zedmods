@@ -256,8 +256,8 @@ return {
 		renzu_trunk = true,
 
 		renzu_lines = {
-			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, delay = 0.0,  get_out = 1.5,   chase = false },
-			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, delay = 0.35, get_out = false, chase = 3.5 },
+			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, near = 3.0, far = 45.0, delay = 0.0,  get_out = 1.5,   chase = false },
+			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, near = 3.0, far = 45.0, delay = 0.35, get_out = false, chase = 3.5 },
 		},
 		civilian_evacuation = true,
 		civilian_evacuation_scan_radius = 55.0,

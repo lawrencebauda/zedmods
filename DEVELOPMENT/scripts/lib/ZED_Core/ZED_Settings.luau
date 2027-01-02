@@ -370,13 +370,15 @@ return {
 		--             "killed" = his punch has killed you | "back" = he sits in his car again. No row for a scenario = he says nothing then
 		--   file      the recording in scripts/ZED_Sounds (wav, mono)      text   the words of the subtitle      length   how long the recording is, in seconds
 		--   volume    how loud this line is, 0 to 4 (1 = as recorded)
+		--   near      up to so many metres from him you hear it at full loudness; from there on it gets quieter and duller with every step
+		--   far       from so many metres on you do not hear it any more
 		--   delay     seconds of silence before this line: after you provoked him, or after the line above it
 		--   get_out   seconds after THIS line has begun he opens his door; false = this line does not make him get out
 		--   chase     seconds after THIS line has begun he comes after you; false = this line does not. Is he still getting out by then, he comes as soon as he stands
 		--             The first row of a scenario with a number counts. No number in any of them, or no row at all = at once. (Not for "killed" and "back".)
 		renzu_lines = {
-			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, delay = 0.0,  get_out = 1.5,   chase = false },
-			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, delay = 0.35, get_out = false, chase = 3.5 },
+			{ scenario = "shot", file = "RENZU_TANGINANETOAH.wav", text = "Tangina neto ah", length = 1.4, volume = 1.0, near = 3.0, far = 45.0, delay = 0.0,  get_out = 1.5,   chase = false },
+			{ scenario = "shot", file = "RENZU_AYGAGO.wav",        text = "Ay gago...",      length = 1.3, volume = 1.0, near = 3.0, far = 45.0, delay = 0.35, get_out = false, chase = 3.5 },
 		},
 		civilian_evacuation = true, -- evacuate civilians only after the bank alarm actually trips
 		civilian_evacuation_scan_radius = 55.0, -- radius used to locate nearby ambient peds around each bank

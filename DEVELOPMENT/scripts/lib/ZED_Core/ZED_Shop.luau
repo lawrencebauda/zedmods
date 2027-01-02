@@ -417,7 +417,6 @@ local function twin_make(frames: number): () -- without it she takes the one fro
 	local h = COUNTER.twin
 	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
 	COUNTER.twin = nil
-	if COUNTER.low then return end -- out of the trunk it comes up into her hand, it does not change over
 	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
 	if not COUNTER.twin then if LOGS then log_("pickup: no second drill for her hand, she takes the one from the counter") end end
 end

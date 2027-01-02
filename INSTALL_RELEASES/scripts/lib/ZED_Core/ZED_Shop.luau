@@ -389,7 +389,6 @@ local function twin_make(frames: number): ()
 	local h = COUNTER.twin
 	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
 	COUNTER.twin = nil
-	if COUNTER.low then return end
 	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
 
 end

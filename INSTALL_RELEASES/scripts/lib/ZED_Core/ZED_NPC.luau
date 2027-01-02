@@ -2376,7 +2376,7 @@ function NPC.renzu_talk(Z: any, d: number, dt: number): ()
 		local x, y, z = nat(N.GET_ENTITY_COORDS, him, true)
 		if type(x) ~= "number" then return nil end
 		return x, y, z + 0.6
-	end, (tonumber(CFG.renzu_voice_volume) or 1.0) * (tonumber(q.volume) or 1.0), CFG.renzu_voice_8d ~= false and FRONTS or nil)
+	end, (tonumber(CFG.renzu_voice_volume) or 1.0) * (tonumber(q.volume) or 1.0), CFG.renzu_voice_8d ~= false and FRONTS or nil, q.near, q.far)
 	local red = tostring(CFG.renzu_name_color or "")
 	local name = red ~= "" and red .. "Renzu:~s~" or "Renzu:"
 	local shown = nil

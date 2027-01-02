@@ -8,7 +8,7 @@
 --   Sound.once("drill_jam")   Sound.loop("drill_run") Sound.stop()          the drill, at the place Sound.drill_at() names (set by ZED_DLC.luau)
 --   Sound.error()             she cannot pay (ERROR.wav)                    Sound.typing(on)      while his message is typed (typing.wav)
 --   Sound.puzzle(on, dt)      music of the code puzzle, HACKING.wav over and over (every frame)       Sound.puzzle_move() / puzzle_cancel()
---   Sound.voice(file, mouth, volume, walls)   somebody says it: heard from mouth() -> x, y, z, and it moves with him; nil = he is gone, it stops
+--   Sound.voice(file, mouth, volume, walls, near, far)   somebody says it: heard from mouth() -> x, y, z, and it moves with him; nil = he is gone, it stops
 --   Sound.spikes(x, y, z)     the spike strip drops from a cruiser (SPIKESTRIP.wav)
 --   Sound.listener()          tells VISE where the camera is               Sound.probe_tick(dt), Sound.success_flush()  every tick, ZED_DLC.luau
 --   Sound.DRILL, Sound.TIMER  what is playing now (the main loop reads and sets them)
@@ -146,11 +146,12 @@ end
 -- she cannot pay: ERROR.wav, heard in the middle (played where the camera is)
 -- where the camera is, for VISE. Without it VISE keeps the last place it was told: while drilling. A sound that is played at the camera far away from
 -- there is not heard, so everything below tells it first.
-function Sound.listener(): ()
-	if type(vise.audio) ~= "table" or type(vise.audio.listener) ~= "function" then return end
+function Sound.listener(): any -- the camera's place, nil = not known
+	if type(vise.audio) ~= "table" or type(vise.audio.listener) ~= "function" then return nil end
 	local cx, cy, cz = nat(N.CAM_COORD)
 	local _, _, hz = nat(N.CAM_ROT, 2)
-	if type(cx) == "number" and type(hz) == "number" then pcall(vise.audio.listener, cx, cy, cz, hz) end
+	if type(cx) == "number" and type(hz) == "number" and pcall(vise.audio.listener, cx, cy, cz, hz) then return { cx, cy, cz } end
+	return nil
 end
 -- a sound for something on the screen: played where the camera is
 local function play_here(path: string, vol: number, keep: any?): boolean -- false = the game refused it, worth asking again
@@ -425,13 +426,33 @@ end
 -- SOMEBODY SPEAKS (build .277): the sound is where his mouth is, every frame, and VISE makes it quieter with the distance, puts it left or right and makes it duller behind her.
 -- ALL AROUND HER ("8D", build .278): like in a real street the voice also comes back from the walls. walls = { { file = "_WALL", x = line of a wall, loud }, ... }: an echo is heard from where he would be
 -- behind that wall, a mirror picture, so each comes from a side of its own and all of them go round her head when she turns. The files of the echoes: dev/make_echo.py. One starts a frame, so nothing stutters.
-local VOICE = { on = {} :: { any }, wait = {} :: { any }, mouth = nil :: any }
-local function voice_start(q: any): boolean
+-- AS FAR AWAY AS HE IS (wished by the owner, build .290): VISE counts the metres from the camera, which hangs some metres behind her, and the echoes came from so far that they were as loud wherever she
+-- stood. So every frame each sound is put in its own direction from the camera, but as far off as it has to be to sound like the metres between HIM and HER: full within near, then a little faster than in
+-- the open air, duller with every metre, and nothing of it any more at far, the echoes neither.
+local VOICE = { on = {} :: { any }, wait = {} :: { any }, mouth = nil :: any, near = 3.0, far = 45.0 }
+local function voice_place(cam: any, wall: number?): any
 	local x, y, z = VOICE.mouth()
-	if type(x) ~= "number" then return false end
-	if q.wall then x = 2.0 * q.wall - x end
+	if type(x) ~= "number" then return nil end
+	local me = Core.player()
+	local hx, hy, hz = nil :: any, nil :: any, nil :: any
+	if me then hx, hy, hz = nat(N.GET_ENTITY_COORDS, me, true) end
+	if type(hx) ~= "number" and cam then hx, hy, hz = cam[1], cam[2], cam[3] end
+	local sx = wall and 2.0 * wall - x or x
+	if type(hx) ~= "number" or not cam then return { sx, y, z } end
+	local from_him = math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2)
+	local d = wall and math.sqrt((sx - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2) or VOICE.near * (math.max(from_him, VOICE.near) / VOICE.near) ^ 1.2
+	if wall then d += math.max(VOICE.far * 2.5 - d, 0.0) * math.clamp((from_him - 0.7 * VOICE.far) / (0.3 * VOICE.far), 0.0, 1.0) end -- the last third of the way: down to nothing, like his own voice
+	local dx, dy, dz = sx - cam[1], y - cam[2], z - cam[3]
+	local long = math.sqrt(dx * dx + dy * dy + dz * dz)
+	if long < 0.05 then return { sx, y, z } end
+	VOICE.d = from_him
+	return { cam[1] + dx / long * d, cam[2] + dy / long * d, cam[3] + dz / long * d }
+end
+local function voice_start(q: any, cam: any): boolean
+	local at = voice_place(cam, q.wall)
+	if not at then return false end
 	local path = "ZED_Sounds/" .. q.file
-	local ok, id = pcall(vise.audio.play_at, path, x, y, z, { near = q.near, far = q.far, volume = math.clamp(q.volume, 0.0, 4.0) })
+	local ok, id = pcall(vise.audio.play_at, path, at[1], at[2], at[3], { near = q.near, far = q.far, volume = math.clamp(q.volume, 0.0, 4.0) })
 	if not ok or not audio_has_handle(id) then
 		if LOGS then log_("sound failed: " .. path .. " (" .. tostring(id) .. ")") end
 		return false
@@ -443,30 +464,35 @@ local function voice_stop(): ()
 	for _, v in VOICE.on do pcall(vise.audio.stop, v.id) end
 	VOICE.on, VOICE.wait = {}, {}
 end
-function Sound.voice(file: string, mouth: any, volume: number, walls: any): boolean
+function Sound.voice(file: string, mouth: any, volume: number, walls: any, near: any, far: any): boolean
 	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then return false end
 	voice_stop() -- one mouth, one line
 	VOICE.mouth = mouth
-	Sound.listener()
-	if not voice_start({ file = file, near = 4, far = 50, volume = volume }) then return false end
+	VOICE.near = math.clamp(tonumber(near) or 3.0, 0.5, 100.0)
+	VOICE.far = math.clamp(tonumber(far) or 45.0, VOICE.near + 5.0, 300.0)
+	local cam = Sound.listener()
+	if not voice_start({ file = file, near = VOICE.near, far = VOICE.near * (VOICE.far / VOICE.near) ^ 1.2, volume = volume }, cam) then return false end
+	if LOGS then log_(string.format("voice: %s from %.1f m away, full within %.1f m, nothing from %.1f m on, camera known: %s", file, VOICE.d or -1.0, VOICE.near, VOICE.far, tostring(cam ~= nil))) end
 	for _, w in walls or {} do
-		VOICE.wait[#VOICE.wait + 1] = { file = string.gsub(file, "%.wav$", "") .. w.file .. ".wav", near = 8, far = 80, volume = volume * w.loud, wall = w.x }
+		VOICE.wait[#VOICE.wait + 1] = { file = string.gsub(file, "%.wav$", "") .. w.file .. ".wav", near = 4, far = VOICE.far * 2.5, volume = volume * w.loud, wall = w.x }
 	end
 	return true
 end
 Core.each_frame(function(_dt: number)
 	if #VOICE.on == 0 then return end
-	local x, y, z = VOICE.mouth()
-	if type(x) ~= "number" then voice_stop() return end
-	Sound.listener()
+	if type((VOICE.mouth())) ~= "number" then voice_stop() return end
+	local cam = Sound.listener()
 	for i = #VOICE.on, 1, -1 do
 		local v = VOICE.on[i]
 		local ok, on = pcall(vise.audio.playing, v.id)
 		if not ok or on ~= true then table.remove(VOICE.on, i)
-		else pcall(vise.audio.move, v.id, v.wall and 2.0 * v.wall - x or x, y, z) end
+		else
+			local at = voice_place(cam, v.wall)
+			if at then pcall(vise.audio.move, v.id, at[1], at[2], at[3]) end
+		end
 	end
 	local q = table.remove(VOICE.wait, 1)
-	if q then voice_start(q) end
+	if q then voice_start(q, cam) end
 end)
 
 return Sound

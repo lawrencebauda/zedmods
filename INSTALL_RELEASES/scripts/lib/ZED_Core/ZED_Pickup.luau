@@ -130,7 +130,7 @@ return function(COUNTER, c)
 					if not done and st.reach then
 						d = reach()
 						if d and d < best then best = d end
-						leaving = d ~= nil and best < 0.30 + stand_back() and d > best + 0.02
+						leaving = d ~= nil and best < 0.30 + stand_back() + (COUNTER.low and 0.35 or 0.0) and d > best + 0.02
 					end
 					if not done and (leaving or phase >= st.at) then
 						done, taken = true, true
