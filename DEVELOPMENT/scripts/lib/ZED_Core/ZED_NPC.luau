@@ -2063,9 +2063,10 @@ function NPC.renzu_drop(why: string): ()
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
 	Z.health, Z.hurt, Z.mark_t, Z.fists = nil, nil, nil, nil
+	Z.no_gun, Z.strip, Z.hands = nil, nil, nil
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
 	Z.counter, Z.left, Z.kit = nil, nil, nil
-	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
+	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm, Z.hangs, Z.retell, Z.hang_t = nil, nil, nil, nil, nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
 function NPC.renzu_safe(): ()
@@ -2525,8 +2526,42 @@ local function renzu_fists(Z: any): ()
 	local now = rz("PED::GET_COMBAT_FLOAT", "h,i32->f32", Z.ped, 20)
 	if LOGS then log_(string.format("Renzu: his skill with his fists was %s, is %s (1 = the game's best)", tostring(was), tostring(now))) end
 end
+-- ONLY HIS FISTS (reported by the owner, build .297: he kept running to a gun that lay on the ground). Attribute 134 = AllowPickupBetterWeapons, on by default; the game's own missions switch it off for
+-- people who are not to fetch a gun. 6 = AlwaysEquipBestWeapon. Should he hold something all the same, it is taken from him, one call a frame, and he goes on with his fists.
+local function renzu_no_gun(Z: any): ()
+	local off = CFG.renzu_only_fists ~= false
+	local was = Z.no_gun == nil and rz("PED::_GET_PED_COMBAT_ATTRIBUTE", "h,i32->b", Z.ped, 134) or nil
+	rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, 134, not off)
+	if off then rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, 6, false) end
+	if Z.no_gun ~= nil then return end
+	Z.no_gun = off
+	local now = rz("PED::_GET_PED_COMBAT_ATTRIBUTE", "h,i32->b", Z.ped, 134)
+	if LOGS then log_("Renzu: may he fetch a gun from the ground? was " .. tostring(was) .. ", is " .. tostring(now)) end
+end
+local function renzu_hands(Z: any, dt: number): boolean -- true = a gun is being taken from him
+	if CFG.renzu_only_fists == false then return false end
+	if Z.strip then
+		Z.strip += 1
+		if Z.strip <= 4 then rz("WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", Z.ped, Z.strip, 0) return true end
+		Z.strip = nil
+		nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
+		Z.order, Z.retell = 0.0, true -- whatever he was told is told again
+		return false
+	end
+	Z.hands = (Z.hands or 0.0) - dt
+	if Z.hands > 0 then return false end
+	Z.hands = 0.25
+	local out = buffer.create(8)
+	local got = rz("WEAPON::GET_CURRENT_PED_WEAPON", "h,buf,i32,b->b", Z.ped, out, 0, true)
+	local w = got ~= nil and buffer.readu32(out, 0) or 0
+	if w == 0 or w == 0xA2719263 or w == 0x5595784F then return false end
+	Z.strip, Z.hands = 0, 1.0
+	if LOGS then log_(string.format("Renzu: he has weapon 0x%08X in his hands, it is taken from him", w)) end
+	return true
+end
 local function renzu_attack(Z: any, her: any): ()
 	renzu_fists(Z)
+	renzu_no_gun(Z)
 	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	Z.order = 3.0
 end
@@ -2613,6 +2648,7 @@ function STEP.provoked(Z: any, L: any, dt: number, d: number, her: any): ()
 	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1) -- or he could not get out; she still cannot get in
 	nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
 	NPC.brave(Z.ped)
+	renzu_no_gun(Z)
 	rz(DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[1], DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[2], Z.ped, 0, 0)
 end
 local function her_dead(her: any): boolean return dead(her) == true end
@@ -2660,6 +2696,7 @@ local function renzu_landed(Z: any, her: any, apart: number, dt: number): number
 end
 function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t += dt
+	renzu_hands(Z, dt)
 	if her_dead(her) then
 		Z.gone += dt
 		if Z.gone < 4.0 then return end
@@ -2679,7 +2716,8 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 			Z.order -= dt
 			if Z.order <= 0 then
 				Z.order = 3.0
-				if rz("PED::IS_PED_IN_COMBAT", "h,h->b", Z.ped, her) ~= true then renzu_attack(Z, her) end
+				if Z.retell or rz("PED::IS_PED_IN_COMBAT", "h,h->b", Z.ped, her) ~= true then renzu_attack(Z, her) else renzu_no_gun(Z) end
+				Z.retell = nil
 			end
 			return
 		end
@@ -2691,6 +2729,7 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 end
 function STEP.back(Z: any, L: any, dt: number): ()
 	Z.t += dt
+	renzu_hands(Z, dt)
 	Z.order -= dt
 	local sits = renzu_sits(Z)
 	if not sits and Z.t > 30.0 then -- something is in his way
@@ -2827,14 +2866,30 @@ local function renzu_lid_alone(Z: any, d: number, dt: number): () -- she left it
 		if has and lid_ratio(Z, door) > 0.3 then NPC.renzu_move_lid(Z, { door = door, x = 0.0, y = 0.0 }, false, true) return end
 	end
 end
-local function renzu_settle(Z: any, dt: number): ()
-	if Z.settled or Z.moves then return end
+-- HIS SPRINGS (reported by the owner, build .297, screenshot: the car stood high on hanging wheels). A thing that was held still is asleep for the game: let go, it stayed up where it had been lifted to,
+-- and was held again right there (the log said so: 0.120 m higher, just what it was lifted). So it is woken like the vault money (Props.loose), held again only after it has really moved and its springs
+-- are at rest, and not put anywhere after that, a car that is put somewhere starts with its wheels hanging.
+local LIFT = 0.12
+local function renzu_wake(Z: any): ()
+	Props.hold(Z.car, false)
+	rz("0x09931CBB0403BB8C", "h,b->", Z.car, true) -- ENTITY::SET_ENTITY_DYNAMIC
+	rz("0x0F1DF8CF8EFCEE52", "h->", Z.car) -- PHYSICS::ACTIVATE_PHYSICS
+end
+local function renzu_settle(Z: any, dt: number, d: number): ()
+	if Z.moves then return end
+	if Z.settled and not Z.loose then -- done, unless it did not work: then twice more when she is near, with half a minute between (he does not notice her meanwhile)
+		if not Z.hangs or Z.hangs > 2 or d > 40.0 then return end
+		Z.hang_t = (Z.hang_t or 0.0) + dt
+		if Z.hang_t < 30.0 then return end
+		Z.hang_t = 0.0
+	end
 	if not Z.loose then
 		if rz("ENTITY::HAS_COLLISION_LOADED_AROUND_ENTITY", "h->b", Z.car) ~= true then return end
-		Z.loose = { t = 0.0, z = Z.spot.z, still = 0.0 }
+		Z.loose = { t = 0.0, z = Z.spot.z, still = 0.0, kick = 0.0 }
 		rz("VEHICLE::SET_VEHICLE_HANDBRAKE", "h,b->", Z.car, true)
 		Props.hold(Z.car, false)
-		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z + 0.12, false, false, false, 0.0)
+		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z + LIFT, false, false, false, 0.0)
+		renzu_wake(Z)
 		return
 	end
 	local W = Z.loose
@@ -2843,15 +2898,31 @@ local function renzu_settle(Z: any, dt: number): ()
 	if type(z) ~= "number" then return end
 	W.still = math.abs(z - W.z) < 0.002 and W.still + dt or 0.0
 	W.z = z
+	if not W.fell then
+		W.fell = W.t > 0.05 and math.abs(z - Z.spot.z - LIFT) > 0.01 -- down, or up where the road is higher
+		W.kick += dt
+		if not W.fell and W.kick > 0.5 then
+			W.kick = 0.0
+			if W.t > 1.4 and not W.put then -- it sleeps on: the game puts it on its wheels itself
+				W.put = true
+				rz("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", "h,b,i32,b->b", Z.car, false, 0, false)
+			end
+			renzu_wake(Z)
+		end
+	end
 	local off = dist(x, y, z, Z.spot.x, Z.spot.y, Z.spot.z)
-	if off < 0.8 and W.t < 5.0 and (W.t < 1.5 or W.still < 0.4) then return end
+	if off < 0.8 and W.t < (W.fell and 5.0 or 3.0) and (not W.fell or W.t < 1.5 or W.still < 0.4) then return end
 	Props.hold(Z.car, true)
 	Z.loose, Z.settled = nil, true
-	if off < 0.8 then
-		if LOGS then log_(string.format("Renzu: his car stands on its wheels, %.3f m higher than before", z - Z.spot.z)) end
-		Z.spot.z = z
+	if off < 0.8 and W.fell then
+		Z.hangs = nil
+		if LOGS then log_(string.format("Renzu: his car stands on its wheels, it came down %.3f m of the %.2f m it was lifted, %.1f s%s, %+.3f m from the height before", Z.spot.z + LIFT - z, LIFT, W.t, W.put and " (put there by the game)" or "", z - Z.spot.z)) end
+		local more = math.clamp(tonumber(CFG.renzu_car_height) or 0.0, -0.3, 0.3)
+		Z.spot.x, Z.spot.y, Z.spot.z = x, y, z + more
+		if more == 0.0 then return end
 	else
-		if LOGS then log_(string.format("Renzu: his car did not come to rest (%.2f m off), it is held as before", off)) end
+		Z.hangs = (Z.hangs or 0) + 1 -- once more when she is near
+		if LOGS then log_(string.format("Renzu: his car did not come to rest (it moved: %s, %.2f m off), it is held as before", tostring(W.fell), off)) end
 	end
 	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
@@ -2889,7 +2960,7 @@ function NPC.renzu_tick(dt: number): ()
 	end
 	local out = Z.state == "out" or Z.state == "stares" or Z.state == "fight" or Z.state == "back"
 	if Z.state == "there" then
-		renzu_settle(Z, dt)
+		renzu_settle(Z, dt, d)
 		if not Z.loose and d < 120.0 and CFG.renzu_fights ~= false and not SLOW.paused and not her_dead(her) then
 			local why = NPC.renzu_hit(Z, her, x, y, z, d, dt)
 			if why then
