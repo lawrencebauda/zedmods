@@ -251,6 +251,7 @@ return {
 		renzu_blip_size = 1.0,
 		renzu_fights = true,
 		renzu_one_punch = true,
+		renzu_fist_skill = 1.0,
 		renzu_voice = false,
 		renzu_native_voice = false,
 		renzu_voice_volume = 1.0,

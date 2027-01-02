@@ -2062,7 +2062,7 @@ function NPC.renzu_drop(why: string): ()
 	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
-	Z.health, Z.hurt, Z.mark_t = nil, nil, nil
+	Z.health, Z.hurt, Z.mark_t, Z.fists = nil, nil, nil, nil
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
 	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
@@ -2512,7 +2512,21 @@ function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: num
 	end
 	return nil
 end
+-- HIS FISTS (wished by the owner, build .296): the best the game itself knows. Combat ability 2 = Professional; combat number 20 = FightProficiency, how good somebody is with his fists, 0 to 1;
+-- attribute 23 = CanFightArmedPedsWhenNotArmed, 85 = PreferMelee (names and numbers: VISE, ped-flags-anims-tasks-1.0.2.1). Not used: PED::_SET_PED_MELEE_ABILITY, nobody knows its values.
+local function renzu_fists(Z: any): ()
+	local skill = math.clamp(tonumber(CFG.renzu_fist_skill) or 1.0, 0.0, 1.0)
+	local was = not Z.fists and rz("PED::GET_COMBAT_FLOAT", "h,i32->f32", Z.ped, 20) or nil
+	rz("PED::SET_PED_COMBAT_ABILITY", "h,i32->", Z.ped, skill > 0.66 and 2 or skill > 0.33 and 1 or 0)
+	rz("PED::SET_COMBAT_FLOAT", "h,i32,f32->", Z.ped, 20, skill)
+	for _, a in { 23, 85 } do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, a, true) end
+	if Z.fists then return end
+	Z.fists = true
+	local now = rz("PED::GET_COMBAT_FLOAT", "h,i32->f32", Z.ped, 20)
+	if LOGS then log_(string.format("Renzu: his skill with his fists was %s, is %s (1 = the game's best)", tostring(was), tostring(now))) end
+end
 local function renzu_attack(Z: any, her: any): ()
+	renzu_fists(Z)
 	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	Z.order = 3.0
 end
@@ -2916,15 +2930,15 @@ function NPC.renzu_tick(dt: number): ()
 end
 Core.each_frame(NPC.renzu_tick)
 
--- HIS ICON ON THE MINIMAP AND THE MAP (wished by the owner, build .295): the owner's picture as a map icon of the game, at his parked car. Always there, also while he himself is not (he is only
--- put there when she is near). Made like the icons of the officers (ZED_DeathSquad.luau): VISE's sprite_add and style_add, then a blip of the game at the place. What it is not its own it takes
--- from its parent style: BLIP_STYLE_PLAYER_MARKER shows on the map and, up to about 300 m away, on the minimap, and does not stick to the minimap's edge (VISE, blips-and-cash, seen on screen);
--- if the game does not take it, the safehouse style (VISE, docs/ui/map.md, seen on the map and the radar).
-local MARK = { t = 0.0, n = 0, lost = 0, parents = { 0x25ED0947, 0xFA79D23F }, image = "ZED_Images/renzu_blip.png" } :: any
+-- HIS ICON ON THE MINIMAP AND THE MAP (wished by the owner, build .295): the owner's picture as a map icon of the game. Always there: on him, wherever he goes (build .296), and at his car while he
+-- himself is not put there yet. Made like the icons of the officers (ZED_DeathSquad.luau): VISE's sprite_add and style_add, then a blip of the game, moved along with him.
+-- ONLY ON THE MAP: the parent style decides where the game draws it. BLIP_STYLE_PLAYER_MARKER (0x25ED0947, build .295) and the safehouse style (0xFA79D23F) also draw it into the picture of the
+-- world (reported by the owner, screenshot), so it is the one of the officers, blip_style_cop_persistent. No other one is tried.
+local MARK = { t = 0.0, n = 0, lost = 0, parent = 0xE793A75A, image = "ZED_Images/renzu_blip.png" } :: any
 NPC.RENZU.mark = MARK
-local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands at his place
+local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands where it was put
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
-	return ok and type(x) == "number" and math.abs(x - NPC.RENZU.at.x) < 3.0 and math.abs(y - NPC.RENZU.at.y) < 3.0
+	return ok and type(x) == "number" and math.abs(x - MARK.x) < 3.0 and math.abs(y - MARK.y) < 3.0
 end
 function NPC.renzu_mark_drop(): ()
 	if not MARK.id then return end
@@ -2940,42 +2954,62 @@ local function mark_style(): number?
 		if LOGS then log_("Renzu: " .. MARK.image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")") end
 		return nil
 	end
-	for _, parent in MARK.parents do
-		local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_renzu", { parent = parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
-		if ok2 and type(style) == "number" and style > 0 then
-			MARK.style, MARK.size = style, size
-			if LOGS then log_(string.format("Renzu: %s is his map icon, like the game's style %08X, size %.2f", MARK.image, parent, size)) end
-			return style
-		end
-		if LOGS then log_(string.format("Renzu: no map style like %08X with the picture (%s)", parent, tostring(if ok2 then why2 else style))) end
+	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_renzu", { parent = MARK.parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
+	if not ok2 or type(style) ~= "number" or style <= 0 then
+		if LOGS then log_("Renzu: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")") end
+		return nil
 	end
-	return nil
+	MARK.style, MARK.size = style, size
+	if LOGS then log_(string.format("Renzu: %s is his map icon, like the game's style %08X, size %.2f", MARK.image, MARK.parent, size)) end
+	return style
+end
+-- where he is; his place in the car while he is not there
+local function mark_place(): (number, number, number)
+	local Z = NPC.RENZU
+	if there(Z.ped) then
+		local x, y, z = nat(N.GET_ENTITY_COORDS, Z.ped, true)
+		if type(x) == "number" and (x ~= 0 or y ~= 0) then return x, y, z end
+	end
+	return Z.at.x, Z.at.y, Z.at.z
+end
+local function mark_move(): ()
+	local x, y, z = mark_place()
+	if math.abs(x - MARK.x) + math.abs(y - MARK.y) + math.abs(z - MARK.z) < 0.05 then return end
+	MARK.x, MARK.y, MARK.z = x, y, z
+	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
 end
 function NPC.renzu_mark(dt: number): ()
 	MARK.t -= dt
+	local state = NPC.RENZU.state
+	if MARK.id and MARK.lost == 0 and (state == "out" or state == "stares" or state == "fight" or state == "back") then mark_move() end -- on his feet: every frame
 	if MARK.t > 0 then return end
 	MARK.t = 1.0
 	if not vise.native.available() then return end
 	if CFG.renzu == false or CFG.renzu_blip == false then NPC.renzu_mark_drop() return end
 	if not player() then return end
 	if MARK.id then
-		if mark_there() then MARK.lost = 0 return end
+		if mark_there() then
+			MARK.lost = 0
+			mark_move()
+			return
+		end
 		MARK.lost += 1
 		if MARK.lost < 3 then return end -- while the game loads it may not answer
 		if LOGS then log_("Renzu: the game took his map icon " .. MARK.id .. " away") end
 		MARK.id, MARK.lost = nil, 0
 	end
 	if MARK.n >= 5 then return end -- five tries without one: not on this game or VISE
-	local style, at = mark_style(), NPC.RENZU.at
+	local style = mark_style()
+	local x, y, z = mark_place()
 	local ok, id = false, nil :: any
-	if style then ok, id = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2], style, at.x, at.y, at.z) end
+	if style then ok, id = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2], style, x, y, z) end
 	if not ok or type(id) ~= "number" or id <= 0 then
 		MARK.n += 1
 		MARK.t = 5.0
 		if LOGS then log_("Renzu: no map icon (try " .. MARK.n .. "): " .. tostring(id)) end
 		return
 	end
-	MARK.id, MARK.n = id, 0
+	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil -- the game gives numbers out again
 	if MARK.key == nil then -- his name on the map
 		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
