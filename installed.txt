@@ -1,15 +1,15 @@
 version: DEVELOPMENT (testing)
-build: 2027-01-01.293
+build: 2027-01-01.295
 BUILD.txt says: ZED_BankHeist, build 2027-01-01.283
 put there with the installer: yes
 
 files, with the start of their SHA-256:
-20fced973de3  ZED_DLC.luau
+f97cae92a45f  ZED_DLC.luau
 a82ea7accc5e  ZED_Alarms.luau
 ce8f2e72d001  ZED_Animation.luau
 8344f49d088a  ZED_BankState.luau
 67840ff855fd  ZED_BigBank.luau
-65f6dc787e20  ZED_BigBreach.luau
+c2713a177c95  ZED_BigBreach.luau
 6c01f30ea7d7  ZED_BigCards.luau
 19343fd2c755  ZED_BigData.luau
 1a0361b26c95  ZED_BigDoors.luau
@@ -18,36 +18,36 @@ f4ed3d157872  ZED_BigLoot.luau
 bad0b31d7719  ZED_BigPuzzles.luau
 56a62a9b55e0  ZED_BigRooms.luau
 7a861530e389  ZED_BigWords.luau
-36b430297e6e  ZED_BubbleFont.luau
+02265cfe8994  ZED_BubbleFont.luau
 9d2e43924bfd  ZED_CopDeployments.luau
-a6e90dfb9483  ZED_Core.luau
+f75ac1ed07ee  ZED_Core.luau
 aaa569e790eb  ZED_CriminalProfile.luau
 d839de6646ef  ZED_CustomPrompt.luau
 7f8d9646deff  ZED_DeathSquad.luau
-1f7f5e1529c8  ZED_Debug.luau
+e19c7a5a8bce  ZED_Debug.luau
 6fe5132e2952  ZED_DoorList.luau
 d11702d13faa  ZED_Drilling.luau
 afe5e932e0e7  ZED_Drills.luau
 55ffe7ce7f43  ZED_Focus.luau
-09b685c93a9b  ZED_Hud.luau
+5cebbd038734  ZED_Hud.luau
 72d315f63070  ZED_Input.luau
 4254e2cea007  ZED_Logs.luau
 0fd90c97a621  ZED_Menu.luau
 9718bec9d299  ZED_MenuAudio.luau
 866afec56314  ZED_MenuControls.luau
-5b61ce943825  ZED_MenuInventory.luau
+623844a94c77  ZED_MenuInventory.luau
 ecc4fc4f4c22  ZED_MenuMission.luau
-a1c1d725a972  ZED_Notice.luau
-5fb6d06ae174  ZED_NPC.luau
+e8b684d6964e  ZED_Notice.luau
+87c78b691176  ZED_NPC.luau
 250c2943efc3  ZED_Pickup.luau
 b2afe556b599  ZED_Prompts.luau
 ac215902cafb  ZED_Props.luau
 fd26a1064c78  ZED_RuntimeAlarms.luau
 d6d7e6190cfa  ZED_RuntimeDrills.luau
 24d9dff8191f  ZED_RuntimeMapPlacements.luau
-f50e7ed07ccf  ZED_Settings.luau
-100e2f71b7be  ZED_Shop.luau
-986ae94e9dd6  ZED_Sound.luau
+56c1ad55e14f  ZED_Settings.luau
+997cd6690000  ZED_Shop.luau
+ffd7d47f91e3  ZED_Sound.luau
 6a545a93e378  ZED_SpikeStrip.luau
 f97c4e22a43e  ZED_SquadMoves.luau
 83a11f6cbdd7  ZED_Vaults.luau
