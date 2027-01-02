@@ -276,6 +276,7 @@ vise.on_tick(function(dt: number)
 		local trunk = sells and NPC.RENZU.counter or nil
 		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
 		Shop.lies(kit_at)
+		if kit_at and S.mode == "idle" and not NPC.RENZU.chase then Shop.trunk_text(dist(x, y, z, kit_at.x, kit_at.y, kit_at.z)) end
 		if sells then
 			local said = KIT.drill and SLOW.charge_shop and SLOW.charge_shop.waiting() and "charge_in_trunk" or KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
 			if near_shop and said and YAS.moved ~= said then
@@ -352,7 +353,7 @@ vise.on_tick(function(dt: number)
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
-				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end
+				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) Notice.show("drill_taken") end
 				if ok and (done == "retry" or done == "cancelled") then
 					YAS.take_back()
 					if done == "retry" then Notice.show(trunk and "trunk_closer" or "desk_closer") end

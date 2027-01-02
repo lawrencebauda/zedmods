@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.304** Renzu's icon comes with his first text message and blinks, and stays at the edge of the minimap until you have the drill; he writes again when you come close to his car, and a notice says you can drill vaults now
 - **.303** Right click on Renzu shows RENZU, not DJ
 - **.302** A song plays on Renzu's car radio, each time from another place of it
 - **.301** Renzu fights with the strength and the moves of your own character

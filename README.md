@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 303 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 304 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -224,6 +224,10 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `shop_in_trunk` | true | The drill, the shop and the breaching charge are in Renzu's trunk; false = at Yasmani's counter |
 | `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
 | `renzu_blip` / `renzu_blip_size` | true / 1.0 | His icon on the map and the minimap, it goes along with him; how big it is (0.5 to 2) |
+| `renzu_blip_after_text` | true | His icon only comes once his very first text message popped up; false = from the start |
+| `renzu_blip_until_drill` | true | Until you have the drill his icon stays at the edge of the minimap, however far away he is; false = only when he is near |
+| `renzu_blip_blink` / `renzu_blip_blink_speed` | 6.0 / 0.35 | So many seconds his icon blinks when it appears (0 = not at all); how long it is on and off |
+| `renzu_first_unknown` | true | His very first text message shows a question mark as his picture; false = his own picture |
 | `renzu_blip_world` | false | true = the icon also hangs over him in the world |
 | `renzu_car_height` | 0.0 | Metres his car stands higher (+) or lower (-) than its springs hold it |
 | `update_notice` | true | The game's own notice when a newer release is on GitHub, once per start; false = the mod never goes online |
@@ -267,6 +271,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `puzzle_pc_radius` / `puzzle_leave_radius` | 1.3 / 2.5 | Big One: metres to the PC for its prompt, and how far you can walk before the puzzle closes |
 | `sprint_in_banks` | true | Sprint and run while shooting inside the banks |
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
+| `renzu_trunk_words` / `renzu_trunk_near` | "Got something for you in the trunk." / 12.0 | What Renzu writes when you come close to his car and have no drill yet ("" = nothing); how close, in metres |
 | `yasmani_loud`, `yasmani_banks` | | What Renzu writes |
 
 ### Performance

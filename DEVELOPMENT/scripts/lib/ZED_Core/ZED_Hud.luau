@@ -347,7 +347,7 @@ end
 
 -- Renzu's message: a bubble like the game's own pops up with his picture, his name and the words, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
 -- Several texts, one after the other in the same bubble: Hud.yasmani({ "first", "second", "third" }). The first one pops up, the others are typed.
-local CARD = { t = 0.0, len = 8.0, words = "", pages = {} :: any, man = nil :: any, step = 0 }
+local CARD = { t = 0.0, len = 8.0, words = "", unknown = false, pages = {} :: any, man = nil :: any, step = 0 }
 -- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
 function Hud.visible(): boolean
 	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
@@ -356,12 +356,12 @@ function Hud.visible(): boolean
 	end
 	return true
 end
-function Hud.yasmani(words: any): ()
+function Hud.yasmani(words: any, unknown: boolean?): () -- unknown = with the question mark in place of his picture
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
 	if LOGS then log_("Renzu writes: " .. all) end
 	if not UI or CARD.step < 0 then notice(LOOK.card_name, all) return end -- the pictures did not load: the plain notice
-	CARD.pages, CARD.len = {}, 0.0
+	CARD.pages, CARD.len, CARD.unknown = {}, 0.0, unknown == true
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
@@ -777,9 +777,9 @@ if UI then
 		end)
 		-- where the parts are in the picture: x, y, width, height; px = for this many pixels of the screen per unit
 		local PARTS = {
-			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 } },
-			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 } },
-			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 } },
+			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 }, unknown = { 345, 2, 33, 33 } },
+			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 }, unknown = { 452, 104, 44, 44 } },
+			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 }, unknown = { 667, 239, 66, 66 } },
 		}
 		local function card(dt: number): ()
 			if CARD.t <= 0 then Sound.typing(false) return end
@@ -900,7 +900,7 @@ if UI then
 				x, y = snap(x), snap(y)
 				part(from, x, y, x + from[3] / q * size_, y + from[4] / q * size_, c, 0, 0, from[3], from[4])
 			end
-			whole(P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
+			whole(if CARD.unknown then P.unknown else P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
 			local function shade(c: any, much: number): any return { c[1], c[2], c[3], (c[4] or 1) * much } end
 			-- his name: two pixels of air around it in the picture (PARTS), the lower ones belong under the line it stands on
 			whole(P.name, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (P.name[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))

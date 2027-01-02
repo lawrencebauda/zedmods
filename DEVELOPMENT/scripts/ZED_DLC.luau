@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.303: right click on Renzu shows RENZU, not DJ") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.304: Renzu's icon comes with his first text message and blinks, and stays at the edge of the minimap until you have the drill; he writes again when you come close to his car, and a notice says you can drill vaults now") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -411,6 +411,7 @@ vise.on_tick(function(dt: number)
 		local trunk = sells and NPC.RENZU.counter or nil
 		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
 		Shop.lies(kit_at)
+		if kit_at and S.mode == "idle" and not NPC.RENZU.chase then Shop.trunk_text(dist(x, y, z, kit_at.x, kit_at.y, kit_at.z)) end
 		if sells then
 			local said = KIT.drill and SLOW.charge_shop and SLOW.charge_shop.waiting() and "charge_in_trunk" or KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
 			if near_shop and said and YAS.moved ~= said then
@@ -487,7 +488,7 @@ vise.on_tick(function(dt: number)
 					pcall(Shop.hand_remove)
 					pcall(Shop.counter_remove)
 				end
-				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
+				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) Notice.show("drill_taken") end -- like "+1 Drill Charge", with its sound
 				if ok and (done == "retry" or done == "cancelled") then
 					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
 					if done == "retry" then Notice.show(trunk and "trunk_closer" or "desk_closer") end

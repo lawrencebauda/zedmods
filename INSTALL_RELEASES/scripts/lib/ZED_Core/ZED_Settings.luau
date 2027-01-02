@@ -151,6 +151,8 @@ return {
 		yasmani_text_after = 20.0,
 		phone_text = false,
 		yasmani_words = "Got something for you to pick up at the store.",
+		renzu_trunk_words = "Got something for you in the trunk.",
+		renzu_trunk_near = 12.0,
 
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 
@@ -252,6 +254,11 @@ return {
 		renzu_car_height = 0.0,
 		renzu_blip = true,
 		renzu_blip_size = 1.0,
+		renzu_blip_after_text = true,
+		renzu_blip_until_drill = true,
+		renzu_blip_blink = 6.0,
+		renzu_blip_blink_speed = 0.35,
+		renzu_first_unknown = true,
 		renzu_blip_world = false,
 		renzu_fights = true,
 		renzu_one_punch = true,

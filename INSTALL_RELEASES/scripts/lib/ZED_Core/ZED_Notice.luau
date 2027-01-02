@@ -50,6 +50,7 @@ Notice.LIST = {
 
 	desk_closer = { text = "Get closer to the desk", seconds = 5, native = true },
 	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
+	drill_taken = { text = "You can now drill bank vaults", seconds = 8, native = true },
 	kit_in_trunk = { text = "The drill is outside: open the trunk of Renzu's black Thrax", seconds = 7, native = true },
 	trunk_closer = { text = "Get closer to the trunk", seconds = 5, native = true },
 	shop_moved = { text = "Renzu sells the charges now: open the trunk of his black Thrax, outside", seconds = 7, native = true },

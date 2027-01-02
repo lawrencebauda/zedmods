@@ -85,6 +85,8 @@ return function(page: any): ()
 	page:add_action("return_kit", "Put the vault kit back on the counter",
 		"To take it from Yasmani again: you lose the drill and " .. Core.CFG.kit_gift_charges .. " charges.", function()
 			if Shop.YAS.take_back() then
+				Shop.KIT.trunk_said = false -- and once more at his car
+				Shop.save_kit()
 				Hud.yasmani(Core.CFG.yasmani_words) -- it lies on his counter again, he says so
 				if LOGS then Core.log("settings: vault kit put back on the counter") end
 			else
@@ -152,7 +154,7 @@ return function(page: any): ()
 		"The drill, all drill charges, breaching charges and bank key cards. Your missions stay done.", function()
 			local K, C = Shop.KIT, Core.SLOW.charge_shop
 			local charges, more = K.charges, C and C.wipe() or 0
-			K.drill, K.charges = false, 0
+			K.drill, K.charges, K.trunk_said = false, 0, false
 			Core.SLOW.history = {} -- or an older save would bring the charges back (ZED_BankState.luau)
 			Shop.save_kit()
 			Notice.show("inventory_deleted")

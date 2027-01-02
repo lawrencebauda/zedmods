@@ -14,7 +14,7 @@ local UI, TEXT, ACQ, toast, notice = Hud.UI, Hud.TEXT, Hud.ACQ, Hud.toast, Hud.n
 local j32, anim_params, ANIM_STATE = Drill.j32, Drill.anim_params, Drill.ANIM_STATE
 local Shop = {} :: any
 
-local KIT = { drill = false, charges = 0, texted = false }
+local KIT = { drill = false, charges = 0, texted = false, trunk_said = false }
 local KIT_T = 0.0
 Shop.SHOP = nil
 local WALLET = 0x96F2DE61
@@ -32,6 +32,7 @@ local function load_kit(): ()
 		KIT.drill = k.drill == true
 		KIT.charges = tonumber(k.charges) or 0
 		KIT.texted = k.texted == true
+		KIT.trunk_said = k.trunk_said == true
 	end
 	local ok2, sh = pcall(vise.storage.get, "shop")
 	if ok2 and type(sh) == "table" and type(sh.x) == "number" then Shop.SHOP = sh end
@@ -69,6 +70,7 @@ local function yas_give(): ()
 	end
 
 	Hud.item(TEXT.drill_added, true)
+	Notice.show("drill_taken")
 end
 
 local function verified_bank_refund(amount: number, before_balance: number?): boolean
@@ -847,10 +849,19 @@ function Shop.start_over(seconds: number): boolean
 	if not CFG.kit_required then return false end
 	SLOW.history = {}
 	YAS.take_back()
-	KIT.texted = false
+	KIT.texted, KIT.trunk_said = false, false
 	KIT_T = math.max(0.0, CFG.yasmani_text_after - seconds)
 	Shop.save_kit()
 	return true
+end
+
+function Shop.trunk_text(metres: number): ()
+	local words = tostring(CFG.renzu_trunk_words or "")
+	if KIT.trunk_said or not KIT.texted or KIT.drill or words == "" or metres > (tonumber(CFG.renzu_trunk_near) or 12.0) then return end
+	if Hud.CARD.t > 0 then return end
+	KIT.trunk_said = true
+	Shop.save_kit()
+	Hud.yasmani(words)
 end
 local function kit_text_tick(dt: number): ()
 	if not CFG.kit_required then return end
@@ -860,7 +871,7 @@ local function kit_text_tick(dt: number): ()
 			KIT.texted = true
 			Shop.save_kit()
 			if CFG.phone_text then phone_text() end
-			Hud.yasmani(CFG.yasmani_words)
+			Hud.yasmani(CFG.yasmani_words, CFG.renzu_first_unknown ~= false)
 		end
 	end
 end

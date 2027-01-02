@@ -5,6 +5,7 @@ local Props = require("ZED_Core/ZED_Props")
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local Hud = require("ZED_Core/ZED_Hud")
 local Input = require("ZED_Core/ZED_Input")
 local NpcDirector = require("npc_director")
 local CFG, N, nat, dist, player = Core.CFG, Core.N, Core.nat, Core.dist, Core.player
@@ -2959,7 +2960,8 @@ function NPC.renzu_tick(dt: number): ()
 end
 Core.each_frame(NPC.renzu_tick)
 
-local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png" } :: any
+local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png",
+	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, fresh = true, beat = 0.0, styles = {} } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -2969,22 +2971,25 @@ function NPC.renzu_mark_drop(): ()
 	if not MARK.id then return end
 	if mark_there() then DeathSquad.blip_away(MARK.id) end
 	
-	MARK.id, MARK.lost = nil, 0
+	MARK.id, MARK.lost, MARK.dark = nil, 0, false
 end
-local function mark_style(): number?
+local function mark_style(aim: boolean): number?
 	local size = math.clamp(tonumber(CFG.renzu_blip_size) or 1.0, 0.5, 2.0)
-	if MARK.style and MARK.size == size then return MARK.style end
+	if MARK.size ~= size then MARK.styles, MARK.size = {}, size end
+	local kind = if aim then "zed_renzu_target" else "zed_renzu"
+	local parent = if aim then MARK.aim_parent else MARK.parent
+	if MARK.styles[kind] then return MARK.styles[kind] end
 	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_renzu", { image = MARK.image, frame = "none" }) end)
 	if not ok or type(sprite) ~= "number" or sprite <= 0 then
 		
 		return nil
 	end
-	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_renzu", { parent = MARK.parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
+	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add(kind, { parent = parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
 	if not ok2 or type(style) ~= "number" or style <= 0 then
 		
 		return nil
 	end
-	MARK.style, MARK.size = style, size
+	MARK.styles[kind] = style
 	
 	return style
 end
@@ -3000,7 +3005,7 @@ end
 local function mark_world(): ()
 	local want = CFG.renzu_blip_world == true
 	if MARK.world == want then return end
-	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.no_world)
+	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, if MARK.aim then MARK.aim_no_world else MARK.no_world)
 	MARK.world = want
 	
 end
@@ -3010,15 +3015,46 @@ local function mark_move(): ()
 	MARK.x, MARK.y, MARK.z = x, y, z
 	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
 end
+
+local function mark_wanted(): (boolean, boolean)
+	local KIT, card = require("ZED_Core/ZED_Shop").KIT, Hud.CARD
+	if CFG.kit_required == false then return true, false end
+	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or card.t <= 0 or card.t < card.len))
+	return seen, CFG.renzu_blip_until_drill ~= false and not KIT.drill and not MARK.no_aim
+end
+
+local function mark_dark(dark: boolean): ()
+	if MARK.dark == dark then return end
+	MARK.dark = dark
+	pcall(vise.native.call, if dark then "MAP::BLIP_ADD_MODIFIER" else "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.hidden)
+end
+local function mark_blink(dt: number): ()
+	MARK.beat -= dt
+	if MARK.beat > 0 then return end
+	MARK.beat = math.clamp(tonumber(CFG.renzu_blip_blink_speed) or 0.35, 0.1, 2.0)
+	if not Hud.visible() then return end
+	MARK.blink -= MARK.beat
+	mark_dark(MARK.blink > 0 and not MARK.dark)
+	if MARK.blink > 0 then return end
+	MARK.blink = nil
+	
+end
 function NPC.renzu_mark(dt: number): ()
 	MARK.t -= dt
+	if MARK.id and MARK.blink and MARK.lost == 0 then mark_blink(dt) end
 	local state = NPC.RENZU.state
 	if MARK.id and MARK.lost == 0 and (state == "out" or state == "stares" or state == "fight" or state == "back") then mark_move() end
 	if MARK.t > 0 then return end
 	MARK.t = 1.0
 	if not vise.native.available() then return end
-	if CFG.renzu == false or CFG.renzu_blip == false then NPC.renzu_mark_drop() return end
+	local seen, aim = mark_wanted()
+	if CFG.renzu == false or CFG.renzu_blip == false or not seen then
+		NPC.renzu_mark_drop()
+		MARK.fresh = true
+		return
+	end
 	if not player() then return end
+	if MARK.id and MARK.aim ~= aim then NPC.renzu_mark_drop() end
 	if MARK.id then
 		if mark_there() then
 			MARK.lost = 0
@@ -3032,7 +3068,7 @@ function NPC.renzu_mark(dt: number): ()
 		MARK.id, MARK.lost = nil, 0
 	end
 	if MARK.n >= 5 then return end
-	local style = mark_style()
+	local style = mark_style(aim)
 	local x, y, z = mark_place()
 	local ok, id = false, nil :: any
 	if style then ok, id = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2], style, x, y, z) end
@@ -3040,12 +3076,23 @@ function NPC.renzu_mark(dt: number): ()
 		MARK.n += 1
 		MARK.t = 5.0
 		
+		if aim and MARK.n >= 3 then MARK.no_aim, MARK.n = true, 0 end
 		return
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil
+	MARK.aim, MARK.dark = aim, false
 	MARK.world = true
 	mark_world()
+	local edge: any = nil
+	if aim then
+		local _, done = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, MARK.aim_edge)
+		edge = done
+	end
+	if MARK.fresh then
+		local long = math.clamp(tonumber(CFG.renzu_blip_blink) or 6.0, 0.0, 60.0)
+		MARK.fresh, MARK.beat, MARK.blink = false, 0.0, if long > 0 then long else nil
+	end
 	if MARK.key == nil then
 		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
 		MARK.key = if okk and type(key) == "number" then key else 0

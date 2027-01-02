@@ -242,6 +242,8 @@ return {
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text, counted from when you first move the character yourself (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 		yasmani_words = "Got something for you to pick up at the store.", -- what the first message says; Renzu writes it since build .294 (the names of these settings stayed)
+		renzu_trunk_words = "Got something for you in the trunk.", -- what he writes, now with his own picture, when you come close to his car and the drill still lies in it; "" = no such message
+		renzu_trunk_near = 12.0, -- how close to his car you have to be for that message (metres)
 		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 		-- the same when you did it by robbing three different banks
@@ -363,6 +365,11 @@ return {
 		renzu_car_height = 0.0, -- metres his car stands higher (+) or lower (-) than its own springs hold it, -0.3 to 0.3
 		renzu_blip = true, -- his icon on the map and the minimap, it goes along with him; false = none
 		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own
+		renzu_blip_after_text = true, -- true = his icon only comes once his very first text message popped up; false = it is there from the start
+		renzu_blip_until_drill = true, -- true = as long as you do not have the drill, his icon stays at the edge of the minimap however far away you are, like the target of a mission; false = only when he is near
+		renzu_blip_blink = 6.0, -- so many seconds his icon blinks when it appears; 0 = it does not blink
+		renzu_blip_blink_speed = 0.35, -- so many seconds it is there and then gone while it blinks
+		renzu_first_unknown = true, -- his very first text message shows a question mark as his picture; false = his own picture
 		renzu_blip_world = false, -- true = the icon also hangs over him in the world; false = only on the map and the minimap
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
 		renzu_one_punch = true, -- one punch of his that lands (costs you health) kills you, one you get away from does not; false = only as much as the game gives it

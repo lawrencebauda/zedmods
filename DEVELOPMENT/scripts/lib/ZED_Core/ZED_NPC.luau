@@ -30,6 +30,7 @@ local Props = require("ZED_Core/ZED_Props") -- every object of the mod: made, mo
 local Notice = require("ZED_Core/ZED_Notice")
 local Animation = require("ZED_Core/ZED_Animation")
 local DeathSquad = require("ZED_Core/ZED_DeathSquad")
+local Hud = require("ZED_Core/ZED_Hud")
 local Input = require("ZED_Core/ZED_Input")
 local NpcDirector = require("npc_director") -- VISE standard library; verified in v1.2.1
 local CFG, N, log_, nat, dist, player = Core.CFG, Core.N, Core.log, Core.nat, Core.dist, Core.player
@@ -3161,8 +3162,11 @@ Core.each_frame(NPC.renzu_tick)
 -- himself is not put there yet. Made like the icons of the officers (ZED_DeathSquad.luau): VISE's sprite_add and style_add, then a blip of the game, moved along with him.
 -- WHERE THE GAME DRAWS IT: the parent style decides. BLIP_STYLE_PLAYER_MARKER (0x25ED0947) is on the big map and on the minimap, in the full size (VISE, docs/re-deep/blips-and-cash), but also
 -- in the picture of the world (build .295, screenshot of the owner). blip_style_cop_persistent, the one of the officers, is small and not on the big map (build .296, screenshot of the owner).
--- So it is the player marker, and the mark in the world is taken off it with the game's own blip_modifier_medium_range: it sets only that mark to "none" (seen in the game by another mod).
-local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png" } :: any
+-- As long as she has no drill he is the target of a mission (wished by the owner, build .304), made like the game's own missions make theirs: blip_style_objective with blip_modifier_radar_edge_always
+-- (both in the scripts of its missions), so he stays at the edge of the minimap from anywhere. blip_modifier_long_range, theirs as well, takes the mark in the world off.
+-- Otherwise it is the player marker, and the mark in the world is taken off it with the game's own blip_modifier_medium_range: it sets only that mark to "none" (seen in the game by another mod).
+local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png",
+	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, fresh = true, beat = 0.0, styles = {} } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands where it was put
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -3172,23 +3176,26 @@ function NPC.renzu_mark_drop(): ()
 	if not MARK.id then return end
 	if mark_there() then DeathSquad.blip_away(MARK.id) end
 	if LOGS then log_("Renzu: his map icon " .. MARK.id .. " is taken away") end
-	MARK.id, MARK.lost = nil, 0
+	MARK.id, MARK.lost, MARK.dark = nil, 0, false
 end
-local function mark_style(): number?
+local function mark_style(aim: boolean): number?
 	local size = math.clamp(tonumber(CFG.renzu_blip_size) or 1.0, 0.5, 2.0)
-	if MARK.style and MARK.size == size then return MARK.style end
+	if MARK.size ~= size then MARK.styles, MARK.size = {}, size end
+	local kind = if aim then "zed_renzu_target" else "zed_renzu"
+	local parent = if aim then MARK.aim_parent else MARK.parent
+	if MARK.styles[kind] then return MARK.styles[kind] end
 	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_renzu", { image = MARK.image, frame = "none" }) end)
 	if not ok or type(sprite) ~= "number" or sprite <= 0 then
 		if LOGS then log_("Renzu: " .. MARK.image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")") end
 		return nil
 	end
-	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_renzu", { parent = MARK.parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
+	local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add(kind, { parent = parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
 	if not ok2 or type(style) ~= "number" or style <= 0 then
 		if LOGS then log_("Renzu: no map style with the picture (" .. tostring(if ok2 then why2 else style) .. ")") end
 		return nil
 	end
-	MARK.style, MARK.size = style, size
-	if LOGS then log_(string.format("Renzu: %s is his map icon, like the game's style %08X, size %.2f", MARK.image, MARK.parent, size)) end
+	MARK.styles[kind] = style
+	if LOGS then log_(string.format("Renzu: %s is his map icon, like the game's style %08X, size %.2f", MARK.image, parent, size)) end
 	return style
 end
 -- where he is; his place in the car while he is not there
@@ -3203,7 +3210,7 @@ end
 local function mark_world(): () -- with every new icon, and when the setting was changed
 	local want = CFG.renzu_blip_world == true
 	if MARK.world == want then return end
-	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.no_world)
+	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, if MARK.aim then MARK.aim_no_world else MARK.no_world)
 	MARK.world = want
 	if LOGS then log_("Renzu: his icon in the world " .. (if want then "is on" else "is off") .. " (the game answers " .. tostring(done) .. (if ok then ")" else ", failed)")) end
 end
@@ -3213,15 +3220,46 @@ local function mark_move(): ()
 	MARK.x, MARK.y, MARK.z = x, y, z
 	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
 end
+-- may it be seen, and is he the target? No message yet (or it still waits for a menu or a black screen to go) = no icon.
+local function mark_wanted(): (boolean, boolean)
+	local KIT, card = require("ZED_Core/ZED_Shop").KIT, Hud.CARD
+	if CFG.kit_required == false then return true, false end -- no drill to fetch, so he never writes
+	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or card.t <= 0 or card.t < card.len))
+	return seen, CFG.renzu_blip_until_drill ~= false and not KIT.drill and not MARK.no_aim
+end
+-- it blinks when it appears: the game's own blip_modifier_hidden, on and off, like the red zone does
+local function mark_dark(dark: boolean): ()
+	if MARK.dark == dark then return end
+	MARK.dark = dark
+	pcall(vise.native.call, if dark then "MAP::BLIP_ADD_MODIFIER" else "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.hidden)
+end
+local function mark_blink(dt: number): ()
+	MARK.beat -= dt
+	if MARK.beat > 0 then return end
+	MARK.beat = math.clamp(tonumber(CFG.renzu_blip_blink_speed) or 0.35, 0.1, 2.0)
+	if not Hud.visible() then return end -- a black screen: it waits
+	MARK.blink -= MARK.beat
+	mark_dark(MARK.blink > 0 and not MARK.dark)
+	if MARK.blink > 0 then return end
+	MARK.blink = nil
+	if LOGS then log_("Renzu: his map icon has blinked, it stays on now") end
+end
 function NPC.renzu_mark(dt: number): ()
 	MARK.t -= dt
+	if MARK.id and MARK.blink and MARK.lost == 0 then mark_blink(dt) end
 	local state = NPC.RENZU.state
 	if MARK.id and MARK.lost == 0 and (state == "out" or state == "stares" or state == "fight" or state == "back") then mark_move() end -- on his feet: every frame
 	if MARK.t > 0 then return end
 	MARK.t = 1.0
 	if not vise.native.available() then return end
-	if CFG.renzu == false or CFG.renzu_blip == false then NPC.renzu_mark_drop() return end
+	local seen, aim = mark_wanted()
+	if CFG.renzu == false or CFG.renzu_blip == false or not seen then
+		NPC.renzu_mark_drop()
+		MARK.fresh = true -- it blinks when it comes
+		return
+	end
 	if not player() then return end
+	if MARK.id and MARK.aim ~= aim then NPC.renzu_mark_drop() end -- she has the drill now, or not any more: the other icon
 	if MARK.id then
 		if mark_there() then
 			MARK.lost = 0
@@ -3235,7 +3273,7 @@ function NPC.renzu_mark(dt: number): ()
 		MARK.id, MARK.lost = nil, 0
 	end
 	if MARK.n >= 5 then return end -- five tries without one: not on this game or VISE
-	local style = mark_style()
+	local style = mark_style(aim)
 	local x, y, z = mark_place()
 	local ok, id = false, nil :: any
 	if style then ok, id = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2], style, x, y, z) end
@@ -3243,18 +3281,29 @@ function NPC.renzu_mark(dt: number): ()
 		MARK.n += 1
 		MARK.t = 5.0
 		if LOGS then log_("Renzu: no map icon (try " .. MARK.n .. "): " .. tostring(id)) end
+		if aim and MARK.n >= 3 then MARK.no_aim, MARK.n = true, 0 end -- three times not as a target: then the icon he always has
 		return
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil -- the game gives numbers out again
+	MARK.aim, MARK.dark = aim, false
 	MARK.world = true -- a new icon of this style has one
 	mark_world()
+	local edge: any = nil
+	if aim then
+		local _, done = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, MARK.aim_edge)
+		edge = done
+	end
+	if MARK.fresh then
+		local long = math.clamp(tonumber(CFG.renzu_blip_blink) or 6.0, 0.0, 60.0)
+		MARK.fresh, MARK.beat, MARK.blink = false, 0.0, if long > 0 then long else nil
+	end
 	if MARK.key == nil then -- his name on the map
 		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
 		MARK.key = if okk and type(key) == "number" then key else 0
 	end
 	if MARK.key ~= 0 then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, MARK.key) end
-	if LOGS then log_("Renzu: map icon " .. id .. " is on") end
+	if LOGS then log_("Renzu: map icon " .. id .. " is on" .. (if aim then ", a target until she has the drill (stays at the edge: " .. tostring(edge) .. ")" else "")) end
 end
 Core.each_frame(NPC.renzu_mark)
 
