@@ -650,6 +650,23 @@ Core.SLOW.charge_shop = {
 		for _ in pairs(banks) do n += 1 end
 		return n, new
 	end,
+	-- from the mod's menu (wished by the owner, build .291): the first mission is done at once, his message comes and the first breaching charge waits for her. false = it was done before
+	finish = function(): boolean
+		if KIT.big == true then return false end
+		Core.SLOW.first, Core.SLOW.killed.n, Core.SLOW.killed.off = nil, 0, true
+		KIT.way = KIT.way or "loud"
+		SLOW.breach_ready()
+		return true
+	end,
+	-- from the menu too: the breaching charges and the key cards she carries. What waits for her in the trunk and what she has reached stay
+	wipe = function(): number
+		local n = tonumber(KIT.breach) or 0
+		KIT.breach = 0
+		save_kit()
+		for role in SLOW.cards.have do n += 1 end
+		SLOW.cards.have = {}
+		return n
+	end,
 	waiting = function(): boolean return (tonumber(KIT.order) or 0) > 0 end,
 	order = function(): ()
 		KIT.order = (tonumber(KIT.order) or 0) + 1

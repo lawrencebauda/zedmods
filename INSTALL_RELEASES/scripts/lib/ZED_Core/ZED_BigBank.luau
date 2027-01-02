@@ -605,6 +605,23 @@ Core.SLOW.charge_shop = {
 		for _ in pairs(banks) do n += 1 end
 		return n, new
 	end,
+
+	finish = function(): boolean
+		if KIT.big == true then return false end
+		Core.SLOW.first, Core.SLOW.killed.n, Core.SLOW.killed.off = nil, 0, true
+		KIT.way = KIT.way or "loud"
+		SLOW.breach_ready()
+		return true
+	end,
+
+	wipe = function(): number
+		local n = tonumber(KIT.breach) or 0
+		KIT.breach = 0
+		save_kit()
+		for role in SLOW.cards.have do n += 1 end
+		SLOW.cards.have = {}
+		return n
+	end,
 	waiting = function(): boolean return (tonumber(KIT.order) or 0) > 0 end,
 	order = function(): ()
 		KIT.order = (tonumber(KIT.order) or 0) + 1

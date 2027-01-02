@@ -91,4 +91,51 @@ return function(page: any): ()
 				Notice.show("kit_missing")
 			end
 		end)
+	page:add_action("finish_first", "Complete the first mission now",
+		"Unlocks the big bank: Yasmani writes to you and your first breaching charge is ready. Gives you the vault kit too if you do not have it.", function()
+			local C = Core.SLOW.charge_shop -- ZED_BigBank.luau
+			if not C then
+				Notice.show("first_no_big")
+				return
+			end
+			if not C.finish() then
+				Notice.show("first_was_done")
+				return
+			end
+			if not Shop.KIT.drill then
+				Shop.YAS.at_counter = false
+				Shop.yas_give()
+			end
+			Notice.show("first_done")
+			if LOGS then Core.log("settings: first mission completed from the menu") end
+		end)
+	-- There is no way back, so it has to be selected twice.
+	local LABEL, sure = "Delete my whole inventory", 0.0
+	page:add_action("delete_all", LABEL,
+		"The drill, all drill charges, breaching charges and bank key cards. Your missions stay done. Select it twice. There is no way back.", function()
+			local Y = Shop.YAS
+			if Core.S.mode ~= "idle" or Y.busy or Y.pick or Y.list ~= nil then
+				Notice.show("delete_later")
+				return
+			end
+			if sure <= 0 then
+				sure = 6.0
+				page:set_label("delete_all", "Select again to DELETE everything")
+				return
+			end
+			sure = 0.0
+			page:set_label("delete_all", LABEL)
+			local K, C = Shop.KIT, Core.SLOW.charge_shop
+			local charges, more = K.charges, C and C.wipe() or 0
+			K.drill, K.charges = false, 0
+			Core.SLOW.history = {} -- or an older save would bring the charges back (ZED_BankState.luau)
+			Shop.save_kit()
+			Notice.show("inventory_deleted")
+			if LOGS then Core.log(string.format("settings: inventory deleted from the menu: the drill, %d charges, %d breaching charges and cards", charges, more)) end
+		end)
+	Core.each_frame(function(dt: number)
+		if sure <= 0 then return end
+		sure -= dt
+		if sure <= 0 then page:set_label("delete_all", LABEL) end
+	end)
 end

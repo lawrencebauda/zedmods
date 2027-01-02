@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 290 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 291 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -79,6 +79,8 @@ Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](ht
    | `ZED_Logs.luau` | Everything the mod writes to `vise.log`, except its two start lines |
 
    Rather keep a file but switch it off? Set `Debug.on = false` or `Logs.on = false` at the top of it.
+
+**Only empty your inventory?** In the mod's menu, under *Inventory*, select **Delete my whole inventory** twice. Your missions stay done.
 
 **Start over from zero?** Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
 
