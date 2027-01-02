@@ -923,25 +923,23 @@ NPC.TYPES = {
 		"a_m_x_aa_tourist_mixed_mixed_mid_00" }, "stand_wait" },
 	swat = { "SWAT", { "s_m_x_aa_armoredswat_00", "s_m_x_aa_lightarmoredswat_00" }, "stand_guard_rifle" },
 } :: any
--- SAVED PEOPLE: whole looks with their car. Renzu stands in the world: NPC.RENZU at the end of this file. Given by the owner from Kerosene (Model Changer > Wear Their Look, "Wearing", 12 entries), build .267; the
+-- SAVED PEOPLE: whole looks with their car. Renzu stands in the world: NPC.RENZU at the end of this file. Given by the owner from Kerosene (Model Changer > Wear Their Look, "Wearing"), build .267, new clothes in build .292; the
 -- numbers behind the names are those of Kerosene's catalog (src/wardrobe_catalog.inc), each name was there exactly once. To dress a person made from the model: load every piece, then
 -- INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED (0x33E80177B03DA5B6, "h,u64,i32,b->b": person, piece, 0xFF0F0401, true). piece = pack and item as one number, "0x" .. pack .. item; no pack given = 44E21C90,
--- the game's own clothes. own = already on the model when it is made, nothing to put on. Not tried in the game.
+-- the game's own clothes. own = already on the model when it is made, nothing to put on. off = pieces of the model that he does not wear: the game's names of the kinds, or one piece by its number.
 NPC.SAVED = {
 	renzu = { name = "Renzu", model = "cs_tal_sk", key = "0xB946CB1AE368E75F", wear = {
 		{ slot = "haircolor", item = 0x416ACA84, name = "Ash Blonde (#2)" },
-		{ slot = "beardcolor", item = 0x60F85E8E, name = "Blonde Ash (#2), facial hair" },
-		{ slot = "watches", item = 0xA415670B, pack = 0xB8CCC339, name = "Dress Watch 6 (style 2)" },
+		{ slot = "beardcolor", item = 0x922B201D, name = "Intense Jet Black (#2), facial hair" },
 		{ slot = "hair", item = 0x963F2722, name = "Flowing Off-Center Part" },
-		{ slot = "shades", item = 0x94525FE2, name = "Navigators (Silver & Gray)" },
+		{ slot = "shades", item = 0x65271A3D, name = "Rectangle Aviators (Black & Brown)" },
 		{ slot = "pants", item = 0xF1C72AB8, name = "Relaxed Pressed Crease Pants (Black #2)" },
-		{ slot = "jackets", item = 0x7486532F, name = "Single Breasted Blazer (Black #2)" },
-		{ slot = "shirts", item = 0x34CC5BA9, name = "Slim Fit Long Sleeve Shirt (Black Satin)" },
-		{ slot = "shoes", item = 0xF2180BBE, name = "Wingtip Brogues (Black Patent Leather)" },
-		{ slot = "gloves", item = 0x3D087751, name = "gloves piece", own = true },
+		{ slot = "hoodies", item = 0xE063E588, name = "Heat Pullover Hoodie (Light Gray Heather Melange)" },
+		{ slot = "shoes", item = 0xB6DBB704, name = "Sessanta Nove High Tops (Gray Patterned)" },
+		{ slot = "hats", item = 0x422F937E, name = "VC Stylized Cap (White & Blue)" },
 		{ slot = "0x2F4A4518", item = 0xEDEC524E, name = "piece, not removable", own = true },
 		{ slot = "0x4B4F3E06", item = 0xE19C2C7E, name = "piece, not removable", own = true },
-	},
+	}, off = { "gloves", 0x3D087751, "watches" },
 	-- his car: the owner's own Thrax, written down by the vehicle logger (vise.log of build .269). parts = { slot, part, what it is }; fit one with VEHICLE::_ADD_MOD_ITEM_TO_VEHICLE ("h,u32,b->": car, part, false)
 	car = { model = "thrax", key = "0x98616824B640027A", plate = "BOB  RU", kit = 0xAB03AD79, trunk = "front", -- its lid "behind" (5) is the one over the nose: the engine is at the back (the owner's picture, build .283)
 		-- the factory versions of this car (Kerosene, data/vehicle_parts.txt): a paint the game refuses on its own comes with one of them
@@ -2032,7 +2030,8 @@ end
 -- frame, never waits (Core.each_frame). He is put there while she is not looking and taken away when she is far off. at = HIS place in the seat, as the owner stood there; the car is moved until he sits on it.
 NPC.RENZU = { at = { x = -1207.60, y = 90.80, z = 0.28, h = 3.13 }, near = 160.0, far = 230.0, state = "none", t = 0.0, n = 0, rest = 0.0, look = 0.0 } :: any
 -- clothes of the model that make room for his own: the game's names of the pieces; hair and its colour are taken out one by one
-local ROOM = { jackets = { "jackets", "coats" }, shirts = { "shirts", "tshirts" }, pants = { "pants" }, shoes = { "shoes" }, shades = { "shades" }, watches = { "watches" } }
+local ROOM = { jackets = { "jackets", "coats" }, shirts = { "shirts", "tshirts" }, hats = { "hats", "helmets" },
+	hoodies = { "jackets", "coats", "vests", "gilets", "shirts", "tshirts", "tanktops", "sweatshirts", "hoodies" }, pants = { "pants" }, shoes = { "shoes" }, shades = { "shades" }, watches = { "watches" } }
 local ROOM_ITEM = { hair = 0xA2375F54, haircolor = 0x2A47DE63 }
 -- his head, eyes, teeth, body and colours: never to be lost, or a part of him would be missing
 local BODY_ITEMS = { [0x74C4CDB9] = true, [0x9BB292B4] = true, [0xBF43D9DD] = true, [0x4F547CF3] = true, [0x8C352341] = true, [0x6326FDCB] = true, [0x95CA904F] = true, [0x73C1EDB8] = true,
@@ -2134,6 +2133,10 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean -- one step a fr
 				for _ = 1, 6 do if rz("MISC::_REMOVE_OUTFIT_COLLECTION_ITEMS_WITH_TAG", "i32,u32->b", Z.coll, vise.joaat(tag)) ~= true then break end end
 			end
 		end
+		for _, o in L.off or {} do
+			if type(o) == "number" then rz("MISC::_REMOVE_OUTFIT_COLLECTION_ITEM", "i32,u32->b", Z.coll, o)
+			else rz("MISC::_REMOVE_OUTFIT_COLLECTION_ITEMS_WITH_TAG", "i32,u32->b", Z.coll, vise.joaat(o)) end
+		end
 		local left = {}
 		for _, v in items_of(Z.coll) do left[low(v)] = true end
 		for _, v in D.was do if BODY_ITEMS[low(v)] and not left[low(v)] then rz("MISC::_INSERT_OUTFIT_COLLECTION_ITEM", "i32,u64->b", Z.coll, v) end end
@@ -2163,6 +2166,10 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean -- one step a fr
 		rz("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,i32->b", Z.ped, now)
 		local has = {}
 		for _, v in items_of(now) do has[low(v)] = true end
+		local mine, stays = {}, {}
+		for _, w in L.wear do mine[w.item] = true end
+		for id in has do if not mine[id] and not BODY_ITEMS[id] then stays[#stays + 1] = string.format("%08X", id) end end
+		if LOGS then log_("Renzu: still on him from the model: " .. (#stays > 0 and table.concat(stays, " ") or "nothing but his body")) end
 		for _, w in D.wear do if has[w.item] then on += 1 else off[#off + 1] = w.name end end
 		rz("MISC::_RELEASE_OUTFIT_COLLECTION", "i32->", now)
 	end

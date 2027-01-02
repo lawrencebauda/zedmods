@@ -248,7 +248,7 @@ return {
 		renzu = true,
 		renzu_fights = true,
 		renzu_one_punch = true,
-		renzu_voice = true,
+		renzu_voice = false,
 		renzu_native_voice = false,
 		renzu_voice_volume = 1.0,
 		renzu_voice_8d = true,
