@@ -477,7 +477,7 @@ return {
 		guard_accuracy = 65,
 		guard_native = true,
 		guard_roof_warning = 12.0,
-		big_gate_explosives = false,
+		big_gate_explosives = true,
 		big_doors_ring = true,
 		big_cut_keeps_quiet = false,
 		guard_roof_range = 30.0,

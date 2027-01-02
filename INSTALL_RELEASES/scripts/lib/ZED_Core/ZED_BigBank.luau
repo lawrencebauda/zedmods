@@ -176,7 +176,7 @@ function SLOW.rest_save(): ()
 		for pile in piles do took[#took + 1] = { s = spot, p = pile } end
 	end
 	pcall(vise.storage.set, "zed_big_robbed", {
-		at = SLOW.REST.at, took = took, clean = SLOW.REST.clean == true,
+		v = 2, at = SLOW.REST.at, took = took, clean = SLOW.REST.clean == true,
 		rewarded = SLOW.REST.rewarded == true,
 	})
 end
@@ -287,7 +287,8 @@ function SLOW.rest_tick(x: number, y: number, z: number, near: boolean): ()
 	if V.at == nil and not V.read then
 		V.read = true
 		local ok, data = pcall(vise.storage.get, "zed_big_robbed")
-		if ok and type(data) == "table" and type(data.at) == "number" then
+
+		if ok and type(data) == "table" and type(data.at) == "number" and data.v == 2 then
 			V.at, V.clean, V.rewarded = data.at, data.clean == true, data.rewarded == true
 			for _, entry in type(data.took) == "table" and data.took or {} do
 				SLOW.vm_took[entry.s] = SLOW.vm_took[entry.s] or {}

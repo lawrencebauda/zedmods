@@ -536,7 +536,7 @@ end
 -- (gar_tick of Bank Heist Mod v1.1.0 by SIEMIPIER, changed).
 function SLOW.door_blast_tick(ped, x: number, y: number, z: number): ()
 	local C = SLOW.cards
-	if CFG.big_gate_explosives ~= true or SLOW.FR.n % 3 ~= 0 then return end -- not any more (wished by the user, build .312)
+	if CFG.big_gate_explosives == false or SLOW.FR.n % 3 ~= 0 then return end
 	for _, m in C.doors do
 		if SLOW.door_rule(m.door_id).button and not (C.drive and C.drive[m.door_id]) and dist(x, y, z, m.x, m.y, m.z) < 60.0 then
 			for _, tag in { 1, 58 } do
@@ -1092,7 +1092,8 @@ function SLOW.marks_step(px: number, py: number, pz: number): ()
 	if not m or dist(px, py, pz, m.x, m.y, m.z) >= 60 then return end
 	local id, state = m.door_id, nil
 	local fx, fy = px + 966.0, py + 1242.0
-	local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0
+	-- really inside, the game says so: standing before the entrance counted as well, and the closed bank, empty, let her in (vise.log, build .313)
+	local inside = math.abs(fx * 0.940 - fy * 0.342) < 28.0 and math.abs(fx * 0.342 + fy * 0.940) < 30.0 and Core.SLOW.indoors(Core.player())
 	local locked = nat(N.DOOR_IS_LOCKED, id)
 	if SLOW.REST.closed and not inside and m.z > 4.0 and m.z < 8.0 then
 		if locked ~= true then nat(N.DOOR_SET_RATIO, id, 0.0, false, 2) end

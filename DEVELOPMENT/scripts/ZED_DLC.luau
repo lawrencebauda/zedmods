@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.313: the song on Renzu's car radio plays in one piece and no longer jumps from ear to ear") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.314: the big bank is open again with its people after a false closure, its entrances stay locked while it is closed, C4 opens the garage gate again") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS

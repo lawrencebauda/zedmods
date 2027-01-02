@@ -32,7 +32,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 **Fixes**
 - The song on Renzu's car radio no longer stumbles or jumps from one ear to the other.
 - The Big One opens again after it was closed. Driving past it used to close it for another 3 days.
-- Explosives no longer open its garage gate, only a bank card does.
+- While it is closed its entrances stay locked.
 - Renzu's list stays open when you buy a breaching charge.
 - No spike strips from a TRU cruiser while you are dead or being arrested.
 

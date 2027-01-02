@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 313 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 314 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -213,7 +213,7 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
-| `big_gate_explosives` | false | Big One: true = a sticky bomb or breaching charge opens the garage gate; false = only a bank card does |
+| `big_gate_explosives` | true | Big One: a sticky bomb (C4) or breaching charge opens the garage gate as well; false = only a bank card does |
 | `big_doors_ring` / `big_cut_keeps_quiet` | true / false | Big One: any forced door and every blast at the vault ring the bank's own alarm; `big_cut_keeps_quiet` = true keeps them silent once the box on the roof is cut |
 | `guard_native` | true | Big One: guards in restricted rooms follow the game's own orders instead of the mod's |
 | `guard_roof_warning` | 12 | Big One, roof: seconds from a guard's warning to the alarm, at least |
