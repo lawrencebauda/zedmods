@@ -614,6 +614,24 @@ Core.SLOW.charge_shop = {
 		return true
 	end,
 
+	reset = function(): boolean
+		local G, H = Core.SLOW, Core.SLOW.heist
+		if Core.S.mode ~= "idle" or Core.S.pending_open or next(Core.S.robbed) ~= nil or G.first ~= nil then return false end
+		for _, t in { H.timers, H.fires, H.rung, H.zones, H.responses } do if next(t) ~= nil then return false end end
+		local me = Core.player()
+		local x, y = nil :: any, nil :: any
+		if me then x, y = nat(N.GET_ENTITY_COORDS, me, true) end
+		if type(x) ~= "number" or near(x, y, 250.0) or SLOW.REST.away then return false end
+		for _, key in { "big", "soon", "way", "banks", "gift", "order" } do KIT[key] = nil end
+		save_kit()
+		G.killed.n, G.killed.off = 0, false
+		table.clear(G.killed.inside)
+		if SLOW.REST.at ~= nil or SLOW.REST.robbed or SLOW.REST.rang then SLOW.rest_end("the missions start over") end
+		table.clear(G.cooldown)
+		pcall(vise.storage.set, "cooldown", G.cooldown)
+		return true
+	end,
+
 	wipe = function(): number
 		local n = tonumber(KIT.breach) or 0
 		KIT.breach = 0

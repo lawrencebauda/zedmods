@@ -658,6 +658,25 @@ Core.SLOW.charge_shop = {
 		SLOW.breach_ready()
 		return true
 	end,
+	-- from the menu (wished by the owner, build .293): the missions start over. The first one is to be done again, the big bank is open again, no small bank has to be waited for.
+	-- What she carries stays. false = not now: a robbery or its police still go on, or she is at the big bank, where people and money would change before her eyes
+	reset = function(): boolean
+		local G, H = Core.SLOW, Core.SLOW.heist
+		if Core.S.mode ~= "idle" or Core.S.pending_open or next(Core.S.robbed) ~= nil or G.first ~= nil then return false end
+		for _, t in { H.timers, H.fires, H.rung, H.zones, H.responses } do if next(t) ~= nil then return false end end
+		local me = Core.player()
+		local x, y = nil :: any, nil :: any
+		if me then x, y = nat(N.GET_ENTITY_COORDS, me, true) end
+		if type(x) ~= "number" or near(x, y, 250.0) or SLOW.REST.away then return false end
+		for _, key in { "big", "soon", "way", "banks", "gift", "order" } do KIT[key] = nil end
+		save_kit()
+		G.killed.n, G.killed.off = 0, false
+		table.clear(G.killed.inside)
+		if SLOW.REST.at ~= nil or SLOW.REST.robbed or SLOW.REST.rang then SLOW.rest_end("the missions start over") end
+		table.clear(G.cooldown)
+		pcall(vise.storage.set, "cooldown", G.cooldown)
+		return true
+	end,
 	-- from the menu too: the breaching charges and the key cards she carries. What waits for her in the trunk and what she has reached stay
 	wipe = function(): number
 		local n = tonumber(KIT.breach) or 0

@@ -109,22 +109,48 @@ return function(page: any): ()
 			Notice.show("first_done")
 			if LOGS then Core.log("settings: first mission completed from the menu") end
 		end)
-	-- There is no way back, so it has to be selected twice.
-	local LABEL, sure = "Delete my whole inventory", 0.0
-	page:add_action("delete_all", LABEL,
-		"The drill, all drill charges, breaching charges and bank key cards. Your missions stay done. Select it twice. There is no way back.", function()
+	-- There is no way back from these, so they have to be selected twice: the first time only the text changes, for 6 seconds.
+	local waits: { [string]: number }, labels: { [string]: string } = {}, {}
+	local function twice(id: string, label: string, again: string, about: string, run: any): ()
+		labels[id] = label
+		page:add_action(id, label, about .. " Select it twice. There is no way back.", function()
 			local Y = Shop.YAS
 			if Core.S.mode ~= "idle" or Y.busy or Y.pick or Y.list ~= nil then
 				Notice.show("delete_later")
 				return
 			end
-			if sure <= 0 then
-				sure = 6.0
-				page:set_label("delete_all", "Select again to DELETE everything")
+			local sure = waits[id] ~= nil
+			waits[id] = if sure then nil else 6.0
+			page:set_label(id, sure and label or again)
+			if sure then run() end
+		end)
+	end
+	Core.each_frame(function(dt: number)
+		for id, left in waits do
+			waits[id] = if left > dt then left - dt else nil
+			if left <= dt then page:set_label(id, labels[id]) end
+		end
+	end)
+	twice("reset_missions", "Reset mission progress", "Select again to RESET the missions",
+		"Starts over: the first mission has to be done again and the big bank is open again. What you carry stays; a breaching charge still waiting for you is gone.", function()
+			local C, K = Core.SLOW.charge_shop, Shop.KIT
+			if not C then
+				Notice.show("first_no_big")
 				return
 			end
-			sure = 0.0
-			page:set_label("delete_all", LABEL)
+			if not C.reset() then
+				Notice.show("reset_later")
+				return
+			end
+			if not K.drill then
+				K.texted = false -- from his very first message on
+				Shop.save_kit()
+			end
+			Notice.show("missions_reset")
+			if LOGS then Core.log("settings: mission progress reset from the menu, she has the drill: " .. tostring(K.drill)) end
+		end)
+	twice("delete_all", "Delete my whole inventory", "Select again to DELETE everything",
+		"The drill, all drill charges, breaching charges and bank key cards. Your missions stay done.", function()
 			local K, C = Shop.KIT, Core.SLOW.charge_shop
 			local charges, more = K.charges, C and C.wipe() or 0
 			K.drill, K.charges = false, 0
@@ -133,9 +159,4 @@ return function(page: any): ()
 			Notice.show("inventory_deleted")
 			if LOGS then Core.log(string.format("settings: inventory deleted from the menu: the drill, %d charges, %d breaching charges and cards", charges, more)) end
 		end)
-	Core.each_frame(function(dt: number)
-		if sure <= 0 then return end
-		sure -= dt
-		if sure <= 0 then page:set_label("delete_all", LABEL) end
-	end)
 end

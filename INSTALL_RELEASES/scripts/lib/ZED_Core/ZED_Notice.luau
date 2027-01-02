@@ -63,6 +63,8 @@ Notice.LIST = {
 	first_done = { text = "First mission completed. The big bank is unlocked.", seconds = 8, native = true },
 	first_was_done = { text = "You have completed the first mission already.", seconds = 8, native = true },
 	first_no_big = { text = "The big bank is switched off or not ready.", seconds = 8, native = true },
+	missions_reset = { text = "Mission progress reset. Rob a small bank to start over.", seconds = 8, native = true },
+	reset_later = { text = "Not during a robbery, in a red zone or near the big bank.", seconds = 8, native = true },
 	inventory_deleted = { text = "Your inventory of this mod is empty now.", seconds = 8, native = true },
 	delete_later = { text = "Not while you are drilling or shopping.", seconds = 8, native = true },
 	kit_missing = { text = "You do not have the vault kit.", seconds = 8, native = true },
