@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.288: the drill lies in Renzu's trunk") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.289: the breaching charge lies in Renzu's trunk too") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -405,14 +405,14 @@ vise.on_tick(function(dt: number)
 		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
 			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
 		YAS.near = near_shop
-		-- RENZU'S TRUNK (shop_in_trunk): the drill lies in it and the charges are sold out of it, both only while it is open. false = all at Yasmani's counter, as up to build .285. A breaching charge that
-		-- was ordered is still taken from that counter.
+		-- RENZU'S TRUNK (shop_in_trunk): the drill lies in it and the charges are sold out of it, both only while it is open, and a breaching charge that waits for
+		-- her lies there too (ZED_BigBank.luau). false = all at Yasmani's counter, as up to build .285.
 		local sells = NPC.renzu_sells()
 		local trunk = sells and NPC.RENZU.counter or nil
 		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
 		Shop.lies(kit_at)
 		if sells then
-			local said = KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
+			local said = KIT.drill and SLOW.charge_shop and SLOW.charge_shop.waiting() and "charge_in_trunk" or KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
 			if near_shop and said and YAS.moved ~= said then
 				YAS.moved = said
 				Notice.show(said)
@@ -450,9 +450,9 @@ vise.on_tick(function(dt: number)
 			local buy_near = near_shop
 			if sells then
 				buy_near = S.mode == "idle" and trunk ~= nil and trunk.open
-				charge_here = false
 			end
-			if buy_near and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
+			if YAS.took and not Input.key_name(CFG.key_trunk_shop) and not Input.pad_down(CFG.pad_trunk_shop) then YAS.took = nil end
+			if buy_near and not YAS.took and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
 				local pressed = false
 				if trunk then

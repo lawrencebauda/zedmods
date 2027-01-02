@@ -433,7 +433,30 @@ local function later(here: boolean, closed: boolean, ped: any, x: number, y: num
 	end
 end
 
+local function in_trunk(x: number, y: number, z: number, dt: number): ()
+	local Y, kit, trunk = Shop.YAS, NPC.renzu_kit(), NPC.RENZU.counter
+	local here = trunk ~= nil and trunk.open
+	if KIT.soon and KIT.big ~= true and KIT.drill and here then SLOW.breach_ready(true) end
+	local waits = (tonumber(KIT.order) or 0) > 0 and KIT.drill == true
+	local shown = waits and kit ~= nil and dist(x, y, z, kit.x, kit.y, kit.z) <= 40.0
+	Shop.charge_on_desk(shown, dt, kit or Shop.DESK, shown and NPC.renzu_ajar())
+	local F = CustomPrompt.slot("big_charge").fade
+	if not waits or not here or Y.list ~= nil or Y.pick or Y.busy then
+		if F then F.left = math.min(F.left or 0, 8) end
+		return
+	end
+	local grey = Prompts.faded("take_charge_trunk")
+	world_prompt("charge", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = grey, key = Core.CFG.key_trunk_shop, pad = Core.CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("take_charge_trunk"), dt)
+	if not grey and (Input.key_just(Core.CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(Core.CFG.pad_trunk_shop)) then
+		F = CustomPrompt.slot("big_charge").fade
+		if F then F.left = 0 end
+		Y.took = true
+		SLOW.breach_take()
+	end
+end
+
 local function counter(x: number, y: number, z: number, dt: number): ()
+	if NPC.renzu_sells() then in_trunk(x, y, z, dt) return end
 	local shop, desk = Shop.SHOP, Shop.DESK
 	local at_him = type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 	if KIT.soon and KIT.big ~= true and KIT.drill and at_him then SLOW.breach_ready(true) end

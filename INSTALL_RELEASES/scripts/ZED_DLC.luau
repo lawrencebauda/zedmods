@@ -277,7 +277,7 @@ vise.on_tick(function(dt: number)
 		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
 		Shop.lies(kit_at)
 		if sells then
-			local said = KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
+			local said = KIT.drill and SLOW.charge_shop and SLOW.charge_shop.waiting() and "charge_in_trunk" or KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
 			if near_shop and said and YAS.moved ~= said then
 				YAS.moved = said
 				Notice.show(said)
@@ -315,9 +315,9 @@ vise.on_tick(function(dt: number)
 			local buy_near = near_shop
 			if sells then
 				buy_near = S.mode == "idle" and trunk ~= nil and trunk.open
-				charge_here = false
 			end
-			if buy_near and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
+			if YAS.took and not Input.key_name(CFG.key_trunk_shop) and not Input.pad_down(CFG.pad_trunk_shop) then YAS.took = nil end
+			if buy_near and not YAS.took and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
 				local pressed = false
 				if trunk then

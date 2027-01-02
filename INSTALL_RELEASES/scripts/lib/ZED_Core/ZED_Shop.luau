@@ -144,7 +144,6 @@ local function yas_buy(i: number): ()
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 
-		if CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false then Notice.show("charge_ordered") end
 		if price > 0 then Hud.paid() end
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
@@ -484,8 +483,19 @@ end
 
 local LIES = { key = Props.KEY.charge, fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
 	old = nil :: any, step = "load" }
-function Shop.charge_on_desk(want: boolean, dt: number): ()
-	local L, p = LIES, DESK
+
+function Shop.charge_on_desk(want: boolean, dt: number, at: any, open: boolean?): ()
+	local L = LIES
+	local p = at or DESK
+	if L.step == "find" then p = L.p
+	elseif L.p ~= p then
+		if L.ent then SLOW.kill(L.ent) end
+		L.ent, L.step, L.t, L.fails, L.p = nil, "load", 0.0, 0, p
+	end
+	if L.ent and at and L.seen ~= open then
+		L.seen = open
+		Props.show(L.ent, open == true)
+	end
 	if L.ent and not (vise.native.handle_valid(L.ent) and nat(N.ENTITY_EXISTS, L.ent) == true) then L.ent, L.step = nil, "load" end
 	if not want or not p then
 		if L.ent then
@@ -532,15 +542,16 @@ function Shop.charge_on_desk(want: boolean, dt: number): ()
 			end
 			local low = dims(DRILL_PROP_KEY)
 			local _, foot = dims(L.key)
+			L.foot = foot
 			local up = low and foot and COUNTER.fit.up + low + foot or COUNTER.fit.up
 			if up ~= up or math.abs(up - COUNTER.fit.up) > 0.3 then up = COUNTER.fit.up end
 			L.up = up
 
 		end
 		local fx, fy, rx, ry = -math.sin(p.h), math.cos(p.h), math.cos(p.h), math.sin(p.h)
-		nat(N.SET_COORDS, h, p.x + fx * L.fwd + rx * L.side, p.y + fy * L.fwd + ry * L.side, p.z + (L.up or 0.0), false, false, false, 0.0)
+		nat(N.SET_COORDS, h, p.x + fx * L.fwd + rx * L.side, p.y + fy * L.fwd + ry * L.side, p.floor and p.floor + math.clamp(L.foot or 0.115, 0.0, 0.3) or p.z + (L.up or 0.0), false, false, false, 0.0)
 		nat(N.SET_ROT, h, math.rad(L.pitch), 0.0, p.h, 2, false)
-		L.ent = h
+		L.ent, L.seen = h, nil
 
 	elseif L.t > 2.0 then
 		L.step, L.t = "load", 0.0

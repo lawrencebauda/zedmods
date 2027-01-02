@@ -5,6 +5,7 @@ Prompts.LIST = {
 
 	take_kit = { text = "TAKE THE VAULT KIT", faded = false },
 	take_charge = { text = "YASMANI HAS SOMETHING FOR YOU", faded = false },
+	take_charge_trunk = { text = "TAKE THE BREACHING CHARGE", faded = false },
 	buy_charges = { text = "CHECK OUT THE SHOP", faded = false },
 
 	pc_all = { text = "DISABLE SECURITY", faded = false },

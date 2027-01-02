@@ -24,6 +24,7 @@ Prompts.LIST = {
 	-- Yasmani's desk
 	take_kit = { text = "TAKE THE VAULT KIT", faded = false },
 	take_charge = { text = "YASMANI HAS SOMETHING FOR YOU", faded = false },
+	take_charge_trunk = { text = "TAKE THE BREACHING CHARGE", faded = false }, -- in Renzu's trunk
 	buy_charges = { text = "CHECK OUT THE SHOP", faded = false },
 
 	-- Small banks: security PC and vault
