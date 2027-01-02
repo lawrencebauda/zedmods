@@ -616,6 +616,7 @@ local function player_changed(previous_ped: any?): ()
 	if type(x) == "number" and HEIST.px and (x - HEIST.px) ^ 2 + (y - HEIST.py) ^ 2 < 100.0 * 100.0 then
 		SLOW.CODE.on, SLOW.WIRE.on, SLOW.MIR.on = false, false, false
 		pcall(SLOW.place_end) -- the one who stood at a PC is somebody else now
+		if SLOW.BANG.busy then SLOW.BANG.busy = nil end -- Jason or Lucia, whoever it is now, can place the charge
 		for _, slot in { "card", "bang", "charge" } do pcall(wp_drop, slot) end
 		GO.on = false
 		if LOGS then log_("the other character, in the same place: the robbery goes on") end

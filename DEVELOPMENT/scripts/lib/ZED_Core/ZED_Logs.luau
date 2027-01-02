@@ -102,6 +102,17 @@ function Logs.her_car(car: any, near: number, vx: number, vy: number, fx: number
 	end
 	A.t, A.n, A.slip, A.most, A.off, A.close = 0.0, 0, 0.0, 0.0, 0, 0
 end
+-- THE MONEY OF THE BIG VAULT: who takes it, and what the game did with it (reported by the owner, build .306: no animation, no bag, single bundles from the second pile on)
+local picks = 0
+function Logs.pick(ped: any, d: any): ()
+	picks += 1
+	if picks > 40 or not ped then return end
+	local who = require("ZED_Core/ZED_NPC").hero(ped)
+	local gun = ask("0xA8FED2547BDA3A0F", "h->u32", ped)
+	d = d or {}
+	log_(string.format("money %d: taken by %s, weapon 0x%08X, places free %s of %s, the game asked the bag %s times, for money %s, whole piles of ours %s", picks, tostring(who), tonumber(gun) or 0, tostring(d.free), tostring(d.all),
+		tostring(d.asked), tostring(d.money), tostring(d.whole)))
+end
 -- plugins/ZED_DLC.asi, when it lets the game's own bank alarm ring again: how often it kept it silent
 pcall(function() vise.events.on("ZED_DLC_guard_said", function(d: any)
 	log_(string.format("bank alarm: the plugin kept the game's own alarm silent %s time(s)", tostring(type(d) == "table" and d.kept or "?")))

@@ -87,7 +87,8 @@ return {
 		door_index = true, -- BIG BANK: finds the line of a door at once instead of looking through the whole list
 		low_spec = false, -- SLOW PC, or the game crashes in the big vault: its money comes one table at a time, the next one when the last is almost empty. You get the same money (also in VISE's menu)
 		vault_money_most = 300, -- BIG BANK: at most this many bundles of money lie there at once (50 = one table, 50 to 300); the other tables fill up as soon as there is room
-		mod_things_most = 320, -- BIG BANK: money, staff, guards, cards, our officers and cruisers together, before another table of money comes. The game has room for about 400 things of mods and missions (150 to 400)
+		mod_room_keep = 70, -- BIG BANK: so many of the game's 400 places for things of mods and missions stay free before another table of money comes (40 to 200). When none is free the game goes down; the bag and the police need some too
+		mod_things_most = 280, -- only when plugins/ZED_DLC.asi cannot read those places: money, staff, guards, cards, our officers and cruisers together, before another table of money comes (150 to 400)
 		big_bank_in_steps = true, -- BIG BANK: cards, locks and readers are put in place bit by bit, not all in one frame (that was the stutter when you came near)
 	},
 

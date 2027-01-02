@@ -165,6 +165,7 @@ function SLOW.stack_tick(): ()
 				LOGN.n = 0
 
 				if hers then SLOW.bag_got((#g - #left) * 4000) end
+
 				if #left == 0 then rest() took()
 				else
 					local free = g.free
@@ -312,10 +313,15 @@ function SLOW.made_others(): number
 	for _, D in require("ZED_Core/ZED_SpikeStrip").down do n += #D.parts end
 	return n
 end
+
+local KEEP, TIGHT, LAST = 70, 40, 22
 function SLOW.vm_fits(live: number, need: number): boolean
+	local free = Props.room()
+	if free and free - need - 1 < (live == 0 and TIGHT or math.clamp(tonumber(Core.CFG.mod_room_keep) or KEEP, TIGHT, 200)) then return false end
 	if Core.CFG.low_spec == true then return live <= 10 end
 	if live == 0 then return true end
-	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 320, 150, 400)
+	if free then return live + need <= SLOW.VM_MAX end
+	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 280, 150, 400)
 end
 
 function SLOW.vm_learn(last: any): ()
@@ -660,6 +666,27 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	local spots = SLOW.vm_spots()
 	local live, best, bd = 0, nil, 20.0
 	for _, g in SLOW.sg or {} do live += #g end
+	local free, all_ = Props.room()
+	if free and free < TIGHT and live > 50 then
+		local go, far = nil, 0.0
+		for _, s in spots do
+			if SLOW.vm_base[s.id] then
+				local d = dist(x, y, z, s.x, s.y, s.z)
+				local ok, seen = pcall(vise.native.call, "CAMERA::IS_SPHERE_VISIBLE", "v3,f32->b", s.x, s.y, s.z, 0.6)
+				if d > far and (free < LAST or d > 2.5 and ok and seen ~= true) then go, far = s, d end
+			end
+		end
+		if go then
+			SLOW.vm_busy = true
+			pcall(SLOW.vm_wipe, ped, go)
+			SLOW.stack_save()
+			SLOW.vm_busy = false
+			SLOW.vm_done[go.id], SLOW.vm_chk[go.id] = nil, nil
+			LOGN.n = 0
+
+			return
+		end
+	end
 	for _, s in spots do
 		local here = math.abs(z - s.z) < 3.0
 		local shut = here and s.z > 2.0 and not SLOW.vm_open(s, x, y, z)

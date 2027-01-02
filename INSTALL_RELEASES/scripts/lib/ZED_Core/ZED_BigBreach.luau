@@ -280,7 +280,7 @@ function SLOW.bang_ghost(ped, m: any): ()
 end
 function SLOW.bang_place(ped, m: any): ()
 	local V, K = SLOW.BANG, KIT :: any
-	V.busy = true
+	V.busy, V.busy_t = true, 0.0
 	wp_drop("card")
 
 	local s = V.at and V.at.s or 0.0
@@ -407,6 +407,15 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	WP.bang = WP.bang or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
 	WP.bang.want = false
 	local m = SLOW.cards.charge
+	if V.busy then
+		V.busy_t = (V.busy_t or 0.0) + dt
+		if V.busy_t > 12.0 then
+			V.busy = nil
+			pcall(SLOW.place_end)
+			LOGN.n = 0
+
+		end
+	end
 	if not m or V.busy then return end
 	if SLOW.REST.closed then if V.ent then SLOW.bang_remove(ped) end return end
 	local d = dist(x, y, z, m.x, m.y, m.z)

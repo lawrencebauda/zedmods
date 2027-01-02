@@ -166,6 +166,7 @@ function SLOW.stack_tick(): ()
 			SLOW.nat_got(n * 4000)
 			SLOW.bag_got(n * 4000)
 			if LOGS then log_(string.format("whole stacks: %d pieces banked, %d removed here; %d stacks left", n, d, #SLOW.sg)) end
+			if LOGS then Core.Logs.pick(player(), Props.ROOM.said) end
 		elseif lost and lost.x and not hers then
 			local d = rest()
 			if f.spot then SLOW.vm_lost[f.spot] = true end
@@ -179,6 +180,7 @@ function SLOW.stack_tick(): ()
 				LOGN.n = 0
 				if LOGS then log_(string.format("whole stacks: %d piece(s) gone, nothing banked for this stack: %d stay", #g - #left, #left)) end
 				if hers then SLOW.bag_got((#g - #left) * 4000) end
+				if LOGS then Core.Logs.pick(player(), Props.ROOM.said) end
 				if #left == 0 then rest() took()
 				else
 					local free = g.free
@@ -331,10 +333,16 @@ function SLOW.made_others(): number
 	for _, D in require("ZED_Core/ZED_SpikeStrip").down do n += #D.parts end
 	return n
 end
+-- Since build .307 the plugin reads how many places the game really has left (Props.room). So many stay free, or a table waits: for the police that is still to come, for the game itself, and for the bag and what else
+-- the game needs to take the money. Without the plugin's answer it is counted as before.
+local KEEP, TIGHT, LAST = 70, 40, 22 -- below TIGHT a table she does not see is put away again, below LAST any
 function SLOW.vm_fits(live: number, need: number): boolean
+	local free = Props.room()
+	if free and free - need - 1 < (live == 0 and TIGHT or math.clamp(tonumber(Core.CFG.mod_room_keep) or KEEP, TIGHT, 200)) then return false end
 	if Core.CFG.low_spec == true then return live <= 10 end
 	if live == 0 then return true end -- one table always
-	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 320, 150, 400)
+	if free then return live + need <= SLOW.VM_MAX end
+	return live + need <= SLOW.VM_MAX and live + need + SLOW.made_others() <= math.clamp(tonumber(Core.CFG.mod_things_most) or 280, 150, 400)
 end
 -- THE GAME WENT DOWN WHILE A TABLE WAS BEING FILLED (the last note in the storage is in the middle of one): from now on fewer bundles at once on this PC. Another number in
 -- vault_money_most starts from there again.
@@ -681,6 +689,27 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 	local spots = SLOW.vm_spots()
 	local live, best, bd = 0, nil, 20.0
 	for _, g in SLOW.sg or {} do live += #g end
+	local free, all_ = Props.room()
+	if free and free < TIGHT and live > 50 then -- nearly full: before the game stops itself, the farthest table goes and comes back when there is room
+		local go, far = nil, 0.0
+		for _, s in spots do
+			if SLOW.vm_base[s.id] then
+				local d = dist(x, y, z, s.x, s.y, s.z)
+				local ok, seen = pcall(vise.native.call, "CAMERA::IS_SPHERE_VISIBLE", "v3,f32->b", s.x, s.y, s.z, 0.6)
+				if d > far and (free < LAST or d > 2.5 and ok and seen ~= true) then go, far = s, d end
+			end
+		end
+		if go then
+			SLOW.vm_busy = true
+			pcall(SLOW.vm_wipe, ped, go)
+			SLOW.stack_save()
+			SLOW.vm_busy = false
+			SLOW.vm_done[go.id], SLOW.vm_chk[go.id] = nil, nil
+			LOGN.n = 0
+			if LOGS then log_(string.format("vault money: table %d put away, only %d of %d places are free in the game; $%d left on it", go.id, free, all_ or 0, SLOW.vm_need(go) * 4000)) end
+			return
+		end
+	end
 	for _, s in spots do
 		local here = math.abs(z - s.z) < 3.0
 		local shut = here and s.z > 2.0 and not SLOW.vm_open(s, x, y, z)
@@ -704,7 +733,7 @@ function SLOW.vm_tick(ped, x: number, y: number, z: number): ()
 			SLOW.vm_full = live
 			LOGN.n = 0
 			local others, limit = SLOW.made_others(), Core.CFG.low_spec == true and "one table at a time" or "limit " .. SLOW.VM_MAX
-			if LOGS then log_(string.format("vault money: table %d waits, %d bundles and %d other things of ours are out (%s)", best.id, live, others, limit)) end
+			if LOGS then log_(string.format("vault money: table %d waits, %d bundles and %d other things of ours are out (%s), places free in the game: %s", best.id, live, others, limit, tostring(free))) end
 		end
 		return
 	end

@@ -20,7 +20,8 @@ return {
 		door_index = true,
 		low_spec = false,
 		vault_money_most = 300,
-		mod_things_most = 320,
+		mod_room_keep = 70,
+		mod_things_most = 280,
 		big_bank_in_steps = true,
 	},
 

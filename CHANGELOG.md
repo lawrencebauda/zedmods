@@ -20,7 +20,8 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - Complete the first mission at once, reset your mission progress, or delete your whole inventory of this mod.
 
 **The Big One**
-- Steadier: money, people and police together stay under a limit, and there is a switch for slower PCs.
+- Steadier: the mod reads how much room the game has left for things of mods and keeps some free, so the vault no longer crashes it when it is full, and there is a switch for slower PCs.
+- Jason and Lucia can both place the breaching charge.
 - It closes behind you once it is robbed or its alarm went off.
 - Forced doors and the blast of the vault set off the bank's alarm every time. With the vault open, the police push much faster.
 - No table in the vault is filled up again with money you have already taken, and the bag holds whole piles again.

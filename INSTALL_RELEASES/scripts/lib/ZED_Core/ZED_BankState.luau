@@ -12,6 +12,7 @@ local Animation = require("ZED_Core/ZED_Animation")
 local Focus = require("ZED_Core/ZED_Focus")
 local Input = require("ZED_Core/ZED_Input")
 local NPC = require("ZED_Core/ZED_NPC")
+local Props = require("ZED_Core/ZED_Props")
 local CFG, N, nat, player = Core.CFG, Core.N, Core.nat, Core.player
 local SLOW, S, VAULTS = Core.SLOW, Core.S, Core.VAULTS
 local STATUS, HACK, ACQ, notice = Hud.STATUS, Hud.HACK, Hud.ACQ, Hud.notice
@@ -795,6 +796,19 @@ function SLOW.pace_tick(ped: any, dt: number): ()
 		pcall(vise.native.call, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", ped, dx * v, dy * v, type(vz) == "number" and math.clamp(vz, -5.0, 0.5) or 0.0)
 	end
 end
+
+do
+	local room_for_more, said = DeathSquad.room_for_more, 0
+	DeathSquad.room_for_more = function(what: string): boolean
+		local free, all = Props.room()
+		if free and free < 30 then
+			said += 1
+
+			return false
+		end
+		return room_for_more(what)
+	end
+end
 vise.on_tick(function(dt: number)
 	dt = dt or 0
 	if CFG.fix_toggle_key ~= "" and SLOW.key_just(CFG.fix_toggle_key) then
@@ -802,6 +816,7 @@ vise.on_tick(function(dt: number)
 		Notice.show(CFG.fix.enabled and "fixes_on" or "fixes_off")
 	end
 	Notice.tick(dt)
+	if next(SLOW.heist.zones) ~= nil then Props.room() end
 	DeathSquad.watch(dt)
 	Animation.people(dt)
 	if vise.native.available() then

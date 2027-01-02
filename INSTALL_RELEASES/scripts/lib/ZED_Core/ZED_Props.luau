@@ -38,6 +38,32 @@ function Props.can_make(): boolean
 	local ok, res = pcall(vise.native.resolve, "VISE::_CREATE_OBJECT")
 	return ok and res ~= nil and res ~= false
 end
+
+local ROOM = { free = nil :: number?, all = nil :: number?, want = 0.0, t = 0.0, age = 99.0, lowest = 9999 } :: any
+Props.ROOM = ROOM
+pcall(function() vise.events.on("ZED_DLC_room_said", function(d: any)
+	local free, all = type(d) == "table" and tonumber(d.free), type(d) == "table" and tonumber(d.all)
+	if not free or not all or free < 0 or all <= 0 then ROOM.free, ROOM.all = nil, nil return end
+	ROOM.free, ROOM.all, ROOM.age, ROOM.said = free, all, 0.0, d
+	if free < ROOM.lowest and (free < 60 or ROOM.lowest == 9999) then
+		ROOM.lowest = free
+
+	end
+end) end)
+Core.each_frame(function(dt: number)
+	ROOM.age += dt
+	if ROOM.want <= 0.0 then return end
+	ROOM.want -= dt
+	ROOM.t -= dt
+	if ROOM.t > 0.0 then return end
+	ROOM.t = 0.5
+	pcall(vise.events.emit, "ZED_DLC_room", {})
+end)
+function Props.room(): (number?, number?)
+	ROOM.want = 5.0
+	if ROOM.age > 3.0 then return nil, nil end
+	return ROOM.free, ROOM.all
+end
 function Props.make(key: string, x: number, y: number, z: number): boolean return nat(N.CREATE_OBJECT, key, x, y, z, false) == 1 end
 function Props.made(e: any): boolean return nat(N.IS_MISSION_ENT, e) == true end
 function Props.near(x: number, y: number, z: number, r: number, key: string, script: boolean?): any return nat(N.CLOSEST_OBJ, x, y, z, r, key, NO_HANDLE, script == true) end

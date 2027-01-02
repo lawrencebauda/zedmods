@@ -119,7 +119,7 @@ end
 SLOW.PLACE = { on = false, scene = nil } :: any
 function SLOW.place(ped, m: any, dict: string?, start: any, fail: any?): ()
 	local P = SLOW.PLACE
-	if P.on then return end
+	if P.on then if fail then fail() end return end
 	SLOW.place_end()
 	P.on = true
 	local h = m.h or 0.0

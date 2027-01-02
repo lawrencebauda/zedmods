@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 306 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 307 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -138,7 +138,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still in the red zone.
 3. Find the **blank card** and turn it into a **server card** at the PC.
 4. **Wipe the recordings** in the server room.
-5. Place the charge on the vault door, run, take the money and get away.
+5. Place the charge on the vault door (Jason or Lucia), run, take the money and get away.
 
 - Each of the three puzzles gives you 3 tries. Taking damage closes the card puzzle, and so does walking away from the PC.
 - In restricted rooms every guard who sees you turns to you. One walks up and warns you before he calls it in, with less time at every warning.
@@ -253,7 +253,9 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `cruiser_stolen_nerf` / `cruiser_stolen_power` | true / 0 | A cruiser you steal has no police tuning: as fast as an ordinary Buffalo, or this many percent more or less. It stays bulletproof and keeps its spike strips |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
 | `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |
-| `vault_money_most` / `mod_things_most` | 300 / 320 | Big One: at most this many bundles of money, and this many things of the mod in all, at once. Other tables wait for room |
+| `vault_money_most` | 300 | Big One: at most this many bundles of money at once. Other tables wait for room |
+| `mod_room_keep` | 70 | Big One: so many of the game's 400 places for things of mods and missions stay free before another table of money comes (when none is free, the game goes down) |
+| `mod_things_most` | 280 | The same counted by the mod itself, only when `plugins/ZED_DLC.asi` cannot read those places |
 | `zone_spikes_ahead_seconds` / `_min` / `_max` | 0.4 / 7 / 20 | How far in front of your car they drop the spike strip: your speed in m/s x seconds, at least / at most this many metres |
 | `spikes_blow_tyres` | true | Every spike strip blows the tyres out, down to the rim. `false`: they only go flat |
 | `zone_spikes_width` | 4.6 | Metres of road the strip covers |
