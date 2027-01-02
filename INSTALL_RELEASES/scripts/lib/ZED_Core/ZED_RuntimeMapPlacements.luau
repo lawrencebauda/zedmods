@@ -237,9 +237,12 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 	K.t += dt
 	if K.t > 60.0 then K.t, K.n = 0.0, 0 end
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", SLOW.ped)
-	if jumped or ok and dead == true then K.most, K.gone = 0, 0.0 return end
-	if wanted > 0 then K.most, K.gone = math.max(K.most, wanted), 0.0 end
-	if K.most <= 0 or wanted >= K.most or (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > 300.0 * 300.0 then return end
+	if jumped or SLOW.fell or ok and dead == true then K.most, K.gone = 0, 0.0 return end
+	if (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > (if Z.retreating then 300.0 else math.max(300.0, Z.red or 0.0)) ^ 2 then K.most, K.gone = wanted, 0.0 return end
+	K.most = math.max(K.most, wanted)
+	local top = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if top > 0 then K.most = math.min(K.most, top) end
+	if wanted >= K.most then K.gone = 0.0 return end
 	K.gone += dt
 	if K.gone < 1.0 or K.n >= 5 then return end
 	K.gone, K.n = 0.0, K.n + 1
@@ -313,7 +316,7 @@ end)
 
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
-	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= math.max(300.0, Z.red) ^ 2 then
+	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and (wanted > 0 or Z.kept and Z.kept.most > 0) and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= math.max(300.0, Z.red) ^ 2 then
 		if not Z.held then
 			Z.held = true
 

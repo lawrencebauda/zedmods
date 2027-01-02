@@ -3677,6 +3677,19 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
 	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
 
+	if H.flight_mode == "orbit" then
+		local _, _, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, H.vehicle, false)
+		local under = type(hz) == "number" and Z.z + Squad.heli_altitude(Z) * 0.6 - hz or 0.0
+		if under > 0.0 and type(vz) == "number" then
+			pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", H.vehicle, vx, vy, math.max(vz, math.min(under * 0.6, 14.0)))
+			if not H.sank then
+				H.sank = true
+
+			end
+		end
+	end
+
 	if CFG.zone_helicopter_low_patrol ~= false and H.flight_mode ~= "follow" then
 		local bx, by = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
 		if type(bx) == "number" then

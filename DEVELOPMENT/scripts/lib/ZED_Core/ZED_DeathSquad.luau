@@ -4029,6 +4029,19 @@ local function zone_spawn_helicopter(Z: any, player_ped: any, step: number): ()
 	if H.flight_mode == "follow" then Squad.heli_follow(Z, H, player_ped, dt) end
 	zone_helicopter_watch(Z, H, player_ped, wanted, dt)
 	if wanted > 0 and CFG.zone_helicopter_match_native == true then native_heli_look(dt) end
+	-- NOT INTO THE GROUND (vise.log, build .309: back over the big bank after a chase, with her far away, the pilot did not hold it up, -366 m). On patrol it is pushed up again below 60 % of its height.
+	if H.flight_mode == "orbit" then
+		local _, _, hz = nat(N.GET_ENTITY_COORDS, H.vehicle, true)
+		local vx, vy, vz = nat(SLOW.N_ENTITY_VELOCITY, H.vehicle, false)
+		local under = type(hz) == "number" and Z.z + Squad.heli_altitude(Z) * 0.6 - hz or 0.0
+		if under > 0.0 and type(vz) == "number" then
+			pcall(ncall, "ENTITY::SET_ENTITY_VELOCITY", "h,v3->", H.vehicle, vx, vy, math.max(vz, math.min(under * 0.6, 14.0)))
+			if not H.sank then
+				H.sank = true
+				if LOGS then log_(string.format("helicopter height: it sank to %.0f m over the bank, held up from now on; bank=%s", hz - Z.z, tostring(Z.i))) end
+			end
+		end
+	end
 	-- LOW PATROL: the pilot AI keeps above the highest roof of every map square on his way (59 to 92 m over the bank with 18 m ordered, vise.log
 	-- 2026-12-30). Near the bank that is switched off while he patrols; he still avoids what is in front of him. If he touches anything it is back on for good.
 	if CFG.zone_helicopter_low_patrol ~= false and H.flight_mode ~= "follow" then -- in a chase Squad.heli_follow has it (the big bank: 75 m, above its roof. With the safe height it was 112 to 188 m up, out of reach of its gunners, vise.log of build .225)

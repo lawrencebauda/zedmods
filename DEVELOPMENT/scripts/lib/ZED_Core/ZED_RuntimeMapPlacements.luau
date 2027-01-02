@@ -308,7 +308,7 @@ local function big_circle(Z: any): ()
 		if LOGS then log_("Big One red zone: native radius blip was not created: " .. tostring(id)) end
 	end
 end
--- HER STARS STAY (wished by the user): once she has them at the big bank they do not go while she is within 300 m of it, also when the red zone is over. Further away the game decides, as
+-- HER STARS STAY (wished by the user): once she has them at the big bank they do not go while she is in its red zone (all of it, wished for build .311), or within 300 m of it when the red zone is over. Further away the game decides, as
 -- everywhere: that is how she gets rid of them. Dead, arrested or suddenly somewhere else = it is over. A trainer that takes them away again and again wins.
 function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	if CFG.big_stars_stay == false or Z.quiet or Z.no_more then return end
@@ -319,9 +319,12 @@ function SLOW.big_stars(Z: any, x: number, y: number, wanted: number, dt: number
 	K.t += dt
 	if K.t > 60.0 then K.t, K.n = 0.0, 0 end
 	local ok, dead = pcall(vise.native.call, "ENTITY::IS_ENTITY_DEAD", "h->b", SLOW.ped)
-	if jumped or ok and dead == true then K.most, K.gone = 0, 0.0 return end
-	if wanted > 0 then K.most, K.gone = math.max(K.most, wanted), 0.0 end
-	if K.most <= 0 or wanted >= K.most or (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > 300.0 * 300.0 then return end
+	if jumped or SLOW.fell or ok and dead == true then K.most, K.gone = 0, 0.0 return end -- SLOW.fell = dead or arrested a moment ago
+	if (x - Z.x) ^ 2 + (y - Z.y) ^ 2 > (if Z.retreating then 300.0 else math.max(300.0, Z.red or 0.0)) ^ 2 then K.most, K.gone = wanted, 0.0 return end
+	K.most = math.max(K.most, wanted)
+	local top = tonumber(Core.nat(Core.N.GET_MAX_WANTED)) or 0
+	if top > 0 then K.most = math.min(K.most, top) end -- never more than the limit below allows
+	if wanted >= K.most then K.gone = 0.0 return end -- fewer stars than before counts as well, not only none (build .311)
 	K.gone += dt
 	if K.gone < 1.0 or K.n >= 5 then return end
 	K.gone, K.n = 0.0, K.n + 1
@@ -397,7 +400,7 @@ end)
 -- and then runs out with its last seconds of blinking. Once a second: is the circle still on the map? Taken away by the game = made again, three times.
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
-	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= math.max(300.0, Z.red) ^ 2 then
+	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and (wanted > 0 or Z.kept and Z.kept.most > 0) and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= math.max(300.0, Z.red) ^ 2 then
 		if not Z.held then
 			Z.held = true
 			if LOGS then log_("red zone: big bank, it stays while she is wanted near the bank") end

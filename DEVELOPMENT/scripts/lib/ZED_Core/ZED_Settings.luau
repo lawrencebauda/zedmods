@@ -338,7 +338,7 @@ return {
 		big_star_cap_minutes = 30.0, -- ... until you have had that many for this many minutes; then the limit goes and the game decides, 6 stars as well. Losing all your stars ends it too
 		big_zone_stars = true, -- BIG BANK: whoever is in its red zone gets the stars of a bank alarm, on the roof as well and also when the alarm box is cut; false = none after the box is cut
 		big_zone_seen = true, -- BIG BANK: inside its red zone your stars stay lit, on the roof and underground as well: no shaded search phase until you leave the circle. false = the game decides
-		big_stars_stay = true, -- BIG BANK: your stars stay while you are within 300 m of it, also when its red zone is over; further away you can lose them as always
+		big_stars_stay = true, -- BIG BANK: your stars stay while you are in its red zone, and within 300 m of it when the red zone is over; further away you can lose them as always
 		zone_blink_start = 4.0, -- begin blinking with four seconds remaining
 		zone_blink_speed = 0.35, -- normal warning blink cadence during the final 4-2 seconds
 		zone_blink_urgent_speed = 0.12, -- faster blink cadence during the final 2 seconds
