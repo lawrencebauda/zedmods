@@ -349,7 +349,7 @@ end
 -- NEVER IRREDEEMABLE FOR ROBBING THIS BANK (wished by the user, build .241): she is at it in the building, in its red zone, and once its alarm rings. The rest, and the escape: ZED_CriminalProfile.luau
 Profile.cap(function(x: number, y: number, z: number): (boolean, boolean)
 	local Z = Core.SLOW.heist.zones[99]
-	local red = Z ~= nil and type(Z.x) == "number" and type(Z.r) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r
+	local red = Z ~= nil and type(Z.x) == "number" and type(Z.r) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= (Z.red or Z.r) ^ 2
 	local close = (x + 960) ^ 2 + (y + 1240) ^ 2 < 150 * 150
 	local alarm = not Z and NPC.EYE.alarm ~= nil and NPC.EYE.alarm ~= false
 	return red or close and (alarm or SLOW.room_at(x, y, z) ~= nil), close

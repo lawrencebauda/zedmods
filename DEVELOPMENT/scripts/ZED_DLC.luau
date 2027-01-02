@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.307: the big vault never fills the game's list of things up any more (the crash there), the charge can be placed by Jason and Lucia") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.308: only the breaching charge opens the big vault and they push in much faster then, its red zone reaches two miles, its helicopter comes back sooner and sooner, no radio about an unidentified aircraft") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -1010,7 +1010,6 @@ vise.on_tick(function(dt: number)
 				-- Previously the outside path made only a zone, while the inside
 				-- path made only a response record; neither path did both.
 				SLOW.zone_make(i)
-				SLOW.first_told(i, x, y) -- the very first bank: its notice about the officers. No other notice that the police come (wished by the user)
 				local Z = T.zones[i]
 				if Z then
 					if LOGS then log_(string.format("timer expiry: red-zone state active for bank %d at (%.1f, %.1f), radius %.1f m",
@@ -1129,7 +1128,7 @@ vise.on_tick(function(dt: number)
 					end
 				end
 				-- 2D radius only so approaching from >15m above/below still triggers
-				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
+				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= (Z.red or Z.r)
 				if not within then
 					Z.armed = true -- someone already inside the circle at zero has to leave it first
 				elseif Z.armed then
@@ -1211,6 +1210,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
+	if DeathSquad.radio_off then pcall(DeathSquad.radio_hush, false) end
 	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_mark_drop) end
 	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_drop, "script unloaded") end
 	if vise.native.available() then pcall(function() local NPC = require("ZED_Core/ZED_NPC") NPC.renzu_reserve(NPC.RENZU, true) end) end -- the game may park there again

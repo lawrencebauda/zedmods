@@ -335,10 +335,7 @@ function SLOW.code_lost(ped): ()
 	if G.lost < 3 then return end
 	G.alarm = true
 	if G.fail then G.fail() return end
-	do
-		SLOW.call_police(ped, CFG.wanted_on_alarm)
-		Notice.show("trouble")
-	end
+	SLOW.call_police(ped, CFG.wanted_on_alarm)
 end
 function SLOW.code_field(dt: number): ()
 	local G = SLOW.CODE
@@ -595,7 +592,6 @@ function SLOW.wire_cut(ped): ()
 	LOGN.n = 0
 
 	SLOW.call_police(ped, CFG.wanted_on_alarm)
-	Notice.show("trouble")
 end
 
 function SLOW.wire_run(dt: number): ()

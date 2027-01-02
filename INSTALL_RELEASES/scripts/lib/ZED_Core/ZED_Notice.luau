@@ -10,7 +10,6 @@ Notice.LOOK = {
 
 Notice.LIST = {
 
-	trouble = { text = "Someone's into trouble.", seconds = 8, native = true },
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
 
 	bank_enter = { text = "", seconds = 6, native = true },

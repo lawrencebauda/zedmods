@@ -35,7 +35,6 @@ Notice.LOOK = {
 -- ===== EDIT HERE: the notices =====
 Notice.LIST = {
 	-- Alarm and police
-	trouble = { text = "Someone's into trouble.", seconds = 8, native = true }, -- the alarm of the big bank, and the first small bank
 	vault_alarm = { text = "The alarm has been activated.", seconds = 5, native = true },
 
 	-- The very first time she walks into a bank, one after the other, only once. "" = nothing is shown.

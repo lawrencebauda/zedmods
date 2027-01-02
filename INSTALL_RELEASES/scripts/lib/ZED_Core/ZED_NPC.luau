@@ -1491,7 +1491,6 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
 	
-	Notice.show("trouble")
 	if not cut then NPC.bank_alarm(loud) end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)

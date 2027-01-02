@@ -169,7 +169,6 @@ TR.words = {
 	["You are in a restricted area"] = { "Du bist jetzt in einem Sperrbereich.", "Tu es maintenant dans une zone interdite.", "Ahora estás en una zona restringida." },
 	["Anyone who sees you in here can report you and set off an alarm"] = { "Wer dich hier sieht, kann dich melden und den Alarm auslösen.", "Quiconque te voit ici peut te signaler et déclencher l'alarme.", "Cualquiera que te vea aquí puede delatarte y activar la alarma." },
 	["You need the security card for the roof and the vault"] = { "Für das Dach und den Tresor brauchst du die Sicherheitskarte.", "Il te faut la carte de sécurité pour le toit et le coffre.", "Necesitas la tarjeta de seguridad para la azotea y la bóveda." },
-	["Someone's into trouble."] = { "Da steckt jemand in Schwierigkeiten.", "Quelqu'un a des ennuis.", "Alguien está en problemas." },
 	["You need a blank keycard for this computer"] = { "Für diesen Computer brauchst du eine leere Schlüsselkarte", "Il te faut une carte vierge pour cet ordinateur", "Necesitas una tarjeta en blanco para este ordenador" },
 	["Restricted area"] = { "Sperrbereich", "Zone interdite", "Zona restringida" },
 	["Get out of here"] = { "Geh hier weg", "Sors d'ici", "Sal de aquí" },

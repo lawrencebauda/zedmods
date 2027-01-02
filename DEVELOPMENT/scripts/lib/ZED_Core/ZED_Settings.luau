@@ -330,7 +330,8 @@ return {
 	-- ========================================================================
 	red_zone = {
 		red_zone_seconds = 300, -- AUTHORITATIVE RED-ZONE LIFETIME (seconds); edit this value, then reload ZED_BankHeist
-		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted near the bank (zone_big_hold)
+		big_red_zone_seconds = 600, -- the same for the BIG BANK, it has its own time. It stays longer while you are wanted inside it (zone_big_hold)
+		big_red_zone_metres = 3219, -- BIG BANK: how far its red zone reaches, metres from the bank (3219 = 2 miles). Inside it your stars stay lit, and coming back in gives you new ones. Police still start at the bank itself
 		big_bag = true, -- BIG BANK: the vault's money takes less room in your bag and one press takes a whole pile (needs plugins/ZED_DLC.asi); false = the bag is full after a few bundles and the game gives you a new one
 		big_bag_max = 140000, -- BIG BANK: dollars from the vault until a bag counts as full (one pile is 20000). Bank Heist Mod has tried 140000; more is not tested
 		big_star_cap = 5, -- BIG BANK: never more than this many stars for robbing it ... (1 to 5; 0 = no limit)
@@ -513,6 +514,7 @@ return {
 		zone_radio_calls = true, -- the game's own police radio while our officers are after you: what you look like, where you are
 		zone_radio_vehicle = false, -- also what you drive. Off: the radio then spoke of an "unidentified aircraft"
 		zone_radio_seconds = 16.0, -- seconds between two radio calls (at least 8)
+		zone_helicopter_radio = false, -- false = the police radio is silent while our helicopter flies, the game calls it an "unidentified aircraft"; true = the radio talks then too
 		zone_cruiser_strong_body = false, -- true = their cruisers take no damage at all, crashes neither; false = crashes damage them as the game has it
 		zone_cruiser_bulletproof_body = true, -- bullets do nothing to the body and the engine of their cruisers, crashes do (glass and tyres: the settings below)
 		zone_cruiser_bulletproof_tyres = true, -- run-flat + bulletproof tyres on responding cruisers
@@ -548,8 +550,8 @@ return {
 		zone_big_harder_seconds = 45, -- BIG BANK only: seconds inside for one level, there are 4
 		zone_big_vault_push = true, -- BIG BANK only: once its vault door is blown open they push much faster (the four numbers below); false = the open vault changes nothing
 		zone_big_vault_level = 2, -- BIG BANK only: vault open = at least this level at once (see zone_big_harder; 0 to 4) ...
-		zone_big_vault_speed = 2.0, -- BIG BANK only: ... the next levels come this many times as fast, and so do the officers who push down to you (1 to 5)
-		zone_big_vault_extra = 2, -- BIG BANK only: ... and this many officers more are sent at once (0 to 6)
+		zone_big_vault_speed = 3.0, -- BIG BANK only: ... the next levels come this many times as fast, and so do the officers who push down to you (1 to 5)
+		zone_big_vault_extra = 4, -- BIG BANK only: ... and this many officers more are sent at once (0 to 6)
 		zone_big_vault_officers = 5, -- BIG BANK only: ... and this many push down to you at the same time, at a sprint and without waiting first (instead of zone_big_basement_officers; 1 to 8)
 		zone_big_elevator = true, -- BIG BANK only: when you stay on its roof, officers come up with the elevator; false = they do not
 		zone_big_elevator_seconds = 10.0, -- BIG BANK only: how long you have to be up there before they come
@@ -580,7 +582,7 @@ return {
 		zone_helicopter_relief = true, -- once the game's own police helicopter is there and after you, ours flies away; false = both stay
 		zone_helicopter_relief_range = 400.0, -- ... as soon as the game's one is this near to you, in metres
 		zone_big_helicopter_stays = true, -- BIG BANK only: ours stays when the game's own police helicopter comes; false = it leaves, as at the small banks
-		zone_big_helicopter_again = 120.0, -- BIG BANK only: seconds until the next one after it was destroyed, as often as it takes, as long as you are wanted
+		zone_big_helicopter_again = 60.0, -- BIG BANK only: seconds until the next one after it was destroyed, one at a time, as long as you are wanted. Sooner with every one you shoot down and the harder it gets: 60, 45, 30, 21, 12
 		zone_big_helicopter_follow_height = 45.0, -- BIG BANK only: how high above you it flies while it is after you (25 to 150)
 		zone_big_helicopter_follow_distance = 40.0, -- BIG BANK only: how many metres behind you it stays; when you stop it circles around you at this distance (15 to 120); 0 = straight above you
 		zone_big_helicopter_icon_size = 1.5, -- BIG BANK only: size of its icon on the minimap, 1 = like the officers. It only shows while it is after you

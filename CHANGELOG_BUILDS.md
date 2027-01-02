@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.308** Only the breaching charge opens the big vault and they push in much faster then, its red zone reaches two miles, its helicopter comes back sooner and sooner, no radio about an unidentified aircraft
 - **.307** The big vault never fills the game's list of things up any more (the crash there), the charge can be placed by Jason and Lucia
 - **.306** Once you have the drill, Renzu's icon leaves the edge of the minimap
 - **.305** Renzu's first two text messages come from Unknown and send you to Little Cuba, his icon comes with the second one; right click on him should read RENZU now

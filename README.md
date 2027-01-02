@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 307 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 308 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -135,7 +135,7 @@ When the alarm rings, customers run and tellers run or duck. Guards who see you 
 The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge out of Renzu's trunk.
 
 1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
-2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still in the red zone.
+2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still at the bank.
 3. Find the **blank card** and turn it into a **server card** at the PC.
 4. **Wipe the recordings** in the server room.
 5. Place the charge on the vault door (Jason or Lucia), run, take the money and get away.
@@ -146,7 +146,8 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm. One door has its own **BREACH** prompt.
 - With any bank card the garage door is unlocked. It stays shut until you use its switch.
 - Blowing the last door before the vault open sets off the alarm at once.
-- Its red zone stays for 10 minutes, and your stars stay as long as you are within 300 metres of it.
+- Its red zone reaches **2 miles** and stays for 10 minutes, or longer while you are wanted in it. Inside it your stars stay lit: get out of the circle to lose them. Once it is gone, they stay as long as you are within 300 metres of the bank.
+- Only the breaching charge opens the vault. Other explosives do not.
 - Once you are away, the bank is **closed for 3 game days**: nobody in it, no cards, no money. That also goes when only its alarm rang. The police chase goes on.
 
 ## Police
@@ -169,7 +170,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 - **Locked doors don't stop them.** Officers, and the bank's guards after the alarm, open them and walk through. You can slip in behind them.
 - **Two officers patrol the basement** around the vault as long as they don't see you.
 - **On the roof** you are not safe: after 10 seconds they come up with the elevator.
-- **Its helicopter** comes 15 seconds after the alarm with two snipers, follows you in a chase, and comes back 2 minutes after you shot it down. Its icon shows only while it is after you.
+- **Its helicopter** comes 15 seconds after the alarm with two snipers, follows you in a chase, and comes back 1 minute after you shot it down, sooner every time (down to 12 seconds). Never more than one at once. Its icon shows only while it is after you.
 - **In a chase away from the bank** no new cruiser comes while 6 are after you, and only one every 30 seconds. Back at the bank it is as before.
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
 - The other officers show on your minimap while they are **inside the bank**, and all of them as soon as you are in a car.
@@ -204,6 +205,7 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `heist_seconds` | 80 | Seconds until the alarm after you used the PC |
 | `big_heist_seconds` | 180 | The same at the Big One, after you cut the alarm on the roof |
 | `red_zone_seconds` / `big_red_zone_seconds` | 300 / 600 | How long the red zone stays: small banks / Big One |
+| `big_red_zone_metres` | 3219 | Big One: how far its red zone reaches, in metres (3219 = 2 miles) |
 | `drill_seconds` | 15 | How long a vault takes |
 | `drill_minigame` | false | true = drill with a minigame |
 | `robbery_cooldown_seconds` | 300 | Until you can rob the same vault again |
@@ -214,7 +216,7 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `guard_native` | true | Big One: guards in restricted rooms follow the game's own orders instead of the mod's |
 | `guard_roof_warning` | 12 | Big One, roof: seconds from a guard's warning to the alarm, at least |
 | `zone_helicopter_searchlight` | true | Our helicopter uses its own searchlight after dark |
-| `zone_big_vault_push` | true | Big One: with the vault open our police push faster. `zone_big_vault_level` 2 (at least this level at once), `_speed` 2 (times as fast), `_extra` 2 (more officers), `_officers` 5 (push down at the same time) |
+| `zone_big_vault_push` | true | Big One: with the vault open our police push faster. `zone_big_vault_level` 2 (at least this level at once), `_speed` 3 (times as fast), `_extra` 4 (more officers), `_officers` 5 (push down at the same time) |
 | `big_bag` / `big_bag_max` | true / 140000 | Big One: one press takes a whole pile, and this many dollars fit into one bag |
 | `zone_helicopter_police` | true | Our helicopter is the police version and the police leave it alone |
 | `big_star_cap` / `big_star_cap_minutes` | 5 / 30 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
@@ -263,7 +265,8 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `zone_fast_cars`, `zone_fast_from`, `zone_fast_distance`, `zone_fast_rest` | true, 160, 500, 4 | They keep up with really fast cars: from this speed in km/h, helped up to this many metres behind you, this many seconds of break |
 | `zone_pit`, `zone_spikes`, `zone_flash` | true | They spin you out, drop spike strips, throw flash grenades |
 | `zone_big_chase_cruisers` / `zone_big_chase_again` | 6 / 30 | Big One: most cruisers in a chase, and seconds until a new one |
-| `zone_big_helicopter_gunners` / `zone_big_helicopter_again` | 2 / 120 | Big One: snipers in the helicopter, and seconds until the next one |
+| `zone_big_helicopter_gunners` / `zone_big_helicopter_again` | 2 / 60 | Big One: snipers in the helicopter, and seconds until the next one; sooner with every one you shoot down |
+| `zone_helicopter_radio` | false | false = the police radio is silent while our helicopter flies (it called it an "unidentified aircraft"); true = it talks then too |
 | `zone_big_elevator` | true | Big One: they come up to the roof |
 | `zone_big_hunt` | true | Big One: officers stay after you until your stars are gone |
 | `zone_big_again` | 60 | Big One: seconds until a fallen officer is replaced |

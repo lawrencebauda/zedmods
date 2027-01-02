@@ -451,11 +451,6 @@ function SLOW.first_count(): (number?, number?)
 	if (K.full or 0) > 0 then return SLOW.first_need(), SLOW.first_need() end
 	return nil, nil
 end
--- the alarm of a bank rings. True when the notice about the officers is shown (she is in the bank's zone).
-function SLOW.first_told(vi: number, x: number, y: number): boolean
-	local C = SLOW.charge_shop
-	return C ~= nil and C.wanted() and SLOW.killed.n < SLOW.first_need() and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
-end
 function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
@@ -479,9 +474,6 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	SLOW.killed.t = 1.0 -- the icons at the next look, not half a second later
 	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil -- the map icons of the officers (every robbery) only show when she was in the bank's zone at that moment
 	if again and SLOW.killed.inside[vi] then if LOGS then log_("assigned officers: she entered the red zone of bank " .. vi .. ", map icons on") end end
-	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end -- the notice: first bank only
-	Notice.show("trouble")
-	if LOGS then log_("first bank: told her to kill the assigned officers") end
 end
 
 function SLOW.first_look(dt: number): ()

@@ -407,11 +407,6 @@ function SLOW.first_count(): (number?, number?)
 	if (K.full or 0) > 0 then return SLOW.first_need(), SLOW.first_need() end
 	return nil, nil
 end
-
-function SLOW.first_told(vi: number, x: number, y: number): boolean
-	local C = SLOW.charge_shop
-	return C ~= nil and C.wanted() and SLOW.killed.n < SLOW.first_need() and SLOW.small_bank(vi) and SLOW.in_zone(vi, x, y)
-end
 function SLOW.in_zone(vi: number, x: number, y: number): boolean
 	local cx, cy, _, r = SLOW.redzone_coords(vi)
 	return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r
@@ -434,9 +429,6 @@ function SLOW.first_alarm(vi: number, x: number, y: number, again: boolean): ()
 	if not F and not again then SLOW.killed.off = false end
 	SLOW.killed.t = 1.0
 	SLOW.killed.inside[vi] = if SLOW.in_zone(vi, x, y) then true else nil
-
-	if not SLOW.first_told(vi, x, y) or SLOW.killed.off then return end
-	Notice.show("trouble")
 
 end
 

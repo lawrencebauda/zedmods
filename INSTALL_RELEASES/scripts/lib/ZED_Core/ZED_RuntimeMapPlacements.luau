@@ -218,7 +218,7 @@ function SLOW.zone_make(i: number)
 end
 
 local function big_circle(Z: any): ()
-	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.r, false)
+	local ok, id = pcall(vise.native.call, "MAP::BLIP_ADD_FOR_RADIUS", "u32,v3,f32,b->i32", LOOK.zone_style, Z.x, Z.y, Z.z, Z.red, false)
 	if ok and type(id) == "number" and id ~= 0 then
 		table.insert(Z.blips, id)
 
@@ -317,7 +317,7 @@ end)
 
 function SLOW.zone_big_tick(Z: any, x: number, y: number, wanted: number, dt: number): ()
 	local last = math.max(1.0, tonumber(CFG.zone_blink_start) or 4.0) + 0.5
-	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= 300.0 * 300.0 then
+	if CFG.zone_big_hold ~= false and Z.left < last and not Z.blink_started and wanted > 0 and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= math.max(300.0, Z.red) ^ 2 then
 		if not Z.held then
 			Z.held = true
 
@@ -366,14 +366,16 @@ function SLOW.zone_make_at(i: number, cx: number, cy: number, cz: number, radius
 	end
 	local Z = {
 		i = i, x = cx, y = cy, z = cz, r = radius,
+		red = math.max(radius, tonumber(CFG.big_red_zone_metres) or 3219.0),
 		left = lasts, armed = false, triggered = false,
 		big_one = true, blips = {}, dispatch_destinations = {},
 		officers = {}, cruisers = {}, cops = {}, spawn_state = nil,
 		spawn_cooldown = 0.0, spawn_angle = 0.0, helicopter = nil,
 		helicopter_cooldown = 0.0,
 	}
-	local within = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) <= radius
-	Z.triggered, Z.armed = within, not within
+	local metres = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+	Z.at_bank = metres <= radius
+	Z.triggered, Z.armed = metres <= Z.red, metres > Z.red
 	big_circle(Z)
 	Z.appear_blink_active = (tonumber(CFG.zone_appear_blink_count) or 2) > 0
 	Z.appear_blink_done = not Z.appear_blink_active

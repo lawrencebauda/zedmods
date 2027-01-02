@@ -1113,7 +1113,7 @@ local function stars_for(Z: any, ped: any): number
 	local w = tonumber(nat(N.GET_WANTED, ped)) or 0
 	if w > 0 or not Z.quiet or Z.retreating then return w end
 	local x, y = nat(N.GET_ENTITY_COORDS, ped, true)
-	return type(x) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= Z.r * Z.r and 1 or 0
+	return type(x) == "number" and (x - Z.x) ^ 2 + (y - Z.y) ^ 2 <= (Z.red or Z.r) ^ 2 and 1 or 0
 end
 local function zone_update_officers(Z: any, player_ped: any, step: number): ()
 	Z.officers = Z.officers or {}
@@ -1880,7 +1880,7 @@ local function zone_retreat_tick(Z: any, player_ped: any, step: number): boolean
 			delete_entity(H.vehicle)
 			if H.map_blip and H.map_blip > 0 then Squad.blip_away(H.map_blip) end
 			Z.helicopter = nil
-			if Z.i == 99 then Z.helicopter_cooldown = Squad.heli_again() end
+			if Z.i == 99 then Z.helicopter_cooldown = Squad.heli_again(Z) end
 
 		else
 			pending = true
@@ -2110,7 +2110,7 @@ Squad.RADIO = { t = 0.0, n = 0, said = 0 }
 function Squad.radio(Z: any, her: any, hx: number, hy: number, hz: number, dt: number): ()
 	local R = Squad.RADIO
 	R.t = R.t - dt
-	if CFG.zone_radio_calls == false or R.t > 0.0 then return end
+	if CFG.zone_radio_calls == false or R.t > 0.0 or Squad.radio_off then return end
 	local after = false
 	for _, O in ipairs(Z.officers or {}) do after = after or not O.down and (O.phase == "combat" or O.pursuing == true) and zone_entity_exists(O.ped) end
 	R.t = 2.0
@@ -3058,7 +3058,7 @@ function Squad.heli_down(Z: any, H: any, dt: number): boolean
 		Z.helis_lost = (Z.helis_lost or 0) + 1
 		Z.helicopter_cooldown, Z.wreck_seen = HELI_AGAIN * math.min(4, Z.helis_lost), true
 		if Z.i == 99 then
-			Z.helicopter_cooldown = Squad.heli_again()
+			Z.helicopter_cooldown = Squad.heli_again(Z)
 
 		end
 		return true
@@ -4145,7 +4145,7 @@ function Squad.big_alarm(why: string, quiet: boolean?): ()
 	if ok and type(zone) == "table" then
 
 		zone.quiet = quiet == true and CFG.big_zone_stars == false
-		if quiet == true and not zone.quiet and not there then zone.armed, zone.triggered = true, false end
+		if quiet == true and not zone.quiet and not there and zone.at_bank then zone.armed, zone.triggered = true, false end
 		if not there and not zone.helicopter then
 			zone.helicopter_cooldown = math.max(zone.helicopter_cooldown or 0.0, math.clamp(tonumber(CFG.zone_big_helicopter_delay) or 15.0, 0.0, 300.0))
 

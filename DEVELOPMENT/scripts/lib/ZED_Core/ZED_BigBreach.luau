@@ -330,7 +330,6 @@ function SLOW.bang_blow(ped): ()
 	else
 		SLOW.call_police(ped, CFG.wanted_on_alarm)
 		V.loud, V.loud_t, V.loud_n = 12.0, 1.0, 0
-		Notice.show("trouble")
 	end
 end
 function SLOW.bang_shut(ped): ()
@@ -358,6 +357,34 @@ function SLOW.bang_loud(ped, dt: number): ()
 		SLOW.call_police(ped, CFG.wanted_on_alarm)
 	end
 	if V.loud and V.loud <= 0 then V.loud = nil end
+end
+-- ONLY THE BREACHING CHARGE OPENS IT (reported by the user, build .307: a C4 did). The game's own lock on this door gives way to any blast. So twice a second it gets the lock that does not (0x1FC3 -> 1, see
+-- SLOW.door_shut), and if it has moved all the same it is shut again. What the game had is given back once she is away.
+function SLOW.bang_seal(x: number, y: number, z: number): ()
+	local V, m = SLOW.BANG, SLOW.cards.charge
+	if not m or MAP.on then return end
+	V.seal_n = (V.seal_n or 0) + 1
+	if V.seal_n % 30 ~= 1 then return end
+	if dist(x, y, z, m.x, m.y, m.z) > 60.0 then
+		if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
+		V.had = nil
+		return
+	end
+	if not V.had then
+		local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", V.id)
+		if not ok or found ~= true or type(flags) ~= "number" then return end -- not loaded yet
+		V.had = bit32.band(flags, 0x1FC3)
+		LOGN.n = 0
+		if LOGS then log_(string.format("breach: the vault door had the flags 0x%08X, only the breaching charge opens it now", flags)) end
+	end
+	local open = SLOW.bang_ratio() > 0.04
+	nat(N.DOOR_LOCK_STATE, V.id, 1)
+	nat(N.DOOR_FLAGS, V.id, true, open and 0x381FC3 or 0x1FC3, 1, 0) -- 0x380000: what a door that was broken open keeps
+	if open then
+		nat(N.DOOR_SET_RATIO, V.id, 0.0, false, 2)
+		LOGN.n = 0
+		if LOGS then log_("breach: the vault door gave way without a breaching charge, it is shut again") end
+	end
 end
 function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local V = SLOW.BANG
@@ -418,6 +445,7 @@ function SLOW.bang_tick(ped, x: number, y: number, z: number, dt: number): ()
 		end
 		return
 	end
+	SLOW.bang_seal(x, y, z)
 	WP.bang = WP.bang or { id = nil, vi = 0, text = "", want = false, failed = 0.0 }
 	WP.bang.want = false
 	local m = SLOW.cards.charge

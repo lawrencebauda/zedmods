@@ -1635,7 +1635,6 @@ function NPC.eye_alarm(ped, why: string, line: string, who: any): ()
 	E.alarm, E.who = why, nil
 	LOGN.n = 0
 	if LOGS then log_(string.format("eyes: ALARM, %s, noticed by %s, alarm cut: %s, highest stars allowed: %s", why, who and NPC.name(who) or "?", tostring(cut), tostring(nat(N.GET_MAX_WANTED)))) end
-	Notice.show("trouble") -- the game's own notice, the same as at the small banks; the reason stands in the log above
 	if not cut then NPC.bank_alarm(loud) end
 	if not cut then
 		local w = nat(N.GET_WANTED, ped)

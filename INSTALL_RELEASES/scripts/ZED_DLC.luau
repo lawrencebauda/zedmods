@@ -861,7 +861,6 @@ vise.on_tick(function(dt: number)
 				local outside = not SLOW.in_bank(v, x, y, z)
 
 				SLOW.zone_make(i)
-				SLOW.first_told(i, x, y)
 				local Z = T.zones[i]
 				if Z then
 
@@ -964,7 +963,7 @@ vise.on_tick(function(dt: number)
 					end
 				end
 
-				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= Z.r
+				local within = math.sqrt((x - Z.x) ^ 2 + (y - Z.y) ^ 2) <= (Z.red or Z.r)
 				if not within then
 					Z.armed = true
 				elseif Z.armed then
@@ -1038,6 +1037,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
+	if DeathSquad.radio_off then pcall(DeathSquad.radio_hush, false) end
 	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_mark_drop) end
 	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_drop, "script unloaded") end
 	if vise.native.available() then pcall(function() local NPC = require("ZED_Core/ZED_NPC") NPC.renzu_reserve(NPC.RENZU, true) end) end

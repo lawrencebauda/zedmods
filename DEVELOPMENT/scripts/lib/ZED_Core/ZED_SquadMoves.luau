@@ -589,6 +589,18 @@ local function deep_go(P: any, x: number, y: number, z: number): ()
 	nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
 	lift_go(P.O.ped, x, y, z, Squad.DEEP.hot and 3.0 or 2.0)
 end
+local function deep_inside(P: any, hx: number, hy: number, hz: number): boolean -- on from the hall, when she sees neither him nor the place
+	local h = Squad.DEEP.hall[P.n % #Squad.DEEP.hall + 1]
+	local _, _, oz = nat(N.GET_ENTITY_COORDS, P.O.ped, true)
+	-- she is underground and he is not: a floor lies between her and both. What is "on her screen" leaves floors and walls out
+	local floor = hz < 2.0 and type(oz) == "number" and oz > 2.5 and nat(N.HAS_CLEAR_LOS, P.O.ped, player(), true, true) ~= true
+	if not floor and (not X.unseen(P.O.ped, 0.0) or Squad.in_view(h[1], h[2], h[3], 1.5)) then return false end
+	nat(N.CLEAR_TASKS_SOFT, P.O.ped, false, false)
+	nat(N.SET_COORDS, P.O.ped, h[1], h[2], h[3], false, false, false, 0.0)
+	P.step, P.fails, P.px = "her", 0, nil
+	deep_go(P, hx, hy, hz)
+	return true
+end
 local function deep_stage(P: any, x: number, y: number, z: number, hx: number, hy: number, hz: number): () -- which stretch comes next, from where he is
 	local D = Squad.DEEP
 	local place = SLOW.big_place(x, y, z)
@@ -597,6 +609,8 @@ local function deep_stage(P: any, x: number, y: number, z: number, hx: number, h
 		local h = D.hall[1]
 		P.step = SLOW.big_place(x, y, z) == "in" and (dist(x, y, z, h[1], h[2], h[3]) < 22.0 and "her" or "hall") or "door"
 	end
+	-- the vault is open: nobody walks around the bank first, that took 40 to 126 s (reported by the user, build .307)
+	if D.hot and P.step == "door" and deep_inside(P, hx, hy, hz) then return end
 	if P.step == "door" then
 		local best, bd = D.doors[1], 1e9
 		for i, d in D.doors do
@@ -660,7 +674,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 	local hx, hy, hz = nil :: any, nil :: any, nil :: any
 	if her then hx, hy, hz = nat(N.GET_ENTITY_COORDS, her, true) end
 	-- under the bank: also where our map has a gap ("none"), and a step up some stairs does not end it at once
-	local inside = Z and type(hx) == "number" and type(Z.x) == "number" and type(Z.r) == "number" and not Z.retreating and (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 <= Z.r * Z.r
+	local inside = Z and type(hx) == "number" and type(Z.x) == "number" and type(Z.r) == "number" and not Z.retreating and (hx - Z.x) ^ 2 + (hy - Z.y) ^ 2 <= (Z.red or Z.r) ^ 2
 	zone_seen(Z, her, inside == true, hz)
 	local under = inside and hz < 2.0 and SLOW.big_place(hx, hy, hz) ~= "out"
 	D.away = under and 0.0 or (D.away or 99.0) + step
@@ -700,13 +714,8 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 		elseif P.still >= 5.0 then
 			P.fails += 1
 			if P.step ~= "her" and P.fails >= 2 then -- he does not find the way in. On from the hall, when she sees neither him nor the place
-				local h = D.hall[P.n % #D.hall + 1]
-				if X.unseen(O.ped, 0.0) and not Squad.in_view(h[1], h[2], h[3], 1.5) then
-					nat(N.CLEAR_TASKS_SOFT, O.ped, false, false)
-					nat(N.SET_COORDS, O.ped, h[1], h[2], h[3], false, false, false, 0.0)
+				if deep_inside(P, hx, hy, hz) then
 					if LOGS then deep_say(string.format("an officer found no way in from %.0f, %.0f, %.1f, he goes on from the hall", x, y, z)) end
-					P.step, P.fails, P.px = "her", 0, nil
-					deep_go(P, hx, hy, hz)
 				elseif P.fails >= 5 then out("he does not get in") end
 			elseif P.fails >= 4 then
 				if LOGS then deep_say(string.format("an officer is held up at %.0f, %.0f, %.1f, %.0f m from her: back to the others", x, y, z, d)) end
@@ -732,7 +741,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 	most -= here
 	if #D.list >= most then return end
 	for _, O in ipairs(Z.officers or {}) do
-		if O.down or O.marksman or O.lift or O.push_off or O.phase ~= "combat" or not O.arm_done or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
+		if O.down or O.marksman or O.lift or O.push_off or O.phase ~= "combat" and not (D.hot and O.phase == "patrol") or not O.arm_done or Squad.lies(O) or not X.exists(O.ped) or Squad.down(O.ped) or nat(SLOW.N_IN_VEHICLE, O.ped, false) == true then continue end
 		local x, y, z = nat(N.GET_ENTITY_COORDS, O.ped, true)
 		if type(x) ~= "number" then continue end
 		local d = dist(x, y, z, hx, hy, hz)
@@ -745,6 +754,7 @@ function Squad.deep_tick(dt: number): () -- four times a second (see the end of 
 	for i = 1, math.min(#free, most - #D.list) do
 		local F = free[i]
 		local P = { O = F.O, n = i, t = 0.0, fails = 0, still = 0.0, order = 0.0 }
+		if F.O.phase == "patrol" then X.pursue(Z, F.O, her, "the vault is open", true) end -- still on his round at the bank
 		F.O.vault, F.O.lift, F.O.push = nil, true, true
 		table.insert(D.list, P)
 		deep_stage(P, F.x, F.y, F.z, hx, hy, hz)
@@ -1030,7 +1040,34 @@ function Squad.gunners(Z: any, H: any, her: any, dt: number): () -- every frame 
 	end
 end
 
-function Squad.heli_again(): number return math.clamp(tonumber(CFG.zone_big_helicopter_again) or 120.0, 5.0, 3600.0) end
+-- One at a time (Z.helicopter). The next one comes sooner with every level of Squad.HARD and with every one she has lost: 60, 45, 30, 21, 12 s (wished by the user, build .308)
+function Squad.heli_again(Z: any): number
+	local full = math.clamp(tonumber(CFG.zone_big_helicopter_again) or 60.0, 5.0, 3600.0)
+	return math.max(math.min(12.0, full), full * Squad.HARD[math.clamp(math.max(Z.level or 0, (Z.helis_lost or 0) - 1), 0, #Squad.HARD)].again)
+end
+-- NO "UNIDENTIFIED AIRCRAFT" (reported by the user, builds .221, .261, .307). To the game our black helicopter is no police vehicle, whatever it is fitted with (vise.log), so its radio reports it. Nothing tells the
+-- radio otherwise: as long as one of ours flies, the police radio is silent, ours and the game's. Said again every second. UNVERIFIED IN GAME when written
+local radio_t = 0.0
+function Squad.radio_hush(off: boolean): ()
+	if off ~= (Squad.radio_off == true) then
+		Squad.radio_off = off
+		pcall(ncall, "0x363CA2A4A1B8B6E3", "b->", not off) -- _SET_IS_POLICE_REPORTING_ENABLED
+		if LOGS then log_("police radio: " .. (off and "silent while our helicopter flies" or "on again")) end
+	elseif off then pcall(ncall, "0x363CA2A4A1B8B6E3", "b->", false) end
+	if off then pcall(ncall, "AUDIO::CANCEL_ALL_POLICE_REPORTS", "->") end
+end
+Core.each_frame(function(dt: number)
+	radio_t += dt
+	if radio_t < 1.0 then return end
+	radio_t = 0.0
+	local flies = false
+	if CFG.zone_helicopter_radio ~= true then
+		for _, list in { SLOW.heist.zones, SLOW.heist.responses } do
+			for _, Z in pairs(list) do flies = flies or Z.helicopter ~= nil and Z.helicopter.vehicle ~= nil end
+		end
+	end
+	if flies or Squad.radio_off then Squad.radio_hush(flies) end
+end)
 -- THE BIG BANK: IS THERE A CHASE its helicopter has to join? She drives and somebody has her in sight (Z.road_car), or she is far from the bank and still wanted (Z.far).
 function Squad.big_chase(Z: any, her: any): boolean
 	if Z.i ~= 99 or not her or Z.no_more or (tonumber(nat(N.GET_WANTED, her)) or 0) <= 0 then return false end
