@@ -15,7 +15,7 @@ Rob **8 small banks** and **1 huge one**, then try to get away from police who r
 
 You do not need to have unlocked Yasmani's shop in the story: the vault kit and the charges are outside, in the trunk of Renzu's car. You need free roam, and **Lucia** to drill.
 
-### The easy way: the installer, build **2027-01-01.283**
+### The easy way: the installer, build **2027-01-01.315**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
@@ -26,20 +26,21 @@ To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
 ```text
-23003d840d05dbba4076dd44b92f67e8edc0233978386af739c374a1f4cff08f
+346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
 ```
 
-### By hand: the player-ready package `ZED_MOD.zip` — build **2027-01-01.255**
+### By hand: the player-ready package `ZED_MOD.zip`, release 1.2, build **2027-01-01.315**
 
 **Download only from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases).** Do not use third-party download sites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may contain viruses or other unwanted modifications.
 
 **SHA-256 checksum for `ZED_MOD.zip`:**
 
 ```text
-31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
+release 1.2, build 315:  60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
-After downloading, verify that the ZIP's SHA-256 matches the value above. If it does not match exactly, **do not extract or install it**; delete the file and download it again from the official GitHub page.
+After downloading, verify that the ZIP's SHA-256 matches the line of your release above. If it does not match exactly, **do not extract or install it**; delete the file and download it again from the official GitHub page.
 
 You do not need to compile anything. The ZIP contains the ready-to-install `scripts` and `plugins` folders. Copy their contents into the matching folders in your VISE installation.
 
@@ -101,7 +102,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 315: Renzu (in this folder, not in the published ZIP yet)
+### Build 315: Renzu (new in release 1.2)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there). His own icon on the map and the minimap comes with his text "Meet me in Little Cuba", blinks, and shows where he is, also when he walks. Until you have the drill it stays at the edge of the minimap when he is far away (`renzu_blip`, `renzu_blip_size`). He fights with his fists only and never fetches a gun (`renzu_only_fists`), as good as the game allows (`renzu_fist_skill`).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. His voice lines are switched off for now (`renzu_voice = true` brings them back).
 - The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). While the shop's menu is open, its keys do nothing in the game, so 1 does not take out your phone (`shop_keys_only`). Its glass is bulletproof.
@@ -117,7 +118,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The sound of his messages no longer jumps from one ear to the other. A message waits while his list is open.
 - No spike strips from a TRU cruiser while you are dead or being arrested.
 
-### Build 308 to 311: the Big One fights back (in this folder, not in the published ZIP yet)
+### Build 308 to 311: the Big One fights back (new in release 1.2)
 - Only the breaching charge opens the vault. C4 and other explosives no longer do.
 - Once the vault is open, officers come down to you right away instead of walking around the bank first (`zone_big_vault_speed`, `zone_big_vault_extra`).
 - The red zone reaches **2 miles** if you did not cut the alarm on the roof (`big_red_zone_metres`). You cannot lose your stars inside it. With the alarm cut it is only the bank itself.
@@ -126,11 +127,11 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The TRU helicopter no longer sinks into the ground after a chase.
 - The notice "Someone's into trouble" is gone.
 
-### Build 307: the big vault (in this folder, not in the published ZIP yet)
+### Build 307: the big vault (new in release 1.2)
 - The crash in the vault of the Big One: the game has room for 400 things made by mods and missions, and stops when that is full. The mod now reads how full it is, lets a money table or a police car wait, and keeps room for the game. **`plugins/ZED_DLC.asi` has changed: copy it too.**
 - Jason and Lucia can both place the breaching charge, also when you switch between them on the way.
 
-### Build 266: star limit, trunk, helicopter, stolen cruiser (in this folder, not in the published ZIP yet)
+### Build 266: star limit, trunk, helicopter, stolen cruiser (new in release 1.2)
 - The Big One: never more than 5 stars for **30 minutes** after you first have 5, now held every frame (`big_star_cap`, `big_star_cap_minutes`).
 - The Zombix lies in the trunk of a TRU cruiser: open it and take it with the game's own prompt. No notice any more.
 - A stolen TRU cruiser drives about like Andrew Node's Thrax: 288 km/h and much stronger acceleration (`cruiser_stolen_speed`, `cruiser_stolen_pull`).
@@ -138,43 +139,43 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The TRU helicopter always has its searchlight part, its pilot aims it at you; a fallen gunner is replaced after 30 seconds (`zone_big_helicopter_gunner_again`).
 - The notice about the security card comes the first time you step into the elevator, once per visit.
 
-### Build 265: alarm, guards and lights (in this folder, not in the published ZIP yet)
+### Build 265: alarm, guards and lights (new in release 1.2)
 - The Big One: ramming, kicking or blowing open any of its doors rings the bank's own alarm, from the roof as well, and every blast at the vault rings it again. Also with the alarm box cut (`big_doors_ring`, `big_cut_keeps_quiet`).
 - Guards who see you where you may not be follow the game's own orders: alert, and investigating where you are (`guard_native`). On the roof you have at least 12 seconds (`guard_roof_warning`), and the mod looks for a voice line the game lets them say.
 - TRU drivers switch their headlights on at night by themselves, like every driver of the game; the TRU helicopter uses its searchlight after dark (`zone_helicopter_searchlight`).
 
-### Build 264: the open vault (in this folder, not in the published ZIP yet)
+### Build 264: the open vault (new in release 1.2)
 - The Big One: as soon as the vault door is blown open the TRU pushes much faster. More officers come at once, up to 5 sprint down to you at the same time, and it gets harder twice as fast. Settings: `zone_big_vault_push` (off = false), `_level`, `_speed`, `_extra`, `_officers`.
 
-### Build 263: handling (in this folder, not in the published ZIP yet)
+### Build 263: handling (new in release 1.2)
 - In a chase your car is pressed onto the road, so it no longer floats and drifts (`player_car_grip`, 0 = off).
 - TRU cruisers have police cargo in the trunk and a **Zombix**: stand behind a parked one with nobody at the wheel and use SEARCH THE TRUNK, once per car (`cruiser_trunk_cargo`, `cruiser_trunk_zombix`).
 - A stolen TRU cruiser is never faster than the game's own top speed for it with its mod shop parts (`cruiser_stolen_speed`).
 
-### Build 262: bug fixes (in this folder, not in the published ZIP yet)
+### Build 262: bug fixes (new in release 1.2)
 - The Big One: one press takes a whole pile again and a bag holds $140,000, so you no longer get a second bag after a few bundles. **`plugins/ZED_DLC.asi` has changed: copy it too.**
 - Chases: cruisers beside you keep clear of your car between two PIT attempts, they no longer push it sideways all the time.
 - The TRU helicopter has the police version of the game and counts as police.
 
-### Build 261: balance (in this folder, not in the published ZIP yet)
+### Build 261: balance (new in release 1.2)
 - A stolen TRU cruiser gets the best performance parts of the game's own mod shop (engine, gearbox, intake, handling, tire grip). Its former officers no longer get back in and push your partner out.
 - The Big One: at most **5 stars**, until you have had 5 for 15 minutes; then the game decides (`big_star_cap`, `big_star_cap_minutes`).
 - Its helicopter stays about 40 m behind you or circles around you, no longer straight above you.
 
-### Build 260: stolen cruisers (in this folder, not in the published ZIP yet)
+### Build 260: stolen cruisers (new in release 1.2)
 - A TRU cruiser you steal is as fast as an ordinary Buffalo now. It stays bulletproof and keeps its spike strips (`cruiser_stolen_nerf`, `cruiser_stolen_power`).
 
-### Build 259: switching characters in a chase (in this folder, not in the published ZIP yet)
+### Build 259: switching characters in a chase (new in release 1.2)
 - Switch between Jason and Lucia and the police stay: cruisers, officers and helicopter go on after the one you are now. Switching inside the big bank no longer resets the robbery.
 
-### Build 258: no free money in the big vault (in this folder, not in the published ZIP yet)
+### Build 258: no free money in the big vault (new in release 1.2)
 - A money table is no longer refilled with bundles you have already taken.
 
-### Build 257: the big bank closes behind you (in this folder, not in the published ZIP yet)
+### Build 257: the big bank closes behind you (new in release 1.2)
 - Once you have robbed it, or its alarm has rung, and you are more than 150 metres away, the big bank is closed for 3 game days. Nobody and nothing is loaded back in; the police, the red zone and the chase go on.
 - Settings: `big_closed_days`, `big_close_distance`, `big_close_alarm`.
 
-### Build 256: steadier big bank (in this folder, not in the published ZIP yet)
+### Build 256: steadier big bank (new in release 1.2)
 - The vault money, people, cards and police of the mod stay under a common limit; a table that does not fit fills as soon as there is room. You get the same money.
 - If the game went down while the vault money was being placed, fewer bundles lie there at once from the next start on.
 - New switch **Low-spec PC** in VISE's menu (`low_spec`): one money table at a time.

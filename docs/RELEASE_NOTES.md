@@ -14,6 +14,17 @@ Ignore "Source code (zip)" and "Source code (tar.gz)" below: GitHub adds them by
 
 **Updating by hand?** Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first. Coming from release **1.0**, delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` as well.
 
+<details>
+<summary><b>Check that your download is the real one</b> (build 2027-01-01.315)</summary>
+
+In PowerShell, in the folder with the file: `Get-FileHash ZED_MOD_Setup.exe` or `Get-FileHash ZED_MOD.zip`. It has to show exactly this, in capital letters. If not, delete the file.
+
+```text
+ZED_MOD_Setup.exe  346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
+ZED_MOD.zip        60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+```
+</details>
+
 How to play, controls and settings: [README of 1.2](https://github.com/lawrencebauda/zedmods/blob/main/docs/README_RELEASE_1.2.md)
 
 ## New: Renzu

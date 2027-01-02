@@ -50,6 +50,17 @@ Windows may say "Windows protected your PC", because the installer is not signed
 **Updating:** do the same again. Your progress is kept. Your settings file is replaced: the installer puts the old version into `ZED_Backup`, by hand you write down
 your own numbers first. Coming from release **1.0** by hand, also delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi`.
 
+<details>
+<summary><b>Check that your download is the real one</b> (build 2027-01-01.315)</summary>
+
+In PowerShell, in the folder with the file: `Get-FileHash ZED_MOD_Setup.exe` or `Get-FileHash ZED_MOD.zip`. It has to show exactly this, in capital letters. If not, delete the file.
+
+```text
+ZED_MOD_Setup.exe  346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
+ZED_MOD.zip        60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+```
+</details>
+
 ## How to play
 
 1. **Get your drill.** Wait for the messages and follow the icon on the minimap to Little Cuba. Open the trunk of the black Thrax, which is in the front of the car, and take the

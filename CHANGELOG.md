@@ -2,9 +2,9 @@
 
 What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [CHANGELOG_BUILDS.md](CHANGELOG_BUILDS.md).
 
-## Next release: 1.2 (not published yet)
+## Next release: 1.2 (build 315)
 
-Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
+`ZED_MOD_Setup.exe` and `ZED_MOD.zip`. Builds .256 to .315.
 
 **New: Renzu**
 - Renzu sits in his parked Thrax by the black market, with a song on the car radio. Look at him and the game shows his name, RENZU. Neither he nor the car can be hurt, moved or stolen.

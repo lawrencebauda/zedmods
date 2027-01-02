@@ -55,7 +55,8 @@ State of build .315 (2027-01-02). "Confirmed" = seen in the game or in the owner
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.
 - `jason_can_drill` is untested: the drill clips are made for Lucia.
-- `INSTALLER/ZED_MOD_Setup.exe` is still build .283. Update it only when the owner says so, before release 1.2 at the latest.
+- `INSTALLER/ZED_MOD_Setup.exe` is build .315, the one of release 1.2. Update it only when the owner says so.
+- Release 1.2 (build .315) is ready, the owner publishes it. After that: raise `THIS_RELEASE`, take the checksum of 1.1 out of both READMEs, turn its heading in `CHANGELOG.md` into `## 1.2: build 315` with the release link.
 
 ## Build and verification
 

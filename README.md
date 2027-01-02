@@ -4,7 +4,7 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 
 Get a drill from Renzu, rob eight small banks and one big one, and get past police who really hunt you.
 
-### Current player package: **build 2027-01-01.255**
+### Release 1.2: **build 2027-01-01.315**
 
 The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 315 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
@@ -18,7 +18,7 @@ The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Star
 ## Install
 You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
-### The easy way: the installer, build **2027-01-01.283**
+### The easy way: the installer, build **2027-01-01.315**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
@@ -29,7 +29,7 @@ To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
 ```text
-23003d840d05dbba4076dd44b92f67e8edc0233978386af739c374a1f4cff08f
+346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
 ```
 
 ### By hand, with the ZIP
@@ -49,14 +49,14 @@ Windows may say **"Windows protected your PC"**, because the installer is not si
 ### Verify the official download
 
 **File:** `ZED_MOD.zip`  
-**Build:** `2027-01-01.255`  
-**SHA-256:**
+**SHA-256:** the line of the release you have downloaded
 
 ```text
-31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
+release 1.2, build 315:  60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
-Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum does not match exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
+Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum matches neither line exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
 
 **Two versions of the mod** are in this repo, install only one:
 
@@ -377,8 +377,8 @@ If one of these matters to you, the original is the better choice:
 1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
    check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
-3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256 and update the prominent checksum and download-safety warning in this README, `INSTALL_RELEASES/README.md`, and `docs/RELEASE_BODY_2027-01-01.255.md`.
-4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md` (with the credit to SIEMIPIER: their license wants it in the public text). **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
+3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256, and that of the new installer, and put them into this README, `INSTALL_RELEASES/README.md`, `docs/RELEASE_NOTES.md` and the README of the release in `docs/`.
+4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and the installer and paste `docs/RELEASE_NOTES.md` (with the credit to SIEMIPIER: their license wants it in the public text). **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
 5. After that, raise `THIS_RELEASE` to the next number, and the heading "Next release" in `CHANGELOG.md` with it.
 
 Nothing is obfuscated, in neither folder.
