@@ -29,6 +29,8 @@ ZED_MOD.zip        470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa
 ```
 </details>
 
+**Virus scan:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
+
 How to play, controls and settings: [README of 1.2](https://github.com/lawrencebauda/zedmods/blob/main/docs/README_RELEASE_1.2.md)
 
 ## New: Renzu

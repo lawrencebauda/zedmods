@@ -65,6 +65,8 @@ ZED_MOD.zip        470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa
 ```
 </details>
 
+**Virus scan:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
+
 ## How to play
 
 1. **Get your drill.** Wait for the messages and follow the icon on the minimap to Little Cuba. Open the trunk of the black Thrax, which is in the front of the car, and take the

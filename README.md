@@ -56,6 +56,8 @@ release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01
 release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
+**Virus scan of release 1.2:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
+
 Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum matches neither line exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
 
 **Two versions of the mod** are in this repo, install only one:
