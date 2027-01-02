@@ -1,58 +1,50 @@
-# 🎆 Official release: my New Year's welcome gift to you!
+# ZED MOD - Enhanced 1.2
 
-Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you.
+Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you. And now there is **Renzu**.
 
 > 🛡️ **This download contains no GTA VI files of any kind.** It is only the mod's own scripts, plugins, pictures and sounds. The cars, characters, props and animations you see come from your own copy of the game, and no game file is replaced.
 
 ## Install
-You need Grand Theft Auto VI **1.0.2.1** and VISE **1.2.0 or newer**. Unlock Yasmani in the story first, or you can't enter his shop.
+You need Grand Theft Auto VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**. Close the game and its launcher first.
 
-### [⬇️ Download INSTALL_RELEASES.zip](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE/INSTALL_RELEASES.zip)
-**This is the only file you need.** Ignore "Source code (zip)" and "Source code (tar.gz)" below: GitHub adds them by itself, and they are not the mod.
+- **The easy way:** download **`ZED_MOD_Setup.exe`** and click through with **Next**. It finds your launcher's folder, keeps your progress and puts the old version into `ZED_Backup`. Windows may say "Windows protected your PC", because the installer is not signed.
+- **By hand:** download **`ZED_MOD.zip`** and copy what is inside `scripts` and `plugins` into the folders of the same name in your launcher's folder. Choose **Replace** if Windows asks.
 
-1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
-2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
-3. Open `INSTALL_RELEASES.zip` and go into the folder `INSTALL_RELEASES`. Put the files in the matching folders:
+Ignore "Source code (zip)" and "Source code (tar.gz)" below: GitHub adds them by itself, and they are not the mod.
 
-   | From the ZIP | Into your launcher's folder |
-   | :--- | :--- |
-   | everything inside `scripts` | `scripts` |
-   | everything inside `plugins` | `plugins` |
+**Updating by hand?** Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first. Coming from release **1.0**, delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` as well.
 
-   Choose **Replace** if Windows asks.
-4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
+How to play, controls and settings: [player guide](https://github.com/lawrencebauda/zedmods/blob/main/INSTALL_RELEASES/README.md)
 
-**Updating?** Close the game and do steps 3 and 4 again. Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first.
+## New: Renzu
+- **Somebody you don't know writes to you.** Meet him in Little Cuba: his icon on the minimap shows you the way, wherever you are.
+- **His trunk is the shop now.** The drill, the drill charges and the breaching charge lie in his black Thrax. You no longer need Yasmani's shop.
+- **Don't touch his car.** He gets out, he is faster than you think, and one punch is enough.
 
-### Start over from zero
-Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
+## The Big One
+- Steadier: money, people and police share a limit, and there is a switch for slower PCs (`low_spec`, also in the menu).
+- It closes behind you once you have robbed it or its alarm went off.
+- Forced doors and the blast of the vault always set off the bank's alarm. With the vault open, the police push much faster.
+- The bag holds whole piles again, and no table is filled up with money you already took.
+- At most 5 stars, held for 30 minutes.
 
-How to play, controls and settings: [README](https://github.com/lawrencebauda/zedmods#readme)
+## Police and chases
+- Switch between Jason and Lucia in a chase, and the police stay after the one you are now.
+- A stolen TRU cruiser gets the best parts, stays bulletproof, keeps its spike strips, and its trunk holds a Zombix.
+- Your car stays on the road in a chase, and cruisers no longer lean on it.
 
-## Fixed in build 229
-- **The mod starts again.** Build 228 did not load at all. If you have it, please install this one over it.
+## Also new
+- **A notice when a new release is out.** Once per start the mod asks GitHub for the number of the newest release, nothing else. `update_notice = false` switches it off.
+- **In the menu, under Inventory:** complete the first mission at once, reset your mission progress, or delete your whole inventory of this mod.
 
-## What's new
-- **The Big One is tougher:** the Tactical Response Unit's helicopter carries two snipers, follows your car and comes back. Hide on the roof and officers take the elevator.
-- **Steal a TRU cruiser** and deploy its spike strips yourself.
-- **Fairer chases:** you can escape them, and your car is no longer thrown around when they hit it.
-- **Crashes damage their cruisers.** Bullets still don't stop them.
-- Smoother animations for the bank cards, the security reader and the roof alarm.
-- Yasmani waits with his first message until you are really playing.
-
-There's also an Easter egg. I won't tell you what, though. 🥚
+Everything in short: [changelog](https://github.com/lawrencebauda/zedmods/blob/main/CHANGELOG.md)
 
 ## Found a bug?
-Open an [issue](https://github.com/lawrencebauda/zedmods/issues) and tell me what happened.
+Open an [issue](https://github.com/lawrencebauda/zedmods/issues) and tell me what happened. The number of your build is in `scripts/ZED_Licenses/BUILD.txt`.
 
 ## Credits
-Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and changed. **[sanjooo-wav](https://github.com/sanjooo-wav)**: the hand-coded animation for picking up the drill.
-**@l…**: the idea for the TRU's snipers. All credits: [README](https://github.com/lawrencebauda/zedmods#credit)
+Adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and changed. **[sanjooo-wav](https://github.com/sanjooo-wav)**: the hand-coded animation for picking up the drill. All credits: [README](https://github.com/lawrencebauda/zedmods#credit)
 
-© 2026 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; **no re-uploads, no selling, no copying of the code** ([license](https://github.com/lawrencebauda/zedmods/blob/main/LICENSE)). Please share the link to this page, not the files.
+© 2027 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; **no re-uploads, no selling, no copying of the code** ([license](https://github.com/lawrencebauda/zedmods/blob/main/LICENSE)). Please share the link to this page, not the files.
 
 *An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
-
-`SHA-256 of INSTALL_RELEASES.zip: 668ac26a9ccfc82eee2c9c010bc92a16ce96731caa01372846739e61df1d741e`
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)

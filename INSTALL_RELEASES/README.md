@@ -13,7 +13,7 @@ Rob **8 small banks** and **1 huge one**, then try to get away from police who r
 - [VISE](https://github.com/letilav0/VISE), version **1.2.0 or newer**
 - A VISE-enabled launcher folder (including supported VODKA / LARP setups)
 
-Yasmani's shop is story-gated. You must reach the required story progression before you can enter his shop and collect the normal vault kit.
+You do not need to have unlocked Yasmani's shop in the story: the vault kit and the charges are outside, in the trunk of Renzu's car. You need free roam, and **Lucia** to drill.
 
 ### The easy way: the installer, build **2027-01-01.283**
 
@@ -61,6 +61,8 @@ Your final layout should include:
 Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as a nested folder inside `scripts`.
 
 **Updating?** Close the game and repeat the copy steps. Your ZED progress is kept. The package replaces ZED_Settings.luau, however, so write down any custom values you changed before updating and put them back afterwards.
+
+**Updating from release 1.0 (build 229) by hand?** Delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` first. They were replaced by the one `plugins/ZED_DLC.asi`, and the old ones must not run next to it. The installer does this for you.
 
 **Starting over?** Close the game and delete scripts/.data/ZED_DLC.json from your VISE folder. This resets the mod's kit, charges, robbery progress, and saved settings. There is no way back unless you made a backup. Your GTA VI save is not deleted.
 
@@ -168,7 +170,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 ## What's in it
 
 ### 🔧 Get the gear
-Yasmani has a vault kit for you once you have reached the required story point. The starter kit comes with **2 drill charges**. It lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. You buy more charges out of the same trunk. A breaching charge, the free one as well, lies in the trunk too:
+Renzu has a vault kit for you. About 20 seconds after you start playing he writes to you, and his icon shows you the way. The starter kit comes with **2 drill charges**. It lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. You buy more charges out of the same trunk. A breaching charge, the free one as well, lies in the trunk too:
 
 | Item | Price |
 | :--- | ---: |
@@ -248,7 +250,7 @@ Some actions share default controller buttons. Use the Controls page to choose a
 - **F11:** turn vault music on or off.
 - **F12:** cycle the selected vault music track.
 
-No commercial music is included. To use your own music, place files you own or are licensed to use in scripts/ZED_Sounds/ named vault_song.wav, vault_song_2.wav, vault_song_3.wav, and vault_song_4.wav. Music is off by default.
+No music for the vault is included. To use your own, place files you own or are licensed to use in scripts/ZED_Sounds/ named vault_song.wav, vault_song_2.wav, vault_song_3.wav, and vault_song_4.wav. Music is off by default.
 
 ## Settings
 
@@ -305,11 +307,11 @@ The settings file also contains options for ramming, PIT manoeuvres, spike strip
 </details>
 
 <details>
-<summary><b>I can't get the drill or enter Yasmani's shop</b></summary>
+<summary><b>I can't get the drill</b></summary>
 
-Yasmani is gated by story progression. Reach the required story point first. If you have already completed it but the mod does not detect it, use the Mission menu's **Skip the mission check** option.
+Wait for Renzu's two messages, then follow his icon to the black Thrax outside the black market. Open the trunk first (**F** / **Y**), it is in the front of the car. Then take the drill with **E** / **D-pad right**. No message? Walk a few steps, he only writes while you are really playing.
 
-If the drill is at the counter but you cannot pick it up, make sure you are not holding two bags. Put one down and try again.
+If the drill is there but you cannot pick it up, make sure you are not holding two bags. Put one down and try again.
 
 </details>
 

@@ -2,7 +2,7 @@
 
 A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](https://github.com/letilav0/VISE).
 
-Buy a drill from Yasmani, rob eight small banks and one big one, and get past police who really hunt you.
+Get a drill from Renzu, rob eight small banks and one big one, and get past police who really hunt you.
 
 ### Current player package: **build 2027-01-01.255**
 
@@ -87,12 +87,12 @@ Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](ht
 **Updating?** Do the same again. It replaces `ZED_Settings.luau`, so write down your own numbers first. Your progress is kept.
 
 <details>
-<summary>Updating from a very old version (files named <code>ZED_Bank</code>)</summary>
+<summary>Updating from release 1.0 or older (files named <code>ZED_Bank</code>)</summary>
 
-Delete these first, or the mod runs twice:
+The installer does this for you. By hand, delete these first, or parts of the mod run twice:
 
 - `scripts/ZED_Bank.luau`
-- `plugins/ZED_DLC.asi`
+- `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` (also when you come from release 1.0)
 - `scripts/ZED_Bank_images/` and `scripts/ZED_Bank_sounds/` (move your own `vault_song*.wav` to `scripts/ZED_Sounds/`)
 - `scripts/lib/ZED_Core/` and `scripts/lib/ZED_Bank_*.luau`
 
@@ -102,7 +102,7 @@ Keep `scripts/.data/ZED_Bank.json`, that is your progress.
 ## How to play
 
 ### 1. Get the drill
-You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character Renzu writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
+You don't need to have unlocked Yasmani's shop in the story: everything lies outside. About 20 seconds after you first move your character Renzu writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
 
 **Charges** are sold out of the same trunk: open it, then check out the shop. A breaching charge, the free one as well, lies in the trunk too.
 
@@ -132,7 +132,7 @@ Only **Lucia** can drill.
 When the alarm rings, customers run and tellers run or duck. Guards who see you fight you, the others go and look where the alarm came from.
 
 ### 3. Rob the Big One
-The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge from Yasmani.
+The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge out of Renzu's trunk.
 
 1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
 2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still in the red zone.
@@ -191,7 +191,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 | Testing version: write the x, y, z numbers to the log | Numpad * | |
 | Testing version: write everything about the vehicle you sit in to the log (on foot beside Renzu: his) | Numpad 1 (Num Lock on) | |
 
-Vault music is off and no song is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
+Vault music is off and no song for the vault is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 
 ## Settings
 - **In the game:** VISE's menu (F4) > Extensions & Custom Menus > **ZED_BankHeist**. The volume of the drill, the PC and the code puzzle is there too.
@@ -302,7 +302,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | :--- | :--- | :--- |
 | **When the first message comes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you first move, no mission needed |
 | **How he writes** | A phone banner or a notice | His picture with a speech bubble, a chime and typed texts |
-| **Taking the drill** | Prompt at the counter | She walks to the desk, takes a real drill and puts it in her bag. You can cancel by moving |
+| **Taking the drill** | Prompt at the counter | It lies in the trunk of Renzu's car: open it, she takes a real drill and puts it in her bag. You can cancel by moving |
 | **Paying** | Bank account first, then cash | Cash first, BuckMe pays the rest |
 | **Prices** | 2, 4 or 8 charges for $2,500, $4,800, $9,000 | The same |
 | **Breaching charge** | $20,000, the first is free once you got away with a vault you drilled | $20,000, the first is free. When he offers it is for you to find out |
@@ -353,9 +353,9 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | **Notices** | Its own cards and texts | The game's own notices, all in one file |
 | **Status badges** | On, at the top right | Off, can be switched on |
 | **Settings** | In the script, and many in VISE's menu | One settings file that works as soon as you save it, a few in the menu |
-| **Installing** | Installer | Copy two folders |
+| **Installing** | Installer | Installer, or copy two folders |
 | **For testing** | A mapping menu | A second folder with labels, map icons and a log. Numpad + opens a menu for them |
-| **Files** | 3 scripts | About 40 small ones, sorted by topic |
+| **Files** | 3 scripts | About 45 small ones, sorted by topic |
 
 ### What only the original has
 If one of these matters to you, the original is the better choice:
@@ -363,14 +363,14 @@ If one of these matters to you, the original is the better choice:
 - Two extra minigames for the small banks (a code at the PC, mirrors at the server rack), off by default
 - Loot in the small lockers of the eight banks. Ours has it only in the vault of the Big One
 - Every text in English, German, French and Spanish. Ours translates mostly the Big One
-- An installer, a short guide in the game, and a menu entry to let Jason drill
+- A short guide in the game, and a menu entry to let Jason drill
 
 ## Making a release
 1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
    check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
 3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256 and update the prominent checksum and download-safety warning in this README, `INSTALL_RELEASES/README.md`, and `docs/RELEASE_BODY_2027-01-01.255.md`.
-4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md`. **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
+4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and paste `docs/RELEASE_NOTES.md` (with the credit to SIEMIPIER: their license wants it in the public text). **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
 5. After that, raise `THIS_RELEASE` to the next number, and the heading "Next release" in `CHANGELOG.md` with it.
 
 Nothing is obfuscated, in neither folder.

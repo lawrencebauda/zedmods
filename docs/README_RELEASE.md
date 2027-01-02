@@ -1,3 +1,5 @@
+> **This is the guide of the first release, 1.0 (build 229).** The current one: [INSTALL_RELEASES/README.md](../INSTALL_RELEASES/README.md).
+
 # 💰 ZED MOD - Enhanced
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).** Official release 🎆 *My New Year's welcome gift to you!*

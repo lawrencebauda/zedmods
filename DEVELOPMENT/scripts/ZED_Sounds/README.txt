@@ -38,4 +38,4 @@ in .wav. The default path is configured in:
 
 Press F12 in-game to cycle tracks and F11 to enable/disable vault music.
 Music is disabled by default.
-No copyrighted music is bundled with ZED_BankHeist.
+No music for the vault is bundled with ZED_BankHeist.
