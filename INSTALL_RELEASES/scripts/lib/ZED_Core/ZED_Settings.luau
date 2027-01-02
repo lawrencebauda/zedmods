@@ -280,6 +280,7 @@ return {
 		renzu_radio_volume = 0.7,
 		renzu_radio_near = 3.0,
 		renzu_radio_far = 35.0,
+		renzu_radio_side = 0.5,
 		renzu_radio_rest = 60.0,
 		renzu_trunk = true,
 

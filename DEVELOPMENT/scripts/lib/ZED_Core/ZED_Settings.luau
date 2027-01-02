@@ -391,7 +391,8 @@ return {
 		renzu_radio_volume = 0.7, -- how loud, 0 to 4
 		renzu_radio_near = 3.0, -- metres: up to here it is as loud as it gets
 		renzu_radio_far = 35.0, -- metres: from here on nothing is heard
-		renzu_radio_rest = 60.0, -- seconds of the song that are left at least where it begins (it is 177 long); after its end it starts from the beginning
+		renzu_radio_side = 0.5, -- how far the music goes to the left or right when the car is beside you: 0 = always in the middle, 1 = wholly
+		renzu_radio_rest = 60.0, -- seconds of the song that are left at least where it begins (three places: 177, 116 or 60 left); after its end it starts from the beginning
 		renzu_trunk = true, -- you can open and close the trunk of his car; its doors stay locked
 		-- WHAT RENZU SAYS: one row = one voice line with everything that belongs to it. Rows with the same scenario belong together: ALL of them are said, from top to bottom.
 		--   scenario  "shot" = you shoot at him or his car | "punched" = you punch him or his car | "bombed" = a blast at his car | "burned" = fire at his car, a molotov

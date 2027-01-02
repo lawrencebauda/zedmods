@@ -125,7 +125,7 @@ function Sound.listener(): any
 			local ok, on = pcall(vise.audio.move, HERE[i], cx, cy, cz)
 			if not ok or on ~= true then table.remove(HERE, i) end
 		end
-		return { cx, cy, cz }
+		return { cx, cy, cz, hz }
 	end
 	return nil
 end
@@ -456,24 +456,16 @@ Core.each_frame(function(_dt: number)
 	if q then voice_start(q, cam) end
 end)
 
-local RADIO = { on = nil :: any, last = 0, lengths = { 14.46792, 14.94279, 15.02050, 16.01292, 16.96683, 15.04667, 10.85029, 14.99721, 15.10121, 16.00475, 15.57992, 12.00900 } }
-local function radio_now(): number?
-	local watch = (vise :: any).perf
-	if type(watch) ~= "table" or type(watch.now_ms) ~= "function" then return nil end
-	local ok, t = pcall(watch.now_ms)
-	return ok and type(t) == "number" and t / 1000.0 or nil
-end
+local RADIO = { on = nil :: any, last = 0, lengths = { 177.0, 116.6, 60.5 } }
 local function radio_first(rest: number): number
-	local left, can = 0.0, {}
-	for i = #RADIO.lengths, 1, -1 do
-		left += RADIO.lengths[i]
-		if left >= rest then can[#can + 1] = i end
-	end
+	local can = {}
+	for i, left in RADIO.lengths do if left >= rest then can[#can + 1] = i end end
 	if #can == 0 then return 1 end
 	local i = can[math.random(#can)]
 	if i == RADIO.last and #can > 1 then i = can[(table.find(can, i) or 1) % #can + 1] end
 	return i
 end
+
 local function radio_place(R: any, cam: any): any
 	local x, y, z = R.from()
 	if type(x) ~= "number" then return nil end
@@ -482,12 +474,12 @@ local function radio_place(R: any, cam: any): any
 	if me then hx, hy, hz = nat(N.GET_ENTITY_COORDS, me, true) end
 	if type(hx) ~= "number" or not cam then return { x, y, z } end
 	local d = R.near * (math.max(math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2), R.near) / R.near) ^ 1.2
-	local dx, dy, dz = x - cam[1], y - cam[2], z - cam[3]
-	local long = math.sqrt(dx * dx + dy * dy + dz * dz)
-	if long < 0.05 then return { x, y, z } end
-	return { cam[1] + dx / long * d, cam[2] + dy / long * d, cam[3] + dz / long * d }
+	local dx, dy, c, s = x - cam[1], y - cam[2], math.cos(cam[4]), math.sin(cam[4])
+	local side = (dx * c + dy * s) / math.max(math.sqrt(dx * dx + dy * dy), 1.0) * math.clamp(tonumber(CFG.renzu_radio_side) or 0.5, 0.0, 1.0)
+	local ahead = math.sqrt(1.0 - side * side)
+	return { cam[1] + d * (c * side - s * ahead), cam[2] + d * (s * side + c * ahead), cam[3] }
 end
-local function radio_piece(R: any, cam: any): boolean
+local function radio_start(R: any, cam: any): boolean
 	local at = radio_place(R, cam)
 	if not at then return false end
 	local path = string.format("ZED_Sounds/RADIO_RENZU_%02d.wav", R.i)
@@ -496,20 +488,20 @@ local function radio_piece(R: any, cam: any): boolean
 
 		return false
 	end
-	R.ids[#R.ids + 1] = id
+	R.id, R.t = id, 0.0
 	return true
 end
 function Sound.radio_stop(): ()
 	local R = RADIO.on
 	RADIO.on = nil
-	if R then for _, id in R.ids do pcall(vise.audio.stop, id) end end
+	if R then pcall(vise.audio.stop, R.id) end
 end
 function Sound.radio(from: any, volume: number, near: number, far: number, rest: number): boolean
 	Sound.radio_stop()
 	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" or type(vise.audio.stop) ~= "function" then return false end
-	local R = { from = from, volume = math.clamp(volume, 0.0, 4.0), near = near, far = math.max(far, near + 5.0), ids = {}, t = 0.0, i = radio_first(rest) } :: any
-	if not radio_piece(R, Sound.listener()) then return false end
-	R.clock, RADIO.on, RADIO.last = radio_now(), R, R.i
+	local R = { from = from, volume = math.clamp(volume, 0.0, 4.0), near = near, far = math.max(far, near + 5.0), i = radio_first(rest) } :: any
+	if not radio_start(R, Sound.listener()) then return false end
+	RADIO.on, RADIO.last = R, R.i
 
 	return true
 end
@@ -517,24 +509,14 @@ function Sound.radio_plays(): boolean return RADIO.on ~= nil end
 Core.each_frame(function(dt: number)
 	local R = RADIO.on
 	if not R then return end
-	local now = R.clock and radio_now()
-	if now then
-		R.t += now - R.clock
-		R.clock = now
-	else R.t += dt end
+	R.t += dt
 	local cam = Sound.listener()
-	local over = R.t - RADIO.lengths[R.i]
-	if over >= 0 or #R.ids == 0 then
-		R.i = R.i % #RADIO.lengths + 1
-		R.t = over >= 0 and over < 0.1 and over or 0.0
-		if not radio_piece(R, cam) then Sound.radio_stop() return end
-	end
 	local at = radio_place(R, cam)
 	if not at then Sound.radio_stop() return end
-	for i = #R.ids, 1, -1 do
-		local ok, on = pcall(vise.audio.move, R.ids[i], at[1], at[2], at[3])
-		if not ok or on ~= true then table.remove(R.ids, i) end
-	end
+	local ok, on = pcall(vise.audio.move, R.id, at[1], at[2], at[3])
+	if ok and on == true then return end
+	R.i = 1
+	if R.t < 5.0 or not radio_start(R, cam) then Sound.radio_stop() end
 end)
 
 return Sound

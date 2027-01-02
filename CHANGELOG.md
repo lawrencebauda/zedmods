@@ -30,6 +30,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - At most 5 stars, held for 30 minutes.
 
 **Fixes**
+- The song on Renzu's car radio no longer stumbles or jumps from one ear to the other.
 - The Big One opens again after it was closed. Driving past it used to close it for another 3 days.
 - Explosives no longer open its garage gate, only a bank card does.
 - Renzu's list stays open when you buy a breaching charge.

@@ -158,7 +158,7 @@ function Sound.listener(): any -- the camera's place, nil = not known
 			local ok, on = pcall(vise.audio.move, HERE[i], cx, cy, cz)
 			if not ok or on ~= true then table.remove(HERE, i) end -- it is over
 		end
-		return { cx, cy, cz }
+		return { cx, cy, cz, hz }
 	end
 	return nil
 end
@@ -505,27 +505,21 @@ Core.each_frame(function(_dt: number)
 	local q = table.remove(VOICE.wait, 1)
 	if q then voice_start(q, cam) end
 end)
--- A CAR RADIO (wished by the owner, build .302): one song, heard from where the car is, from a random place on. VISE plays a file only from its beginning, so the song lies there in pieces (dev/make_radio.py),
--- cut where it is quietest; each runs 0.12 s longer than its part and fades out while the next one fades in. After the last piece it begins again. Measured with VISE's clock, a frame of the game may be longer.
-local RADIO = { on = nil :: any, last = 0, lengths = { 14.46792, 14.94279, 15.02050, 16.01292, 16.96683, 15.04667, 10.85029, 14.99721, 15.10121, 16.00475, 15.57992, 12.00900 } }
-local function radio_now(): number? -- seconds
-	local watch = (vise :: any).perf -- not named like that: dev/strip takes every local with that word out of the release
-	if type(watch) ~= "table" or type(watch.now_ms) ~= "function" then return nil end
-	local ok, t = pcall(watch.now_ms)
-	return ok and type(t) == "number" and t / 1000.0 or nil
-end
-local function radio_first(rest: number): number -- a piece with at least so many seconds of the song left, not the same as last time
-	local left, can = 0.0, {}
-	for i = #RADIO.lengths, 1, -1 do
-		left += RADIO.lengths[i]
-		if left >= rest then can[#can + 1] = i end
-	end
+-- A CAR RADIO (wished by the owner, build .302): one song, heard from where the car is, from a random place on. VISE plays a file only from its beginning, so each place it can start from is a file of
+-- its own (dev/make_radio.py), from there to the end of the song without a join; then it begins again. Up to build .312 it lay there in twelve pieces, and a piece can only start with a frame of the
+-- game, up to 20 ms late: the music stumbled every 15 seconds (reported by the owner).
+local RADIO = { on = nil :: any, last = 0, lengths = { 177.0, 116.6, 60.5 } }
+local function radio_first(rest: number): number -- a place with at least so many seconds of the song left, not the same as last time
+	local can = {}
+	for i, left in RADIO.lengths do if left >= rest then can[#can + 1] = i end end
 	if #can == 0 then return 1 end
 	local i = can[math.random(#can)]
 	if i == RADIO.last and #can > 1 then i = can[(table.find(can, i) or 1) % #can + 1] end
 	return i
 end
-local function radio_place(R: any, cam: any): any -- in its own direction, as far from the camera as the car is from HER (like voice_place)
+-- In the direction of the car, as far from the camera as the car is from HER (like voice_place). VISE puts a sound beside the camera almost wholly into one ear and makes it dull behind it: with every turn
+-- of the camera next to the car the music jumped. So it always lies ahead, and only so far to the side as renzu_radio_side allows.
+local function radio_place(R: any, cam: any): any
 	local x, y, z = R.from()
 	if type(x) ~= "number" then return nil end
 	local me = Core.player()
@@ -533,12 +527,12 @@ local function radio_place(R: any, cam: any): any -- in its own direction, as fa
 	if me then hx, hy, hz = nat(N.GET_ENTITY_COORDS, me, true) end
 	if type(hx) ~= "number" or not cam then return { x, y, z } end
 	local d = R.near * (math.max(math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2 + (z - hz) ^ 2), R.near) / R.near) ^ 1.2
-	local dx, dy, dz = x - cam[1], y - cam[2], z - cam[3]
-	local long = math.sqrt(dx * dx + dy * dy + dz * dz)
-	if long < 0.05 then return { x, y, z } end
-	return { cam[1] + dx / long * d, cam[2] + dy / long * d, cam[3] + dz / long * d }
+	local dx, dy, c, s = x - cam[1], y - cam[2], math.cos(cam[4]), math.sin(cam[4])
+	local side = (dx * c + dy * s) / math.max(math.sqrt(dx * dx + dy * dy), 1.0) * math.clamp(tonumber(CFG.renzu_radio_side) or 0.5, 0.0, 1.0)
+	local ahead = math.sqrt(1.0 - side * side)
+	return { cam[1] + d * (c * side - s * ahead), cam[2] + d * (s * side + c * ahead), cam[3] }
 end
-local function radio_piece(R: any, cam: any): boolean
+local function radio_start(R: any, cam: any): boolean
 	local at = radio_place(R, cam)
 	if not at then return false end
 	local path = string.format("ZED_Sounds/RADIO_RENZU_%02d.wav", R.i)
@@ -547,45 +541,35 @@ local function radio_piece(R: any, cam: any): boolean
 		if LOGS then log_("radio failed: " .. path .. " (" .. tostring(id) .. ")") end
 		return false
 	end
-	R.ids[#R.ids + 1] = id
+	R.id, R.t = id, 0.0
 	return true
 end
 function Sound.radio_stop(): ()
 	local R = RADIO.on
 	RADIO.on = nil
-	if R then for _, id in R.ids do pcall(vise.audio.stop, id) end end
+	if R then pcall(vise.audio.stop, R.id) end
 end
 function Sound.radio(from: any, volume: number, near: number, far: number, rest: number): boolean -- false = it cannot play
 	Sound.radio_stop()
 	if volume <= 0 or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" or type(vise.audio.stop) ~= "function" then return false end
-	local R = { from = from, volume = math.clamp(volume, 0.0, 4.0), near = near, far = math.max(far, near + 5.0), ids = {}, t = 0.0, i = radio_first(rest) } :: any
-	if not radio_piece(R, Sound.listener()) then return false end
-	R.clock, RADIO.on, RADIO.last = radio_now(), R, R.i
-	if LOGS then log_(string.format("radio: on, from piece %d of %d, heard up to %.0f m", R.i, #RADIO.lengths, R.far)) end
+	local R = { from = from, volume = math.clamp(volume, 0.0, 4.0), near = near, far = math.max(far, near + 5.0), i = radio_first(rest) } :: any
+	if not radio_start(R, Sound.listener()) then return false end
+	RADIO.on, RADIO.last = R, R.i
+	if LOGS then log_(string.format("radio: on, from place %d of %d, heard up to %.0f m", R.i, #RADIO.lengths, R.far)) end
 	return true
 end
 function Sound.radio_plays(): boolean return RADIO.on ~= nil end
 Core.each_frame(function(dt: number)
 	local R = RADIO.on
 	if not R then return end
-	local now = R.clock and radio_now()
-	if now then
-		R.t += now - R.clock
-		R.clock = now
-	else R.t += dt end
+	R.t += dt
 	local cam = Sound.listener()
-	local over = R.t - RADIO.lengths[R.i]
-	if over >= 0 or #R.ids == 0 then -- its time is over, or it ended by itself
-		R.i = R.i % #RADIO.lengths + 1
-		R.t = over >= 0 and over < 0.1 and over or 0.0 -- a little late is made up for, a break of the game is not
-		if not radio_piece(R, cam) then Sound.radio_stop() return end
-	end
 	local at = radio_place(R, cam)
 	if not at then Sound.radio_stop() return end
-	for i = #R.ids, 1, -1 do
-		local ok, on = pcall(vise.audio.move, R.ids[i], at[1], at[2], at[3])
-		if not ok or on ~= true then table.remove(R.ids, i) end -- it is over
-	end
+	local ok, on = pcall(vise.audio.move, R.id, at[1], at[2], at[3])
+	if ok and on == true then return end
+	R.i = 1 -- the song is over: from the beginning. Over at once = the sound device is gone: asked again in five seconds (ZED_NPC.luau)
+	if R.t < 5.0 or not radio_start(R, cam) then Sound.radio_stop() end
 end)
 
 return Sound

@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.313** The song on Renzu's car radio plays in one piece and no longer jumps from ear to ear
 - **.312** The big bank opens again after a robbery, explosives no longer open its garage gate, Renzu's list stays open, his messages sound right, no spike strips when she is dead
 - **.311** Our helicopter no longer sinks into the ground when it goes back to the bank after a chase; no stars lost anywhere in the big bank's two-mile red zone
 - **.310** When she dies or is arrested the red zones and all of our police are gone; no more stutter on coming near the big bank
