@@ -170,6 +170,7 @@ local function yas_buy(i: number): ()
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 		if LOGS then log_("Yasmani: a breaching charge bought for " .. money(price)) end
+		if CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false then Notice.show("charge_ordered") end -- she does not stand at his counter
 		if price > 0 then Hud.paid() end -- only the sound: the message comes when she takes it from his counter
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n

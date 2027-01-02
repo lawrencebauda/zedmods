@@ -73,6 +73,7 @@
 --   Animation.grab(ped, o)           TAKES a small thing: walks up to it, looks at it, reaches, it goes into her hand and into her pocket
 --       o.point = { x, y, z }        where it lies     o.prop = the thing (may be nil)     o.clock = f, seconds that only go up (REQUIRED)
 --       o.take = f                   called once, when her hand is there: from now on it is hers. o.done = f(ok), called at the end; false = the player walked on
+--   Animation.lift(ped, o)           reaches for a lid and lifts it: o.point, o.clock, o.touch = f when it begins to move, o.done = f(ok)
 --   Animation.tap(ped, o)            HOLDS A CARD to a reader: o.point = the reader, o.model = key of the card's model, o.touch = f, called once at the reader, o.done = f(ok)
 --   Both come back at once. Never without an end: when a clip does not load or play, take / touch and done are called all the same.
 --   Example: the cards and the doors of the big bank (ZED_BigDoors.luau).
@@ -974,6 +975,16 @@ function Animation.tap(ped: any, o: any): ()
 				T.shows = nil
 				if T.prop then Props.show(T.prop, false) end
 			end },
+		}, o.clock, off, free, function() end, over)
+	end)
+end
+
+-- LIFTS a lid: her hand goes out to it and comes up with it, nothing in it. o.point = where she takes hold of it, o.touch = f, called once at the moment the lid begins to move
+function Animation.lift(ped: any, o: any): ()
+	hands_on(ped, o, "moves the lid", nil, function(T: any, off: any, free: any, over: number, act: any): boolean
+		return chain(ped, {
+			{ clip = Animation.CLIPS.reach, leave = 0.62 },
+			{ clip = Animation.CLIPS.lift, at = 0.05, leave = 0.6, fn = act },
 		}, o.clock, off, free, function() end, over)
 	end)
 end

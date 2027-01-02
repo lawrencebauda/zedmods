@@ -82,6 +82,8 @@ Notice.LIST = {
 	-- Yasmani's shop
 	desk_closer = { text = "Get closer to the desk", seconds = 5, native = true },
 	kit_given = { text = "Here. The drill stays yours. Charges run out - come back for more.", seconds = 8, native = true },
+	shop_moved = { text = "Renzu sells the charges now: open the trunk of his black Thrax, outside", seconds = 7, native = true },
+	charge_ordered = { text = "Your breaching charge lies on Yasmani's counter", seconds = 7, native = true },
 	no_balance = { text = "Purchase failed. Your BuckMe balance could not be read.", seconds = 5, native = true },
 	no_cash_read = { text = "Purchase failed. Your cash could not be read.", seconds = 5, native = true },
 	purchase_failed = { text = "The purchase did not go through.", seconds = 5, native = true },

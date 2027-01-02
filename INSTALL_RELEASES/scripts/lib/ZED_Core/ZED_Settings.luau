@@ -152,6 +152,7 @@ return {
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 
 		yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
+		shop_in_trunk = true,
 		shop_radius = 1.5,
 		shop_walk_away = 0.5,
 

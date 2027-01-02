@@ -838,6 +838,15 @@ function Animation.tap(ped: any, o: any): ()
 	end)
 end
 
+function Animation.lift(ped: any, o: any): ()
+	hands_on(ped, o, "moves the lid", nil, function(T: any, off: any, free: any, over: number, act: any): boolean
+		return chain(ped, {
+			{ clip = Animation.CLIPS.reach, leave = 0.62 },
+			{ clip = Animation.CLIPS.lift, at = 0.05, leave = 0.6, fn = act },
+		}, o.clock, off, free, function() end, over)
+	end)
+end
+
 local acts = {} :: { [any]: any }
 local SCENARIO = { "0x7F07AEBCA854B5CF", "h,b->b" }
 local SPEED = { "ENTITY::GET_ENTITY_SPEED", "h->f32" }

@@ -144,6 +144,7 @@ local function yas_buy(i: number): ()
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
 
+		if CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false then Notice.show("charge_ordered") end
 		if price > 0 then Hud.paid() end
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n

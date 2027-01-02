@@ -1902,7 +1902,8 @@ function NPC.renzu_drop(why: string): ()
 	
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
-	Z.talk, Z.chase, Z.swing, Z.plates = nil, nil, nil, nil
+	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
+	Z.counter, Z.left = nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 
@@ -2292,7 +2293,7 @@ function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: num
 		if on then return "she shot at him" end
 	else Z.was_shot = false end
 	local near = beside(Z, x, y, z)
-	if near < CLOSE and Z.calm > 0.5 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
+	if near < CLOSE and Z.calm > 0.5 and require("ZED_Core/ZED_Shop").YAS.list == nil and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then
 		if rz("PED::IS_PED_IN_MELEE_COMBAT", "h->b", her) == true and rz("PED::GET_MELEE_TARGET_FOR_PED", "h->h", her) == Z.ped then return "she punched him" end
 
 		local acts = rz("PED::IS_PED_PERFORMING_MELEE_ACTION", "h,i32,u32->b", her, 0, 0) == true
@@ -2480,6 +2481,53 @@ function STEP.back(Z: any, L: any, dt: number): ()
 	end
 end
 
+local OPENS, SHUTS = 1.15, 0.85
+local lid_clock = 0.0
+local function lid_ratio(Z: any, door: number): number return tonumber(rz("VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", Z.car, door)) or 0.0 end
+local function renzu_lid(Z: any, dt: number): ()
+	lid_clock += dt
+	local M = Z.moves
+	if not M then return end
+	if not M.go then
+		M.wait = (M.wait or 0.0) + dt
+		if M.wait > 12.0 then Z.moves = nil end
+		return
+	end
+	M.t += dt
+	local k = math.clamp(M.t / (M.open and OPENS or SHUTS), 0.0, 1.0)
+	if M.free then
+		local r = lid_ratio(Z, M.door)
+		if M.t < 3.0 and (M.open and r < 0.97 or not M.open and r > 0.02) then return end
+		Z.loose = nil
+		Props.hold(Z.car, true)
+		nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
+		nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
+		Z.moves = nil
+		return
+	end
+
+	local want = M.open and 1.0 - (1.0 - k) ^ 2.2 or 1.0 - k ^ 1.8
+	want = M.from + ((M.open and 1.0 or 0.0) - M.from) * (M.open and want or 1.0 - want)
+	rz("VEHICLE::SET_VEHICLE_DOOR_CONTROL", "h,i32,i32,f32->", Z.car, M.door, 1, want)
+	if not M.seen and math.abs(want - M.from) > 0.45 then
+		M.seen = true
+		local r = lid_ratio(Z, M.door)
+		local follows = math.abs(r - want) < 0.25
+		
+		if not follows then
+			M.free, M.t = true, 0.0
+			Z.loose = { t = 0.0, z = Z.spot.z, still = 0.0, lid = true }
+			rz("VEHICLE::SET_VEHICLE_HANDBRAKE", "h,b->", Z.car, true)
+			Props.hold(Z.car, false)
+			if M.open then rz("VEHICLE::SET_VEHICLE_DOOR_OPEN", "h,i32,b,b->", Z.car, M.door, false, false)
+			else rz("VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", Z.car, M.door, false) end
+			return
+		end
+	end
+	if k < 1.0 then return end
+	if not M.open then rz("VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", Z.car, M.door, true) end
+	Z.moves = nil
+end
 local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number): ()
 	if CFG.renzu_trunk == false then return end
 	local CustomPrompt, Prompts = require("ZED_Core/ZED_CustomPrompt"), require("ZED_Core/ZED_Prompts")
@@ -2489,6 +2537,7 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 		
 	end
 	local fx, fy, p = -math.sin(Z.at.h), math.cos(Z.at.h), Z.spot
+	Z.counter = nil
 	local best, near = nil :: any, 1.8
 	for door, has in pairs(Z.lids) do
 		local k = (door == 5 and NPC.SAVED.renzu.car.trunk ~= "front") and -2.6 or 2.25
@@ -2501,15 +2550,43 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 		return
 	end
 	Z.lid = best.door
-	local open = (tonumber(rz("VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", Z.car, best.door)) or 0.0) > 0.3
+	if Z.moves then CustomPrompt.drop("renzu_trunk") return end
+	local open = lid_ratio(Z, best.door) > 0.3
+
+	local Shop = require("ZED_Core/ZED_Shop")
+	Z.counter = { x = best.x, y = best.y, z = p.z, m = near, open = open }
+	if open and NPC.renzu_sells() and Shop.KIT.drill then
+		if Shop.YAS.list ~= nil or Input.device() == "pad" then CustomPrompt.drop("renzu_trunk") return end
+		CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, key = "R" }, 0.0, 0.22, Prompts.get("trunk_shut"), dt)
+		if Input.key_just("R") then NPC.renzu_move_lid(Z, best, false) end
+		return
+	end
 	local word = open and "trunk_shut" or "trunk_open"
 	if not CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, grey = Prompts.faded(word) }, 0.0, 0.5, Prompts.get(word), dt) then return end
-	if open then rz("VEHICLE::SET_VEHICLE_DOOR_SHUT", "h,i32,b->", Z.car, best.door, false)
-	else rz("VEHICLE::SET_VEHICLE_DOOR_OPEN", "h,i32,b,b->", Z.car, best.door, false, false) end
+	NPC.renzu_move_lid(Z, best, not open)
+end
+function NPC.renzu_move_lid(Z: any, best: any, up: boolean, alone: boolean?): ()
+	local p = Z.spot
+	local M = { door = best.door, open = up, t = 0.0, from = lid_ratio(Z, best.door), go = false }
+	Z.moves = M
+	local her = alone ~= true and player() or nil
+	if CFG.card_animations == false or not her then M.go = true return end
+
+	Animation.lift(her, { point = { x = best.x, y = best.y, z = p.z + 0.35 }, clock = function(): number return lid_clock end, touch = function() M.go = true end,
+		done = function(ok: boolean) if not M.go and Z.moves == M then Z.moves = nil end end })
 end
 
+function NPC.renzu_sells(): boolean return CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false end
+local function renzu_lid_alone(Z: any, d: number, dt: number): ()
+	Z.left = d > 6.0 and (Z.left or 0.0) + dt or 0.0
+	if Z.left < 1.0 or Z.moves or not Z.lids or d > 60.0 then return end
+	Z.left = -4.0
+	for door, has in pairs(Z.lids) do
+		if has and lid_ratio(Z, door) > 0.3 then NPC.renzu_move_lid(Z, { door = door, x = 0.0, y = 0.0 }, false, true) return end
+	end
+end
 local function renzu_settle(Z: any, dt: number): ()
-	if Z.settled then return end
+	if Z.settled or Z.moves then return end
 	if not Z.loose then
 		if rz("ENTITY::HAS_COLLISION_LOADED_AROUND_ENTITY", "h->b", Z.car) ~= true then return end
 		Z.loose = { t = 0.0, z = Z.spot.z, still = 0.0 }
@@ -2580,10 +2657,15 @@ function NPC.renzu_tick(dt: number): ()
 		end
 	end
 	if not out and d < 8.0 and nat(SLOW.N_IN_VEHICLE, her, false) ~= true then renzu_trunk(Z, x, y, z, dt)
-	elseif Z.lid then
-		Z.lid = nil
-		require("ZED_Core/ZED_CustomPrompt").drop("renzu_trunk")
+	else
+		Z.counter = nil
+		if Z.lid then
+			Z.lid = nil
+			require("ZED_Core/ZED_CustomPrompt").drop("renzu_trunk")
+		end
 	end
+	if not out and Z.spot then renzu_lid_alone(Z, d, dt) end
+	if Z.car and Z.spot then renzu_lid(Z, dt) end
 	if Z.loose then return end
 	Z.look -= dt
 	if Z.look > 0 then return end
