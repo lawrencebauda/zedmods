@@ -146,15 +146,15 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=424 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=401 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 403 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000002C07A2
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 380 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000007C0908
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
-[INFO] [vise-menu] live tick active: ped=(0xE427AC19A8A15510,0x200016B387BA4) pos=(-1209.3,90.0,0.8) clock=17:49 base=0x7FF8D1EF0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0xE1015C9061E2CD82,0x200016B387E71) pos=(-1208.0,88.4,0.8) clock=18:03 base=0x7FF8D1EF0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -177,40 +177,42 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 7 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000007C0908 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8D1EF0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EA6E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
-[INFO] [ZED_BankHeist] BUILD 2027-01-01.290: two drills at Renzu's trunk as at Yasmani's counter; his voice fades with your distance from him
+[INFO] [ZED_BankHeist] BUILD 2027-01-01.291: the menu completes the first mission and deletes the inventory
 [INFO] [ZED_BankHeist] countdown after the alarm is cut: 80 s (heist_seconds), red zone 300 s, from ZED_Settings.luau
 [INFO] [ZED_BankHeist] death squad: ready
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
 [INFO] [ZED_BankHeist] [Big One] the big bank is ready
 [INFO] [ZED_BankHeist] ZED_BankHeist v1.0.26 loaded (public build). 8 vault(s). ZED_Debug.luau: there, ZED_Logs.luau: there
 [WARN] game ui atlas: the font file was read when the game opened its archive at start-up
-[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D5D0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D580000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\lib\ui_kit_atlas.png' as 'vise_ui_kit_atlas' 2048x1024 key=0xBBA10EB7CA441936
 [WARN] game ui picture: decoded first=#FFFFFFFF checksum=0xA076A642 (8388608 bytes)
 [INFO] ui_kit: sprite native by name: 0x9F47B86CD5A28148; calling it by hash 0x9F47B86CD5A28148
 [INFO] ui_kit: atlas lib/ui_kit_atlas.png loaded as 0xBBA10EB7CA441936, in its dictionary: true
 [INFO] ui_kit: drawing with game (game sprites)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DDD0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DD80000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 144641, box 1793
-[WARN] perf hitch: severe 117452us top vise-luau 117375us, vise-menu 37us, vise-compat-vicehook 36us
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DED0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149505, box 1793
+[WARN] perf hitch: severe 118185us top vise-luau 117971us, vise-compat-vicehook 176us, vise-menu 34us
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DEA0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
 [WARN] game ui picture: d3d12 probe 'vise_ui_kit_game_atlas' 2048x1024 memory=0xD976F0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 923 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 915 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
 [INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000007C0908 (no separate ViceHookOverlay window)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
 [INFO] [ZED_BankHeist] Renzu: fourth paint B6831B62 is on; factory versions tried and their fourth paint: FE87BF74: B6831B62
 [INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
@@ -224,117 +226,541 @@
 [INFO] [ZED_BankHeist] Renzu: in his car, moved by -0.39, 0.19, 0.03 to the place given
 [INFO] [ZED_BankHeist] Renzu: the model comes with 19 pieces: 0x44E21C90AFA605E0 0x44E21C903BC7EFDC 0x44E21C90B9D81C66 0x44E21C90A2375F54 0x44E21C9074C4CDB9 0x44E21C909BB292B4 0x44E21C90BF43D9DD 0x44E21C904F547CF3 0x44E21C908C352341 0x44E21C906326FDCB 0x44E21C909
 [INFO] [ZED_BankHeist] Renzu: 9 of 9 pieces of his own are on; missing: none; the game does not know: none
+[INFO] script ticks: 362 in the last 10 s (36.2 Hz, every game frame); 2228 game script contexts passed over (no resource container)
 [INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
-[INFO] script ticks: 393 in the last 10 s (39.3 Hz, every game frame); 2544 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 2.7 ms (main tick total), 43 frames a second, memory at most 8.3 of 16 MB
+[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 2.1 ms (main tick total), 39 frames a second, memory at most 7.5 of 16 MB
 [INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
-[INFO] ui_kit: last 600 ticks: 3 game frames without a tick, most pieces in a frame 48, dropped at most 0
+[INFO] ui_kit: last 600 ticks: 6 game frames without a tick, most pieces in a frame 48, dropped at most 0
 [INFO] [ZED_BankHeist] Renzu: his car stands on its wheels, -0.044 m higher than before
-[INFO] script ticks: 487 in the last 10 s (48.7 Hz, every game frame); 1724 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (51 %), slowest part 0.2 ms (main tick total), 49 frames a second, memory at most 6.7 of 16 MB
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 481 in the last 10 s (48.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 3: 9 calls to the game a frame, 8 saved (49 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.7 of 16 MB
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 478 in the last 10 s (47.8 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 4: 8 calls to the game a frame, 8 saved (49 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.7 of 16 MB
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000002C07A2 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
-[INFO] script ticks: 485 in the last 10 s (48.5 Hz, every game frame); 348 game script contexts passed over (no resource container)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000002C07A2 (no separate ViceHookOverlay window)
+[WARN] game ui phone: home registered home=0000001A83D66478
+[WARN] game ui phone: grid clear field=0000001A83D664A0 home=0000001A83D66478
+[WARN] game ui phone: grid clear field=0000001A83D664A8 home=0000001A83D66478 (not home+0x28)
 [INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] [ZED_BankHeist] performance 5: 9 calls to the game a frame, 8 saved (49 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.7 of 16 MB
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 438 in the last 10 s (43.8 Hz, every game frame); 1459 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (50 %), slowest part 0.4 ms (main tick total), 44 frames a second, memory at most 6.8 of 16 MB
 [INFO] [ZED_BankHeist] Renzu: his car has a lid in front: false, behind: true
-[INFO] [ZED_BankHeist] animation: moves the lid: the player walked on
-[INFO] script ticks: 486 in the last 10 s (48.6 Hz, every game frame); 941 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 6: 9 calls to the game a frame, 9 saved (48 %), slowest part 0.6 ms (main tick total), 50 frames a second, memory at most 6.7 of 16 MB
-[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.8 s after the button
-[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.45, is 0.43, it follows
-[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
-[INFO] [ViceHook] [Kerosene] weather fix: ready on Xbox Series 1.0.2.1 (season 2 part 0, forced -1, frozen 0, timed -1, hold 0)
-[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.47, is 0.45, it follows
 [INFO] [ZED_BankHeist] animation: moves the lid: done
-[INFO] [ZED_BankHeist] faded prompt "CHECK OUT THE SHOP" drawn at -1208.01, 88.74, 0.70 (screen 0.45, 0.54), keyboard: with the key box
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ZED_BankHeist] performance 7: 10 calls to the game a frame, 11 saved (52 %), slowest part 0.8 ms (main tick total), 56 frames a second, memory at most 7.0 of 16 MB
-[INFO] [ZED_BankHeist] Yasmani: Got something for you to pick up at the store.
-[INFO] [ZED_BankHeist] settings: vault kit put back on the counter
-[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\yasmani_drill.png' as 'ui_kit_ZED_Images_yasmani_drill_png' 662x744 key=0x4604A7265B1B83DA
-[WARN] game ui picture: decoded first=#00000000 checksum=0x5545D68E (1970112 bytes)
-[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\bubble_font.png' as 'ui_kit_ZED_Images_bubble_font_png' 1024x1216 key=0x3F7BF64F062FF6CF
-[WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x48109476 (4980736 bytes)
+[INFO] [ZED_BankHeist] faded prompt "CHECK OUT THE SHOP" drawn at -1208.01, 88.74, 0.70 (screen 0.47, 0.57), keyboard: with the key box
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 1.8 s after the button
+[INFO] script ticks: 568 in the last 10 s (56.8 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
+[INFO] [ZED_BankHeist] performance 3: 11 calls to the game a frame, 10 saved (47 %), slowest part 0.5 ms (main tick total), 58 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] animation: moves the lid: done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] notice: Your inventory of this mod is empty now.
+[INFO] [ZED_BankHeist] settings: inventory deleted from the menu: the drill, 25 charges, 0 breaching charges and cards
 [INFO] [ZED_BankHeist] pickup: the drill is in Renzu's trunk, at -1208.05, 89.13, 0.37
+[INFO] script ticks: 601 in the last 10 s (60.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 4: 11 calls to the game a frame, 9 saved (46 %), slowest part 2.7 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
+[INFO] [ZED_BankHeist] animation: moves the lid: done
 [INFO] [ZED_BankHeist] hands at the desk: carrying something = false, filled carry slots = 0
-[WARN] perf hitch: severe 24432us top vise-luau 24327us, vise-menu 72us, vise-compat-vicehook 30us
-[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/success.wav active=true
-[INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
-[INFO] [ViceHook] [Kerosene] banner.png loaded
-[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 169, dropped at most 0
-[INFO] [ZED_BankHeist] faded prompt "TAKE THE VAULT KIT" drawn at -1208.01, 88.74, 0.70 (screen 0.51, 0.39), keyboard: with the key box
-[INFO] [ZED_BankHeist] ESP menu: opened
-[INFO] [ZED_BankHeist] ESP menu: on the screen, the game's pieces in this frame 167
-[INFO] [ZED_BankHeist] all ESP off
-[INFO] [ZED_BankHeist] ESP menu: closed
-[INFO] [ZED_BankHeist] performance 8: 12 calls to the game a frame, 11 saved (48 %), slowest part 0.6 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] faded prompt "TAKE THE VAULT KIT" drawn at -1208.01, 88.74, 0.70 (screen 0.55, 0.52), keyboard: with the key box
 [INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 28422 (PH_R_Hand) -> -1
 [INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 57005 (SKEL_R_Hand) -> -1
 [INFO] [ZED_BankHeist] hand drill: BY_NAME PH_R_Hand -> 386
 [INFO] [ZED_BankHeist] hand drill: BY_NAME SKEL_R_Hand -> 342
-[INFO] [ZED_BankHeist] pickup: up to the desk without a pause, 0.0 s, 0.12 m before the spot, 5 degrees to turn
+[INFO] [ZED_BankHeist] pickup: up to the desk without a pause, 0.6 s, 0.14 m before the spot, 7 degrees to turn
 [INFO] [ZED_BankHeist] hands: carrying something = false, filled carry slots = 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 167, dropped at most 0
 [INFO] [ZED_BankHeist] animation: the hand is read with 14 degrees of error
-[INFO] [ZED_BankHeist] pickup: enter_back_rf played naturally, 0.9 s, on to the next at 0.64
-[INFO] [ZED_BankHeist] pickup: drill swapped (table -> hand) at 0.05 of exit_front, hand 0.45 m away, closest 0.42 m
-[INFO] [ZED_BankHeist] pickup: exit_front played naturally, 0.7 s, on to the next at 0.26
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] pickup: enter_back_rf played naturally, 0.9 s, on to the next at 0.65
+[INFO] [ZED_BankHeist] pickup: drill swapped (table -> hand) at 0.05 of exit_front, hand 0.46 m away, closest 0.43 m
+[INFO] [ZED_BankHeist] pickup: exit_front played naturally, 0.7 s, on to the next at 0.27
 [INFO] [ZED_BankHeist] pickup: drill put away at 0.50 of putaway
 [INFO] [ZED_BankHeist] pickup: putaway played naturally, 1.2 s, on to the next at 0.71
 [INFO] [ZED_BankHeist] pickup: the drill went into the bag (natural pickup)
 [INFO] [ZED_BankHeist] item message: Bank drill added.
+[INFO] script ticks: 600 in the last 10 s (60.0 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 5: 12 calls to the game a frame, 9 saved (42 %), slowest part 0.6 ms (main tick total), 60 frames a second, memory at most 6.9 of 16 MB
 [INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.55, is 0.57, it follows
+[INFO] [ZED_BankHeist] notice: You have completed the first mission already.
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] script ticks: 554 in the last 10 s (55.4 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 6: 10 calls to the game a frame, 10 saved (49 %), slowest part 0.7 ms (main tick total), 55 frames a second, memory at most 7.0 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] weather fix: ready on Xbox Series 1.0.2.1 (season 2 part 0, forced -1, frozen 0, timed -1, hold 0)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.42, it follows
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
 [INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
-[INFO] [ZED_BankHeist] animation: moves the lid: done
-[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
-[INFO] [ZED_BankHeist] performance 9: 9 calls to the game a frame, 8 saved (46 %), slowest part 0.5 ms (main tick total), 60 frames a second, memory at most 6.9 of 16 MB
-[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
-[INFO] [ZED_BankHeist] animation: moves the lid: done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 7: 11 calls to the game a frame, 9 saved (47 %), slowest part 0.3 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.47, is 0.44, it follows
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.53, is 0.57, it follows
+[INFO] [ZED_BankHeist] performance 8: 10 calls to the game a frame, 10 saved (49 %), slowest part 0.6 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.48, is 0.45, it follows
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
+[INFO] [ZED_BankHeist] performance 9: 11 calls to the game a frame, 9 saved (47 %), slowest part 0.3 ms (main tick total), 46 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 10: 10 calls to the game a frame, 9 saved (48 %), slowest part 0.2 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 11: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 50 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 12: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ZED_BankHeist] performance 13: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.1 ms (main tick total), 48 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 14: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 15: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 53 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 16: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.47, is 0.45, it follows
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
 [INFO] ui_kit: game action right (game menu) fires, menu open: false
 [INFO] ui_kit: game action right (frontend) fires, menu open: false
 [INFO] ui_kit: game action down (game menu) fires, menu open: false
 [INFO] ui_kit: game action down (frontend) fires, menu open: false
-[INFO] [ZED_BankHeist] Yasmani: 4 drill charges bought for $4,800, she has 23
+[INFO] [ZED_BankHeist] Yasmani: 4 drill charges bought for $4,800, she has 6
 [INFO] [ZED_BankHeist] item message: +4 Drill Charges
 [INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
 [INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
 [INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
 [INFO] ui_kit: game action up (game menu) fires, menu open: false
 [INFO] ui_kit: game action up (frontend) fires, menu open: false
-[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
-[INFO] [ZED_BankHeist] Yasmani: 2 drill charges bought for $2,500, she has 25
+[INFO] [ZED_BankHeist] Yasmani: 2 drill charges bought for $2,500, she has 8
 [INFO] [ZED_BankHeist] item message: +2 Drill Charges
-[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ZED_BankHeist] performance 17: 10 calls to the game a frame, 10 saved (49 %), slowest part 0.9 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
 [INFO] ui_kit: game action back (game menu) fires, menu open: false
 [INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ZED_BankHeist] performance 10: 8 calls to the game a frame, 7 saved (49 %), slowest part 0.5 ms (main tick total), 55 frames a second, memory at most 7.0 of 16 MB
-[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] ui_kit: game action left (game menu) fires, menu open: false
+[INFO] ui_kit: game action left (frontend) fires, menu open: false
 [INFO] ui_kit: game action extra (game menu) fires, menu open: false
-[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 289, dropped at most 0
-[INFO] [ZED_BankHeist] performance 11: 7 calls to the game a frame, 7 saved (47 %), slowest part 0.6 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
-[INFO] [ZED_BankHeist] Renzu: she fires, 18.4 m away, aimed at his car: true
-[INFO] [ZED_BankHeist] Renzu: she shot at him (shot), he gets out after 1.5 s and comes after 5.2 s
-[INFO] [ZED_BankHeist] voice: RENZU_TANGINANETOAH.wav from 18.4 m away, full within 3.0 m, nothing from 45.0 m on, camera known: true
-[INFO] [ZED_BankHeist] Renzu: says "Tangina neto ah" (shot, 1 of 2), sound: true, subtitle: 7
-[INFO] [ZED_BankHeist] voice: RENZU_AYGAGO.wav from 19.0 m away, full within 3.0 m, nothing from 45.0 m on, camera known: true
-[INFO] [ZED_BankHeist] Renzu: says "Ay gago..." (shot, 2 of 2), sound: true, subtitle: 10
-[INFO] [ZED_BankHeist] Renzu: now he comes after her
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 288, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.53, is 0.55, it follows
+[INFO] [ZED_BankHeist] performance 18: 10 calls to the game a frame, 9 saved (46 %), slowest part 0.7 ms (main tick total), 51 frames a second, memory at most 6.9 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] [ZED_BankHeist] performance 12: 9 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 44 frames a second, memory at most 6.9 of 16 MB
+[INFO] [ZED_BankHeist] performance 19: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.6 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] performance 20: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 21: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 22: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 23: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.3 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[WARN] game ui phone: home registered home=0000001A83D677F8
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[WARN] game ui phone: call screen registered screen=0000001A839C0098
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[WARN] game ui phone: grid clear field=0000001A83D67828 home=0000001A83D677F8 (not home+0x28)
+[WARN] game ui phone: call screen unregistered
+[WARN] game ui phone: call screen registered screen=0000001A83F31E18
+[INFO] [ZED_BankHeist] performance 24: 10 calls to the game a frame, 9 saved (48 %), slowest part 0.6 ms (main tick total), 44 frames a second, memory at most 6.8 of 16 MB
+[WARN] game ui phone: grid clear field=0000001A83D67820 home=0000001A83D677F8
+[WARN] game ui phone: call screen unregistered
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 25: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.3 ms (main tick total), 53 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 26: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] performance 27: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 28: 9 calls to the game a frame, 9 saved (50 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] new player ped (save loaded or character switched): resetting the mod's session state
+[INFO] [ZED_BankHeist] [Big One] the other character, in the same place: the robbery goes on
+[INFO] [ZED_BankHeist] performance 29: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.5 ms (main tick total), 50 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
+[INFO] [ViceHook] [Kerosene] banner.png loaded
+[INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (the lead you play is checked after a change, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] [ViceHook] [Kerosene] spawn: the game's TLS slot is 18 (ViceHook assumes 16)
+[INFO] [ViceHook] [Kerosene] looks: model 3971 (record E7AC44FA0, filed under 4AD2799F): 1 looks
+[INFO] [ViceHook] [Kerosene] looks: ped E624998C0 (model 3971) in look 0 (3F4D392B) after 0.00 s, 1 call, 0 asks, files in
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] way back: the hidden ped of 0xB946CB1AE368E75F (look 0) read and deleted
+[INFO] [ViceHook] [Kerosene] wear look: Cameo (SK)'s look 0 by its own record (a hidden ped of its model): 13 head/body/hair pieces: hair:A2375F54 eyes:74C4CDB9 teeth:9BB292B4 eyecaps:BF43D9DD heads:4F547CF3 bodyuppers:8C352341 bodylowers:6326FDCB brows:95CA904F lashes:73C1EDB8 browscolor:776B20B8 skintone:D7C4B34F lashescolor:72C83830 haircolor:2A47DE63
+[INFO] [ViceHook] [Kerosene] looks: ped E624885C0 (model 3971) in look 0 (3F4D392B) after 0.00 s, 1 call, 0 asks, files in
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit E251A9C6, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wear look: Jason: round 1: the look written as the outfits the game keeps for them (13 of 13 pieces on), 1.17 s after it was asked for: it held
+[INFO] [ViceHook] [Kerosene] wardrobe: saved the look of Jason: 5 pieces, 0 with their own key
+[INFO] [ViceHook] [Kerosene] wardrobe: Dress Watch 6 (style 2) on Jason: key 44E21C90A415670B FF0F0401 gender 0, loaded in 0.71 s (1 requests), took off [], went into [watches], replaced [], look 19 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wardrobe: Flowing Off-Center Part on Jason: key 44E21C90963F2722 FF0F0401 gender 0, loaded in 0.80 s (1 requests), took off [hair], went into [hair], replaced [], look 19 -> 20 components, changed
+[INFO] [ZED_BankHeist] performance 30: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.6 ms (main tick total), 48 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Ash Blonde (#2) on Jason: key 44E21C90416ACA84 FF0F0401 gender 0, loaded in 0.72 s (1 requests), took off [], went into [haircolor], replaced [], look 20 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason's changes to the look on again: 3 put on, 0 taken off, 3 done
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit E251A9C6, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 20 pieces before, 20 after, 20 -> 20 components
+[INFO] [ViceHook] [Kerosene] wear look: Jason in Cameo (SK)'s look 0 (11 head/body/hair pieces kept watch on, its head 4F547CF3)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: controllers=2 storyOwners=1 provider=0 budgetExhausted=0 readFailures=0
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: story provider initialized, ready=1
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: controllers=2 storyOwners=1 provider=1 budgetExhausted=0 readFailures=0
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: wardrobe initialization returned
+[INFO] [ViceHook] [Kerosene] wear look: Jason's look came off: 2 of 11 watched pieces gone: eyes:74C4CDB9 heads:4F547CF3(head); in their place: nothing
+[INFO] [ViceHook] [Kerosene] wear look: Jason's look found off 8.1 s after it went on (its head gone; mission 0, screen faded 0, in a vehicle 0)
+[INFO] [ZED_BankHeist] performance 31: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.9 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] looks: ped E624885C0 (model 3971) in look 0 (3F4D392B) after 0.42 s, 1 call, 1 ask, files in
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit E251A9C6, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wear look: Jason: round 1: the look written as the outfits the game keeps for them (13 of 13 pieces on), 1.14 s after it was asked for: it held
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 4 head/body/hair pieces seen as the look landed now; 11 known for it this session, its head 4F547CF3: all of them watched
+[INFO] [ViceHook] [Kerosene] wardrobe: Dress Watch 6 (style 2) on Jason: key 44E21C9075EA05A9 FF0F0401 gender 0, loaded in 0.62 s (0 requests), took off [], went into [watches], replaced [], look 19 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wardrobe: Flowing Off-Center Part on Jason: key 44E21C90963F2722 FF0F0401 gender 0, loaded in 0.70 s (0 requests), took off [hair], went into [hair], replaced [], look 19 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wardrobe: Ash Blonde (#2) on Jason: key 44E21C90416ACA84 FF0F0401 gender 0, loaded in 0.61 s (0 requests), took off [], went into [haircolor], replaced [], look 20 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason's changes to the look on again: 3 put on, 0 taken off, 3 done
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit E251A9C6, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 20 pieces before, 18 after, 20 -> 18 components, gone: AFA605E0 3BC7EFDC B9D81C66 E0A17288 75EA05A9
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look wouldn't build with your hair colour (the build dropped pieces of the look): the look as the game makes it, the colour dropped
+[INFO] [ViceHook] [Kerosene] looks: ped E624885C0 (model 3971) in look 0 (3F4D392B) after 0.00 s, 1 call, 0 asks, files in
+[INFO] [ViceHook] [Kerosene] wardrobe: Dress Watch 6 (style 2) on Jason: key 44E21C9075EA05A9 FF0F0401 gender 0, loaded in 0.64 s (0 requests), took off [], went into [watches], replaced [], look 18 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wardrobe: Flowing Off-Center Part on Jason: key 44E21C90963F2722 FF0F0401 gender 0, loaded in 0.69 s (0 requests), took off [hair], went into [hair], replaced [], look 19 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason in Cameo (SK)'s look 0 (11 head/body/hair pieces kept watch on, its head 4F547CF3), put back
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (the lead you play is checked after a change, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit 963F2722 (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] performance 32: 10 calls to the game a frame, 9 saved (48 %), slowest part 0.5 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit 963F2722 left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ZED_BankHeist] performance 33: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.5 ms (main tick total), 43 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: controllers=2 storyOwners=1 provider=1 budgetExhausted=0 readFailures=0
+[INFO] [ViceHook] [Kerosene] Wardrobe Anywhere: wardrobe initialization returned
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 34: 10 calls to the game a frame, 8 saved (46 %), slowest part 0.6 ms (main tick total), 44 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit 963F2722 (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit 963F2722 left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 35: 10 calls to the game a frame, 8 saved (46 %), slowest part 0.8 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ZED_BankHeist] performance 36: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.5 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: 6096 of 6312 catalog pieces have a version for body 0
+[INFO] [ZED_BankHeist] performance 37: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] [ViceHook] [Kerosene] wardrobe: 777 Hoodie (Black) on Jason: key 44E21C902468B0C7 FF0F0401 gender 0, loaded in 0.89 s (1 requests), took off [], went into [hoodies], replaced [], look 18 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 2468B0C7 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: 777 Hoodie (Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Abuse Hoodie (Off-White) on Jason: key 44E21C90A81036B8 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: A81036B8 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ZED_BankHeist] performance 38: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.8 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Abuse Hoodie (Off-White)
+[INFO] [ViceHook] [Kerosene] wardrobe: Adorn Pullover Hoodie (Blue Paisley) on Jason: key 44E21C90D94CB09F FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: D94CB09F put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Adorn Pullover Hoodie (Blue Paisley)
+[INFO] [ViceHook] [Kerosene] wardrobe: Adorn Pullover Hoodie (Olive Paisley) on Jason: key 44E21C90033B8480 FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 033B8480 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Adorn Pullover Hoodie (Olive Paisley)
+[INFO] [ViceHook] [Kerosene] wardrobe: Basic Zipped Hoodie (Dark Blue) on Jason: key 44E21C90D1D1E5C2 FF0F0401 gender 0, loaded in 0.95 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: D1D1E5C2 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Basic Zipped Hoodie (Dark Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Bigness Pullover Hoodie (Black & White Text) on Jason: key 44E21C90F5F369F0 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: F5F369F0 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ZED_BankHeist] performance 39: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Bigness Pullover Hoodie (Black & White Text)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: Bigness Pullover Hoodie (Midnight Blue) on Jason: key 44E21C90111B203F FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 111B203F put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Bigness Pullover Hoodie (Midnight Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Bigness Pullover Hoodie (White & Camo Logo) on Jason: key 44E21C90E630CA6B FF0F0401 gender 0, loaded in 0.82 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: E630CA6B put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Bigness Pullover Hoodie (White & Camo Logo)
+[INFO] [ViceHook] [Kerosene] wardrobe: Bigness Pullover Hoodie (White & Charcoal Text) on Jason: key 44E21C90CB5314AC FF0F0401 gender 0, loaded in 0.86 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: CB5314AC put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Bigness Pullover Hoodie (White & Charcoal Text)
+[INFO] [ViceHook] [Kerosene] wardrobe: Camnut Hoodie (Red) on Jason: key 44E21C9005BBF12E FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 05BBF12E put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ZED_BankHeist] performance 40: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 41 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Camnut Hoodie (Red)
+[INFO] [ViceHook] [Kerosene] wardrobe: Drip Drops Pullover Hoodie (Black) on Jason: key 44E21C9057CDBA0E FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 57CDBA0E put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Drip Drops Pullover Hoodie (Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Drip Drops Pullover Hoodie (Forest Green) on Jason: key 44E21C90AA41DEF9 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: AA41DEF9 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Drip Drops Pullover Hoodie (Forest Green)
+[INFO] [ViceHook] [Kerosene] wardrobe: Drip Drops Pullover Hoodie (Light Gray Heather Melange) on Jason: key 44E21C90BD9D85B0 FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: BD9D85B0 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Drip Drops Pullover Hoodie (Light Gray Heather Melange)
+[INFO] [ViceHook] [Kerosene] wardrobe: Flying Bravo Pullover Hoodie (Light Gray Heather Melange) on Jason: key 44E21C9057A79A9A FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 57A79A9A put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ZED_BankHeist] performance 41: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Flying Bravo Pullover Hoodie (Light Gray Heather Melange)
+[INFO] [ViceHook] [Kerosene] wardrobe: Heat Pullover Hoodie (Dark Brown) on Jason: key 44E21C90AA2E5D6A FF0F0401 gender 0, loaded in 0.93 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: AA2E5D6A put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Heat Pullover Hoodie (Dark Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Heat Pullover Hoodie (Gray Heather Melange) on Jason: key 44E21C90F31E0D49 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: F31E0D49 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Heat Pullover Hoodie (Gray Heather Melange)
+[INFO] [ViceHook] [Kerosene] wardrobe: Heat Pullover Hoodie (Ivory) on Jason: key 44E21C90ACBB6284 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: ACBB6284 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Heat Pullover Hoodie (Ivory)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: Heat Pullover Hoodie (Light Gray Heather Melange) on Jason: key 44E21C90E063E588 FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [hoodies], went into [hoodies], replaced [], look 17 -> 18 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: E063E588 put on over Cameo (SK)'s look (kept with it: 2 on, 0 off)
+[INFO] [ZED_BankHeist] performance 42: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.8 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes wait: a Kerosene job is running
+[INFO] [ViceHook] [Kerosene] wear look: Jason: the look built again as a whole: 18 pieces before, 18 after, 18 -> 18 components
+[INFO] [ViceHook] [Kerosene] Jason: Heat Pullover Hoodie (Light Gray Heather Melange)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit E063E588 (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes NOT written yet)
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 18 pieces, outfit 9D26590D
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit E063E588 left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ZED_BankHeist] performance 43: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.4 ms (main tick total), 38 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Black) on Jason: key 44E21C90614A7A58 FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 614A7A58 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Black & Green) on Jason: key 44E21C90CC94550E FF0F0401 gender 0, loaded in 0.79 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: CC94550E put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Black & Green)
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Tortoiseshell & Black) on Jason: key 44E21C90F232AD1B FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: F232AD1B put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Tortoiseshell & Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Tortoiseshell & Brown) on Jason: key 44E21C907AE331AD FF0F0401 gender 0, loaded in 0.80 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 7AE331AD put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Tortoiseshell & Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Classic Aviators (Gold & Purple) on Jason: key 44E21C90063F058E FF0F0401 gender 0, loaded in 0.96 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 063F058E put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Classic Aviators (Gold & Purple)
+[INFO] [ZED_BankHeist] performance 44: 10 calls to the game a frame, 8 saved (47 %), slowest part 0.5 ms (main tick total), 40 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes wait: a Kerosene job is running
+[INFO] [ViceHook] [Kerosene] wardrobe: took Browline Shades (Tortoiseshell & Brown) (7AE331AD) off Jason by its item: look 19 -> 19 components, unchanged
+[INFO] [ViceHook] [Kerosene] Jason: the game keeps Browline Shades (Tortoiseshell & Brown) on
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 19 pieces, outfit 9D26590D
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Tortoiseshell & Black) on Jason: key 44E21C90F232AD1B FF0F0401 gender 0, loaded in 0.72 s (0 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: F232AD1B put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Tortoiseshell & Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Browline Shades (Black & Green) on Jason: key 44E21C90CC94550E FF0F0401 gender 0, loaded in 0.69 s (0 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: CC94550E put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Browline Shades (Black & Green)
+[INFO] [ViceHook] [Kerosene] wardrobe: Classic Aviators (Gold & Purple) on Jason: key 44E21C90063F058E FF0F0401 gender 0, loaded in 0.73 s (0 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 063F058E put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Classic Aviators (Gold & Purple)
+[INFO] [ViceHook] [Kerosene] wardrobe: Classic Aviators (Silver & Brown) on Jason: key 44E21C9087018711 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 87018711 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Classic Aviators (Silver & Brown)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 45: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.4 ms (main tick total), 40 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Classic Aviators (Silver & Smoky) on Jason: key 44E21C907386601B FF0F0401 gender 0, loaded in 0.82 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 7386601B put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Classic Aviators (Silver & Smoky)
+[INFO] [ViceHook] [Kerosene] wardrobe: Curved Wrap Shades (Black) on Jason: key 44E21C904DE8A2C7 FF0F0401 gender 0, loaded in 0.95 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 4DE8A2C7 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Curved Wrap Shades (Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Curved Wrap Shades (Black & Orange) on Jason: key 44E21C904C299F49 FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 4C299F49 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Curved Wrap Shades (Black & Orange)
+[INFO] [ViceHook] [Kerosene] wardrobe: Fishing Shades (Yellow-Blue & Black) on Jason: key 44E21C900225C215 FF0F0401 gender 0, loaded in 0.95 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 0225C215 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Fishing Shades (Yellow-Blue & Black)
+[INFO] [ViceHook] [Kerosene] wardrobe: Flat Top Aviators (Magenta) on Jason: key 44E21C90054D9666 FF0F0401 gender 0, loaded in 0.96 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 054D9666 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Flat Top Aviators (Magenta)
+[INFO] [ViceHook] [Kerosene] wardrobe: Navigators (Gold & Brown) on Jason: key 44E21C9013445E47 FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 13445E47 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Navigators (Gold & Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Navigators (Platinum & Smoky) on Jason: key 44E21C906DF913A7 FF0F0401 gender 0, loaded in 0.84 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 6DF913A7 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Navigators (Platinum & Smoky)
+[INFO] [ZED_BankHeist] performance 46: 10 calls to the game a frame, 9 saved (50 %), slowest part 0.6 ms (main tick total), 41 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Navigators (Rose Gold & Brown) on Jason: key 44E21C90A74E8B90 FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: A74E8B90 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Navigators (Rose Gold & Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Pilot Aviators (Tortoiseshell & Yellow) on Jason: key 44E21C90DA2B891C FF0F0401 gender 0, loaded in 0.94 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: DA2B891C put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Pilot Aviators (Tortoiseshell & Yellow)
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (the lead you play is checked after a change, 0x4)
+[INFO] [ViceHook] [Kerosene] wardrobe: Raul's Sunglasses (Black & Smoky) on Jason: key 44E21C9059296F7A FF0F0401 gender 0, loaded in 0.82 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 59296F7A put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Raul's Sunglasses (Black & Smoky)
+[INFO] [ViceHook] [Kerosene] wardrobe: Raver Shades (Neon Green Refractive) on Jason: key 44E21C9092DC0D23 FF0F0401 gender 0, loaded in 0.95 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 92DC0D23 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Raver Shades (Neon Green Refractive)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Aviators (Black & Blue) on Jason: key 44E21C9042A35536 FF0F0401 gender 0, loaded in 0.96 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 42A35536 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Aviators (Black & Blue)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit 42A35536 (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes NOT written yet)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Shades (Clear Brown & Brown) on Jason: key 44E21C90E2E45B33 FF0F0401 gender 0, loaded in 0.95 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: E2E45B33 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Shades (Clear Brown & Brown)
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit 42A35536 left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Shades (Clear Blue & Brown) on Jason: key 44E21C90E0B83B9A FF0F0401 gender 0, loaded in 0.83 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: E0B83B9A put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Shades (Clear Blue & Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Shades (Bronze & Blue) on Jason: key 44E21C900F756065 FF0F0401 gender 0, loaded in 0.96 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 0F756065 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Shades (Bronze & Blue)
+[INFO] [ZED_BankHeist] performance 47: 10 calls to the game a frame, 9 saved (50 %), slowest part 0.6 ms (main tick total), 39 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Shades (Black & Blue) on Jason: key 44E21C90FCDEBB38 FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: FCDEBB38 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Shades (Black & Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Aviators (Gold & Green) on Jason: key 44E21C9077E9BFC2 FF0F0401 gender 0, loaded in 0.82 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 77E9BFC2 put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Aviators (Gold & Green)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ViceHook] [Kerosene] wardrobe: Rectangle Aviators (Black & Brown) on Jason: key 44E21C9065271A3D FF0F0401 gender 0, loaded in 0.86 s (1 requests), took off [shades], went into [shades], replaced [], look 18 -> 19 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 65271A3D put on over Cameo (SK)'s look (kept with it: 3 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: Rectangle Aviators (Black & Brown)
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 19 pieces, outfit 9D26590D
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 48: 10 calls to the game a frame, 9 saved (50 %), slowest part 0.4 ms (main tick total), 41 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] performance 49: 10 calls to the game a frame, 9 saved (50 %), slowest part 0.6 ms (main tick total), 41 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: VC Stylized Cap (White & Blue) on Jason: key 44E21C90422F937E FF0F0401 gender 0, loaded in 0.85 s (1 requests), took off [], went into [hats], replaced [], look 19 -> 20 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 422F937E put on over Cameo (SK)'s look (kept with it: 4 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: VC Stylized Cap (White & Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 20 pieces, outfit 9D26590D
+[INFO] [ZED_BankHeist] performance 50: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.6 ms (main tick total), 44 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 51: 10 calls to the game a frame, 8 saved (46 %), slowest part 0.4 ms (main tick total), 45 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ZED_BankHeist] performance 52: 10 calls to the game a frame, 9 saved (48 %), slowest part 0.6 ms (main tick total), 47 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit 422F937E (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit 422F937E left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ZED_BankHeist] performance 53: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.8 ms (main tick total), 41 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 54: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 55: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 50 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 56: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.2 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 1.00
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: D W; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.71 0.71
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, S held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: D S; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.71 -0.71
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: W; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick 0.00 1.00
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, W held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: A W; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick -0.71 0.71
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, A held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: A; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick -1.00 0.00
+[INFO] [ZED_BankHeist] performance 57: 10 calls to the game a frame, 9 saved (46 %), slowest part 0.3 ms (main tick total), 43 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] keyboard check (menu open, A held): the layer's GetAsyncKeyState says down; Windows' (through ViceHook) down; the game's keyboard reading: A; the game's pad: buttons 0x0000, LT 0.00, RT 0.00, left stick -1.00 0.00
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] notice: Your inventory of this mod is empty now.
+[INFO] [ZED_BankHeist] settings: inventory deleted from the menu: the drill, 8 charges, 0 breaching charges and cards
+[INFO] [ZED_BankHeist] pickup: the drill is in Renzu's trunk, at -1208.05, 89.13, 0.37
+[INFO] [ZED_BankHeist] performance 58: 10 calls to the game a frame, 11 saved (52 %), slowest part 2.9 ms (main tick total), 52 frames a second, memory at most 6.9 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 180, dropped at most 0
+[INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 28422 (PH_R_Hand) -> -1
+[INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 57005 (SKEL_R_Hand) -> -1
+[INFO] [ZED_BankHeist] hand drill: BY_NAME PH_R_Hand -> 371
+[INFO] [ZED_BankHeist] hand drill: BY_NAME SKEL_R_Hand -> 327
+[INFO] [ZED_BankHeist] pickup: up to the desk without a pause, 0.0 s, 0.17 m before the spot, -6 degrees to turn
+[INFO] [ZED_BankHeist] hands: carrying something = false, filled carry slots = 0
+[INFO] [ZED_BankHeist] animation: the hand is read with 10 degrees of error
+[INFO] [ZED_BankHeist] pickup: enter_back_rf played naturally, 0.9 s, on to the next at 0.64
+[INFO] [ZED_BankHeist] pickup: drill swapped (table -> hand) at 0.05 of exit_front, hand 0.52 m away, closest 0.50 m
+[INFO] [ZED_BankHeist] pickup: exit_front played naturally, 0.7 s, on to the next at 0.27
+[INFO] [ZED_BankHeist] pickup: drill put away at 0.51 of putaway
+[INFO] [ZED_BankHeist] pickup: putaway played naturally, 1.2 s, on to the next at 0.71
+[INFO] [ZED_BankHeist] pickup: the drill went into the bag (natural pickup)
+[INFO] [ZED_BankHeist] item message: Bank drill added.
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: Jason's held outfit 422F937E (made for their look) out of the save while it's written
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Jason's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] failsafe: the save is written: Jason's held outfit 422F937E left (the game holds another one now)
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ZED_BankHeist] performance 59: 11 calls to the game a frame, 10 saved (47 %), slowest part 0.3 ms (main tick total), 50 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 1.4 s after the button
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 288, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.52, is 0.55, it follows
+[INFO] [ZED_BankHeist] performance 60: 10 calls to the game a frame, 10 saved (48 %), slowest part 0.7 ms (main tick total), 49 frames a second, memory at most 6.9 of 16 MB
+[INFO] [ViceHook] [Kerosene] menu open but ViceHook's overlay isn't showing: game window 00000000007C0908 (class sgaWindowClass, 1549x886, style 0x14CF0000), overlay exists, drawn over window 00000000007C0908. Use the ViceHook.dll from the latest Kerosene download (its log has an "overlay: ready" line); with it, the overlay: lines above say why the menu is hidden.
+[INFO] [ViceHook] [Kerosene] looks: model 4654 (record E7ACB5080, filed under AE2449EF): 128 looks
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 61: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.5 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] [ViceHook] [Kerosene] wardrobe: B&G Ark Royal Ashore (Steel Blue) on Jason: key 44E21C90484BB7DB FF0F0401 gender 0, loaded in 0.87 s (1 requests), took off [], went into [watches], replaced [], look 20 -> 21 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: 484BB7DB put on over Cameo (SK)'s look (kept with it: 5 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: B&G Ark Royal Ashore (Steel Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 21 pieces, outfit 9D26590D
+[INFO] [ZED_BankHeist] performance 62: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.6 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason changed (a Wardrobe change): kept for the save once it settles
+[INFO] [ViceHook] [Kerosene] wardrobe: B&G Ark Royal Quantum (Titanium & Blue) on Jason: key 44E21C90A7C2BD02 FF0F0401 gender 0, loaded in 0.91 s (1 requests), took off [watches], went into [watches], replaced [], look 20 -> 21 components, changed
+[INFO] [ViceHook] [Kerosene] wear look: Jason: A7C2BD02 put on over Cameo (SK)'s look (kept with it: 5 on, 0 off)
+[INFO] [ViceHook] [Kerosene] Jason: B&G Ark Royal Quantum (Titanium & Blue)
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's changes written for the save (settled)
+[INFO] [ViceHook] [Kerosene] wardrobe: look kept as the outfits the game holds for Jason: outfit 9D26590D, filled 1 / 1, kept 1 / 1, last step 9
+[INFO] [ViceHook] [Kerosene] wardrobe: Jason's look kept for the save (write 1): it held, 21 pieces, outfit 9D26590D
+[INFO] [ZED_BankHeist] Renzu: she pressed attack (control 215BD5F2) 0.18 m from his car, but no punch followed
+[INFO] [ZED_BankHeist] performance 63: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.5 ms (main tick total), 54 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: she fires, 5.8 m away, aimed at his car: true
+[INFO] [ZED_BankHeist] Renzu: she shot at him (shot), he gets out after 1.5 s and comes after 5.2 s
+[INFO] [ZED_BankHeist] voice: RENZU_TANGINANETOAH.wav from 5.7 m away, full within 3.0 m, nothing from 45.0 m on, camera known: true
+[INFO] [ZED_BankHeist] Renzu: says "Tangina neto ah" (shot, 1 of 2), sound: true, subtitle: 21
+[WARN] perf hitch: severe 31270us top vise-luau 31200us, vise-menu 35us, vise-compat-vicehook 30us
+[INFO] [ZED_BankHeist] voice: RENZU_AYGAGO.wav from 8.2 m away, full within 3.0 m, nothing from 45.0 m on, camera known: true
+[INFO] [ZED_BankHeist] Renzu: says "Ay gago..." (shot, 2 of 2), sound: true, subtitle: 22
+[INFO] [ZED_BankHeist] Renzu: now he comes after her
+[INFO] [ZED_BankHeist] performance 64: 12 calls to the game a frame, 10 saved (46 %), slowest part 0.3 ms (main tick total), 42 frames a second, memory at most 6.8 of 16 MB
 [INFO] [ZED_BankHeist] Renzu: his punch landed, she is dead
