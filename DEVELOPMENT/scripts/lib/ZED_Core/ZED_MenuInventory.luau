@@ -132,7 +132,7 @@ return function(page: any): ()
 		end
 	end)
 	twice("reset_missions", "Reset mission progress", "Select again to RESET the missions",
-		"Starts over: the first mission has to be done again and the big bank is open again. What you carry stays; a breaching charge still waiting for you is gone.", function()
+		"Starts over: the vault kit lies in Renzu's trunk again, he writes to you again, the first mission has to be done again and the big bank is open again. A breaching charge still waiting for you is gone.", function()
 			local C, K = Core.SLOW.charge_shop, Shop.KIT
 			if not C then
 				Notice.show("first_no_big")
@@ -142,12 +142,11 @@ return function(page: any): ()
 				Notice.show("reset_later")
 				return
 			end
-			if not K.drill then
-				K.texted = false -- from his very first message on
-				Shop.save_kit()
-			end
+			-- HIS MESSAGES COME AGAIN (reported by the owner, build .293: with the drill in her bag nothing popped up, the first message is only for somebody who has none)
+			local had = K.drill
+			local writes = Shop.start_over(5.0)
 			Notice.show("missions_reset")
-			if LOGS then Core.log("settings: mission progress reset from the menu, she has the drill: " .. tostring(K.drill)) end
+			if LOGS then Core.log("settings: mission progress reset from the menu, she had the drill: " .. tostring(had) .. ", he writes again: " .. tostring(writes)) end
 		end)
 	twice("delete_all", "Delete my whole inventory", "Select again to DELETE everything",
 		"The drill, all drill charges, breaching charges and bank key cards. Your missions stay done.", function()

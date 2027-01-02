@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 294 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 295 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -80,7 +80,7 @@ Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](ht
 
    Rather keep a file but switch it off? Set `Debug.on = false` or `Logs.on = false` at the top of it.
 
-**Only empty your inventory?** In the mod's menu, under *Inventory*, select **Delete my whole inventory** twice. Your missions stay done. **Only play the missions again?** Select **Reset mission progress** twice there; you keep what you carry.
+**Only empty your inventory?** In the mod's menu, under *Inventory*, select **Delete my whole inventory** twice. Your missions stay done. **Only play the missions again?** Select **Reset mission progress** twice there: Renzu writes to you again and the vault kit lies in his trunk again; your other drill charges stay.
 
 **Start over from zero?** Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
 
@@ -223,7 +223,8 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `shop_keys_only` | true | While the shop's menu is open, its keys do nothing in the game (no phone on 1) |
 | `shop_in_trunk` | true | The drill, the shop and the breaching charge are in Renzu's trunk; false = at Yasmani's counter |
 | `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
-| `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch kills; his trunk can be opened |
+| `renzu_blip` / `renzu_blip_size` | true / 1.0 | His icon on the map, and on the minimap when you are near; how big it is (0.5 to 2) |
+| `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch that lands kills, one you dodge does not; his trunk can be opened |
 | `renzu_lines` | 2 rows | One row for each voice line: its scenario, recording, subtitle, length, volume, how far you hear it (`near` = full, `far` = nothing any more), `delay` before it, and when he gets out (`get_out`) and comes after you (`chase`), counted from that line |
 | `renzu_native_voice` | false | The voice the game itself gives him; false = he only says the lines in `renzu_lines` |
 | `renzu_name_color` | "~r~" | His name in the subtitle: "~r~" = red, "" = white |

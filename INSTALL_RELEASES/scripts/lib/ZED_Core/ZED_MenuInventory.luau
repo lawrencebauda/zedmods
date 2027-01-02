@@ -66,7 +66,7 @@ return function(page: any): ()
 		end
 	end)
 	twice("reset_missions", "Reset mission progress", "Select again to RESET the missions",
-		"Starts over: the first mission has to be done again and the big bank is open again. What you carry stays; a breaching charge still waiting for you is gone.", function()
+		"Starts over: the vault kit lies in Renzu's trunk again, he writes to you again, the first mission has to be done again and the big bank is open again. A breaching charge still waiting for you is gone.", function()
 			local C, K = Core.SLOW.charge_shop, Shop.KIT
 			if not C then
 				Notice.show("first_no_big")
@@ -76,10 +76,8 @@ return function(page: any): ()
 				Notice.show("reset_later")
 				return
 			end
-			if not K.drill then
-				K.texted = false
-				Shop.save_kit()
-			end
+
+			local writes = Shop.start_over(5.0)
 			Notice.show("missions_reset")
 
 		end)

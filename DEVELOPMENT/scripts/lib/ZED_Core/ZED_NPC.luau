@@ -2062,6 +2062,7 @@ function NPC.renzu_drop(why: string): ()
 	if Z.car and why ~= "" then if LOGS then log_("Renzu: taken away, " .. why) end end
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
+	Z.health, Z.hurt, Z.mark_t = nil, nil, nil
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
 	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
@@ -2594,6 +2595,7 @@ function STEP.provoked(Z: any, L: any, dt: number, d: number, her: any): ()
 	if Z.t > 0 then return end
 	Z.state, Z.t, Z.order, Z.gone = "out", 0.0, 0.0, 0.0
 	rz("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", her) -- only a punch from now on counts
+	Z.health, Z.hurt, Z.mark_t, Z.missed = nil, nil, nil, 0
 	rz("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", Z.car, 1) -- or he could not get out; she still cannot get in
 	nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
 	NPC.brave(Z.ped)
@@ -2618,6 +2620,30 @@ function STEP.stares(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.state, Z.t = "fight", 0.0
 	renzu_attack(Z, her)
 end
+-- DID HIS PUNCH LAND? (reported by the owner, build .294: she got out of the way and was dead all the same.) The game's "she was damaged by him" alone is no hit: a brush of his arm sets it too and
+-- costs no health (measured in the game by Kerosene, sandbox.cpp, Super Punch: on the frame a punch lands, the health drops and the mark turns on). So both have to come together, within a quarter of a
+-- second. A mark without lost health is wiped, or it would make the next scratch from anybody else deadly. Gives the health it cost her, or nil.
+local TOGETHER = 0.25
+local function renzu_landed(Z: any, her: any, apart: number, dt: number): number?
+	local now = tonumber(rz("ENTITY::GET_ENTITY_HEALTH", "h->i32", her))
+	if not now then return nil end
+	local lost = Z.health and Z.health - now or 0
+	Z.health = now
+	if lost > 0 then Z.hurt = { t = TOGETHER, n = lost } elseif Z.hurt then
+		Z.hurt.t -= dt
+		if Z.hurt.t <= 0 then Z.hurt = nil end
+	end
+	if rz("0xEEBC537984918413", "h,h,b,b->b", her, Z.ped, true, false) ~= true then Z.mark_t = nil return nil end -- ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY
+	if Z.hurt and apart < 3.0 then return Z.hurt.n end
+	Z.mark_t = (Z.mark_t or 0.0) + dt
+	if Z.mark_t > TOGETHER then
+		Z.mark_t = nil
+		rz("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", her)
+		Z.missed = (Z.missed or 0) + 1
+		if Z.missed <= 6 then if LOGS then log_(string.format("Renzu: his punch did not land, she lost no health (%.2f m away)", apart)) end end
+	end
+	return nil
+end
 function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t += dt
 	if her_dead(her) then
@@ -2627,8 +2653,9 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 		local hx, hy, hz = nat(N.GET_ENTITY_COORDS, Z.ped, true)
 		local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
 		local apart = type(hx) == "number" and type(x) == "number" and dist(x, y, z, hx, hy, hz) or 0.0
-		if CFG.renzu_one_punch ~= false and apart < 3.0 and rz("0xEEBC537984918413", "h,h,b,b->b", her, Z.ped, true, false) == true then -- ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY
-			if LOGS then log_("Renzu: his punch landed, she is dead") end
+		local cost = CFG.renzu_one_punch ~= false and renzu_landed(Z, her, apart, dt) or nil
+		if cost then
+			if LOGS then log_(string.format("Renzu: his punch landed (%d health, %.2f m away), she is dead", cost, apart)) end
 			rz("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", her, 0, Z.ped, false, false)
 			NPC.renzu_say(Z, "killed")
 			return
@@ -2888,5 +2915,75 @@ function NPC.renzu_tick(dt: number): ()
 	end
 end
 Core.each_frame(NPC.renzu_tick)
+
+-- HIS ICON ON THE MINIMAP AND THE MAP (wished by the owner, build .295): the owner's picture as a map icon of the game, at his parked car. Always there, also while he himself is not (he is only
+-- put there when she is near). Made like the icons of the officers (ZED_DeathSquad.luau): VISE's sprite_add and style_add, then a blip of the game at the place. What it is not its own it takes
+-- from its parent style: BLIP_STYLE_PLAYER_MARKER shows on the map and, up to about 300 m away, on the minimap, and does not stick to the minimap's edge (VISE, blips-and-cash, seen on screen);
+-- if the game does not take it, the safehouse style (VISE, docs/ui/map.md, seen on the map and the radar).
+local MARK = { t = 0.0, n = 0, lost = 0, parents = { 0x25ED0947, 0xFA79D23F }, image = "ZED_Images/renzu_blip.png" } :: any
+NPC.RENZU.mark = MARK
+local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands at his place
+	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
+	return ok and type(x) == "number" and math.abs(x - NPC.RENZU.at.x) < 3.0 and math.abs(y - NPC.RENZU.at.y) < 3.0
+end
+function NPC.renzu_mark_drop(): ()
+	if not MARK.id then return end
+	if mark_there() then DeathSquad.blip_away(MARK.id) end
+	if LOGS then log_("Renzu: his map icon " .. MARK.id .. " is taken away") end
+	MARK.id, MARK.lost = nil, 0
+end
+local function mark_style(): number?
+	local size = math.clamp(tonumber(CFG.renzu_blip_size) or 1.0, 0.5, 2.0)
+	if MARK.style and MARK.size == size then return MARK.style end
+	local ok, sprite, why = pcall(function() return (vise :: any).gameui.map.sprite_add("zed_renzu", { image = MARK.image, frame = "none" }) end)
+	if not ok or type(sprite) ~= "number" or sprite <= 0 then
+		if LOGS then log_("Renzu: " .. MARK.image .. " cannot be a map icon (" .. tostring(if ok then why else sprite) .. ")") end
+		return nil
+	end
+	for _, parent in MARK.parents do
+		local ok2, style, why2 = pcall(function() return (vise :: any).gameui.map.style_add("zed_renzu", { parent = parent, sprite = sprite, sprite_color = 0xFFFFFF, size = size }) end)
+		if ok2 and type(style) == "number" and style > 0 then
+			MARK.style, MARK.size = style, size
+			if LOGS then log_(string.format("Renzu: %s is his map icon, like the game's style %08X, size %.2f", MARK.image, parent, size)) end
+			return style
+		end
+		if LOGS then log_(string.format("Renzu: no map style like %08X with the picture (%s)", parent, tostring(if ok2 then why2 else style))) end
+	end
+	return nil
+end
+function NPC.renzu_mark(dt: number): ()
+	MARK.t -= dt
+	if MARK.t > 0 then return end
+	MARK.t = 1.0
+	if not vise.native.available() then return end
+	if CFG.renzu == false or CFG.renzu_blip == false then NPC.renzu_mark_drop() return end
+	if not player() then return end
+	if MARK.id then
+		if mark_there() then MARK.lost = 0 return end
+		MARK.lost += 1
+		if MARK.lost < 3 then return end -- while the game loads it may not answer
+		if LOGS then log_("Renzu: the game took his map icon " .. MARK.id .. " away") end
+		MARK.id, MARK.lost = nil, 0
+	end
+	if MARK.n >= 5 then return end -- five tries without one: not on this game or VISE
+	local style, at = mark_style(), NPC.RENZU.at
+	local ok, id = false, nil :: any
+	if style then ok, id = pcall(vise.native.call, DeathSquad.N_BLIP_ADD_FOR_COORDS[1], DeathSquad.N_BLIP_ADD_FOR_COORDS[2], style, at.x, at.y, at.z) end
+	if not ok or type(id) ~= "number" or id <= 0 then
+		MARK.n += 1
+		MARK.t = 5.0
+		if LOGS then log_("Renzu: no map icon (try " .. MARK.n .. "): " .. tostring(id)) end
+		return
+	end
+	MARK.id, MARK.n = id, 0
+	DeathSquad.going_blips[id] = nil -- the game gives numbers out again
+	if MARK.key == nil then -- his name on the map
+		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
+		MARK.key = if okk and type(key) == "number" then key else 0
+	end
+	if MARK.key ~= 0 then pcall(vise.native.call, "MAP::_BLIP_SET_TEXT_BY_HASH", "i32,u32->", id, MARK.key) end
+	if LOGS then log_("Renzu: map icon " .. id .. " is on") end
+end
+Core.each_frame(NPC.renzu_mark)
 
 return NPC

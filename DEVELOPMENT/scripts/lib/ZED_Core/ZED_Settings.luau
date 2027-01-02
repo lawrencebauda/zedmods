@@ -358,8 +358,10 @@ return {
 	-- ========================================================================
 	civilians = {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
+		renzu_blip = true, -- his icon on the map, and on the minimap when you are within about 300 m; false = none
+		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
-		renzu_one_punch = true, -- one punch of his that lands kills you; false = only as much as the game gives it
+		renzu_one_punch = true, -- one punch of his that lands (costs you health) kills you, one you get away from does not; false = only as much as the game gives it
 		renzu_voice = false, -- true = he says his lines (renzu_lines) with a subtitle; false = he says nothing, but gets out and comes after you at the same moments
 		renzu_native_voice = false, -- the voice the game itself gives him (greetings, curses, groans); false = off, he only says the lines in renzu_lines
 		renzu_voice_volume = 1.0, -- how loud all of his lines are, 0 to 4; each line has a volume of its own in renzu_lines

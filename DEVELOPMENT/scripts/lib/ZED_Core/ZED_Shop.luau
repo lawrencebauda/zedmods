@@ -880,6 +880,20 @@ local function she_plays(dt: number): boolean
 	P.on = true
 	return true
 end
+-- everything from his first message on, as in a new game (menu, "Reset mission progress"): the kit lies in the trunk again, and he writes again after these seconds
+function Shop.start_over(seconds: number): boolean
+	if SLOW.entered then -- the two notices for the first time in a bank (ZED_BankState.luau)
+		pcall(vise.storage.set, "bank_enter", "")
+		SLOW.entered.done, SLOW.entered.words, SLOW.entered.t = nil, nil, 0.0
+	end
+	if not CFG.kit_required then return false end
+	SLOW.history = {} -- or an older save would bring the drill back, and his message would not come (ZED_BankState.luau)
+	YAS.take_back()
+	KIT.texted = false
+	KIT_T = math.max(0.0, CFG.yasmani_text_after - seconds)
+	Shop.save_kit()
+	return true
+end
 local function kit_text_tick(dt: number): ()
 	if not CFG.kit_required then return end
 	if not KIT.texted and not KIT.drill and (not CFG.kit_after_story or STORY.past(dt)) then

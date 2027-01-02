@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.294: Renzu writes the messages, in a bubble like Jason's; the keys of his shop do nothing in the game") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.295: Renzu has his own map icon, only a punch that lands kills, his messages come again after a mission reset") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -1210,6 +1210,7 @@ Shop.load_kit()
 Drilling.load_drill_fit()
 vise.on_unload(function(reason)
 	pcall(DeathSquad.icons_clear)
+	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_mark_drop) end
 	if vise.native.available() then pcall(require("ZED_Core/ZED_NPC").renzu_drop, "script unloaded") end
 	if vise.native.available() then pcall(function() local NPC = require("ZED_Core/ZED_NPC") NPC.renzu_reserve(NPC.RENZU, true) end) end -- the game may park there again
 	if BIG.ready then pcall(BIG.unload) end
