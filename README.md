@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 287 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 288 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -100,9 +100,9 @@ Keep `scripts/.data/ZED_Bank.json`, that is your progress.
 ## How to play
 
 ### 1. Get the drill
-You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character he writes to you. Take the drill from his desk. It comes with 2 charges, and every vault costs one.
+You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character he writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
 
-**Charges** are sold by **Renzu**, outside by his black Thrax: open the trunk (it is in the front of the car), then check out the shop. A breaching charge you buy there waits for you on Yasmani's counter.
+**Charges** are sold out of the same trunk: open it, then check out the shop. A breaching charge you buy there waits for you on Yasmani's counter.
 
 | From Renzu's trunk | Price |
 | :--- | :--- |
@@ -177,7 +177,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 | :--- | :--- | :--- |
 | Yasmani's desk, security PC | E | Y |
 | Renzu's trunk, open and close | F | Y |
-| The shop in the open trunk | E | D-pad right |
+| In the open trunk: take the drill, the shop | E | D-pad right |
 | Drill (hold) | F | Y |
 | Stop drilling | X, Backspace, or move | B |
 | Deploy a spike strip (in a stolen TRU cruiser) | B | set `pad_spikes` |
@@ -218,7 +218,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `big_star_cap` / `big_star_cap_minutes` | 5 / 30 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
 | `player_car_grip` | 0.8 | Your car in a chase is pressed onto the road so that it does not drift. 0 = off, up to 2 |
 | `cruiser_stolen_speed` / `cruiser_stolen_pull` | 288 / 1.1 | A cruiser you steal drives about like Andrew Node's Thrax: top speed in km/h and extra pull. Speed 0 = the game's own for this car |
-| `shop_in_trunk` | true | Charges are sold out of Renzu's open trunk; false = at Yasmani's counter |
+| `shop_in_trunk` | true | The drill and the charges are in Renzu's trunk; false = at Yasmani's counter |
 | `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
 | `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch kills; his trunk can be opened |
 | `renzu_lines` | 2 rows | One row for each voice line: its scenario, recording, subtitle, length, volume, `delay` before it, and when he gets out (`get_out`) and comes after you (`chase`), counted from that line |

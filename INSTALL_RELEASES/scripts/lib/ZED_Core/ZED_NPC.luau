@@ -1903,7 +1903,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
-	Z.counter, Z.left = nil, nil
+	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 
@@ -2550,7 +2550,7 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 		return
 	end
 	Z.lid = best.door
-	if Z.moves then CustomPrompt.drop("renzu_trunk") return end
+	if Z.moves or require("ZED_Core/ZED_Shop").YAS.busy then CustomPrompt.drop("renzu_trunk") return end
 	local open = lid_ratio(Z, best.door) > 0.3
 
 	local Shop = require("ZED_Core/ZED_Shop")
@@ -2571,6 +2571,19 @@ function NPC.renzu_move_lid(Z: any, best: any, up: boolean, alone: boolean?): ()
 		done = function(ok: boolean) if not M.go and Z.moves == M then Z.moves = nil end end })
 end
 
+function NPC.renzu_kit(): any
+	local Z = NPC.RENZU
+	if not Z.settled or not Z.spot or not there(Z.car) then return nil end
+	local p, k = Z.spot, 1.86 + 0.57
+	if not Z.kit or Z.kit.from ~= p.z then
+		Z.kit = { x = p.x - math.sin(Z.at.h) * k, y = p.y + math.cos(Z.at.h) * k, z = p.z + 0.64, h = (Z.at.h + math.pi) % (2 * math.pi), floor = p.z + 0.17, from = p.z }
+	end
+	return Z.kit
+end
+function NPC.renzu_ajar(): boolean
+	local Z = NPC.RENZU
+	return Z.moves ~= nil or there(Z.car) and lid_ratio(Z, Z.lids and Z.lids[5] and 5 or 4) > 0.03
+end
 function NPC.renzu_sells(): boolean return CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false end
 local function renzu_lid_alone(Z: any, d: number, dt: number): ()
 	Z.left = d > 6.0 and (Z.left or 0.0) + dt or 0.0

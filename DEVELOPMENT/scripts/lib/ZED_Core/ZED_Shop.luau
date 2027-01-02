@@ -403,6 +403,7 @@ end
 local COUNTER = { ent = nil :: any, twin = nil :: any, kit = false, retry = 0.0, base = nil :: any,
 	fit = { fwd = 0.57, side = -0.04, up = -0.13, yaw = 75, pitch = -270, roll = 0 } }
 local PICK_SPOT: any = { x = -1220.5557, y = 84.1378, z = 1.0563, h = 3.3055 }
+local DESK = table.clone(PICK_SPOT) -- his counter; PICK_SPOT is where the drill lies just now: there, or in Renzu's trunk
 local function pickup_snap(ped): ()
 	if not PICK_SPOT then return end
 	nat(N.SET_COORDS, ped, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z, false, false, false, 0.0)
@@ -417,6 +418,7 @@ local function twin_make(frames: number): () -- without it she takes the one fro
 	local h = COUNTER.twin
 	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
 	COUNTER.twin = nil
+	if COUNTER.low then return end -- out of the trunk it comes up into her hand, it does not change over
 	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
 	if not COUNTER.twin then if LOGS then log_("pickup: no second drill for her hand, she takes the one from the counter") end end
 end
@@ -426,6 +428,22 @@ local function counter_remove(): ()
 	COUNTER.ent = nil
 	COUNTER.kit = false
 	SLOW.kill(h)
+end
+-- WHERE THE DRILL LIES (wished by the owner, build .288): at = { x, y, z, h, floor } = where she stands for it in front of Renzu's trunk, which way she looks, how high the floor of the trunk is;
+-- nil = on Yasmani's counter. The table stays the same one, everybody who has it sees the new place. Its lowest point is its own middle (log: "drill low 0"), so it lies exactly on that floor.
+function Shop.lies(at: any): ()
+	local to, p = at or DESK, PICK_SPOT
+	if p.x == to.x and p.y == to.y and p.z == to.z and COUNTER.low == (at ~= nil) then return end
+	if COUNTER.ent or COUNTER.twin then counter_remove() end
+	p.x, p.y, p.z, p.h = to.x, to.y, to.z, to.h
+	COUNTER.low, COUNTER.base, COUNTER.fails, COUNTER.seen = at ~= nil, nil, 0, nil
+	COUNTER.up = at and at.floor - at.z or nil
+end
+function Shop.lid(open: boolean): () -- under a shut lid it is not drawn: nothing of it can stick out
+	if not COUNTER.ent then COUNTER.seen = nil return end
+	if COUNTER.seen == open then return end
+	COUNTER.seen = open
+	Props.show(COUNTER.ent, open)
 end
 local function counter_pose(ped): ()
 	local h = COUNTER.ent
@@ -438,7 +456,7 @@ local function counter_pose(ped): ()
 	local f = COUNTER.fit
 	local fx, fy = -math.sin(b.h), math.cos(b.h)
 	local rx, ry = math.cos(b.h), math.sin(b.h)
-	nat(N.SET_COORDS, h, b.x + fx * f.fwd + rx * f.side, b.y + fy * f.fwd + ry * f.side, b.z + f.up, false, false, false, 0.0)
+	nat(N.SET_COORDS, h, b.x + fx * f.fwd + rx * f.side, b.y + fy * f.fwd + ry * f.side, b.z + (COUNTER.up or f.up), false, false, false, 0.0)
 	nat(N.SET_ROT, h, math.rad(f.pitch), math.rad(f.roll), b.h + math.rad(f.yaw), 2, false)
 end
 local function drills_sweep(x: number, y: number, z: number, r: number): number
@@ -487,7 +505,7 @@ COUNTER.spawn = function(ped): boolean
 			Props.hold(h, true)
 			counter_pose(ped)
 			twin_make(45)
-			if LOGS then log_("pickup: the drill is on Yasmani's counter") end
+			if LOGS then log_(COUNTER.low and string.format("pickup: the drill is in Renzu's trunk, at %.2f, %.2f, %.2f", nat(N.GET_ENTITY_COORDS, h, true)) or "pickup: the drill is on Yasmani's counter") end
 			return true
 		end
 	end
@@ -499,7 +517,7 @@ end
 local LIES = { key = Props.KEY.charge, fwd = 0.57, side = -0.04, pitch = -90, up = nil :: number?, ent = nil :: any, t = 0.0, fails = 0,
 	old = nil :: any, step = "load" }
 function Shop.charge_on_desk(want: boolean, dt: number): ()
-	local L, p = LIES, PICK_SPOT
+	local L, p = LIES, DESK
 	if L.ent and not (vise.native.handle_valid(L.ent) and nat(N.ENTITY_EXISTS, L.ent) == true) then L.ent, L.step = nil, "load" end
 	if not want or not p then
 		if L.ent then
@@ -827,6 +845,7 @@ Shop.COUNTER = COUNTER
 Shop.HAND = HAND
 Shop.STORY = STORY
 Shop.PICK_SPOT = PICK_SPOT
+Shop.DESK = DESK
 Shop.anim_once = anim_once
 Shop.counter_remove = counter_remove
 Shop.hand_remove = hand_remove

@@ -2064,7 +2064,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.car, Z.ped, Z.req, Z.coll, Z.try, Z.state, Z.t, Z.n, Z.rest = nil, nil, nil, nil, nil, "none", 0.0, 0, 5.0
 	Z.spot, Z.dress, Z.work, Z.version = nil, nil, nil, nil
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
-	Z.counter, Z.left = nil, nil
+	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm = nil, nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
@@ -2731,7 +2731,7 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 		return
 	end
 	Z.lid = best.door
-	if Z.moves then CustomPrompt.drop("renzu_trunk") return end
+	if Z.moves or require("ZED_Core/ZED_Shop").YAS.busy then CustomPrompt.drop("renzu_trunk") return end -- busy: she takes the drill out, the lid stays up
 	local open = lid_ratio(Z, best.door) > 0.3
 	-- THE SHOP IS IN HIS TRUNK (wished by the owner, build .286): ZED_DLC.luau shows its prompt and opens the list, as long as this stands here.
 	-- THE KEYS (reported by the owner, build .286: the shop opened when the trunk was to be closed): the key that opens the trunk always closes it again, also while the list is open, which then goes away.
@@ -2755,6 +2755,21 @@ function NPC.renzu_move_lid(Z: any, best: any, up: boolean, alone: boolean?): ()
 end
 -- ON ITS WHEELS (reported by the owner, build .273: the tires stuck in the asphalt). The car was held still before its springs had carried it once. So it is let go for a moment, brake on, as soon as the
 -- road around it is loaded, and held again where it comes to rest. Falls it, it goes back.
+-- WHERE THE DRILL LIES IN HIS TRUNK. Measured in the game along the middle of the car (recording of build .286, AIM of the ESP): front 2.29 m before its middle, edge of the trunk 0.26 m above the car's
+-- own point, floor 0.16 m, back wall 1.54 m before the middle. So the drill lies 1.86 m before it, and she stands 0.57 m from it like at Yasmani's counter (the clips are made for that).
+function NPC.renzu_kit(): any -- nil = his car does not stand there yet
+	local Z = NPC.RENZU
+	if not Z.settled or not Z.spot or not there(Z.car) then return nil end
+	local p, k = Z.spot, 1.86 + 0.57
+	if not Z.kit or Z.kit.from ~= p.z then
+		Z.kit = { x = p.x - math.sin(Z.at.h) * k, y = p.y + math.cos(Z.at.h) * k, z = p.z + 0.64, h = (Z.at.h + math.pi) % (2 * math.pi), floor = p.z + 0.17, from = p.z }
+	end
+	return Z.kit
+end
+function NPC.renzu_ajar(): boolean -- his trunk is not shut
+	local Z = NPC.RENZU
+	return Z.moves ~= nil or there(Z.car) and lid_ratio(Z, Z.lids and Z.lids[5] and 5 or 4) > 0.03
+end
 function NPC.renzu_sells(): boolean return CFG.shop_in_trunk ~= false and CFG.renzu ~= false and CFG.renzu_trunk ~= false end
 local function renzu_lid_alone(Z: any, d: number, dt: number): () -- she left it open and is gone
 	Z.left = d > 6.0 and (Z.left or 0.0) + dt or 0.0

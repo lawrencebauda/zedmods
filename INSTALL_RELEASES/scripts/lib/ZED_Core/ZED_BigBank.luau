@@ -434,7 +434,7 @@ local function later(here: boolean, closed: boolean, ped: any, x: number, y: num
 end
 
 local function counter(x: number, y: number, z: number, dt: number): ()
-	local shop, desk = Shop.SHOP, Shop.PICK_SPOT
+	local shop, desk = Shop.SHOP, Shop.DESK
 	local at_him = type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 	if KIT.soon and KIT.big ~= true and KIT.drill and at_him then SLOW.breach_ready(true) end
 	local waits = (tonumber(KIT.order) or 0) > 0 and KIT.drill == true

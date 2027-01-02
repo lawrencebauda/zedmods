@@ -121,6 +121,7 @@ local LOOK = {
 local TEXT = {
 	-- Yasmani
 	shop_title = "YASMANI",
+	shop_title_trunk = "RENZU", -- the same list out of his trunk
 	shop_have = "YOU HAVE %d CHARGES",
 	shop_row = "%d DRILL CHARGES",
 	shop_breach = "BREACHING CHARGE",
@@ -1247,7 +1248,7 @@ if UI then
 			return kw
 		end
 		Draw.round_rect(x, y, w, h, 12, fa(LOOK.shop_back))
-		word(TEXT.shop_title, x + edge + 2, y + 33, 20, "condensed", white, "left", 1.4)
+		word(YAS.trunk and TEXT.shop_title_trunk or TEXT.shop_title, x + edge + 2, y + 33, 20, "condensed", white, "left", 1.4)
 		word(string.format(TEXT.shop_have, YAS.have or 0), x + w - edge - 2, y + 33, 12, "heavy", dim, "right", 0.8)
 		Draw.rect(x + edge, y + 54, w - edge * 2, 2, fa({ 255, 255, 255, 0.12 }))
 		Draw.rect(x + edge, y + 54, 46, 2, accent)

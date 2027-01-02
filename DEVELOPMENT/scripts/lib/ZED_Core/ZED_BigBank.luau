@@ -475,13 +475,13 @@ local function later(here: boolean, closed: boolean, ped: any, x: number, y: num
 end
 -- The breaching charge on Yasmani's counter, more than a kilometre from the bank.
 local function counter(x: number, y: number, z: number, dt: number): ()
-	local shop, desk = Shop.SHOP, Shop.PICK_SPOT
+	local shop, desk = Shop.SHOP, Shop.DESK
 	local at_him = type(shop) == "table" and dist(x, y, z, shop.x, shop.y, shop.z) <= 3.0
 	if KIT.soon and KIT.big ~= true and KIT.drill and at_him then SLOW.breach_ready(true) end -- she stands in front of him before his message came: he offers it right away
 	local waits = (tonumber(KIT.order) or 0) > 0 and KIT.drill == true
 	Shop.charge_on_desk(waits and dist(x, y, z, desk.x, desk.y, desk.z) <= 40.0, dt)
 	if not waits or not at_him or Shop.YAS.list ~= nil or Shop.YAS.pick then return end
-	-- PICK_SPOT and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
+	-- DESK and not the shop's own place: that one has no heading, so the prompt hung in the room behind her (up to build .156)
 	local at = { x = desk.x, y = desk.y, z = desk.z, h = desk.h, grey = Prompts.faded("take_charge") }
 	if world_prompt("charge", 1, at, Shop.COUNTER.fit.fwd, Shop.COUNTER.fit.up + 0.15, Prompts.get("take_charge"), dt) then
 		wp_drop("charge")

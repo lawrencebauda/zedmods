@@ -245,7 +245,7 @@ return {
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 		-- the same when you did it by robbing three different banks
 		yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
-		shop_in_trunk = true, -- charges are sold out of the trunk of Renzu's car (open it first), not at Yasmani's counter; the drill itself still comes from Yasmani. false = all at Yasmani's, as before
+		shop_in_trunk = true, -- the drill lies in the trunk of Renzu's car and the charges are sold out of it (open it first). false = all at Yasmani's counter, as before
 		shop_radius = 1.5, -- how close to Yasmani's counter for his prompts
 		shop_walk_away = 0.5, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 		-- taking the drill from the counter (ZED_Pickup.luau)

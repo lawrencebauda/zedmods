@@ -271,8 +271,21 @@ vise.on_tick(function(dt: number)
 		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
 			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
 		YAS.near = near_shop
+
+		local sells = NPC.renzu_sells()
+		local trunk = sells and NPC.RENZU.counter or nil
+		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
+		Shop.lies(kit_at)
+		if sells then
+			local said = KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
+			if near_shop and said and YAS.moved ~= said then
+				YAS.moved = said
+				Notice.show(said)
+			end
+			if not KIT.drill then near_shop = S.mode == "idle" and trunk ~= nil and trunk.open end
+		end
 		if UI then
-			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil
+			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil and (not sells or kit_at ~= nil)
 				and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 40.0
 			COUNTER.retry = math.max(0, COUNTER.retry - (dt or 0))
 			if COUNTER.ent and not (vise.native.handle_valid(COUNTER.ent) and nat(N.ENTITY_EXISTS, COUNTER.ent) == true) then
@@ -284,27 +297,25 @@ vise.on_tick(function(dt: number)
 				Shop.counter_remove()
 			end
 			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
+			if kit_at and YAS.at_counter then Shop.lid(NPC.renzu_ajar()) end
 			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
 				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit")
-				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
-					Prompts.get("take_kit"), dt or 0)
+				if trunk then
+					world_prompt("kit", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = YAS.full, key = CFG.key_trunk_shop, pad = CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("take_kit"), dt or 0)
+				else world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
+					Prompts.get("take_kit"), dt or 0) end
 				if YAS.full then
 
+				elseif trunk then
+					if Input.key_just(CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(CFG.pad_trunk_shop) then yas_give() end
 				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
 
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
-
-			local sells = NPC.renzu_sells()
-			local trunk = sells and NPC.RENZU.counter or nil
 			local buy_near = near_shop
 			if sells then
 				buy_near = S.mode == "idle" and trunk ~= nil and trunk.open
 				charge_here = false
-				if near_shop and KIT.drill and not YAS.moved then
-					YAS.moved = true
-					Notice.show("shop_moved")
-				end
 			end
 			if buy_near and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
@@ -314,20 +325,25 @@ vise.on_tick(function(dt: number)
 					world_prompt("buy", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = off, key = CFG.key_trunk_shop, pad = CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("buy_charges"), dt or 0)
 					pressed = Input.key_just(CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(CFG.pad_trunk_shop)
 				else world_prompt("buy", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = off }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0) end
-				if not off and (pressed or not trunk and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5)) then yas_open_list() end
+				if not off and (pressed or not trunk and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5)) then YAS.trunk = trunk ~= nil yas_open_list() end
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
-				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+				or (YAS.at_counter and not trunk and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+			if sells and not kit_at then at_spot = false end
 			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
 			if sells and KIT.drill then YAS.metres = trunk and trunk.m or 99.0 else buy_near = near_shop end
 			yas_tick(buy_near, at_spot, trunk == nil and not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
 			if YAS.pick then
 				YAS.pick = false
 				wp_drop("kit")
+				if WP.kit.fade then WP.kit.fade.left = 0 end
 				if YAS.take then YAS.take:hide() end
 				if YAS.buy then YAS.buy:hide() end
+				YAS.busy = true
+				Shop.lid(true)
 				local ok, done = pcall(COUNTER.pickup, ped)
+				YAS.busy = nil
 				COUNTER.pace(ped, nil)
 				ANIM_STATE.each, HAND.custom = nil, nil
 				pcall(COUNTER.hold_end)
@@ -339,7 +355,7 @@ vise.on_tick(function(dt: number)
 				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end
 				if ok and (done == "retry" or done == "cancelled") then
 					YAS.take_back()
-					if done == "retry" then Notice.show("desk_closer") end
+					if done == "retry" then Notice.show(trunk and "trunk_closer" or "desk_closer") end
 				end
 			end
 		elseif near_shop then

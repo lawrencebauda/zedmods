@@ -104,7 +104,7 @@ for _, k in ipairs({ "key_ring_left", "key_ring_right", "key_stop", "key_drill",
 	CFG[k] = string.upper(tostring(CFG[k] or ""))
 end
 
-vise.log("[ZED_BankHeist] BUILD 2027-01-01.287: F opens and closes Renzu's trunk, E is the shop in it") -- raise with every release, tells which files run
+vise.log("[ZED_BankHeist] BUILD 2027-01-01.288: the drill lies in Renzu's trunk") -- raise with every release, tells which files run
 if LOGS then log_(string.format("countdown after the alarm is cut: %s s (heist_seconds), red zone %s s, from ZED_Settings.luau", tostring(CFG.heist_seconds), tostring(CFG.red_zone_seconds))) end
 
 local VAULTS = Core.VAULTS
@@ -405,8 +405,22 @@ vise.on_tick(function(dt: number)
 		local near_shop = Shop.SHOP ~= nil and S.mode == "idle"
 			and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) <= (Shop.SHOP.sign and 12.0 or CFG.shop_radius) + (YAS.near and 0.3 or 0.0)
 		YAS.near = near_shop
+		-- RENZU'S TRUNK (shop_in_trunk): the drill lies in it and the charges are sold out of it, both only while it is open. false = all at Yasmani's counter, as up to build .285. A breaching charge that
+		-- was ordered is still taken from that counter.
+		local sells = NPC.renzu_sells()
+		local trunk = sells and NPC.RENZU.counter or nil
+		local kit_at = sells and not KIT.drill and NPC.renzu_kit() or nil
+		Shop.lies(kit_at)
+		if sells then
+			local said = KIT.drill and "shop_moved" or KIT.texted and "kit_in_trunk" or nil
+			if near_shop and said and YAS.moved ~= said then
+				YAS.moved = said
+				Notice.show(said)
+			end
+			if not KIT.drill then near_shop = S.mode == "idle" and trunk ~= nil and trunk.open end
+		end
 		if UI then
-			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil
+			local want_drill = KIT.texted and not KIT.drill and PICK_SPOT ~= nil and (not sells or kit_at ~= nil)
 				and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 40.0
 			COUNTER.retry = math.max(0, COUNTER.retry - (dt or 0))
 			if COUNTER.ent and not (vise.native.handle_valid(COUNTER.ent) and nat(N.ENTITY_EXISTS, COUNTER.ent) == true) then
@@ -418,28 +432,25 @@ vise.on_tick(function(dt: number)
 				Shop.counter_remove()
 			end
 			YAS.at_counter = COUNTER.kit and COUNTER.ent ~= nil
+			if kit_at and YAS.at_counter then Shop.lid(NPC.renzu_ajar()) end
 			if YAS.at_counter and near_shop and KIT.texted and not KIT.drill and not YAS.pick then
 				YAS.full = COUNTER.hands_full(ped, dt or 0) or Prompts.faded("take_kit") -- two bags: greyed out, cannot be used
-				world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
-					Prompts.get("take_kit"), dt or 0)
+				if trunk then -- under CLOSE THE TRUNK, with the key of the shop
+					world_prompt("kit", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = YAS.full, key = CFG.key_trunk_shop, pad = CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("take_kit"), dt or 0)
+				else world_prompt("kit", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = YAS.full }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15,
+					Prompts.get("take_kit"), dt or 0) end
 				if YAS.full then
 					-- the drill stays where it is until she puts a bag down
+				elseif trunk then
+					if Input.key_just(CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(CFG.pad_trunk_shop) then yas_give() end
 				elseif Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5 then yas_give() end
 			end
 			-- a breaching charge on his counter: first its own prompt (ZED_BigBank.luau), both would listen to the same key
 			local charge_here = SLOW.charge_shop ~= nil and SLOW.charge_shop.waiting()
-			-- WHERE IT IS SOLD: out of Renzu's trunk, and only while it is open (shop_in_trunk); false = at Yasmani's counter, as up to build .284. The drill itself and a breaching charge
-			-- that was ordered are still taken from that counter.
-			local sells = NPC.renzu_sells()
-			local trunk = sells and NPC.RENZU.counter or nil
 			local buy_near = near_shop
 			if sells then
 				buy_near = S.mode == "idle" and trunk ~= nil and trunk.open
 				charge_here = false
-				if near_shop and KIT.drill and not YAS.moved then
-					YAS.moved = true
-					Notice.show("shop_moved")
-				end
 			end
 			if buy_near and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
@@ -449,20 +460,25 @@ vise.on_tick(function(dt: number)
 					world_prompt("buy", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = off, key = CFG.key_trunk_shop, pad = CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("buy_charges"), dt or 0)
 					pressed = Input.key_just(CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(CFG.pad_trunk_shop)
 				else world_prompt("buy", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = off }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0) end
-				if not off and (pressed or not trunk and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5)) then yas_open_list() end
+				if not off and (pressed or not trunk and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5)) then YAS.trunk = trunk ~= nil yas_open_list() end
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
-				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+				or (YAS.at_counter and not trunk and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
+			if sells and not kit_at then at_spot = false end -- his car does not stand there yet
 			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
 			if sells and KIT.drill then YAS.metres = trunk and trunk.m or 99.0 else buy_near = near_shop end
 			yas_tick(buy_near, at_spot, trunk == nil and not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
 			if YAS.pick then
 				YAS.pick = false
 				wp_drop("kit")
+				if WP.kit.fade then WP.kit.fade.left = 0 end -- gone at once: this tick waits while she takes it
 				if YAS.take then YAS.take:hide() end
 				if YAS.buy then YAS.buy:hide() end
+				YAS.busy = true
+				Shop.lid(true)
 				local ok, done = pcall(COUNTER.pickup, ped)
+				YAS.busy = nil
 				COUNTER.pace(ped, nil) -- also after an error: she must never stay slow
 				ANIM_STATE.each, HAND.custom = nil, nil
 				pcall(COUNTER.hold_end) -- also after an error
@@ -474,7 +490,7 @@ vise.on_tick(function(dt: number)
 				if done ~= "retry" and done ~= "cancelled" and Shop.KIT.drill then Hud.item(Hud.TEXT.drill_added, true) end -- like "+1 Drill Charge", with its sound
 				if ok and (done == "retry" or done == "cancelled") then
 					YAS.take_back() -- the desk was out of reach, or the player walked on: the drill stays there and can be taken again
-					if done == "retry" then Notice.show("desk_closer") end
+					if done == "retry" then Notice.show(trunk and "trunk_closer" or "desk_closer") end
 				end
 			end
 		elseif near_shop then
