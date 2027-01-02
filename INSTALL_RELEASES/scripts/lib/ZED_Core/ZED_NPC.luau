@@ -2010,22 +2010,70 @@ local function renzu_dress(Z: any, L: any, dt: number): boolean
 	return true
 end
 local STEP: { [string]: any } = {}
+
+local function renzu_reserve(Z: any, free: boolean): ()
+	local p = Z.at
+	rz("VEHICLE::SET_ALL_VEHICLE_GENERATORS_ACTIVE_IN_AREA", "v3,v3,b->", p.x - 1.9, p.y - 5.2, p.z - 3.0, p.x + 1.7, p.y + 5.2, p.z + 3.0, free)
+end
+NPC.renzu_reserve = renzu_reserve
+local function renzu_taker(Z: any, her: any): any
+	local p = Z.at
+	local fx, fy = -math.sin(p.h), math.cos(p.h)
+	local function on_it(e: any): boolean
+		if not there(e) then return false end
+		local x, y = nat(N.GET_ENTITY_COORDS, e, true)
+		if type(x) ~= "number" then return false end
+		local dx, dy = x - p.x, y - p.y
+		return math.abs(dx * fx + dy * fy) < 5.4 and math.abs(dx * fy - dy * fx) < 2.1
+	end
+	for _, k in { 0.0, 2.2, -2.2 } do
+		local x, y = p.x + fx * k, p.y + fy * k
+		local e = rz("0xC9BAE7E4AD0BA2FC", "v3,f32,u64,i32->h", x, y, p.z, 2.4, "0x0000000000000000", 127)
+		if on_it(e) then return e end
+
+		local probe = nat(N.LOS_PROBE, x, y, p.z + 4.0, x, y, p.z - 0.3, 2, her, 7)
+		if type(probe) == "number" and probe ~= 0 then
+			local hit, hp, hn, he = buffer.create(64), buffer.create(64), buffer.create(64), buffer.create(16)
+			nat(N.SHAPE_RESULT, probe, hit, hp, hn, he, false)
+			e = buffer.tostring(he)
+			if buffer.readi32(hit, 0) ~= 0 and on_it(e) then return e end
+		end
+	end
+	return nil
+end
+local function renzu_clear(Z: any, car: any, her: any): string?
+	if car == rz("PLAYER::GET_PLAYERS_LAST_VEHICLE", "->h") or car == rz("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", her, false) then return "it is hers" end
+	if Props.made(car) then return "a script or another mod has made it" end
+	for seat = -1, 6 do if there(rz("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", car, seat)) then return "somebody sits in it" end end
+	rz("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", car, true, true)
+	DeathSquad.erase(car)
+	return nil
+end
 function STEP.none(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.rest -= dt
-	if Z.rest > 0 or d > Z.near or SLOW.paused then return end
+	if Z.rest > 0 or SLOW.paused then return end
 	Z.rest = 0.5
+	if d < 400.0 and (Z.reserved or 0) <= 0 then
+		Z.reserved = 60
+		renzu_reserve(Z, false)
+	end
+	Z.reserved = (Z.reserved or 0) - 1
+	if d > Z.near then return end
 	local p = Z.at
-	if d < 9.0 or d < 110.0 and NPC.shown(her, p.x, p.y, p.z + 0.5) then return end
-	local other = rz("0xC9BAE7E4AD0BA2FC", "v3,f32,u64,i32->h", p.x, p.y, p.z, 2.6, "0x0000000000000000", 127)
-	if there(other) then
+
+	local loading = not Z.been and (Z.age or 0.0) < 60.0
+	if d < 3.4 or not loading and (d < 5.0 or d < 110.0 and NPC.shown(her, p.x, p.y, p.z + 0.5)) then return end
+	local other = renzu_taker(Z, her)
+	if other then
+		local why = renzu_clear(Z, other, her)
 		
-		Z.full = true
+		Z.full = why ~= nil
 		return
 	end
 	Z.full = false
 	local req = rz(DeathSquad.N_CREATE_VEHICLE_TRACKED[1], DeathSquad.N_CREATE_VEHICLE_TRACKED[2], L.car.key, p.x, p.y, p.z + 0.1, p.h)
 	if type(req) ~= "number" or req == 0 then Z.rest = 20.0 return end
-	Z.req, Z.state, Z.t = req, "car", 0.0
+	Z.req, Z.state, Z.t, Z.been = req, "car", 0.0, true
 end
 local function made(Z: any, dt: number): any
 	Z.t += dt
@@ -2470,11 +2518,13 @@ function NPC.renzu_tick(dt: number): ()
 	if not vise.native.available() then return end
 	if CFG.renzu == false then
 		if Z.state ~= "none" then NPC.renzu_drop("switched off") end
+		if Z.reserved then Z.reserved = nil renzu_reserve(Z, true) end
 		return
 	end
-	if Z.state == "none" and Z.rest > 0 then Z.rest -= dt return end
 	local her = player()
 	if not her then return end
+	Z.age = (Z.age or 0.0) + dt
+	if Z.state == "none" and Z.rest > 0 then Z.rest -= dt return end
 	local x, y, z = nat(N.GET_ENTITY_COORDS, her, true)
 	if type(x) ~= "number" then return end
 	local d = dist(x, y, z, Z.at.x, Z.at.y, Z.at.z)
