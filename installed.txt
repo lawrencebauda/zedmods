@@ -1,12 +1,12 @@
 version: DEVELOPMENT (testing)
-build: 2027-01-01.284
+build: 2027-01-01.286
 BUILD.txt says: ZED_BankHeist, build 2027-01-01.283
 put there with the installer: yes
 
 files, with the start of their SHA-256:
-5c614ce5f8c7  ZED_DLC.luau
+2c61402a2eba  ZED_DLC.luau
 a82ea7accc5e  ZED_Alarms.luau
-6b4e4da4a965  ZED_Animation.luau
+ce8f2e72d001  ZED_Animation.luau
 8344f49d088a  ZED_BankState.luau
 61443d4b8dc2  ZED_BigBank.luau
 65f6dc787e20  ZED_BigBreach.luau
@@ -37,16 +37,16 @@ afe5e932e0e7  ZED_Drills.luau
 866afec56314  ZED_MenuControls.luau
 17e57b5187d2  ZED_MenuInventory.luau
 ecc4fc4f4c22  ZED_MenuMission.luau
-f002b0eee466  ZED_Notice.luau
-80c974f6b4a0  ZED_NPC.luau
+41bc4fd31eab  ZED_Notice.luau
+01dd157762b6  ZED_NPC.luau
 27843469c3d7  ZED_Pickup.luau
 b40abb60a37d  ZED_Prompts.luau
 ac215902cafb  ZED_Props.luau
 fd26a1064c78  ZED_RuntimeAlarms.luau
 d6d7e6190cfa  ZED_RuntimeDrills.luau
 24d9dff8191f  ZED_RuntimeMapPlacements.luau
-0d9a51558521  ZED_Settings.luau
-99056540fcf0  ZED_Shop.luau
+49fa4420e2ac  ZED_Settings.luau
+3f4b9f180965  ZED_Shop.luau
 88eb8b11afa8  ZED_Sound.luau
 6a545a93e378  ZED_SpikeStrip.luau
 f97c4e22a43e  ZED_SquadMoves.luau
