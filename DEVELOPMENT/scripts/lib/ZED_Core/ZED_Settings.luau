@@ -239,7 +239,7 @@ return {
 		first_bank_getaway_metres = 300, -- first bank: the getaway counts once you are this far from the bank (metres), with or without stars
 		first_banks = 3, -- the other way: this many DIFFERENT small banks robbed (vault open, then away), without having to kill anybody
 		first_bank_kills = 3, -- your first bank counts only after you killed this many of the police sent there (the helicopter does not count), then got away
-		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
+		breach_price = 250000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text, counted from when you first move the character yourself (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
 		yasmani_words = "I got something that might help you out.", -- what the first message says; Renzu writes it since build .294 (the names of these settings stayed)

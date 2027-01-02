@@ -4,9 +4,9 @@ A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](
 
 Get a drill from Renzu, rob eight small banks and one big one, and get past police who really hunt you.
 
-### Release 1.2: **build 2027-01-01.315**
+### Release 1.2: **build 2027-01-01.316**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 315 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 316 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -18,7 +18,7 @@ The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Star
 ## Install
 You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 
-### The easy way: the installer, build **2027-01-01.315**
+### The easy way: the installer, build **2027-01-01.316**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
@@ -29,7 +29,7 @@ To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
 ```text
-346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
+661ca7400f22cb75c8c1042364827a2624e83f607518046c24e180ac552bfadc
 ```
 
 ### By hand, with the ZIP
@@ -52,7 +52,7 @@ Windows may say **"Windows protected your PC"**, because the installer is not si
 **SHA-256:** the line of the release you have downloaded
 
 ```text
-release 1.2, build 315:  60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
 release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
@@ -109,7 +109,7 @@ You don't need to have unlocked Yasmani's shop in the story: everything lies out
 | From Renzu's trunk | Price |
 | :--- | :--- |
 | 2 / 4 / 8 drill charges | $2,500 / $4,800 / $9,000 |
-| Breaching charge for the Big One | $20,000, the first one is free once he offers it |
+| Breaching charge for the Big One | $250,000, the first one is free once he offers it |
 
 With two bags in your hands you can't take the drill. Put one down first.
 
@@ -313,7 +313,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | **Taking the drill** | Prompt at the counter | It lies in the trunk of Renzu's car: open it, she takes a real drill and puts it in her bag. You can cancel by moving |
 | **Paying** | Bank account first, then cash | Cash first, BuckMe pays the rest |
 | **Prices** | 2, 4 or 8 charges for $2,500, $4,800, $9,000 | The same |
-| **Breaching charge** | $20,000, the first is free once you got away with a vault you drilled | $20,000, the first is free. When he offers it is for you to find out |
+| **Breaching charge** | $20,000, the first is free once you got away with a vault you drilled | $250,000, the first is free. When he offers it is for you to find out |
 
 ### The eight small banks
 | | Bank Heist Mod | ZED_BankHeist |

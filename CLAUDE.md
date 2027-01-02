@@ -38,7 +38,7 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 
 ## Known bugs and open points
 
-State of build .315 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+State of build .316 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
 
 - **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). Four full vault runs without a crash so far (.307, .309, .311, .314).
 - **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
@@ -56,8 +56,8 @@ State of build .315 (2027-01-02). "Confirmed" = seen in the game or in the owner
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.
 - `jason_can_drill` is untested: the drill clips are made for Lucia.
-- `ZED_MOD_Setup.exe` (top of the repo) is build .315, the one of release 1.2. Update it only when the owner says so.
-- Release 1.2 (build .315) is ready, the owner publishes it. After that: raise `THIS_RELEASE`, take the checksum of 1.1 out of both READMEs, turn its heading in `CHANGELOG.md` into `## 1.2: build 315` with the release link.
+- `ZED_MOD_Setup.exe` (top of the repo) is build .316, the one of release 1.2. Update it only when the owner says so.
+- Release 1.2 (build .316) is ready, the owner publishes it. After that: raise `THIS_RELEASE`, take the checksum of 1.1 out of both READMEs, turn its heading in `CHANGELOG.md` into `## 1.2: build 315` with the release link.
 
 ## Build and verification
 

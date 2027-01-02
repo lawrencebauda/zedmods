@@ -19,13 +19,13 @@ Ignore "Source code (zip)" and "Source code (tar.gz)" below: GitHub adds them by
 **Updating by hand?** Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first. Coming from release **1.0**, delete `plugins/ZED_Bank.asi` and `plugins/ZED_BigBank.asi` as well.
 
 <details>
-<summary><b>Check that your download is the real one</b> (build 2027-01-01.315)</summary>
+<summary><b>Check that your download is the real one</b> (build 2027-01-01.316)</summary>
 
 In PowerShell, in the folder with the file: `Get-FileHash ZED_MOD_Setup.exe` or `Get-FileHash ZED_MOD.zip`. It has to show exactly this, in capital letters. If not, delete the file.
 
 ```text
-ZED_MOD_Setup.exe  346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
-ZED_MOD.zip        60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+ZED_MOD_Setup.exe  661ca7400f22cb75c8c1042364827a2624e83f607518046c24e180ac552bfadc
+ZED_MOD.zip        470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
 ```
 </details>
 
@@ -39,7 +39,7 @@ How to play, controls and settings: [README of 1.2](https://github.com/lawrenceb
 
 ## The Big One
 - **No more crash in the vault.** The mod reads how much room the game has left and keeps some free, and there is a switch for slower PCs (`low_spec`, also in the menu).
-- **Only the breaching charge opens the vault**, and Jason can place it as well now. C4 opens the garage gate.
+- **Only the breaching charge opens the vault**, and Jason can place it as well now. The first one is free, every other one costs $250,000. C4 opens the garage gate.
 - **Alarm not cut? The red zone reaches 2 miles**, and you cannot lose your stars inside it. With the alarm cut it is only the bank itself.
 - Forced doors and the blast of the vault always set off the bank's alarm. With the vault open, the police push much faster.
 - Its helicopter comes back after you shot it down, sooner each time.

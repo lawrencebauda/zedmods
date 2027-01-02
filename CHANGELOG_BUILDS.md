@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.316** A breaching charge costs 250,000 dollars, the first one is still free
 - **.315** When she dies or is arrested the countdown, the drill and the puzzles stop as well
 - **.314** The big bank is open again with its people after a false closure, its entrances stay locked while it is closed, C4 opens the garage gate again
 - **.313** The song on Renzu's car radio plays in one piece and no longer jumps from ear to ear

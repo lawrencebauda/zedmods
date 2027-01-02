@@ -148,7 +148,7 @@ return {
 		first_bank_getaway_metres = 300,
 		first_banks = 3,
 		first_bank_kills = 3,
-		breach_price = 20000,
+		breach_price = 250000,
 		yasmani_text_after = 20.0,
 		phone_text = false,
 		yasmani_words = "I got something that might help you out.",

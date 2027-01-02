@@ -134,7 +134,7 @@ end
 local function yas_buy(i: number): ()
 	local pack = CFG.charge_packs[i]
 	local breach = i == 0 and sells_breach()
-	if breach then pack = { 1, math.max(0, math.floor(tonumber(CFG.breach_price) or 20000)) } end
+	if breach then pack = { 1, math.max(0, math.floor(tonumber(CFG.breach_price) or 250000)) } end
 	if not pack then return end
 	local n, price = pack[1], pack[2]
 	local result = YAS.pay(price)
@@ -194,7 +194,7 @@ local function yas_open_list(): ()
 			end
 			if breach then
 				UI.input.bind("ZED_Bank_pack_breach", { tostring(n + 1) }, with_pad and { "RB" } or {}, tostring(n + 1), "RB")
-				YAS.packs[n + 1] = UI.hold("ZED_Bank_pack_breach", "Breaching Charge   " .. money(tonumber(CFG.breach_price) or 20000), {
+				YAS.packs[n + 1] = UI.hold("ZED_Bank_pack_breach", "Breaching Charge   " .. money(tonumber(CFG.breach_price) or 250000), {
 					time = 0.5, block = true, cap_top = -2000,
 					on_done = function() yas_buy(0) end,
 				})

@@ -15,7 +15,7 @@ Rob **8 small banks** and **1 huge one**, then try to get away from police who r
 
 You do not need to have unlocked Yasmani's shop in the story: the vault kit and the charges are outside, in the trunk of Renzu's car. You need free roam, and **Lucia** to drill.
 
-### The easy way: the installer, build **2027-01-01.315**
+### The easy way: the installer, build **2027-01-01.316**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
@@ -26,17 +26,17 @@ To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
 ```text
-346c800d653331027f78c4ad62e77b94ea09ef674590d35382a508f491adca1d
+661ca7400f22cb75c8c1042364827a2624e83f607518046c24e180ac552bfadc
 ```
 
-### By hand: the player-ready package `ZED_MOD.zip`, release 1.2, build **2027-01-01.315**
+### By hand: the player-ready package `ZED_MOD.zip`, release 1.2, build **2027-01-01.316**
 
 **Download only from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases).** Do not use third-party download sites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may contain viruses or other unwanted modifications.
 
 **SHA-256 checksum for `ZED_MOD.zip`:**
 
 ```text
-release 1.2, build 315:  60ca6ff524de0ee63ba1a99c2c912dbc792302826ccdd8bcb72b45269a98fdc5
+release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
 release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
@@ -73,7 +73,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.315**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.316**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -102,14 +102,15 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 315: Renzu (new in release 1.2)
+### Build 316: Renzu (new in release 1.2)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there). His own icon on the map and the minimap comes with his text "Meet me in Little Cuba", blinks, and shows where he is, also when he walks. Until you have the drill it stays at the edge of the minimap when he is far away (`renzu_blip`, `renzu_blip_size`). He fights with his fists only and never fetches a gun (`renzu_only_fists`), as good as the game allows (`renzu_fist_skill`).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. His voice lines are switched off for now (`renzu_voice = true` brings them back).
 - The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). While the shop's menu is open, its keys do nothing in the game, so 1 does not take out your phone (`shop_keys_only`). Its glass is bulletproof.
 
-### Build 312 to 315: fixes
+### Build 312 to 316: fixes
 
 - Die or get arrested and the countdown, the drill and the puzzles stop as well.
+- A breaching charge costs **$250,000** now, the first one is still free (`breach_price`).
 - The Big One no longer lets you in while it is closed, and a closure from an older build no longer counts.
 - The song on Renzu's car radio plays without stumbling and no longer jumps from one ear to the other (`renzu_radio_side`).
 - The Big One opens again after it was closed. Driving past it used to close it for another 3 days.
@@ -202,7 +203,7 @@ Renzu has a vault kit for you. About 20 seconds after you start playing he write
 | 2 drill charges | $2,500 |
 | 4 drill charges | $4,800 |
 | 8 drill charges | $9,000 |
-| Breaching charge for the Big One | $20,000 |
+| Breaching charge for the Big One | $250,000, the first one is free |
 
 Each small-bank vault uses one drill charge. The Big One requires a breaching charge. If you cannot pick up the kit, make sure your hands are not full of two bags.
 

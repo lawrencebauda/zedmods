@@ -2,9 +2,9 @@
 
 What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [CHANGELOG_BUILDS.md](CHANGELOG_BUILDS.md).
 
-## Next release: 1.2 (build 315)
+## Next release: 1.2 (build 316)
 
-`ZED_MOD_Setup.exe` and `ZED_MOD.zip`. Builds .256 to .315.
+`ZED_MOD_Setup.exe` and `ZED_MOD.zip`. Builds .256 to .316.
 
 **New: Renzu**
 - Renzu sits in his parked Thrax by the black market, with a song on the car radio. Look at him and the game shows his name, RENZU. Neither he nor the car can be hurt, moved or stolen.
@@ -21,7 +21,7 @@ What each published version brought, newest first. Download only from the [relea
 
 **The Big One**
 - Steadier: the mod reads how much room the game has left for things of mods and keeps some free, so the vault no longer crashes it when it is full, and there is a switch for slower PCs.
-- Jason and Lucia can both place the breaching charge, and nothing else opens the vault.
+- Jason and Lucia can both place the breaching charge, and nothing else opens the vault. The first one is free, every other one costs $250,000 instead of $20,000.
 - Its red zone reaches two miles if you did not cut the alarm on the roof: you cannot lose your stars inside it, only outside.
 - The helicopter comes back 1 minute after you shot it down, then sooner and sooner, one at a time.
 - It closes behind you once it is robbed or its alarm went off.

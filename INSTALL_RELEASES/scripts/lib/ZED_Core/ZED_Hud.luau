@@ -1242,7 +1242,7 @@ if UI then
 			button(tostring(row), if row > n then "btn_rb" else icons[row], rx + 11, cy)
 			local pk = CFG.charge_packs[row]
 			local label = if row > n then TEXT.shop_breach else string.format(TEXT.shop_row, pk[1])
-			local price = if row > n then money(tonumber(CFG.breach_price) or 20000) else money(pk[2])
+			local price = if row > n then money(tonumber(CFG.breach_price) or 250000) else money(pk[2])
 			word(label, rx + 58, cy, 17, "condensed", white, "left", 0.6)
 			word(price, rx + rw - 14, cy, 17, "condensed", if done > 0 then white else accent, "right", 0.6)
 		end
