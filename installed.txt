@@ -1,15 +1,15 @@
 version: DEVELOPMENT (testing)
-build: 2027-01-01.309
+build: 2027-01-01.311
 BUILD.txt says: ZED_BankHeist, build 2027-01-01.283
 put there with the installer: yes
 
 files, with the start of their SHA-256:
-07dac6e83a13  ZED_DLC.luau
+90cc8b2bd8cc  ZED_DLC.luau
 a82ea7accc5e  ZED_Alarms.luau
 ce8f2e72d001  ZED_Animation.luau
-2f2e8b5533a7  ZED_BankState.luau
+7f0c0c644825  ZED_BankState.luau
 1a8a6b0042f4  ZED_BigBank.luau
-63850cd69eec  ZED_BigBreach.luau
+a6cce172daa3  ZED_BigBreach.luau
 6c01f30ea7d7  ZED_BigCards.luau
 19343fd2c755  ZED_BigData.luau
 1a0361b26c95  ZED_BigDoors.luau
@@ -23,7 +23,7 @@ f6ff542db18a  ZED_BigWords.luau
 91a48b1ca0cd  ZED_Core.luau
 aaa569e790eb  ZED_CriminalProfile.luau
 d839de6646ef  ZED_CustomPrompt.luau
-f29e7ff78dbd  ZED_DeathSquad.luau
+2d998e6fa8a7  ZED_DeathSquad.luau
 e19c7a5a8bce  ZED_Debug.luau
 6fe5132e2952  ZED_DoorList.luau
 d11702d13faa  ZED_Drilling.luau
@@ -44,8 +44,8 @@ b2afe556b599  ZED_Prompts.luau
 cc3d5c5a2f9e  ZED_Props.luau
 fd26a1064c78  ZED_RuntimeAlarms.luau
 d6d7e6190cfa  ZED_RuntimeDrills.luau
-5303284c692c  ZED_RuntimeMapPlacements.luau
-4bbe1fa0fffc  ZED_Settings.luau
+fbb4f78c43a4  ZED_RuntimeMapPlacements.luau
+2f977a0c6864  ZED_Settings.luau
 7916f8e131c9  ZED_Shop.luau
 ff0917bad934  ZED_Sound.luau
 6a545a93e378  ZED_SpikeStrip.luau
