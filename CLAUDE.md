@@ -1,0 +1,80 @@
+# ZED MOD - Enhanced (ZED_BankHeist)
+
+Single-player mod for **Grand Theft Auto VI**, written in Luau for the script extender [VISE](https://github.com/letilav0/VISE). Not GTA V, not GTA Online, not FiveM: never use their natives or habits.
+
+Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every rule and why), [docs/LUAU_FILES.md](docs/LUAU_FILES.md) (every file). This file is the short version. Update it when something here stops being true.
+
+## Architecture and dependencies
+
+| Where | What |
+| :--- | :--- |
+| `DEVELOPMENT/` | The full mod with logs and debug tools. **The only folder to edit** |
+| `INSTALL_RELEASES/` | The player version, made from `DEVELOPMENT/` by a script: no logs, no debug code, no comments. Only its `README.md` (player guide) is written by hand |
+| `dev/` | Build tools, plugin sources, installer. **Not in the repo** (gitignored), the owner keeps them as `dev_tools_build*.zip`. Ask for the newest if it is missing |
+| `INSTALLER/` | `ZED_MOD_Setup.exe` for players |
+| `reference/` | The original Bank Heist Mod by SIEMIPIER, only to compare. Never load or ship it |
+| `vise.log`, `launcher.log`, `crashes.log`, `last_crash.log`, `installed.txt` | Uploaded from the owner's PC each time the game closes. First place to look for a bug |
+
+- `scripts/ZED_DLC.luau` is the script VISE starts; everything else is in `scripts/lib/ZED_Core/`.
+- `ZED_Core` = settings (`CFG`), natives (`N`, `nat`), shared state (`SLOW`, `S`). One topic = one file: `ZED_NPC` people and Renzu, `ZED_Shop` kit and charges, `ZED_DeathSquad` + `ZED_SquadMoves` police, `ZED_Big*` the big bank, `ZED_Props` every object, `ZED_Hud` the screen, `ZED_Notice` and `ZED_Prompts` all texts, `ZED_Settings` every setting.
+- `ZED_Debug` and `ZED_Logs` may be missing: the mod has to play exactly the same without them.
+- Plugins (C++, MinGW): `ZED_DLC.asi` (bank alarm, loot bag, reads how full the game's list of script things is), `ZED_Update.asi` (asks GitHub for the newest release). They talk to the scripts through `vise.events`, names `ZED_DLC_*`, `ZED_Update_*`.
+- Progress is saved by VISE in `scripts/.data/ZED_DLC.json`. Renaming the main script would lose it.
+- Needs: the game, VISE and its own libraries (`ui_kit`, `npc_director`, `prompt_helpers`, `menu_bridge`). Kerosene is only a reference for names and hashes.
+
+## Implementation decisions
+
+- **Use what the game does itself** (animations, prompts, notices, AI, map icons) before building our own.
+- Every new feature gets a setting with a comment in `ZED_Settings.luau` and a row in `README.md`.
+- Change only what was asked. Two parts are protected and finished: the drilling animation at the small banks, and our police. `dev/check_protected.py` guards them.
+- A log line stands on one line, `if LOGS then log_("...") end`, and calls nothing in the game: read the value into a local before it. No other variable may be called `LOGS` or `RELEASE`, or have `perf` in its name: the release script removes those.
+- Nothing is obfuscated. All sounds are mono.
+- Chases must stay escapable.
+- Renzu (not Yasmani) gives the drill, sells charges and writes the messages since .286 to .294. Setting names `yasmani_*` stayed, so older settings still work.
+- Credit "Bank Heist Mod by SIEMIPIER" with its link in every public text (their license). Keep it.
+- The repo is public: no names, e-mail addresses, tokens or private paths in files or commits.
+- Finished builds go straight to `main`, both folders together. The owner publishes releases on GitHub.
+
+## Known bugs and open points
+
+State of build .307 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+
+- **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). One full vault run without a crash so far, keep watching.
+- **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
+- **Jason placing the breaching charge:** fixed in .307, tested only in simulation.
+- **RENZU instead of DJ at right click** (.305): the game accepts the title, not confirmed on the screen.
+- After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
+- The first sound of a session costs one frame of 20 to 30 ms.
+- `jason_can_drill` is untested: the drill clips are made for Lucia.
+- `INSTALLER/ZED_MOD_Setup.exe` is still build .283. Update it only when the owner says so, before release 1.2 at the latest.
+
+## Build and verification
+
+All need `dev/`. Linux, Python 3; the first run downloads Luau and VISE's library.
+
+```bash
+python3 -B dev/make_release.py            # makes INSTALL_RELEASES, checks the rules, counts load steps, adds the build to CHANGELOG_BUILDS.md
+python3 -B dev/check_protected.py         # has to say "10 unchanged"
+bash dev/plugin-src/build.sh              # the plugins, before make_release.py (needs g++-mingw-w64-x86-64)
+python3 -B dev/make_file_table.py         # docs/LUAU_FILES.md, after adding or renaming a file
+python3 -B dev/installer/build.py out.exe # the installer (needs nsis, Pillow)
+```
+
+For every build:
+1. Raise the number in the `BUILD` line of `DEVELOPMENT/scripts/ZED_DLC.luau`; its text becomes the line in `CHANGELOG_BUILDS.md`.
+2. Run `make_release.py` and `check_protected.py`, and test both folders.
+3. Update the build numbers in both READMEs, and `CHANGELOG.md` for what players notice.
+4. Say honestly what was tested in simulation and what was seen in the game.
+
+Do not touch the build number and SHA-256 next to `ZED_MOD.zip` in the READMEs: they belong to the published file. Releases: see "Making a release" in `README.md`. The tag has to be `RELEASE_` + `THIS_RELEASE` of `ZED_Notice.luau`, or the update notice is wrong.
+
+## Compatibility requirements
+
+- Game build **1.0.2.1** only: `ZED_DLC.asi` checks it and does nothing on any other. VISE **1.2.0 or newer**.
+- VISE limits: 120,000 steps while loading and per tick, **8** `vise.on_tick` (all used: take `Core.each_frame`), **64** modules (all used in `DEVELOPMENT`: no new file), 16 MB memory, 256 KB and 200 locals per file, 16 log lines per tick.
+- No `os`, `io`, `debug`, `coroutine` or `utf8` in scripts.
+- The game has 400 places for objects, people and cars made by all mods and missions together. Full = crash.
+- These crash the game: `IS_PED_IN_WRITHE` or `GET_PED_BONE_COORDS` on other people, `VISE::_POOL_SNAPSHOT` with 2.
+- Check every native and signature against VISE and the game. Mark what is not verified; never guess.
+- Not together with the original Bank Heist Mod or others that change the same banks.
+- Saves of older versions keep working. Updating from release 1.0 means deleting `ZED_Bank.asi` and `ZED_BigBank.asi`.

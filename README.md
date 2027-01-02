@@ -390,6 +390,7 @@ Nothing is obfuscated, in neither folder.
 | `backups/` | Copies to go back to: build .232, the last one before the big bank became our own code |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log, the game's crash logs and which ZED MOD is installed (`installed.txt`) to the repo each time the game closes (Windows) |
 | `reference/` | The code of the original mod by SIEMIPIER, v1.1.5, only to compare. `LOOKUP.md` in it says where to find what |
+| [`CLAUDE.md`](CLAUDE.md) | The short version for Claude: architecture, decisions, open bugs, commands, requirements |
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?
