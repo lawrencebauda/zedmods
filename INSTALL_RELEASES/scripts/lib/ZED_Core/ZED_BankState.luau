@@ -458,6 +458,21 @@ function SLOW.first_look(dt: number): ()
 	end
 	DeathSquad.icons()
 end
+
+function SLOW.fell_tick(ped, step: number): ()
+	if dead(ped) or nat(N.BEING_ARRESTED, ped, true) == true then SLOW.fell = 0.0 return end
+	if not SLOW.fell then return end
+	SLOW.fell += step
+	if (tonumber(nat(N.GET_WANTED, ped)) or 0) > 0 then
+		if SLOW.fell > 30.0 then SLOW.fell = nil end
+		return
+	end
+	SLOW.fell = nil
+	if next(SLOW.heist.zones) == nil and next(SLOW.heist.responses) == nil then return end
+	SLOW.zone_clear()
+	SLOW.save_heat()
+
+end
 function SLOW.first_tick(ped, x: number, y: number, z: number, dt: number): ()
 	local F = SLOW.first
 	if not F then return end
@@ -839,7 +854,7 @@ vise.on_tick(function(dt: number)
 	pcall(SLOW.gait_tick, ped)
 	SLOW.cooldown_tick(step)
 	if SLOW.first and SLOW.first.away then DeathSquad.icons_clear() else SLOW.first_look(step) end
-	if ped then SLOW.law_watch(ped, step) end
+	if ped then SLOW.law_watch(ped, step) SLOW.fell_tick(ped, step) end
 	if ped and not SLOW.entered.done then SLOW.bank_enter(ped, step) end
 	if ped and SLOW.first then
 		local px, py, pz = nat(N.GET_ENTITY_COORDS, ped, true)

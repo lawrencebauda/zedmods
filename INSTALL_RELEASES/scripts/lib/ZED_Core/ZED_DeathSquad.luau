@@ -4070,11 +4070,7 @@ function Squad.delete(Z: any): ()
 	for _, O in ipairs(Z.officers or {}) do delete_entity(O.ped); delete_entity(O.vehicle) end
 	for _, entity in ipairs(Z.cops or {}) do delete_entity(entity) end
 	for _, entity in ipairs(Z.cruisers or {}) do delete_entity(entity) end
-	for _, id in ipairs(Z.blips or {}) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(ncall, "MAP::REMOVE_BLIP", "buf->", b)
-	end
+	for _, id in ipairs(Z.blips or {}) do Squad.blip_away(id) end
 	Z.blips = {}
 end
 function Squad.waiting(): boolean return #Squad.unit_orphans > 0 end

@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.310** When she dies or is arrested the red zones and all of our police are gone; no more stutter on coming near the big bank
 - **.309** The two-mile red zone of the big bank only when its alarm was not cut; officers no longer stand inside each other in its hall
 - **.308** Only the breaching charge opens the big vault and they push in much faster then, its red zone reaches two miles, its helicopter comes back sooner and sooner, no radio about an unidentified aircraft
 - **.307** The big vault never fills the game's list of things up any more (the crash there), the charge can be placed by Jason and Lucia

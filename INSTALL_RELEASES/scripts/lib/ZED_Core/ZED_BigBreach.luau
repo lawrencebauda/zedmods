@@ -346,9 +346,8 @@ function SLOW.bang_loud(ped, dt: number): ()
 end
 
 function SLOW.bang_unseal(): ()
-	local V = SLOW.BANG
-	if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
-	V.had = nil
+	if SLOW.BANG.sealed then nat(N.DOOR_FLAGS, SLOW.BANG.id, true, 0x1FC3, 0, 0) end
+	SLOW.BANG.sealed = nil
 end
 function SLOW.bang_seal(x: number, y: number, z: number): ()
 	local V, m = SLOW.BANG, SLOW.cards.charge
@@ -359,13 +358,7 @@ function SLOW.bang_seal(x: number, y: number, z: number): ()
 		SLOW.bang_unseal()
 		return
 	end
-	if not V.had then
-		local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", V.id)
-		if not ok or found ~= true or type(flags) ~= "number" then return end
-		V.had = bit32.band(flags, 0x1FC3)
-		LOGN.n = 0
-
-	end
+	V.sealed = true
 	local open = SLOW.bang_ratio() > 0.04
 	nat(N.DOOR_LOCK_STATE, V.id, 1)
 	nat(N.DOOR_FLAGS, V.id, true, open and 0x381FC3 or 0x1FC3, 1, 0)

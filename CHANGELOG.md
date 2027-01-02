@@ -30,6 +30,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - At most 5 stars, held for 30 minutes.
 
 **Police and chases**
+- When you die or get arrested, the red zone and all of our police are gone.
 - Switching characters in a chase keeps the police: they go on after the one you are now.
 - A stolen TRU cruiser gets the best mod shop parts, stays bulletproof, keeps its spike strips, and nobody gets in any more.
 - Your car is pressed onto the road in a chase and does not float, and cruisers do not lean on it any more.

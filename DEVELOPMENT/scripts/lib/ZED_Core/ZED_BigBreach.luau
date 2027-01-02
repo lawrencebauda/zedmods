@@ -358,12 +358,11 @@ function SLOW.bang_loud(ped, dt: number): ()
 	end
 	if V.loud and V.loud <= 0 then V.loud = nil end
 end
--- ONLY THE BREACHING CHARGE OPENS IT (reported by the user, build .307: a C4 did). The game's own lock on this door gives way to any blast. So twice a second it gets the lock that does not (0x1FC3 -> 1, see
+-- ONLY THE BREACHING CHARGE OPENS IT (reported by the user, build .307: a C4 did). The game does not lock this door at all. So twice a second it gets the lock that does not (0x1FC3 -> 1, see
 -- SLOW.door_shut), and if it has moved all the same it is shut again. What the game had is given back once she is away.
 function SLOW.bang_unseal(): () -- also when the bank is closed or the script ends: a story mission may need the door
-	local V = SLOW.BANG
-	if V.had then nat(N.DOOR_FLAGS, V.id, true, 0x1FC3, V.had, 0) end
-	V.had = nil
+	if SLOW.BANG.sealed then nat(N.DOOR_FLAGS, SLOW.BANG.id, true, 0x1FC3, 0, 0) end -- the game has none of them on this door (vise.log, build .309: 0x01000000)
+	SLOW.BANG.sealed = nil
 end
 function SLOW.bang_seal(x: number, y: number, z: number): ()
 	local V, m = SLOW.BANG, SLOW.cards.charge
@@ -374,13 +373,7 @@ function SLOW.bang_seal(x: number, y: number, z: number): ()
 		SLOW.bang_unseal()
 		return
 	end
-	if not V.had then
-		local ok, found, flags = pcall(vise.native.call, "VISE::_DOOR_GET_INFO", "u64->b,u32,f32,f32", V.id)
-		if not ok or found ~= true or type(flags) ~= "number" then return end -- not loaded yet
-		V.had = bit32.band(flags, 0x1FC3)
-		LOGN.n = 0
-		if LOGS then log_(string.format("breach: the vault door had the flags 0x%08X, only the breaching charge opens it now", flags)) end
-	end
+	V.sealed = true
 	local open = SLOW.bang_ratio() > 0.04
 	nat(N.DOOR_LOCK_STATE, V.id, 1)
 	nat(N.DOOR_FLAGS, V.id, true, open and 0x381FC3 or 0x1FC3, 1, 0) -- 0x380000: what a door that was broken open keeps

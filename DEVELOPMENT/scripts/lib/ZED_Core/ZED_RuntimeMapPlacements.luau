@@ -107,11 +107,7 @@ function SLOW.zone_retire(i: number)
 	Z.retreating = true
 	Z.retreat_elapsed = 0.0
 	DeathSquad.withdraw(Z)
-	for _, id in ipairs(Z.blips or {}) do
-		local b = buffer.create(4)
-		buffer.writei32(b, 0, id)
-		pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
-	end
+	for _, id in ipairs(Z.blips or {}) do DeathSquad.blip_away(id) end
 	table.clear(Z.blips)
 	local stars = tonumber(Core.nat(Core.N.GET_WANTED, SLOW.ped)) or 0
 	if stars > 0 then if LOGS then log_(string.format("red zone expired: bank=%d; she has %d stars, the units stay in pursuit", i, stars)) end return end

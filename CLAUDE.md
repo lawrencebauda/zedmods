@@ -37,13 +37,15 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 
 ## Known bugs and open points
 
-State of build .309 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+State of build .310 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
 
 - **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). One full vault run without a crash so far, keep watching.
 - **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
 - **Jason placing the breaching charge:** fixed in .307, tested only in simulation.
-- **New in .308, tested only in simulation:** only the breaching charge opens the big vault (`SLOW.bang_seal`; the log says which flags the door had before), officers go straight down once it is open (`deep_inside`), its red zone reaches 2 miles when the alarm box was not cut (`Z.red`, .309; `Z.r` stays the scene where units park and start), its helicopter comes back sooner each time (`Squad.heli_again`).
+- **New in .308, tested only in simulation:** only the breaching charge opens the big vault (`SLOW.bang_seal`; the game itself does not lock that door), officers go straight down once it is open (`deep_inside`), its red zone reaches 2 miles when the alarm box was not cut (`Z.red`, .309; `Z.r` stays the scene where units park and start), its helicopter comes back sooner each time (`Squad.heli_again`).
 - **"Unidentified aircraft" on the police radio:** the game does not take our helicopter for a police one (two fixes failed). Since .308 the police radio is silent while it flies (`Squad.radio_hush`), not confirmed in the game.
+- **After her death** the red zone and our units stayed (.309). Since .310 `SLOW.fell_tick` clears them, tested only in simulation. A countdown that still runs when she dies is not stopped.
+- Our helicopter sank below the ground (-366 m) while it circled the big bank and she was 400 m and more away (log of .309). Not fixed.
 - **RENZU instead of DJ at right click** (.305): the game accepts the title, not confirmed on the screen.
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.

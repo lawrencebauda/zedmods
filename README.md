@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 309 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 310 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -148,6 +148,7 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - Blowing the last door before the vault open sets off the alarm at once.
 - Its red zone reaches **2 miles** if you did not cut the alarm on the roof; with the alarm cut it is only the bank itself. It stays for 10 minutes, or longer while you are wanted in it. Inside it your stars stay lit: get out of the circle to lose them. Once it is gone, they stay as long as you are within 300 metres of the bank.
 - Only the breaching charge opens the vault. Other explosives do not.
+- If you die or get arrested, it is over: the red zone, our officers, cruisers and the helicopter are gone when you are back. The same at the small banks.
 - Once you are away, the bank is **closed for 3 game days**: nobody in it, no cards, no money. That also goes when only its alarm rang. The police chase goes on.
 
 ## Police
