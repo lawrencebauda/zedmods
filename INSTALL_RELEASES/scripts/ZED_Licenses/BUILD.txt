@@ -1,1 +1,1 @@
-ZED_BankHeist, build 2027-01-01.305
+ZED_BankHeist, build 2027-01-01.306

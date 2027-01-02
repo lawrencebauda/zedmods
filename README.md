@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 305 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 306 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -226,6 +226,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `renzu_blip` / `renzu_blip_size` | true / 1.0 | His icon on the map and the minimap, it goes along with him; how big it is (0.5 to 2) |
 | `renzu_blip_after_text` | true | His icon only comes once "Meet me in Little Cuba" popped up; false = from the start |
 | `renzu_blip_until_drill` | true | Until you have the drill his icon stays at the edge of the minimap, however far away he is; false = only when he is near |
+| `renzu_blip_near` | 40.0 | Once you have the drill: his icon is on the minimap only this close to him (metres), further away only on the big map; 0 = at the edge up to about 300 m |
 | `renzu_blip_blink` / `renzu_blip_blink_speed` | 6.0 / 0.35 | So many seconds his icon blinks when it appears (0 = not at all); how long it is on and off |
 | `renzu_first_unknown` | true | His first two text messages come from "Unknown", with a question mark as his picture; false = his own name and picture |
 | `renzu_second_words` | "Meet me in Little Cuba" | His second message, as soon as the first one has faded ("" = none) |

@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.306** Once you have the drill, Renzu's icon leaves the edge of the minimap
 - **.305** Renzu's first two text messages come from Unknown and send you to Little Cuba, his icon comes with the second one; right click on him should read RENZU now
 - **.304** Renzu's icon comes with his first text message and blinks, and stays at the edge of the minimap until you have the drill; he writes again when you come close to his car, and a notice says you can drill vaults now
 - **.303** Right click on Renzu shows RENZU, not DJ

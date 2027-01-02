@@ -257,6 +257,7 @@ return {
 		renzu_blip_size = 1.0,
 		renzu_blip_after_text = true,
 		renzu_blip_until_drill = true,
+		renzu_blip_near = 40.0,
 		renzu_blip_blink = 6.0,
 		renzu_blip_blink_speed = 0.35,
 		renzu_first_unknown = true,

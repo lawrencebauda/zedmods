@@ -3168,9 +3168,10 @@ Core.each_frame(NPC.renzu_tick)
 -- in the picture of the world (build .295, screenshot of the owner). blip_style_cop_persistent, the one of the officers, is small and not on the big map (build .296, screenshot of the owner).
 -- As long as she has no drill he is the target of a mission (wished by the owner, build .304), made like the game's own missions make theirs: blip_style_objective with blip_modifier_radar_edge_always
 -- (both in the scripts of its missions), so he stays at the edge of the minimap from anywhere. blip_modifier_long_range, theirs as well, takes the mark in the world off.
--- Otherwise it is the player marker, and the mark in the world is taken off it with the game's own blip_modifier_medium_range: it sets only that mark to "none" (seen in the game by another mod).
+-- Once she has the drill it is the player marker. The game keeps that one on the edge of the minimap up to about 300 m (reported by the owner, build .305), so further away than renzu_blip_near it gets the
+-- game's own blip_modifier_pause_map_only: then it is only on the big map (VISE, docs/re-deep/blips-and-cash, seen in the game). The mark in the world is taken off it with the game's own blip_modifier_medium_range: it sets only that mark to "none" (seen in the game by another mod).
 local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png",
-	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, fresh = true, beat = 0.0, styles = {} } :: any
+	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, map_only = 0xB170E8AF, fresh = true, beat = 0.0, styles = {} } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands where it was put
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -3178,8 +3179,13 @@ local function mark_there(): boolean -- the game gives numbers out again: it is 
 end
 function NPC.renzu_mark_drop(): ()
 	if not MARK.id then return end
-	if mark_there() then DeathSquad.blip_away(MARK.id) end
-	if LOGS then log_("Renzu: his map icon " .. MARK.id .. " is taken away") end
+	if mark_there() then
+		-- hidden first and off the edge: the game may take a while to let go of it (ZED_DeathSquad.luau, blip_away)
+		if MARK.aim then pcall(vise.native.call, "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.aim_edge) end
+		pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.hidden)
+		DeathSquad.blip_away(MARK.id)
+	end
+	if LOGS then log_("Renzu: his map icon " .. MARK.id .. " is taken away" .. (if DeathSquad.going_blips[MARK.id] then ", the game still has to let go of it" else "")) end
 	MARK.id, MARK.lost, MARK.dark = nil, 0, false
 end
 local function mark_style(aim: boolean): number?
@@ -3223,6 +3229,20 @@ local function mark_move(): ()
 	if math.abs(x - MARK.x) + math.abs(y - MARK.y) + math.abs(z - MARK.z) < 0.05 then return end
 	MARK.x, MARK.y, MARK.z = x, y, z
 	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
+end
+-- not the target: on the minimap only while she is near him, never stuck to its edge; on the big map always
+local function mark_near(): ()
+	local far = tonumber(CFG.renzu_blip_near) or 40.0
+	local only = false
+	if far > 0 and not MARK.aim then
+		local x, y, z = nat(N.GET_ENTITY_COORDS, player(), true)
+		if type(x) ~= "number" then return end
+		only = dist(x, y, z, MARK.x, MARK.y, MARK.z) > far + (if MARK.only then 0.0 else 5.0)
+	end
+	if MARK.only == only then return end
+	MARK.only = only
+	local ok, done = pcall(vise.native.call, if only then "MAP::BLIP_ADD_MODIFIER" else "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.map_only)
+	if LOGS then log_("Renzu: his icon is " .. (if only then "only on the big map, she is far from him" else "on the minimap too, she is near him") .. " (the game answers " .. tostring(ok and done) .. ")") end
 end
 -- may it be seen, and is he the target? No message yet = no icon: it comes with the second one, the one that says where he is (or that one still waits for a menu or a black screen to go).
 local function mark_wanted(): (boolean, boolean)
@@ -3269,6 +3289,7 @@ function NPC.renzu_mark(dt: number): ()
 			MARK.lost = 0
 			mark_world()
 			mark_move()
+			mark_near()
 			return
 		end
 		MARK.lost += 1
@@ -3290,7 +3311,7 @@ function NPC.renzu_mark(dt: number): ()
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil -- the game gives numbers out again
-	MARK.aim, MARK.dark = aim, false
+	MARK.aim, MARK.dark, MARK.only = aim, false, false
 	MARK.world = true -- a new icon of this style has one
 	mark_world()
 	local edge: any = nil
@@ -3298,6 +3319,7 @@ function NPC.renzu_mark(dt: number): ()
 		local _, done = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, MARK.aim_edge)
 		edge = done
 	end
+	mark_near()
 	if MARK.fresh then
 		local long = math.clamp(tonumber(CFG.renzu_blip_blink) or 6.0, 0.0, 60.0)
 		MARK.fresh, MARK.beat, MARK.blink = false, 0.0, if long > 0 then long else nil

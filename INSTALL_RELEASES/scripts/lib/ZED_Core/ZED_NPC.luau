@@ -2962,7 +2962,7 @@ end
 Core.each_frame(NPC.renzu_tick)
 
 local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png",
-	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, fresh = true, beat = 0.0, styles = {} } :: any
+	aim_parent = 0x1857A152, aim_edge = 0x32850803, aim_no_world = 0x707A120F, hidden = 0xB946AEF0, map_only = 0xB170E8AF, fresh = true, beat = 0.0, styles = {} } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -2970,7 +2970,12 @@ local function mark_there(): boolean
 end
 function NPC.renzu_mark_drop(): ()
 	if not MARK.id then return end
-	if mark_there() then DeathSquad.blip_away(MARK.id) end
+	if mark_there() then
+
+		if MARK.aim then pcall(vise.native.call, "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.aim_edge) end
+		pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.hidden)
+		DeathSquad.blip_away(MARK.id)
+	end
 	
 	MARK.id, MARK.lost, MARK.dark = nil, 0, false
 end
@@ -3017,6 +3022,20 @@ local function mark_move(): ()
 	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
 end
 
+local function mark_near(): ()
+	local far = tonumber(CFG.renzu_blip_near) or 40.0
+	local only = false
+	if far > 0 and not MARK.aim then
+		local x, y, z = nat(N.GET_ENTITY_COORDS, player(), true)
+		if type(x) ~= "number" then return end
+		only = dist(x, y, z, MARK.x, MARK.y, MARK.z) > far + (if MARK.only then 0.0 else 5.0)
+	end
+	if MARK.only == only then return end
+	MARK.only = only
+	local ok, done = pcall(vise.native.call, if only then "MAP::BLIP_ADD_MODIFIER" else "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", MARK.id, MARK.map_only)
+	
+end
+
 local function mark_wanted(): (boolean, boolean)
 	local KIT, card = require("ZED_Core/ZED_Shop").KIT, Hud.CARD
 	if CFG.kit_required == false then return true, false end
@@ -3061,6 +3080,7 @@ function NPC.renzu_mark(dt: number): ()
 			MARK.lost = 0
 			mark_world()
 			mark_move()
+			mark_near()
 			return
 		end
 		MARK.lost += 1
@@ -3082,7 +3102,7 @@ function NPC.renzu_mark(dt: number): ()
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil
-	MARK.aim, MARK.dark = aim, false
+	MARK.aim, MARK.dark, MARK.only = aim, false, false
 	MARK.world = true
 	mark_world()
 	local edge: any = nil
@@ -3090,6 +3110,7 @@ function NPC.renzu_mark(dt: number): ()
 		local _, done = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, MARK.aim_edge)
 		edge = done
 	end
+	mark_near()
 	if MARK.fresh then
 		local long = math.clamp(tonumber(CFG.renzu_blip_blink) or 6.0, 0.0, 60.0)
 		MARK.fresh, MARK.beat, MARK.blink = false, 0.0, if long > 0 then long else nil

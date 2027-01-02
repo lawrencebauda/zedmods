@@ -368,6 +368,7 @@ return {
 		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own
 		renzu_blip_after_text = true, -- true = his icon only comes once "Meet me in Little Cuba" popped up (renzu_second_words; "" = with his first message); false = it is there from the start
 		renzu_blip_until_drill = true, -- true = as long as you do not have the drill, his icon stays at the edge of the minimap however far away you are, like the target of a mission; false = only when he is near
+		renzu_blip_near = 40.0, -- once you have the drill: his icon is on the minimap only this close to him (metres), further away only on the big map; 0 = as the game does it (at the edge of the minimap up to about 300 m)
 		renzu_blip_blink = 6.0, -- so many seconds his icon blinks when it appears; 0 = it does not blink
 		renzu_blip_blink_speed = 0.35, -- so many seconds it is there and then gone while it blinks
 		renzu_first_unknown = true, -- his first two text messages come from "Unknown", with a question mark as his picture; false = his own name and picture

@@ -11,7 +11,7 @@ Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 - Attack him or his car and he gets out, sprints after you and uses nothing but his fists, with the moves of your own character. Nothing knocks him down, and one punch that lands kills.
 - The shop is in his trunk now: open it to take the drill and to buy drill charges and breaching charges.
 - He writes the mission messages instead of Yasmani, in a bubble like the game's own.
-- His first two messages come from "Unknown", with a question mark as the picture, and send you to Little Cuba. With the second one his own icon appears on the map and the minimap, blinking, and it stays at the edge of the minimap until you have the drill. Come close to his car and he writes again, now with his own picture; once you have the drill, the game tells you that you can drill bank vaults.
+- His first two messages come from "Unknown", with a question mark as the picture, and send you to Little Cuba. With the second one his own icon appears on the map and the minimap, blinking, and it stays at the edge of the minimap until you have the drill; after that the minimap only shows it near him. Come close to his car and he writes again, now with his own picture; once you have the drill, the game tells you that you can drill bank vaults.
 
 **Update notice**
 - The game shows a notice when a newer release is out. Once per start, the mod asks GitHub for the number of the newest release; nothing is downloaded or sent along. `update_notice = false` switches it off.
