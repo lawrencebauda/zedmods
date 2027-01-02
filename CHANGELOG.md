@@ -2,9 +2,13 @@
 
 What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [CHANGELOG_BUILDS.md](CHANGELOG_BUILDS.md).
 
-## Next release: 1.2 (build 316)
+## Next release: 1.3 (not published yet)
 
-`ZED_MOD_Setup.exe` and `ZED_MOD.zip`. Builds .256 to .316.
+- The mod is called **ZED MOD - BANK HEIST Enhanced** everywhere: in VISE's menu, in the installer and in Windows.
+
+## 1.2: build 316 (2027-01-02)
+
+[Release page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE_1.2), `ZED_MOD_Setup.exe` and `ZED_MOD.zip`. Builds .256 to .316.
 
 **New: Renzu**
 - Renzu sits in his parked Thrax by the black market, with a song on the car radio. Look at him and the game shows his name, RENZU. Neither he nor the car can be hurt, moved or stolen.

@@ -1,4 +1,4 @@
-# ZED MOD - Enhanced
+# ZED MOD - BANK HEIST Enhanced
 
 A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](https://github.com/letilav0/VISE).
 
@@ -6,7 +6,7 @@ Get a drill from Renzu, rob eight small banks and one big one, and get past poli
 
 ### Release 1.2: **build 2027-01-01.316**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 316 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 317 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -24,7 +24,7 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
 3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
 
-To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
+To remove the mod: Windows settings, **Apps**, **ZED MOD - BANK HEIST Enhanced** (release 1.2: ZED MOD ‑ Enhanced).
 
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
@@ -49,16 +49,15 @@ Windows may say **"Windows protected your PC"**, because the installer is not si
 ### Verify the official download
 
 **File:** `ZED_MOD.zip`  
-**SHA-256:** the line of the release you have downloaded
+**SHA-256:** release 1.2
 
 ```text
 release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
-release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
 **Virus scan of release 1.2:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
 
-Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum matches neither line exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
+Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum does not match exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
 
 **Two versions of the mod** are in this repo, install only one:
 
@@ -198,7 +197,7 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 Vault music is off and no song for the vault is included. Put your own `vault_song.wav` into `scripts/ZED_Sounds/`.
 
 ## Settings
-- **In the game:** VISE's menu (Insert, on older installs F4) > Extensions & Custom Menus > **ZED MOD - Enhanced**. The volume of the drill, the PC and the code puzzle is there too.
+- **In the game:** VISE's menu (Insert, on older installs F4) > Extensions & Custom Menus > **ZED MOD - BANK HEIST Enhanced** (in release 1.2 it is still called ZED MOD ‑ Enhanced). The volume of the drill, the PC and the code puzzle is there too.
 - **In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. A change works as soon as you save. The file has no explanations in the playing version; every setting is explained in [the one of `DEVELOPMENT`](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau).
 - **Texts:** every notice is in `ZED_Notice.luau` and every prompt in `ZED_Prompts.luau`, both in the same folder. `faded = true` makes a prompt grey, pressing it does nothing.
 - **Sounds:** in `scripts/ZED_Sounds/`. Put another file there under the same name to change one.
@@ -301,14 +300,14 @@ The testing version writes a line with `performance` to `vise.log` every 10 seco
 The [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) is where this mod comes from. The Big One is adapted from it, and so are
 Yasmani, the drill and other parts of the small banks. It is a great mod and worth playing on its own.
 
-**In short:** the original is a heist you can do cleanly, and it leaves the police to the game. ZED_BankHeist builds a police force of its own around the
+**In short:** the original is a heist you can do cleanly, and it leaves the police to the game. ZED MOD builds a police force of its own around the
 same banks, runs against a clock, and does as much as possible with the game's own animations, notices and prompts.
 
 This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer versions of the original may differ.
 **Use only one of the two mods at a time**, they change the same banks.
 
 ### Buying the gear
-| | Bank Heist Mod | ZED_BankHeist |
+| | Bank Heist Mod | ZED MOD |
 | :--- | :--- | :--- |
 | **When the first message comes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you first move, no mission needed |
 | **How he writes** | A phone banner or a notice | His picture with a speech bubble, a chime and typed texts |
@@ -318,7 +317,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | **Breaching charge** | $20,000, the first is free once you got away with a vault you drilled | $250,000, the first is free. When he offers it is for you to find out |
 
 ### The eight small banks
-| | Bank Heist Mod | ZED_BankHeist |
+| | Bank Heist Mod | ZED MOD |
 | :--- | :--- | :--- |
 | **Drilling** | Minigame with two needles, about 40 seconds if you do it well | Hold the key for about 15 seconds. The minigame is optional |
 | **Alarm** | Cut it at the security PC and it stays off | The PC buys you 80 seconds, then the alarm rings anyway |
@@ -331,7 +330,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 | **Several banks at once** | No countdowns or red zones to keep track of | Every bank has its own countdown and red zone |
 
 ### Police
-| | Bank Heist Mod | ZED_BankHeist |
+| | Bank Heist Mod | ZED MOD |
 | :--- | :--- | :--- |
 | **Who comes** | The game's own police, because of your stars | That, **and** units of our own sent to the bank |
 | **Cruisers** | None of its own | Up to 4 per bank, more at the Big One. Faster, neither bullets nor crashes stop them, half of them with a second officer |
@@ -347,7 +346,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 ### The Big One (Sinfrontera National Bank)
 The heist itself is the same: security card, alarm on the roof, server card, server room, breaching charge, vault, closed for 3 days.
 
-| | Bank Heist Mod | ZED_BankHeist |
+| | Bank Heist Mod | ZED MOD |
 | :--- | :--- | :--- |
 | **After the alarm** | 3 stars and the guards | 4 stars, the guards, a red zone of 10 minutes, our cruisers, officers and helicopter |
 | **Doors** | Locked doors open with the cards. No settings for single doors | 102 doors you can set one by one: card, Snap Gun, kick, ram, alarm |
@@ -358,7 +357,7 @@ The heist itself is the same: security card, alarm on the roof, server card, ser
 | **Key cards** | Built from your game files by the installer | Models that are in the game already, nothing to build |
 
 ### Screen, sound and settings
-| | Bank Heist Mod | ZED_BankHeist |
+| | Bank Heist Mod | ZED MOD |
 | :--- | :--- | :--- |
 | **Notices** | Its own cards and texts | The game's own notices, all in one file |
 | **Status badges** | On, at the top right | Off, can be switched on |

@@ -1,7 +1,7 @@
-ZED_BankHeist End User License Agreement
+ZED MOD - BANK HEIST Enhanced (ZED_BankHeist): End User License Agreement
 Copyright (c) 2026 LAWRENCE BAUDA. All rights reserved.
 
-"The Mod" is ZED_BankHeist: its scripts, plugins, images, sounds and texts. By installing or using it you agree to the following.
+"The Mod" is ZED MOD - BANK HEIST Enhanced, also called ZED_BankHeist: its scripts, plugins, images, sounds and texts. By installing or using it you agree to the following.
 
 1. WHAT YOU MAY DO
    You may download, install and use the Mod for free, for yourself, in your own single-player game. You may keep a backup copy. You may change the files

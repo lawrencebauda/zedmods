@@ -1,4 +1,4 @@
-# Third-party notices of ZED_BankHeist
+# Third-party notices of ZED MOD - BANK HEIST Enhanced (ZED_BankHeist)
 
 These parts are not covered by the ZED_BankHeist End User License Agreement but by their own licenses. The agreement takes no right away that they give.
 

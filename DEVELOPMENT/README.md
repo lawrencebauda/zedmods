@@ -1,4 +1,4 @@
-# ZED MOD - Enhanced — Development Build
+# ZED MOD - BANK HEIST Enhanced — Development Build
 
 > **WARNING: DEVELOPMENT BUILD — DO NOT DOWNLOAD OR USE FOR NORMAL GAMEPLAY.**
 >
@@ -10,7 +10,7 @@
 
 ## What this folder is for
 
-Use `DEVELOPMENT/` only when actively developing or diagnosing ZED MOD - Enhanced. It contains the working source and testing tools. Changes should be made here first; the player package is generated from this source after testing.
+Use `DEVELOPMENT/` only when actively developing or diagnosing ZED MOD - BANK HEIST Enhanced. It contains the working source and testing tools. Changes should be made here first; the player package is generated from this source after testing.
 
 The development build includes, among other things:
 

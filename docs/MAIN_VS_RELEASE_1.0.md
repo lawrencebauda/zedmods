@@ -1,6 +1,6 @@
-# ZED MOD - Enhanced: Main vs Official Release 1.0
+# ZED MOD - BANK HEIST Enhanced: Main vs Official Release 1.0
 
-This document compares the original official **ZED MOD - Enhanced 1.0** release with the current `main` branch of this repository. Checked against GitHub on **January 2, 2027**.
+This document compares the original official **ZED MOD - BANK HEIST Enhanced 1.0** release with the current `main` branch of this repository. Checked against GitHub on **January 2, 2027**.
 
 It is intended to make one distinction clear: **Release 1.0 is the first public player build. The current `main` branch contains the later released improvements as well as newer work that has not yet been published in a player ZIP.**
 
@@ -107,7 +107,7 @@ The Big One's robbery logic was also protected from pushing the game's criminal 
 ### 5. Audio, controls and presentation were refined
 
 - Security-PC, countdown, alarm and success sounds use the player's current position for spatial audio.
-- The VISE settings menu and its Mission, Inventory, Audio and Controls pages display **ZED MOD - Enhanced**.
+- The VISE settings menu and its Mission, Inventory, Audio and Controls pages display **ZED MOD - BANK HEIST Enhanced**.
 - Supported controller actions can be rebound through the VISE Controls page. Some bindings, including the controller spike-strip binding, may still need to be configured by the player.
 - The player-facing package is separated from development-only inspection and diagnostic tools.
 

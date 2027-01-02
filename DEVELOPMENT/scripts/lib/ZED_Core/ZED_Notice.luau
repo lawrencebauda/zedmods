@@ -66,7 +66,7 @@ Notice.LIST = {
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
 	-- A newer release is on GitHub (update_notice in ZED_Settings.luau). %s = its number
-	update = { text = "ZED MOD %s is out. Get it at github.com/lawrencebauda/zedmods", seconds = 12, native = true },
+	update = { text = "ZED MOD - BANK HEIST Enhanced %s is out. Get it at github.com/lawrencebauda/zedmods", seconds = 12, native = true },
 
 	settings_broken = { text = "ZED_Settings.luau has a mistake: the mod runs with its own values", seconds = 12, native = true },
 
@@ -158,7 +158,7 @@ local later = {} :: { string }
 function Notice.show_next(name: string): () later[#later + 1] = name end
 -- IS THERE A NEWER ONE? (wished by the owner) plugins/ZED_Update.asi asks GitHub once per start of the game for the name of the newest release ("RELEASE_1.2") and tells it here. Only the numbers in it
 -- count. THIS_RELEASE = the release these files belong to: raised as soon as it is published (dev/make_release.py compares it with CHANGELOG.md). Without the plugin, without internet: nothing happens.
-local THIS_RELEASE = "1.2"
+local THIS_RELEASE = "1.3"
 local CALM = 20.0 -- seconds after the start, and then not in a chase, a story mission or on a black screen
 local U = { t = 0.0, ask = CALM - 2.0, tag = nil :: string? }
 Notice.asked = false -- true = done until the next start

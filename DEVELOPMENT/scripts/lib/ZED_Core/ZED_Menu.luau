@@ -126,14 +126,14 @@ do
 	if okm and type(MB) == "table" and type((vise :: any).menu) == "table" then
 		local okb, err = pcall(function()
 			local bridge = MB.new()
-			local page = bridge:add_menu("bank_heist_mod", "ZED MOD - Enhanced", "ZED MOD - Enhanced settings are separated by category.")
+			local page = bridge:add_menu("bank_heist_mod", "ZED MOD - BANK HEIST Enhanced", "ZED MOD - BANK HEIST Enhanced settings are separated by category.")
 			SLOW.bridge, SLOW.page = bridge, page
 
 			-- Category implementations are separate files to keep this entrypoint below VISE's source limit.
-			local mission = bridge:add_menu("ZED_Bank_cat_mission", "ZED MOD - Enhanced: Mission", "Story progression and mission access.")
-			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "ZED MOD - Enhanced: Inventory", "Vault equipment and supplies.")
-			local audio = bridge:add_menu("ZED_Bank_cat_audio", "ZED MOD - Enhanced: Audio", "Sound volume controls.")
-			local controls = bridge:add_menu("ZED_Bank_cat_controls", "ZED MOD - Enhanced: Controls", "Keyboard and controller bindings.")
+			local mission = bridge:add_menu("ZED_Bank_cat_mission", "ZED MOD - BANK HEIST: Mission", "Story progression and mission access.")
+			local inventory = bridge:add_menu("ZED_Bank_cat_inventory", "ZED MOD - BANK HEIST: Inventory", "Vault equipment and supplies.")
+			local audio = bridge:add_menu("ZED_Bank_cat_audio", "ZED MOD - BANK HEIST: Audio", "Sound volume controls.")
+			local controls = bridge:add_menu("ZED_Bank_cat_controls", "ZED MOD - BANK HEIST: Controls", "Keyboard and controller bindings.")
 
 			local MissionMenu = require("ZED_Core/ZED_MenuMission")
 			local InventoryMenu = require("ZED_Core/ZED_MenuInventory")

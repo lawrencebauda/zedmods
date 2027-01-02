@@ -1,4 +1,4 @@
-# 🎆 ZED MOD - Enhanced
+# 🎆 ZED MOD - BANK HEIST Enhanced
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).** Built for VISE and prepared for VODKA / LARP setups.
 
@@ -21,7 +21,7 @@ You do not need to have unlocked Yasmani's shop in the story: the vault kit and 
 2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
 3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
 
-To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
+To remove the mod: Windows settings, **Apps**, **ZED MOD - BANK HEIST Enhanced** (release 1.2: ZED MOD ‑ Enhanced).
 
 Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
 
@@ -37,16 +37,15 @@ Windows may say **"Windows protected your PC"**, because the installer is not si
 
 ```text
 release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
-release 1.1, build 255:  31b381d7f439c70ce9fd83920553c1688f13b22862d7a9696fe3c8fb981a35ae
 ```
 
 **Virus scan of release 1.2:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
 
-After downloading, verify that the ZIP's SHA-256 matches the line of your release above. If it does not match exactly, **do not extract or install it**; delete the file and download it again from the official GitHub page.
+After downloading, verify that the ZIP's SHA-256 matches the value above. If it does not match exactly, **do not extract or install it**; delete the file and download it again from the official GitHub page.
 
 You do not need to compile anything. The ZIP contains the ready-to-install `scripts` and `plugins` folders. Copy their contents into the matching folders in your VISE installation.
 
-1. **Install VISE first**, if you have not already. Get it from [github.com/letilav0/VISE](https://github.com/letilav0/VISE) and follow its installation steps. ZED_BankHeist cannot run without it.
+1. **Install VISE first**, if you have not already. Get it from [github.com/letilav0/VISE](https://github.com/letilav0/VISE) and follow its installation steps. ZED MOD cannot run without it.
 2. **Find your VISE folder.** It is the folder with vise.ini and the scripts and plugins folders next to your VISE-enabled launcher's executable.
 3. Open the extracted `ZED_MOD.zip`. Copy its `scripts` folder contents into your VISE `scripts` folder, and its `plugins` folder contents into your VISE `plugins` folder.
 4. If Windows asks whether to merge or replace files, allow it to merge the folders and replace the older ZED files.
@@ -75,7 +74,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.316**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES folder is **build 2027-01-01.317**, release 1.2 is build 316.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -97,7 +96,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - Spike strips are now placed closer to your vehicle: approximately **7–20 metres ahead**, depending on speed and the configured minimum and maximum distances.
 
 ### Performance and packaging
-- The VISE settings menu and its Mission, Inventory, Audio, and Controls pages now display **ZED MOD - Enhanced**. Their internal menu IDs and mod filenames remain unchanged.
+- The VISE settings menu and its Mission, Inventory, Audio, and Controls pages now display **ZED MOD - BANK HEIST Enhanced**. Their internal menu IDs and mod filenames remain unchanged.
 - The Big One's setup work is spread across steps to reduce the amount of work done at once.
 - Door lookup is indexed, and repeated game-state answers are reused where possible.
 - Memory and runtime behavior were improved through the newer builds.
@@ -282,7 +281,7 @@ No music for the vault is included. To use your own, place files you own or are 
 
 ## Settings
 
-**In the game:** open VISE's menu with **Insert** (on older installs **F4**), then go to *Extensions & Custom Menus* > **ZED MOD - Enhanced**.
+**In the game:** open VISE's menu with **Insert** (on older installs **F4**), then go to *Extensions & Custom Menus* > **ZED MOD - BANK HEIST Enhanced** (in release 1.2 it is still called ZED MOD ‑ Enhanced).
 
 The menu is separated into categories:
 - **Mission:** skip the VCIA Takedown story check if your save has already passed it but the mod does not recognize it.
@@ -315,7 +314,7 @@ The settings file also contains options for ramming, PIT manoeuvres, spike strip
 
 ## Is it safe for my game and my saves?
 
-- **It does not replace GTA VI game files.** Everything belonging to ZED_BankHeist is installed in your VISE folders.
+- **It does not replace GTA VI game files.** Everything belonging to ZED MOD is installed in your VISE folders.
 - **The mod's own progress is separate** and is stored in scripts/.data/ZED_DLC.json.
 - Removing the mod does not delete your GTA VI save.
 - Normal game consequences, such as money you keep after a robbery, are still part of your game save when you save the game.
@@ -381,7 +380,7 @@ Try lowering zone_cruisers_max and setting zone_helicopter_enabled = false in ZE
 
 ## Credits
 
-This mod is adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and has been changed and integrated into ZED_BankHeist.
+This mod is adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** and has been changed and integrated into ZED MOD.
 
 - **[sanjooo-wav](https://github.com/sanjooo-wav):** hand-coded drill pickup animation.
 - **[VISE](https://github.com/letilav0/VISE):** script extender and runtime.

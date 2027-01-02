@@ -1,6 +1,6 @@
-![ZED MOD - Enhanced 1.2: Lucia shoots at a TRU cruiser that has just dropped a spike strip](media/banner.jpg)
+![ZED MOD - BANK HEIST Enhanced 1.2: Lucia shoots at a TRU cruiser that has just dropped a spike strip](media/banner.jpg)
 
-# ZED MOD - Enhanced 1.2
+# ZED MOD - BANK HEIST Enhanced 1.2
 
 **Rob the 8 small banks of Leonida and the huge Sinfrontera National Bank, and get away from police who really hunt you.** Get your drill from Renzu, buy
 yourself time at the security PC, open the vault, take the cash and be gone before the alarm rings.
@@ -160,7 +160,7 @@ He sits in his black Thrax by the black market in Little Cuba, with his music on
 
 ## Settings
 
-**In the game:** VISE's menu (**Insert**, on older installs **F4**) > *Extensions & Custom Menus* > **ZED MOD - Enhanced**.
+**In the game:** VISE's menu (**Insert**, on older installs **F4**) > *Extensions & Custom Menus* > **ZED MOD ‑ Enhanced**.
 
 - **Mission:** skip the check for the story mission, and a switch for slower PCs.
 - **Inventory:** get the drill at once, complete the first mission, play the missions again, or delete everything you have from this mod.
@@ -187,7 +187,7 @@ He sits in his black Thrax by the black market in Little Cuba, with his music on
 
 ## Uninstall
 
-- **Installed with the setup:** Windows settings > *Apps* > **ZED MOD - Enhanced**.
+- **Installed with the setup:** Windows settings > *Apps* > **ZED MOD ‑ Enhanced**.
 - **By hand:** delete `scripts/ZED_DLC.luau`, the folders `scripts/lib/ZED_Core`, `scripts/ZED_Images`, `scripts/ZED_Sounds` and `scripts/ZED_Licenses`, and
   `plugins/ZED_DLC.asi` and `plugins/ZED_Update.asi`. A song of your own lies in `ZED_Sounds`, save it first.
 

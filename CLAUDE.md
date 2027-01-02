@@ -1,4 +1,4 @@
-# ZED MOD - Enhanced (ZED_BankHeist)
+# ZED MOD - BANK HEIST Enhanced (ZED_BankHeist)
 
 Single-player mod for **Grand Theft Auto VI**, written in Luau for the script extender [VISE](https://github.com/letilav0/VISE). Not GTA V, not GTA Online, not FiveM: never use their natives or habits.
 
@@ -29,6 +29,7 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 - Every new feature gets a setting with a comment in `ZED_Settings.luau` and a row in `README.md`.
 - Change only what was asked. Two parts are protected and finished: the drilling animation at the small banks, and our police. `dev/check_protected.py` guards them.
 - A log line stands on one line, `if LOGS then log_("...") end`, and calls nothing in the game: read the value into a local before it. No other variable may be called `LOGS` or `RELEASE`, or have `perf` in its name: the release script removes those.
+- **The name is "ZED MOD - BANK HEIST Enhanced"** everywhere people read it (rule of the owner, 2027-01-02). `ZED_BankHeist`, `ZED_DLC`, `ZED_MOD.zip`, menu ids, the save and the uninstall key are internal: never rename them.
 - Nothing is obfuscated. All sounds are mono.
 - Chases must stay escapable.
 - Renzu (not Yasmani) gives the drill, sells charges and writes the messages since .286 to .294. Setting names `yasmani_*` stayed, so older settings still work.
@@ -38,7 +39,7 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 
 ## Known bugs and open points
 
-State of build .316 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
+State of build .317 (2027-01-02). "Confirmed" = seen in the game or in the owner's log.
 
 - **Crash in the big vault** (`0x80000003` at `+0xCB5A5B`): the game's list of 400 script things was full. Since .307 the plugin reads the free places and money tables and police wait (`Props.room`, `mod_room_keep`). Four full vault runs without a crash so far (.307, .309, .311, .314).
 - **Single bundles instead of whole piles, no bag:** seen in .306, whole piles and bags again in the .307 run. The cause (the full list) is likely, not proven. Whether the pick-up animation plays is not confirmed.
@@ -57,7 +58,7 @@ State of build .316 (2027-01-02). "Confirmed" = seen in the game or in the owner
 - The first sound of a session costs one frame of 20 to 30 ms.
 - `jason_can_drill` is untested: the drill clips are made for Lucia.
 - `ZED_MOD_Setup.exe` (top of the repo) is build .316, the one of release 1.2. Update it only when the owner says so.
-- Release 1.2 (build .316) is ready, the owner publishes it. After that: raise `THIS_RELEASE`, take the checksum of 1.1 out of both READMEs, turn its heading in `CHANGELOG.md` into `## 1.2: build 315` with the release link.
+- Release 1.2 (build .316) is public since 2027-01-02. `THIS_RELEASE` is 1.3 now. Its menu page and its entry in Windows still say "ZED MOD ‑ Enhanced".
 
 ## Build and verification
 

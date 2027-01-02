@@ -1,6 +1,6 @@
-![ZED MOD - Enhanced 1.2](https://raw.githubusercontent.com/lawrencebauda/zedmods/main/docs/media/banner.jpg)
+![ZED MOD - BANK HEIST Enhanced 1.2](https://raw.githubusercontent.com/lawrencebauda/zedmods/main/docs/media/banner.jpg)
 
-# ZED MOD - Enhanced 1.2
+# ZED MOD - BANK HEIST Enhanced 1.2
 
 Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you. And now there is **Renzu**.
 

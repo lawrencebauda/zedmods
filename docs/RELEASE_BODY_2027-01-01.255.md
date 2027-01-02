@@ -1,4 +1,4 @@
-# ZED MOD - Enhanced — Build 2027-01-01.255
+# ZED MOD - BANK HEIST Enhanced — Build 2027-01-01.255
 
 **A bank robbery mod for Grand Theft Auto VI (single-player).** Built for VISE and prepared for supported VODKA / LARP setups.
 
@@ -68,7 +68,7 @@ See the [player installation and gameplay guide](https://github.com/lawrencebaud
 
 Do not use this alongside another mod that changes the same banks, vaults, alarms, or police response, including the original Bank Heist Mod. They may conflict with the same game entities and interactions.
 
-Adapted from the [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) and substantially changed and integrated into ZED MOD - Enhanced. See the repository's third-party notices for credits and licenses.
+Adapted from the [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) and substantially changed and integrated into ZED MOD - BANK HEIST Enhanced. See the repository's third-party notices for credits and licenses.
 
 © 2027 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game; no re-uploads, selling, or copying of the code.
 

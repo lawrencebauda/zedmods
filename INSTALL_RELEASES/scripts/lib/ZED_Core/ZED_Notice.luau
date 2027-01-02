@@ -34,7 +34,7 @@ Notice.LIST = {
 	clean_getaway = { text = "The cameras have nothing on you", seconds = 8, native = true },
 	profile = { text = "Criminal profile +%d", seconds = 8, native = true },
 
-	update = { text = "ZED MOD %s is out. Get it at github.com/lawrencebauda/zedmods", seconds = 12, native = true },
+	update = { text = "ZED MOD - BANK HEIST Enhanced %s is out. Get it at github.com/lawrencebauda/zedmods", seconds = 12, native = true },
 
 	settings_broken = { text = "ZED_Settings.luau has a mistake: the mod runs with its own values", seconds = 12, native = true },
 
@@ -114,7 +114,7 @@ end
 local later = {} :: { string }
 function Notice.show_next(name: string): () later[#later + 1] = name end
 
-local THIS_RELEASE = "1.2"
+local THIS_RELEASE = "1.3"
 local CALM = 20.0
 local U = { t = 0.0, ask = CALM - 2.0, tag = nil :: string? }
 Notice.asked = false
