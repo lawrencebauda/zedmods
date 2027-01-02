@@ -359,6 +359,7 @@ return {
 	-- ========================================================================
 	civilians = {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
+		renzu_shown_name = "RENZU", -- the name the game shows beside the button when you look at him (right click); "" = the game's own ("DJ")
 		renzu_car_height = 0.0, -- metres his car stands higher (+) or lower (-) than its own springs hold it, -0.3 to 0.3
 		renzu_blip = true, -- his icon on the map and the minimap, it goes along with him; false = none
 		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own

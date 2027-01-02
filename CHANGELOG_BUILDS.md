@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.303** Right click on Renzu shows RENZU, not DJ
 - **.302** A song plays on Renzu's car radio, each time from another place of it
 - **.301** Renzu fights with the strength and the moves of your own character
 - **.300** Renzu sprints straight at you, is strong, ignores weapons on the ground and stays on his feet

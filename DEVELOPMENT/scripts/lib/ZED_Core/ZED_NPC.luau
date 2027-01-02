@@ -2070,6 +2070,8 @@ function NPC.renzu_drop(why: string): ()
 	Z.way, Z.lies, Z.downs, Z.tell, Z.ranks = nil, nil, nil, nil, nil
 	if Z.radio then require("ZED_Core/ZED_Sound").radio_stop() end
 	Z.radio, Z.radio_t = nil, nil
+	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
+	Z.label, Z.label_t, Z.label_no, Z.words = nil, nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
 function NPC.renzu_safe(): ()
@@ -3025,6 +3027,36 @@ local function renzu_settle(Z: any, dt: number, d: number): ()
 	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
 end
+-- HIS NAME WHEN SHE LOOKS AT HIM (wished by the owner, build .303: the game wrote "DJ" beside the button, the name that goes with his model). The game gives the label of the name it shows for a person, and
+-- VISE puts other words on a label. Somebody else may carry the same one, so it only reads RENZU while she is near him, and is the game's own again after that.
+local function renzu_unname(Z: any): ()
+	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
+	Z.label = nil
+end
+local function renzu_name(Z: any, d: number, dt: number): ()
+	local words = string.sub(tostring(CFG.renzu_shown_name or ""), 1, 60)
+	if words == "" or not Z.ped or d > 25.0 then renzu_unname(Z) return end
+	Z.label_t = (Z.label_t or 0.0) - dt
+	if Z.label_t > 0 or d > 18.0 then return end
+	Z.label_t = 1.0 -- the name may be another one once she knows him
+	local label = rz("PLAYER::GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY", "h,buf->i32", Z.ped, buffer.create(16))
+	if type(label) ~= "number" or label == 0 then
+		if not Z.label_no then
+			Z.label_no = true
+			if LOGS then log_("Renzu: the game gives no name for him (" .. tostring(label) .. ")") end
+		end
+		return
+	end
+	label %= 4294967296
+	if label == Z.label and words == Z.words then return end
+	renzu_unname(Z)
+	local out = buffer.create(512)
+	local n = tonumber(rz("VISE::_GET_TEXT_LABEL", "u32,buf,i32->i32", label, out, 512)) or 0
+	local was = n > 0 and n < 512 and buffer.readstring(out, 0, n) or "?"
+	local done = rz("VISE::_SET_TEXT_LABEL", "u32,buf->b", label, buffer.fromstring(words .. "\0"))
+	if done == true then Z.label, Z.words = label, words else Z.label_t = 10.0 end
+	if LOGS then log_(string.format("Renzu: the game calls him \"%s\" (label %08X), now \"%s\": %s", was, label, words, tostring(done))) end
+end
 -- HIS CAR RADIO (build .302): on while she is near, off when she is gone; each time from another place of the song
 local function renzu_radio(Z: any, d: number, dt: number): ()
 	local Sound = require("ZED_Core/ZED_Sound")
@@ -3068,6 +3100,7 @@ function NPC.renzu_tick(dt: number): ()
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
 	NPC.renzu_talk(Z, d, dt)
 	renzu_radio(Z, d, dt)
+	renzu_name(Z, d, dt)
 	if Z.ped and d < 60.0 and CFG.renzu_native_voice ~= true then renzu_hush(Z, dt) end
 	if Z.chase and Z.state ~= "stares" then Z.chase -= dt end -- runs from the moment she provoked him
 	STEP[Z.state](Z, L, dt, d, her)

@@ -248,6 +248,7 @@ return {
 
 	civilians = {
 		renzu = true,
+		renzu_shown_name = "RENZU",
 		renzu_car_height = 0.0,
 		renzu_blip = true,
 		renzu_blip_size = 1.0,
