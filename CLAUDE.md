@@ -11,7 +11,8 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 | `DEVELOPMENT/` | The full mod with logs and debug tools. **The only folder to edit** |
 | `INSTALL_RELEASES/` | The player version, made from `DEVELOPMENT/` by a script: no logs, no debug code, no comments. Only its `README.md` (player guide) is written by hand |
 | `dev/` | Build tools, plugin sources, installer. **Not in the repo** (gitignored), the owner keeps them as `dev_tools_build*.zip`. Ask for the newest if it is missing |
-| `INSTALLER/` | `ZED_MOD_Setup.exe` for players |
+| `ZED_MOD_Setup.exe` | The installer for players |
+| `docs/media/` | Banner, clip and pictures of the release README and the release text |
 | `reference/` | The original Bank Heist Mod by SIEMIPIER, only to compare. Never load or ship it |
 | `vise.log`, `launcher.log`, `crashes.log`, `last_crash.log`, `installed.txt` | Uploaded from the owner's PC each time the game closes. First place to look for a bug |
 
@@ -55,7 +56,7 @@ State of build .315 (2027-01-02). "Confirmed" = seen in the game or in the owner
 - After a crash while the vault money is placed, that PC keeps a lower limit of bundles (`vm_cap` in the save, 200 for the owner), although .307 no longer needs it.
 - The first sound of a session costs one frame of 20 to 30 ms.
 - `jason_can_drill` is untested: the drill clips are made for Lucia.
-- `INSTALLER/ZED_MOD_Setup.exe` is build .315, the one of release 1.2. Update it only when the owner says so.
+- `ZED_MOD_Setup.exe` (top of the repo) is build .315, the one of release 1.2. Update it only when the owner says so.
 - Release 1.2 (build .315) is ready, the owner publishes it. After that: raise `THIS_RELEASE`, take the checksum of 1.1 out of both READMEs, turn its heading in `CHANGELOG.md` into `## 1.2: build 315` with the release link.
 
 ## Build and verification

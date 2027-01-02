@@ -1,8 +1,12 @@
+![ZED MOD - Enhanced 1.2](https://raw.githubusercontent.com/lawrencebauda/zedmods/main/docs/media/banner.jpg)
+
 # ZED MOD - Enhanced 1.2
 
 Rob **8 small banks** and **1 huge one**, and get away from police who really hunt you. And now there is **Renzu**.
 
 > 🛡️ **This download contains no GTA VI files of any kind.** It is only the mod's own scripts, plugins, pictures and sounds. The cars, characters, props and animations you see come from your own copy of the game, and no game file is replaced.
+
+![A chase with the Tactical Response Unit](https://raw.githubusercontent.com/lawrencebauda/zedmods/main/docs/media/chase.webp)
 
 ## Install
 You need Grand Theft Auto VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**. Close the game and its launcher first.

@@ -21,7 +21,7 @@ You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
 ### The easy way: the installer, build **2027-01-01.315**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
-2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
+2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
 3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
 
 To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.
@@ -387,7 +387,7 @@ Nothing is obfuscated, in neither folder.
 ## Files
 | Folder | What |
 | :--- | :--- |
-| `INSTALLER/` | `ZED_MOD_Setup.exe`, the installer for players, made from `INSTALL_RELEASES/` |
+| `ZED_MOD_Setup.exe` | The installer for players, made from `INSTALL_RELEASES/` |
 | `INSTALL_RELEASES/` | The mod for playing. Made from `DEVELOPMENT/`, never edited by hand |
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | [`CHANGELOG_BUILDS.md`](CHANGELOG_BUILDS.md) | Every build, one line each |

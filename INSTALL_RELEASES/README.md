@@ -18,7 +18,7 @@ You do not need to have unlocked Yasmani's shop in the story: the vault kit and 
 ### The easy way: the installer, build **2027-01-01.315**
 
 1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
-2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/INSTALLER/ZED_MOD_Setup.exe)** from the `INSTALLER` folder of this repository.
+2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
 3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
 
 To remove the mod: Windows settings, **Apps**, **ZED MOD - Enhanced**.

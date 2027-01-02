@@ -1,3 +1,5 @@
+![ZED MOD - Enhanced 1.2: Lucia shoots at a TRU cruiser that has just dropped a spike strip](media/banner.jpg)
+
 # ZED MOD - Enhanced 1.2
 
 **Rob the 8 small banks of Leonida and the huge Sinfrontera National Bank, and get away from police who really hunt you.** Get your drill from Renzu, buy
@@ -5,6 +7,8 @@ yourself time at the security PC, open the vault, take the cash and be gone befo
 
 **New in 1.2: Renzu.** Somebody you don't know writes to you. He waits in Little Cuba in a black Thrax, and everything you need for a robbery lies in its trunk.
 See [Renzu](#renzu).
+
+![A chase with the Tactical Response Unit: through a roadblock, a spike strip, a shootout side by side](media/chase.webp)
 
 ### [Download the mod (Releases)](https://github.com/lawrencebauda/zedmods/releases)
 
@@ -109,14 +113,21 @@ away, or rob 3 different banks. The first charge is free.
 
 On top of the game's own police, the mod sends its **Tactical Response Unit (TRU)**.
 
+![Three black TRU cruisers behind Jason and Lucia](media/tru_cruisers.jpg)
+
 - **At a small bank:** up to 4 fast cruisers and a black helicopter. Still wanted with 5 stars? They come back.
 - **At the Big One:** more officers the longer you stay, some with sniper rifles. They patrol the basement and take the elevator to the roof. Two snipers sit in the
   helicopter. Shoot it down and the next one comes, sooner each time.
 - **In a chase:** they ram you, spin you out and drop spike strips in front of you.
+
+![On bare rims after a spike strip, sparks flying](media/blown_tyres.jpg)
+
 - **On foot:** they throw flash grenades to where they last saw you.
 - **They don't cheat.** Somebody has to see you first, and you can always escape.
 - **Steal one of their cruisers:** it is bulletproof, has the best parts and 3 spike strips for you to drop. Look into its trunk.
 - **Switch between Jason and Lucia** in a chase and they go on after the one you are now.
+
+![Side by side with a TRU cruiser, the officer leans out of the window](media/side_by_side.jpg)
 
 ## Renzu
 
