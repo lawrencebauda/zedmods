@@ -1,0 +1,317 @@
+# Changelog: every build
+
+Every build of ZED MOD - Enhanced, newest first, with the one line the build says about itself in `vise.log`. The number behind the dot is the one that counts up (`2027-01-01.296` is build .296).
+The days are the days the builds were put into this repository (UTC). What the published releases brought, in short: [INSTALL_RELEASES/CHANGELOG.md](../INSTALL_RELEASES/CHANGELOG.md).
+
+"She" is the character you play.
+
+## 2027-01-02
+
+- **.296** Renzu's icon is only on the map and goes along with him, he fights as well as the game allows
+- **.295** Renzu has his own map icon, only a punch that lands kills, his messages come again after a mission reset
+- **.294** Renzu writes the messages, in a bubble like Jason's; the keys of his shop do nothing in the game
+- **.293** The menu resets the mission progress
+- **.292** Renzu's new outfit, no gloves, his voice lines are off
+- **.291** The menu completes the first mission and deletes the inventory
+- **.290** Two drills at Renzu's trunk as at Yasmani's counter; his voice fades with your distance from him
+- **.289** The breaching charge lies in Renzu's trunk too
+- **.288** The drill lies in Renzu's trunk
+- **.287** F opens and closes Renzu's trunk, E is the shop in it
+- **.286** The shop is in Renzu's trunk, which swings open under her hand
+- **.284** Only a real punch makes Renzu angry; trunk prompt in front, his own plate
+- **.283** Renzu's place stays free, and he is there at once after loading
+
+## 2027-01-01
+
+- **.282** Renzu only says his own lines, the game's voice for him is off
+- **.281** Every line of Renzu has its own row in the settings, with its own delays
+- **.280** Settings for when Renzu gets out and when he attacks, to time his lines
+- **.279** Renzu's lines in categories, all lines of one are said for its scenario
+- **.278** Renzu's voice all around you, with echoes from the street
+- **.277** Renzu speaks when his car is shot at, with a subtitle
+- **.276** Renzu now notices shots and punches
+- **.275** Renzu fights back, one punch kills; his car on its wheels, bulletproof glass, a trunk to open
+- **.274** Renzu's Thrax is a full copy, 47 parts with the sheens, the interior colour and the tires
+- **.273** Renzu's Thrax without the strange sheen over its black paint, with its rims; Numpad 1 reads the sheen too
+- **.272** Like .271, and Renzu's Thrax loses the paint and parts that are not his
+- **.271** Renzu sits in his parked Thrax, nobody can hurt, move or take it
+- **.270** Like .269, and Renzu has his Thrax saved for later
+- **.269** Like .268; testing copy: Numpad 1 writes everything about your vehicle to the log
+- **.268** Like .266, and Renzu saved for later
+- **.267** Like .266, and a look saved for a later NPC
+- **.266** 5 stars held for 30 minutes, the Zombix lies in the trunk, stolen cruiser like a Thrax, headlights, searchlight on her, gunners replaced
+- **.265** Forced doors and the vault blast ring the bank's alarm every time, roof guards warn longer, headlights left to the game's drivers, searchlight
+- **.264** Big bank: with the vault open our police push much faster
+- **.263** Her car is pressed onto the road in a chase and does not float, a stolen cruiser is not faster than the game makes it, police cargo and a Zombix in the trunks
+- **.262** The bag at the big bank holds whole piles again, cruisers do not lean on her car any more, our helicopter counts as police
+- **.261** A stolen cruiser gets the best mod shop parts and nobody gets in any more, the helicopter stays behind her, big bank: at most 5 stars for 15 minutes
+- **.260** A stolen DQ cruiser has no police tuning any more, it stays bulletproof and keeps its spike strips
+- **.259** Switching characters in a chase: the police stay and go on after the one you are now
+- **.258** Big vault: a table is no longer filled up again with money she has already taken
+- **.257** Big bank: once robbed or after its alarm it is closed as soon as she is away, our bank is taken out completely, the police chase goes on
+- **.256** Big bank: money, people and police together stay under a limit, fewer bundles after a crash, low-spec PC switch, money upstairs only once its vault is open, cards are tried again
+- **.255** Your spike strips only blow the tyres that roll over them, for other cars too **(published: release 1.1)**
+- **.254** Spike strips blow the tyres out, down to the rim
+- **.253** Spike strips work when her partner drives and she shoots; the sounds of the security PC, countdown and alarm are heard from where she is
+- **.252** Small banks at five stars: at most 3 cruisers after her at once
+- **.251** Cruisers keep up with really fast cars; small banks: they come back at five stars, one every 30 s; spike strips land closer in front of her
+- **.250** Crashes only damage a cruiser SHE drives; their own drivers keep their engine and catch up again after a bump; nothing overrides heist_seconds of ZED_Settings.luau any more
+- **.249** INSTALL_RELEASES has no log, diagnostic or debugging code in it at all any more
+- **.248** Jason and Lucia are never evacuated with the customers and never count as witnesses; heist_seconds and red_zone_seconds of the settings count in DEVELOPMENT too
+
+## 2026-12-31
+
+- **.247** The old entries of the door list (card, keycard, rammable ...) are gone, the log says what to write instead
+- **.246** The door list says card1 (security card) and card2 (server card), true or false each
+- **.245** handle2 is gone from the door list, D22 has one handle and still asks for the card on both sides; card_reader_radius
+- **.244** The door list has one property for each question, the doors behave as before
+- **.243** Door D22 asks for the security card on both sides (handle2); D22 and the roof door D25 open with the security card only
+- **.242** Nobody of the big bank appears before her eyes any more, they are there before she comes in
+- **.241** Robbing the big bank never makes her Irredeemable, the criminal profile ends at Psycho
+- **.240** A wounded officer gets no orders any more (his animation snapped), the ESP is drawn with the overlay of VISE, no limit of 400 pieces
+- **.239** Camping under the big bank: they push after 10 s, and the longer she stays the faster the next ones come; going up does not reset it
+- **.238** One plugin, ZED_DLC.asi 1.0.0, instead of two, the script tells it by a message, no longer through the save file
+- **.237** Her spike strip flattens all tyres of every vehicle that drives over it, except our own cruisers; camping under the big bank: they push, in its red zone her stars stay lit at any height; every minigame ends with the glitch
+- **.236** A wounded guard is left alone, the log says who drove over her spike strip (new switch spikes_hit_dq), no number on its prompt
+- **.235** Memory no longer fills up while you play (since .231), guards on the roof see her
+- **.234** Guards see her across the levels of the roof, a puzzle that breaks off lets her go, the debug labels need far less memory *(memory fills up while playing, repaired in .235)*
+- **.233** The big bank is our own code with a tick of its own, loading things there no longer holds up the police and the rest *(memory fills up while playing, repaired in .235)*
+- **.232** Starts again (one tick handler too many in .231); asks the game once a frame, sets the big bank up in small steps *(memory fills up while playing, repaired in .235)*
+- **.231** Asks the game once a frame, finds doors at once, sets the big bank up in small steps *(does not start, repaired in .232)*
+- **.230** ZED_Debug.luau and ZED_Logs.luau can be deleted, the mod plays the same without them
+- **.229** The public release loads again **(published: release 1.0)**
+- **.228** The big bank's helicopter follows low over the road, crashes damage the cruisers, spike strips find every car *(the public package of this build did not load, repaired in .229)*
+- **.227** The big bank's helicopter stays low in a chase, six cruisers at most there
+- **.226** The big bank's helicopter stays on her, comes back every 120 s, own icon in a pursuit
+- **.225** No pause before the animations, the big bank's helicopter flies above the roof
+- **.224** Big bank: gunners in the helicopter, icons in a chase, red zone on the roof, own times
+- **.223** Cruisers have weight, take damage and stay down when they turn over
+- **.222** Fair catching up and PIT, better spike strips, card animations, elevator to the roof
+- **.221** DQ cruisers take no damage from spike strips, prompt for your own
+- **.220** The spike strip lies on the road
+- **.219** ESP menu and ESP are drawn everywhere, not only near the banks
+- **.218** Frame drops of the prop ESP repaired, ESP menu (Numpad +)
+- **.217** Crash at the start repaired; ESP menu with a switch for each (Numpad +)
+- **.216** ESP for every prop; the spike strip is really made now
+- **.215** Our helicopter leaves when the game's own is there; they catch up where you see them too; spike strip repaired
+- **.214** B drops a spike strip from the DQ cruiser you drive
+- **.213** The spike strip has its sound, and is only made when it is dropped
+- **.212** A cruiser in front of you drops a spike strip from its rear
+- **.211** Far behind and unseen they follow your line on rails, up to 300 km/h
+- **.210** Officers stay in their cars in a chase; the glitch for the rings
+- **.209** The glitch for the rings of the security PC and the vault drill
+- **.208** Their cars hold the road, harder still, the chase goes on after the red zone
+- **.207** PIT manoeuvres, harder in corners, the police radio is called now
+- **.206** They stay in their cars, chase and ram her, the game's police radio
+- **.205** Officers get back into their cars to follow her, more pull, two texts removed
+- **.204** Our officers drive better and catch up with a fast player
+- **.203** She kneels down at the vault straight out of her last step
+- **.202** No walking or sliding about at the vault door when she stands there already
+- **.201** Only the kneeling part of the game's clip at the vault, nothing moves her while it plays
+- **.200** She kneels at the vault with the game's own clip, no reversed fold and no step
+- **.199** She really kneels down at the vault door, success sound at 100 percent
+- **.198** Small banks: she kneels down right at the vault door, the drill can be seen again
+- **.197** Weapon holstered before the charge, the scenes in the small banks, D22 is rammed, flash grenades again
+- **.196** ZED_Props.luau holds every object, the game's own kick on D22, shooting on the move indoors
+- **.195** BREACH at once, money from the top down, fallen officers and empty cars cleared away
+- **.194** Sprint while shooting in the banks, alarm on every spot of the big bank
+- **.193** Police units come again, the limit for a full game was wrong
+- **.192** Countdowns before the ESP, faded prompts fade out, moving ends the code puzzle, sounds mono
+- **.191** Only the arrow keys move in the code puzzle, radius settings, spawns one at a time
+- **.189** A crash fixed, the game is never asked which door a found object is
+- **.188** Code puzzle with five lanes, arrow keys, music, sounds and a glitch when you leave it
+- **.187** Reinforcements never stop, vault patrol, BREACH on D22, one message for a breaching charge
+- **.186** Xyz numbers live everywhere, X2 stays shut until its switch is used
+- **.184** Updated prompt texts from the user
+- **.183** Officers and guards open locked doors, knocked out officers lose their icon, bank guards instead of penthouse guards
+- **.182** Knocked out officers lose their icon, bank guards instead of penthouse guards, nobody stands at D22
+- **.181** D22 offers its prompts like D3, guards who ran away fight
+- **.180** Every prompt has faded = true / false in ZED_Prompts.luau
+- **.179** Guards protect restricted rooms, card prompt on D22, xyz ESP always on for development
+- **.177** Guards fight with a pistol, few loose bundles, charge safe from shots, xyz ESP
+- **.175** The longer she stays in the big bank, the harder it gets
+- **.174** Vault money with the game's physics, icons of the officers in the big bank
+- **.172** No guard runs away, who sits gets up properly
+- **.171** The words of every prompt are in ZED_Prompts.luau
+- **.170** Officers and guards are left to the game's own AI and eyes
+- **.169** Our officers carry a flash grenade and use it
+- **.168** Officers with the FF-50 keep it, 45 % carry one
+- **.167** Our officers leave their cars and go into the big bank
+- **.166** Guards and witnesses work the same in all banks
+- **.165** A clean getaway from a small bank gives points in the criminal profile
+- **.164** A gun in her hand only sets off the big bank when the game has a witness
+- **.163** ZED_Focus.luau, the cards glow (look 4) with rings like the game's own
+- **.162** Cards glow in both Focus views
+- **.161** Cards in Focus without aiming too, ring tests in the menu
+- **.160** Officers never fight bare-handed, cards glow in slow motion
+- **.159** After the big bank's alarm our officers hunt her until her stars are gone
+- **.158** She faces the prompt before every animation of ours
+- **.157** The breaching charge and its prompt are on Yasmani's desk
+
+## 2026-12-30
+
+- **.156** Yasmani writes when the stars are gone, his sounds retried, no notice when a small vault opens
+- **.155** Typing sound while Yasmani's message is typed
+- **.154** Mission 1 can also be done with three different banks
+- **.153** Yasmani's message after the first bank: three texts in one bubble, typed
+- **.152** Numpad + switches all ESP off and on (testing version only)
+- **.151** Officers with the FF-50 drop it the way the game wants
+- **.150** No stutter with new cars; FF-50: 3 at a time, Kalinga .50 when the rifle is lost
+- **.149** FF-50: at most 3, rifle and icon stay; units appear out of view; armoured cars again
+- **.148** Smaller HUD pictures, settings without a use are gone
+- **.147** Half the calls for the police, a stopwatch for slow ones (testing only)
+- **.146** FF-50: one real round per reload; helicopter icon only while it sees her
+- **.145** Officers with the FF-50 have one round at a time, one shot every 2 s
+- **.144** Officers with the FF-50 aim better, 80 of 100
+- **.143** The user's words for the notices
+- **.142** Blank card puzzle: glitch at the start, any damage closes it; map icons of fallen officers go for sure
+- **.141** Notices without a heading
+- **.140** Release: 80 s until the alarm, red zone 300 s
+- **.139** Big bank: a fallen officer is replaced after 60 s
+- **.138** Officers with the FF-50 shoot from 350 ft at most
+- **.137** Officers with the FF-50 shoot from further away, 35 % carry one
+- **.136** Every notice is the game's own
+- **.135** The vault kit notice is the game's own
+- **.134** Yasmani and his bubble smaller, they fade out together
+- **.133** Picture of Yasmani renamed to yasmani_drill.png
+- **.132** New picture of Yasmani, with the yellow drill
+- **.131** New picture of Yasmani, with the drill
+- **.130** First bank: the helicopter does not count as an officer
+- **.129** Small banks: an officer who recognizes her shows on the minimap, only he
+- **.128** Small banks: units who recognize her while she is wanted show on the minimap
+- **.127** First bank: only officers she took down count
+- **.126** ZED_DLC.luau is the main script, ZED_Images, ZED_Sounds
+- **.125** ZED_NPC.luau holds how everybody in the banks behaves
+- **.124** Big bank: people change from one thing to the next without a jump (Animation.act)
+- **.123** Every notice has its own fade_in and fade_out
+- **.122** Tip: in the game's own notices, a test for bold words
+- **.121** Big bank: the game's own notice for the security card
+- **.120** Big bank: the game's own notice when she was seen
+- **.119** ZED_ESP.luau holds every label, border and dot
+- **.118** ZED_DeathSquad.luau holds everything about our units
+- **.117** ZED_Notice.luau holds every notice; big bank: FF-50 one shot every 3 seconds, native alarm and blank card notices
+- **.116** Big bank: officers with the FF-50 aim better, their map icons move every frame
+- **.115** Big bank: Backspace leaves a puzzle
+- **.114** Big bank: she walks up to the PC, the rack, the roof alarm and the vault door
+- **.113** Big bank: its red zone stays while she is wanted there
+- **.112** Big bank: the game's own notices when she enters a restricted area
+- **.111** Door lines: use is called modded now
+- **.110** Big bank: alarm = true/false on every door, our units come at every alarm
+- **.109** Big bank: the debug labels are off while a puzzle is open
+- **.108** Big bank: the puzzles work, more officers, half of them with the FF-50, all replaced
+- **.107** With two bags in her hands the drill prompt is greyed out
+- **.106** She takes the drill with a weapon or bags in her hands
+- **.105** Two drills, the one on the desk vanishes as the one in her hand shows
+- **.104** Yasmani's prompt does not flicker at the edge of its distance
+- **.103** The settings tuned in game for Yasmani and the pickup
+- **.102** Moving her cancels the pickup, the drill stays on the desk
+- **.101** The walk to where an animation starts is in ZED_Animation, for every file
+- **.100** She stands a little further back from the desk to take the drill
+- **.99** Her animations are back to build .94
+- **.98** Her animations are back to build .95
+- **.97** The game really blends her animations now, she stops at the spot first
+- **.96** She walks up to the drill and reaches for it out of the last step
+- **.95** She reaches for the drill at once, no waiting at the desk
+- **.94** The drill turns smoothly in her hand
+- **.93** The game walks her to the drill, no slowing, no putting into place
+- **.92** Yasmani's bubble shows now, the chime comes with it, not while the game loads
+- **.91** Yasmani's speech bubble pops up, fits its words, letters like in a message
+- **.90** Yasmani's message with his picture and a speech bubble
+- **.89** The hand-set hold of the drill is back in the smooth pickup
+- **.88** Smooth pickup of the drill, the list stays open after buying, Bank drill added
+- **.87** At the alarm customers flee and tellers come to look, with the game's own tasks
+- **.86** The alarm leaves people alone who are knocked down, hurt or crouching
+- **.85** The freeze at the alarm, two calls that crash in the game are gone
+- **.84** One switch for the log, INSTALL_RELEASES
+- **.83** People on the floor stay there at the alarm, the next helicopter comes sooner
+- **.82** Chase limit 600 m, no new icon for an officer who is down
+- **.81** Officers and the helicopter keep chasing up to 1000 m
+- **.80** An officer icon the game takes away comes back as the picture
+- **.79** Officers who are shot down count, not only dead ones
+- **.78** The mod only deletes what it made itself, big bank fixes
+- **.77** One switch for every debug ESP, debug_esp
+- **.76** Drilling without the security PC gives the red zone and the stars too
+- **.75** The getaway of the first bank counts by distance
+- **.74** Four stars on every walk into the active red zone, the game decides when they go
+- **.73** Stars of a bank robbery go when nobody is after her any more
+- **.72** Officer map icons are kept per bank
+- **.71** Shorter notice, Someone is into trouble
+- **.70** Entering the red zone shows the officers on the map at once
+- **.69** Officer icons only at the eight small banks, never at the big one
+- **.68** Every responding officer keeps his map icon until he is dead or gone
+- **.67** Officer icons only on the map, and only when the time ran out with her inside
+- **.66** bounty.png is the map icon of the assigned officers
+- **.65** Red map icons of the officers made the way that is proven to draw
+- **.64** Officer counter only with show_officer_count = true
+- **.63** Notice, counter and red map icons for the assigned officers
+- **.62** First bank = timer out, 3 officers killed, clean getaway
+- **.61** Switching character no longer ends the first getaway
+- **.60** The first bank counts only after a successful getaway
+- **.59** The first drilled vault always unlocks the breaching charge
+- **.58** Not enough funds has a black outline
+- **.57** Not enough funds stands where the game shows +N items
+- **.56** Not enough funds in red with its own sound
+- **.55** Bought charges show as the game's own +N message with a sound
+- **.54** Yasmani's list fades out one step away
+- **.53** A tap on the right mouse button plays the whole fade
+- **.52** No subtitles, faster fade with the right mouse button
+- **.51** Yasmani's list clear of the game's prompt, fades out with the right mouse button
+- **.50** New list at Yasmani's, keyboard players see keyboard keys
+- **.49** Yasmani sells breaching charges
+- **.48** Clean-up of police units, wrecks and the evacuation
+- **.47** The helicopter pilot runs on the game's TASK_POLICE once he has recognized you
+- **.46** Once he has recognized you the helicopter pilot belongs to the game's police AI
+- **.45** The helicopter circles around you instead of hovering over you, low patrol
+- **.44** Lower helicopter patrol, timer 13 s, red zone 60 s
+- **.43** The helicopter only knows what the police see, and it is always black
+- **.42** The helicopter keeps flying when shots are fired and a pursuit starts
+- **.41** The evacuation leaves the police pilot and officers alone
+- **.40** Alarm silent until zero unless a witness reports her; units stay in pursuit after the red zone
+
+## 2026-12-29
+
+- **.39** No stars when the timer runs out while she is outside the red zone
+- **.38** No sound and no ring when she takes the drill
+- **.37** She walks to the counter and takes the drill (ZED_Pickup)
+- **.36** Our files are in lib/ZED_Core/ now, named ZED_*
+- **.35** The Big One in nine parts (nothing else changed)
+- **.34** Drilling and menu in their own files (nothing else changed)
+- **.33** Shop, vaults and bank state in their own files (nothing else changed)
+- **.32** HUD and evacuation in their own files (nothing else changed)
+- **.31** Core, input and sound in their own files (nothing else changed)
+- **.30** card = any, X2 opens with one bank card (security or server)
+- **.29** All prompts of the mod in lib/ZED_Bank_custom_prompt.luau
+- **.28** Faded prompt goes darker while its button is held
+- **.27** Faded prompt only within 1.5 m (faded_prompt_range)
+- **.26** Faded prompt no longer blinks while people load, key box F with the keyboard
+- **.25** Faded prompts are drawn (the game only hides them), X2 at the height of its button
+- **.24** locked_prompt for every door, auto = the game's own prompt stays alone
+- **.23** X2 locked = faded BANK CARD NEEDED on its switch, with the card the game's own OPEN
+- **.22** X2 uses the game's own switch prompt, its buttons are off without the card
+- **.21** Greyed prompts when something is missing; X2 prompt at the wall button
+- **.20** Doors with a prompt or wall button keep to their card / lock switches
+- **.19** is_open = true / false for every door
+- **.18** X2: the game's own wall button works, plus OPEN on the door
+- **.17** Own prompt per door (X2: OPEN)
+- **.16** rammable = true / false for every door
+- **.15** Rammed doors (kick = false) close and lock again after 1 second
+- **.14** Rammed doors close by the game alone, then they are locked again
+- **.13** kick = false: rammable, closes and locks itself again
+- **.12** Sealed doors cannot be rammed; fewer ESP sprites
+- **.11** Doors with snap_gun = false and kick = false are sealed, no ramming
+- **.10** Card finder (security card, blank card, card writer)
+- **.9** Boundary ESP of the Big One, dots by zone colour
+- **.8** snap_gun = true asks for the game's own snap gun, no instant one
+- **.7** Helicopter marker and map icon stay while the helicopter is there
+- **.6** Talking to people is left to the game, no subtitles from the mod
+- **.5** People in the Big One answer when greeted or provoked
+- **.4** Big One guards behave like the responding police of the other banks
+- **.3** Guards only shoot at what they see
+- **.2** Anchor points (prompt_at, handle, reader) in the door list
+- **.1** No mod prompt on doors with the game's own USE SNAP GUN / BREAK OPEN
+
+## Before the build numbers
+
+The repository began on 2026-12-28 (UTC). Until build .1 the versions had no number of their own, apart from **1.0.25** of 2026-12-29 (performance and dispatch fixes), so they are not listed one by one; the git history has them.
+
+Numbers that never came into this repository: .173, .176, .178, .185, .190, .285.

@@ -364,6 +364,8 @@ Nothing is obfuscated, in neither folder.
 | `INSTALLER/` | `ZED_MOD_Setup.exe`, the installer for players, made from `INSTALL_RELEASES/` |
 | `INSTALL_RELEASES/` | The mod for playing. Made from `DEVELOPMENT/`, never edited by hand |
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
+| `DEVELOPMENT/CHANGELOG.md` | Every build, one line each |
+| `INSTALL_RELEASES/CHANGELOG.md` | Every published release, and what the next one will bring |
 | `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the long guide for players (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
 | `backups/` | Copies to go back to: build .232, the last one before the big bank became our own code |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log, the game's crash logs and which ZED MOD is installed (`installed.txt`) to the repo each time the game closes (Windows) |

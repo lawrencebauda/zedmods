@@ -1,0 +1,66 @@
+# Changelog: the releases
+
+What each published version brought, newest first. Download only from the [releases page](https://github.com/lawrencebauda/zedmods/releases). Every single build: [DEVELOPMENT/CHANGELOG.md](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/CHANGELOG.md).
+
+## Next release (not published yet)
+
+Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
+
+**New: Renzu**
+- Renzu sits in his parked Thrax by the black market. Neither he nor the car can be hurt, moved or stolen.
+- Attack him or his car and he gets out and comes after you with his fists. One punch that lands kills.
+- The shop is in his trunk now: open it to take the drill and to buy drill charges and breaching charges.
+- He writes the mission messages instead of Yasmani, in a bubble like the game's own.
+- He has his own icon on the map and the minimap.
+
+**Menu (Inventory)**
+- Complete the first mission at once, reset your mission progress, or delete your whole inventory of this mod.
+
+**The Big One**
+- Steadier: money, people and police together stay under a limit, and there is a switch for slower PCs.
+- It closes behind you once it is robbed or its alarm went off.
+- Forced doors and the blast of the vault set off the bank's alarm every time. With the vault open, the police push much faster.
+- No table in the vault is filled up again with money you have already taken, and the bag holds whole piles again.
+- At most 5 stars, held for 30 minutes.
+
+**Police and chases**
+- Switching characters in a chase keeps the police: they go on after the one you are now.
+- A stolen TRU cruiser gets the best mod shop parts, stays bulletproof, keeps its spike strips, and nobody gets in any more.
+- Your car is pressed onto the road in a chase and does not float, and cruisers do not lean on it any more.
+
+## 1.1: build 255 (2027-01-01)
+
+[Release page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE_1.1), `ZED_MOD.zip`. Builds .230 to .255.
+
+**The Big One**
+- It is the mod's own system now, with its doors, cards, puzzles, guards, loot and alarm.
+- Customers, staff and guards no longer appear or vanish before your eyes.
+- Officers push in when you stay too long, also in the basement and on the roof.
+- Robbing it never makes you Irredeemable in the criminal profile.
+- Your partner (Jason or Lucia) is not evacuated with the customers and never counts as a witness.
+
+**Police and chases**
+- Cruisers keep up with really fast cars, up to 500 m behind you from 160 km/h on.
+- Small banks at 5 stars: another cruiser every 30 seconds, at most 3 at once.
+- A crash only damages a cruiser you drive yourself.
+- Staring at a cruiser holds it back for 2 seconds at most.
+- Spike strips land closer in front of you, and tyres that roll over them blow out down to the rim. They also work when your partner drives and you shoot.
+
+**Under the hood**
+- One plugin, `ZED_DLC.asi`, instead of two.
+- Less work for the game.
+- No logs, diagnostics or debugging tools in the player package.
+- The sounds of the security PC, countdown and alarm are heard from where you are.
+
+## 1.0: build 229 (2026-12-31)
+
+[Release page](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE), `INSTALL_RELEASES.zip`. The first official release.
+
+- Rob 8 small banks and the Big One.
+- The Big One's police helicopter carries two snipers, follows your car and comes back. Hide on the roof and officers take the elevator.
+- Steal a TRU cruiser and deploy its spike strips yourself.
+- Fairer chases: you can escape them, and your car is no longer thrown around when they hit it.
+- Crashes damage the police cruisers; bullets do not stop them.
+- Smoother animations for the bank cards, the security reader and the roof alarm.
+- Yasmani waits with his first message until you are really playing.
+- Fixed: the mod starts again. Build 228 did not load at all.
