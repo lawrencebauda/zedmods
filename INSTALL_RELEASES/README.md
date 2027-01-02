@@ -69,7 +69,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.286**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.287**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -98,7 +98,7 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 286: Renzu (in this folder, not in the published ZIP yet)
+### Build 287: Renzu (in this folder, not in the published ZIP yet)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. Shoot and you hear what he thinks of it, from all around you (`renzu_voice`, `renzu_voice_8d`).
 - The shop for drill charges is in the trunk of his car now: open it, then buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). Its glass is bulletproof.
@@ -230,6 +230,8 @@ These are the default bindings. The controls page in the VISE menu lets you rebi
 | Action | Keyboard | Controller |
 | :--- | :--- | :--- |
 | Yasmani's desk / security PC | **E** | **Y** |
+| Renzu's trunk, open and close | **F** | **Y** |
+| The shop in the open trunk | **E** | **D-pad right** |
 | Drill (hold) | **F** | **Y** |
 | Stop drilling | **X**, **Backspace**, or move away | **B** |
 | The shop's choices | **1**, **2**, **3**, **4** | **A**, **X**, **Y**, **RB** |

@@ -2733,16 +2733,12 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 	Z.lid = best.door
 	if Z.moves then CustomPrompt.drop("renzu_trunk") return end
 	local open = lid_ratio(Z, best.door) > 0.3
-	-- THE SHOP IS IN HIS TRUNK (wished by the owner, build .286): ZED_DLC.luau shows its prompt and opens the list, as long as this stands here. Both prompts cannot have the same button, so while he sells
-	-- the lid is shut with R; a controller has no button to spare, and it falls shut by itself once she is gone (renzu_lid_alone).
+	-- THE SHOP IS IN HIS TRUNK (wished by the owner, build .286): ZED_DLC.luau shows its prompt and opens the list, as long as this stands here.
+	-- THE KEYS (reported by the owner, build .286: the shop opened when the trunk was to be closed): the key that opens the trunk always closes it again, also while the list is open, which then goes away.
+	-- The shop has a key of its own, key_trunk_shop. On a controller the list itself uses that button, so the trunk has no prompt as long as the list is open.
 	local Shop = require("ZED_Core/ZED_Shop")
 	Z.counter = { x = best.x, y = best.y, z = p.z, m = near, open = open }
-	if open and NPC.renzu_sells() and Shop.KIT.drill then
-		if Shop.YAS.list ~= nil or Input.device() == "pad" then CustomPrompt.drop("renzu_trunk") return end
-		CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, key = "R" }, 0.0, 0.22, Prompts.get("trunk_shut"), dt)
-		if Input.key_just("R") then NPC.renzu_move_lid(Z, best, false) end
-		return
-	end
+	if Shop.YAS.list ~= nil and Input.device() == "pad" then CustomPrompt.drop("renzu_trunk") return end
 	local word = open and "trunk_shut" or "trunk_open"
 	if not CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, grey = Prompts.faded(word) }, 0.0, 0.5, Prompts.get(word), dt) then return end
 	NPC.renzu_move_lid(Z, best, not open)

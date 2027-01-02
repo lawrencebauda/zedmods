@@ -2555,12 +2555,7 @@ local function renzu_trunk(Z: any, x: number, y: number, z: number, dt: number):
 
 	local Shop = require("ZED_Core/ZED_Shop")
 	Z.counter = { x = best.x, y = best.y, z = p.z, m = near, open = open }
-	if open and NPC.renzu_sells() and Shop.KIT.drill then
-		if Shop.YAS.list ~= nil or Input.device() == "pad" then CustomPrompt.drop("renzu_trunk") return end
-		CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, key = "R" }, 0.0, 0.22, Prompts.get("trunk_shut"), dt)
-		if Input.key_just("R") then NPC.renzu_move_lid(Z, best, false) end
-		return
-	end
+	if Shop.YAS.list ~= nil and Input.device() == "pad" then CustomPrompt.drop("renzu_trunk") return end
 	local word = open and "trunk_shut" or "trunk_open"
 	if not CustomPrompt.show("renzu_trunk", 1, { x = best.x, y = best.y, z = p.z, h = 0.0, grey = Prompts.faded(word) }, 0.0, 0.5, Prompts.get(word), dt) then return end
 	NPC.renzu_move_lid(Z, best, not open)

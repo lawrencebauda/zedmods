@@ -114,6 +114,8 @@ function CustomPrompt.show(name: string, vi: number, spot: any, ahead: number, u
 		end
 		P.fade = P.fade or {}
 		P.fade.key = spot.grey ~= true and spot.key or nil
+		P.fade.pad = spot.grey ~= true and spot.pad or nil -- the controller button, shown in its box; without it a controller sees the words only
+		P.fade.row = spot.row -- 1 = right under the prompt at the same place, always the same distance on the screen
 		P.fade.reach = spot.reach -- metres, when it may be seen from farther away than the others (card_reader_radius)
 		-- left: HUD frames it stays without a new call. Loading people pauses the main tick (vise.wait); with 4 it blinked.
 		P.fade.x, P.fade.y, P.fade.z, P.fade.text, P.fade.left = px, py, spot.z + up, text, 90
@@ -272,14 +274,22 @@ function CustomPrompt.draw(Draw: any, dt: number?): number
 			local reach = math.max(tonumber(CFG.faded_prompt_range) or L.range, F.reach or 0.0) + (F.near and L.range_extra or 0.0)
 			F.near = type(mx) == "number" and math.abs(mz - F.z) < 2.0 and (mx - F.x) ^ 2 + (my - F.y) ^ 2 < reach * reach
 			F.a = math.clamp((F.a or 0.0) + (F.left > 0 and F.near and step / math.max(L.fade_in, 0.01) or -step / math.max(L.fade_out, 0.01)), 0.0, 1.0)
-			F.press = math.clamp((F.press or 0.0) + (held and 0.34 or -0.2), 0.0, 1.0)
+			-- only its own key darkens it (up to build .286 F did that to all of them: R looked pressed when it was not)
+			local down = held
+			if F.key then down = Input.key_name(F.key) or pad and (F.pad and Input.pad_down(F.pad) or not F.pad and face_down()) end
+			F.press = math.clamp((F.press or 0.0) + (down and 0.34 or -0.2), 0.0, 1.0)
 		end
 		if F and (F.a or 0.0) > 0.0 then
 			local ok, vis = pcall(vise.native.call, WORLD_TO_SCREEN[1], WORLD_TO_SCREEN[2], F.x, F.y, F.z, fx, fy)
 			local px, py = buffer.readf32(fx, 0), buffer.readf32(fy, 0)
 			if ok and vis == true and px > 0 and px < 1 and py > 0 and py < 1 then
 				local bright = F.key ~= nil and 1.0 or 0.0
-				paint(Draw, F.text, not pad and (F.key or L.key) or nil, px * Draw.width(), py * Draw.height(), F.a, F.press, bright)
+				local k = Draw.height() / 1080
+				local key, wide = not pad and (F.key or L.key) or nil, nil :: number?
+				if pad and F.pad then key = string.gsub(Input.pad_label(F.pad), "DPAD_", "D-PAD ") end
+				if key and #key > 1 then wide = math.max(L.key_box * k, Draw.measure(key, Draw.cap_size(L.text_height * k, "heavy") * 0.9, "heavy") + 14 * k) end
+				local cx = px * Draw.width() + (wide and (wide - L.key_box * k) / 2 or 0.0) -- a wide box begins where the others begin
+				paint(Draw, F.text, key, cx, py * Draw.height() + (F.row or 0) * 44 * k, F.a, F.press, bright, wide)
 				if LOGS and F.said ~= F.text then
 					F.said = F.text
 					pcall(vise.log, string.format("[ZED_BankHeist] faded prompt \"%s\" drawn at %.2f, %.2f, %.2f (screen %.2f, %.2f), %s", F.text, F.x, F.y, F.z, px, py,

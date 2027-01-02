@@ -99,12 +99,14 @@ return {
 		back_key = "BACK", -- always stops drilling
 		stop_keys = { "W", "A", "S", "D", "SPACE" }, -- moving also stops drilling
 		key_interact = "E", -- Yasmani's counter, cutting the alarm
+		key_trunk_shop = "E", -- the shop in Renzu's open trunk (the trunk itself: the game's own key, F)
 		key_drill = "F", -- starts the drill at the door (the game's prompt works as well)
 		key_ring_left = "Q", -- presses the left drill ring
 		key_ring_right = "E", -- presses the right drill ring
 		pad_stop = "B",
 		pad_drill = "Y",
 		pad_interact = "Y",
+		pad_trunk_shop = "DPAD_RIGHT", -- the shop in Renzu's open trunk
 		pad_ring_left = "LT",
 		pad_ring_right = "RT",
 		mg_mouse = false, -- also use the mouse buttons (off: the left button would fire a weapon in hand)

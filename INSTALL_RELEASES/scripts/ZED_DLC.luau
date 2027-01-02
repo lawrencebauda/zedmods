@@ -309,16 +309,19 @@ vise.on_tick(function(dt: number)
 			if buy_near and KIT.drill and YAS.list == nil and not YAS.pick and ACQ.t <= 0 and PICK_SPOT and not charge_here then
 				local off = Prompts.faded("buy_charges")
 				local pressed = false
-				if trunk then pressed = world_prompt("buy", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = off }, 0.0, 0.55, Prompts.get("buy_charges"), dt or 0)
+				if trunk then
+
+					world_prompt("buy", 2, { x = trunk.x, y = trunk.y, z = trunk.z, h = 0.0, grey = off, key = CFG.key_trunk_shop, pad = CFG.pad_trunk_shop, row = 1 }, 0.0, 0.5, Prompts.get("buy_charges"), dt or 0)
+					pressed = Input.key_just(CFG.key_trunk_shop) or Input.device() == "pad" and Input.pad_just(CFG.pad_trunk_shop)
 				else world_prompt("buy", 1, { x = PICK_SPOT.x, y = PICK_SPOT.y, z = PICK_SPOT.z, h = PICK_SPOT.h, grey = off }, COUNTER.fit.fwd, COUNTER.fit.up + 0.15, Prompts.get("buy_charges"), dt or 0) end
-				if not off and (pressed or Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5) then yas_open_list() end
+				if not off and (pressed or not trunk and (Input.key_name(CFG.key_interact) or SLOW.pad_val(CFG.pad_interact) > 0.5)) then yas_open_list() end
 			end
 			local placing = want_drill and not YAS.at_counter and (COUNTER.fails or 0) < 30
 			local at_spot = (not YAS.at_counter and not placing)
 				or (YAS.at_counter and not YAS.full and not WP.kit.id and dist(x, y, z, PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z) <= 1.5)
 			YAS.metres = Shop.SHOP and dist(x, y, z, Shop.SHOP.x, Shop.SHOP.y, Shop.SHOP.z) or 0.0
 			if sells and KIT.drill then YAS.metres = trunk and trunk.m or 99.0 else buy_near = near_shop end
-			yas_tick(buy_near, at_spot, not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
+			yas_tick(buy_near, at_spot, trunk == nil and not WP.buy.id and not charge_here and not Prompts.faded("buy_charges"))
 			if YAS.pick then
 				YAS.pick = false
 				wp_drop("kit")
