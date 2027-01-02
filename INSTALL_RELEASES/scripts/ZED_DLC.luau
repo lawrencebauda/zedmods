@@ -126,7 +126,7 @@ local function quiet_here(x: number, y: number, z: number): boolean
 	if SLOW.heist.vi or SLOW.heist.focus or next(SLOW.heist.zones) ~= nil or next(SLOW.heist.responses) ~= nil or next(SLOW.heist.timers) ~= nil then return false end
 	if next(NPC.evac) ~= nil or DeathSquad.waiting() then return false end
 	if S.mode ~= "idle" or S.pending_open or HACK.on or HACK.done > 0 or false then return false end
-	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
+	if GUARD.on or GUARD.hold or #OPENED > 0 or ACQ.t > 0 or ACQ.m.t > 0 or Hud.CARD.t > 0 or Hud.CARD.after or S.toast_t > 0 or (S.obj_t or 0) > 0 then return false end
 	if next(S.robbed) ~= nil or next(S.alarm_off) ~= nil or next(S.footage_off) ~= nil then return false end
 	if YAS.list ~= nil or YAS.pick or COUNTER.ent ~= nil or HAND.ent ~= nil then return false end
 	if SLOW.absolve_wait or (SLOW.clean_left or 0) > 0 then return false end

@@ -150,7 +150,8 @@ return {
 		breach_price = 20000,
 		yasmani_text_after = 20.0,
 		phone_text = false,
-		yasmani_words = "Got something for you to pick up at the store.",
+		yasmani_words = "I got something that might help you out.",
+		renzu_second_words = "Meet me in Little Cuba",
 		renzu_trunk_words = "Got something for you in the trunk.",
 		renzu_trunk_near = 12.0,
 
@@ -611,7 +612,7 @@ return {
 		vault_music = false,
 		vault_music_volume = 0.6,
 		vault_music_path = "ZED_Sounds/vault_song.wav",
-		yasmani_words = "Got something for you to pick up at the store.",
+		yasmani_words = "I got something that might help you out.",
 		locker_fill = 0.5,
 		locker_max = 10,
 		locker_gems = 0.8,

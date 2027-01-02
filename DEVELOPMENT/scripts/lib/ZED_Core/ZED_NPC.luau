@@ -2071,8 +2071,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.way, Z.lies, Z.downs, Z.tell, Z.ranks = nil, nil, nil, nil, nil
 	if Z.radio then require("ZED_Core/ZED_Sound").radio_stop() end
 	Z.radio, Z.radio_t = nil, nil
-	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
-	Z.label, Z.label_t, Z.label_no, Z.words = nil, nil, nil, nil
+	Z.title, Z.title_t, Z.title_n = nil, nil, nil
 end
 -- nobody hurts, opens, drives or tows it, and nothing moves it
 function NPC.renzu_safe(): ()
@@ -3028,36 +3027,41 @@ local function renzu_settle(Z: any, dt: number, d: number): ()
 	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
 end
--- HIS NAME WHEN SHE LOOKS AT HIM (wished by the owner, build .303: the game wrote "DJ" beside the button, the name that goes with his model). The game gives the label of the name it shows for a person, and
--- VISE puts other words on a label. Somebody else may carry the same one, so it only reads RENZU while she is near him, and is the game's own again after that.
-local function renzu_unname(Z: any): ()
-	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
-	Z.label = nil
-end
+-- HIS NAME WHEN SHE LOOKS AT HIM (wished by the owner: the game wrote "DJ" beside the button, what his model is). The game has a native with which its scripts give one single person another title there,
+-- ENTITY::_SET_PROMPT_CHARACTER_HASH_FOR_ENTITY (build .305; found by ViceNET, plugin/src/focusname.h), and VISE makes a text of the game out of our words. Nobody else's title changes.
+-- Up to .304 the words of his label were replaced, but the game gave none for him (log of the owner).
 local function renzu_name(Z: any, d: number, dt: number): ()
+	Z.title_t = (Z.title_t or 0.0) - dt
+	if Z.title_t > 0 or not Z.ped or d > 40.0 then return end
+	Z.title_t = 2.0
 	local words = string.sub(tostring(CFG.renzu_shown_name or ""), 1, 60)
-	if words == "" or not Z.ped or d > 25.0 then renzu_unname(Z) return end
-	Z.label_t = (Z.label_t or 0.0) - dt
-	if Z.label_t > 0 or d > 18.0 then return end
-	Z.label_t = 1.0 -- the name may be another one once she knows him
-	local label = rz("PLAYER::GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY", "h,buf->i32", Z.ped, buffer.create(16))
-	if type(label) ~= "number" or label == 0 then
-		if not Z.label_no then
-			Z.label_no = true
-			if LOGS then log_("Renzu: the game gives no name for him (" .. tostring(label) .. ")") end
-		end
+	if words == "" then
+		if Z.title then rz("ENTITY::_CLEAR_PROMPT_CHARACTER_HASH_FOR_ENTITY", "h->", Z.ped) end
+		Z.title = nil
 		return
 	end
-	label %= 4294967296
-	if label == Z.label and words == Z.words then return end
-	renzu_unname(Z)
-	local out = buffer.create(512)
-	local n = tonumber(rz("VISE::_GET_TEXT_LABEL", "u32,buf,i32->i32", label, out, 512)) or 0
-	local was = n > 0 and n < 512 and buffer.readstring(out, 0, n) or "?"
-	local done = rz("VISE::_SET_TEXT_LABEL", "u32,buf->b", label, buffer.fromstring(words .. "\0"))
-	if done == true then Z.label, Z.words = label, words else Z.label_t = 10.0 end
-	if LOGS then log_(string.format("Renzu: the game calls him \"%s\" (label %08X), now \"%s\": %s", was, label, words, tostring(done))) end
+	local K = NPC.RENZU_TITLE
+	if K.words ~= words then
+		local ok, key, why = pcall(function() return (vise :: any).gameui.text_key(words) end)
+		if not ok or type(key) ~= "number" or key == 0 then
+			if LOGS then log_("Renzu: no text for his name (" .. tostring(if ok then why else key) .. ")") end
+			Z.title_t = 30.0
+			return
+		end
+		K.words, K.key = words, key % 4294967296
+	end
+	local now = rz("ENTITY::_GET_ENTITY_LABEL_HASH", "h->i32", Z.ped)
+	if type(now) == "number" and now % 4294967296 == K.key and Z.title == K.key then return end -- it is still there
+	Z.title_n = if Z.title == K.key then (Z.title_n or 0) + 1 else 0
+	if Z.title_n > 5 then Z.title_t = 30.0 end -- it cannot be read back: now and then is enough
+	rz("ENTITY::_SET_PROMPT_CHARACTER_HASH_FOR_ENTITY", "h,u32->", Z.ped, K.key)
+	local back = LOGS and rz("ENTITY::_GET_ENTITY_LABEL_HASH", "h->i32", Z.ped)
+	if Z.title_n == 0 then
+		if LOGS then log_(string.format("Renzu: his title for the game is \"%s\" now (text %08X; before: %s, read back: %s)", words, K.key, tostring(now), tostring(back))) end
+	end
+	Z.title = K.key
 end
+NPC.RENZU_TITLE = {} :: any
 -- HIS CAR RADIO (build .302): on while she is near, off when she is gone; each time from another place of the song
 local function renzu_radio(Z: any, d: number, dt: number): ()
 	local Sound = require("ZED_Core/ZED_Sound")
@@ -3220,11 +3224,11 @@ local function mark_move(): ()
 	MARK.x, MARK.y, MARK.z = x, y, z
 	rz(DeathSquad.N_SET_BLIP_COORDS[1], DeathSquad.N_SET_BLIP_COORDS[2], MARK.id, x, y, z)
 end
--- may it be seen, and is he the target? No message yet (or it still waits for a menu or a black screen to go) = no icon.
+-- may it be seen, and is he the target? No message yet = no icon: it comes with the second one, the one that says where he is (or that one still waits for a menu or a black screen to go).
 local function mark_wanted(): (boolean, boolean)
 	local KIT, card = require("ZED_Core/ZED_Shop").KIT, Hud.CARD
 	if CFG.kit_required == false then return true, false end -- no drill to fetch, so he never writes
-	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or card.t <= 0 or card.t < card.len))
+	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or not card.after and (card.t <= 0 or card.t < card.len)))
 	return seen, CFG.renzu_blip_until_drill ~= false and not KIT.drill and not MARK.no_aim
 end
 -- it blinks when it appears: the game's own blip_modifier_hidden, on and off, like the red zone does

@@ -19,9 +19,10 @@ return function(page: any): ()
 	page:add_action("return_kit", "Put the vault kit back on the counter",
 		"To take it from Yasmani again: you lose the drill and " .. Core.CFG.kit_gift_charges .. " charges.", function()
 			if Shop.YAS.take_back() then
-				Shop.KIT.trunk_said = false
+				local words = tostring(Core.CFG.renzu_trunk_words or "")
+				Shop.KIT.trunk_said = words ~= ""
 				Shop.save_kit()
-				Hud.yasmani(Core.CFG.yasmani_words)
+				if words ~= "" then Hud.yasmani(words) end
 
 			else
 				Notice.show("kit_missing")

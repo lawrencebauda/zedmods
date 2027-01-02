@@ -900,7 +900,7 @@ end
 function Shop.trunk_text(metres: number): ()
 	local words = tostring(CFG.renzu_trunk_words or "")
 	if KIT.trunk_said or not KIT.texted or KIT.drill or words == "" or metres > (tonumber(CFG.renzu_trunk_near) or 12.0) then return end
-	if Hud.CARD.t > 0 then return end -- his first one is read to the end
+	if Hud.CARD.t > 0 or Hud.CARD.after then return end -- his first two are read to the end
 	KIT.trunk_said = true
 	Shop.save_kit()
 	Hud.yasmani(words)
@@ -913,7 +913,7 @@ local function kit_text_tick(dt: number): ()
 			KIT.texted = true
 			Shop.save_kit()
 			if CFG.phone_text then phone_text() end
-			Hud.yasmani(CFG.yasmani_words, CFG.renzu_first_unknown ~= false) -- the very first one: she does not know him yet
+			Hud.yasmani(CFG.yasmani_words, CFG.renzu_first_unknown ~= false, CFG.renzu_second_words) -- the very first ones: she does not know him yet
 		end
 	end
 end

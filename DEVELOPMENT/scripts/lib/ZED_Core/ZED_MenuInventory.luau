@@ -85,9 +85,10 @@ return function(page: any): ()
 	page:add_action("return_kit", "Put the vault kit back on the counter",
 		"To take it from Yasmani again: you lose the drill and " .. Core.CFG.kit_gift_charges .. " charges.", function()
 			if Shop.YAS.take_back() then
-				Shop.KIT.trunk_said = false -- and once more at his car
+				local words = tostring(Core.CFG.renzu_trunk_words or "")
+				Shop.KIT.trunk_said = words ~= "" -- said here, not once more at his car
 				Shop.save_kit()
-				Hud.yasmani(Core.CFG.yasmani_words) -- it lies on his counter again, he says so
+				if words ~= "" then Hud.yasmani(words) end -- it lies in his trunk again, he says so
 				if LOGS then Core.log("settings: vault kit put back on the counter") end
 			else
 				Notice.show("kit_missing")

@@ -36,6 +36,8 @@ local LOOK = {
 
 	card_picture = "ZED_Images/renzu_message.png",
 	card_name = "Renzu",
+	card_nobody = "Unknown",
+	card_between = 1.0,
 	card_right = 37.5,
 	card_bottom = 29,
 	card_least = 193,
@@ -318,7 +320,9 @@ local function notice(title: string, text: string): ()
 
 end
 
-local CARD = { t = 0.0, len = 8.0, words = "", unknown = false, pages = {} :: any, man = nil :: any, step = 0 }
+function Hud.card_plain(words: string): () notice(if Hud.CARD.unknown then LOOK.card_nobody else LOOK.card_name, words) end
+
+local CARD = { t = 0.0, len = 8.0, words = "", unknown = false, after = nil :: string?, wait = 0.0, pages = {} :: any, man = nil :: any, step = 0 }
 
 function Hud.visible(): boolean
 	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
@@ -327,12 +331,15 @@ function Hud.visible(): boolean
 	end
 	return true
 end
-function Hud.yasmani(words: any, unknown: boolean?): ()
+
+function Hud.yasmani(words: any, unknown: boolean?, after: string?): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
 
-	if not UI or CARD.step < 0 then notice(LOOK.card_name, all) return end
-	CARD.pages, CARD.len, CARD.unknown = {}, 0.0, unknown == true
+	local more = if type(after) == "string" and after ~= "" then after else nil
+	CARD.unknown, CARD.after, CARD.wait = unknown == true, nil, 0.0
+	if not UI or CARD.step < 0 then Hud.card_plain(if more then all .. " " .. more else all) return end
+	CARD.pages, CARD.len, CARD.after, CARD.wait = {}, 0.0, more, LOOK.card_between
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
@@ -738,21 +745,32 @@ if UI then
 		end)
 
 		local PARTS = {
-			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 }, unknown = { 345, 2, 33, 33 } },
-			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 }, unknown = { 452, 104, 44, 44 } },
-			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 }, unknown = { 667, 239, 66, 66 } },
+			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 }, unknown = { 345, 2, 33, 33 }, nobody = { 382, 2, 95, 20 } },
+			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 }, unknown = { 452, 104, 44, 44 }, nobody = { 500, 104, 125, 25 } },
+			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 }, unknown = { 667, 239, 66, 66 }, nobody = { 737, 239, 185, 35 } },
 		}
+		local function lost(): ()
+			local words = CARD.words
+			if CARD.after then words ..= " " .. CARD.after end
+			CARD.step, CARD.t, CARD.after = -1, 0.0, nil
+			Hud.card_plain(words)
+		end
 		local function card(dt: number): ()
-			if CARD.t <= 0 then Sound.typing(false) return end
+			if CARD.t <= 0 and not CARD.after then Sound.typing(false) return end
 			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end
+			if CARD.t <= 0 then
+				Sound.typing(false)
+				CARD.wait -= dt or 0.0
+				if CARD.wait <= 0.0 then Hud.yasmani(CARD.after, CARD.unknown) end
+				return
+			end
 			if not CARD.man then
 				local ok, pic = pcall(Draw.picture, LOOK.card_picture)
 				if ok and pic then
 					CARD.man = pic
 				else
 
-					CARD.step, CARD.t = -1, 0.0
-					notice(LOOK.card_name, CARD.words)
+					lost()
 				end
 				return
 			end
@@ -864,7 +882,8 @@ if UI then
 			whole(if CARD.unknown then P.unknown else P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
 			local function shade(c: any, much: number): any return { c[1], c[2], c[3], (c[4] or 1) * much } end
 
-			whole(P.name, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (P.name[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
+			local name_ = if CARD.unknown then P.nobody else P.name
+			whole(name_, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (name_[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
 			if LOOK.card_key then
 				whole(P.key, left - LOOK.card_key_gap - P.key[3] / q, low - LOOK.card_key_up - P.key[4] / q, 1, { 255, 255, 255, seen * LOOK.card_key_alpha })
 			end
@@ -890,8 +909,7 @@ if UI then
 			local ok, why = pcall(card, dt)
 			if ok then return end
 
-			CARD.step, CARD.t = -1, 0.0
-			notice(LOOK.card_name, CARD.words)
+			lost()
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
 		local HEX = "0123456789ABCDEF"

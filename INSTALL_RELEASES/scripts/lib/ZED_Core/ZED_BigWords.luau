@@ -2,7 +2,7 @@
 return function(E: any): ()
 local TR = E.TR
 TR.words = {
-	["Got something for you to pick up at the store."] = { "Hab was für dich. Komm im Laden vorbei.", "J'ai un truc pour toi. Passe à la boutique.", "Tengo algo para ti. Pásate por la tienda." },
+	["I got something that might help you out."] = { "Ich hab was, das dir helfen könnte.", "J'ai un truc qui pourrait t'aider.", "Tengo algo que te puede ayudar." },
 	["I know you are the one hitting those banks"] = { "Ich weiß, dass du die Banken ausräumst", "Je sais que c'est toi qui braques ces banques", "Sé que eres tú quien atraca esos bancos" },
 	["Come to my spot"] = { "Komm zu mir", "Passe me voir", "Pásate por mi local" },
 	["I have something better for you"] = { "Ich hab was Besseres für dich", "J'ai quelque chose de mieux pour toi", "Tengo algo mejor para ti" },

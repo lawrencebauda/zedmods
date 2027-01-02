@@ -241,7 +241,8 @@ return {
 		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text, counted from when you first move the character yourself (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
-		yasmani_words = "Got something for you to pick up at the store.", -- what the first message says; Renzu writes it since build .294 (the names of these settings stayed)
+		yasmani_words = "I got something that might help you out.", -- what the first message says; Renzu writes it since build .294 (the names of these settings stayed)
+		renzu_second_words = "Meet me in Little Cuba", -- his second message, as soon as the first one has faded; "" = none
 		renzu_trunk_words = "Got something for you in the trunk.", -- what he writes, now with his own picture, when you come close to his car and the drill still lies in it; "" = no such message
 		renzu_trunk_near = 12.0, -- how close to his car you have to be for that message (metres)
 		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
@@ -365,11 +366,11 @@ return {
 		renzu_car_height = 0.0, -- metres his car stands higher (+) or lower (-) than its own springs hold it, -0.3 to 0.3
 		renzu_blip = true, -- his icon on the map and the minimap, it goes along with him; false = none
 		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own
-		renzu_blip_after_text = true, -- true = his icon only comes once his very first text message popped up; false = it is there from the start
+		renzu_blip_after_text = true, -- true = his icon only comes once "Meet me in Little Cuba" popped up (renzu_second_words; "" = with his first message); false = it is there from the start
 		renzu_blip_until_drill = true, -- true = as long as you do not have the drill, his icon stays at the edge of the minimap however far away you are, like the target of a mission; false = only when he is near
 		renzu_blip_blink = 6.0, -- so many seconds his icon blinks when it appears; 0 = it does not blink
 		renzu_blip_blink_speed = 0.35, -- so many seconds it is there and then gone while it blinks
-		renzu_first_unknown = true, -- his very first text message shows a question mark as his picture; false = his own picture
+		renzu_first_unknown = true, -- his first two text messages come from "Unknown", with a question mark as his picture; false = his own name and picture
 		renzu_blip_world = false, -- true = the icon also hangs over him in the world; false = only on the map and the minimap
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
 		renzu_one_punch = true, -- one punch of his that lands (costs you health) kills you, one you get away from does not; false = only as much as the game gives it
@@ -811,7 +812,7 @@ return {
 		vault_music = false,          -- vault background music on/off
 		vault_music_volume = 0.6,
 		vault_music_path = "ZED_Sounds/vault_song.wav", -- replace with your own supported audio file
-		yasmani_words = "Got something for you to pick up at the store.",
+		yasmani_words = "I got something that might help you out.",
 		locker_fill = 0.5,            -- chance a locker holds loot
 		locker_max = 10,              -- max loot items per vault
 		locker_gems = 0.8,            -- chance loot is gems

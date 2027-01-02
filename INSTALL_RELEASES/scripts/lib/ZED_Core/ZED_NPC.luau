@@ -1910,8 +1910,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.way, Z.lies, Z.downs, Z.tell, Z.ranks = nil, nil, nil, nil, nil
 	if Z.radio then require("ZED_Core/ZED_Sound").radio_stop() end
 	Z.radio, Z.radio_t = nil, nil
-	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
-	Z.label, Z.label_t, Z.label_no, Z.words = nil, nil, nil, nil
+	Z.title, Z.title_t, Z.title_n = nil, nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -2832,34 +2831,36 @@ local function renzu_settle(Z: any, dt: number, d: number): ()
 	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
 end
 
-local function renzu_unname(Z: any): ()
-	if Z.label then rz("VISE::_CLEAR_TEXT_LABEL", "u32->b", Z.label) end
-	Z.label = nil
-end
 local function renzu_name(Z: any, d: number, dt: number): ()
+	Z.title_t = (Z.title_t or 0.0) - dt
+	if Z.title_t > 0 or not Z.ped or d > 40.0 then return end
+	Z.title_t = 2.0
 	local words = string.sub(tostring(CFG.renzu_shown_name or ""), 1, 60)
-	if words == "" or not Z.ped or d > 25.0 then renzu_unname(Z) return end
-	Z.label_t = (Z.label_t or 0.0) - dt
-	if Z.label_t > 0 or d > 18.0 then return end
-	Z.label_t = 1.0
-	local label = rz("PLAYER::GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY", "h,buf->i32", Z.ped, buffer.create(16))
-	if type(label) ~= "number" or label == 0 then
-		if not Z.label_no then
-			Z.label_no = true
-			
-		end
+	if words == "" then
+		if Z.title then rz("ENTITY::_CLEAR_PROMPT_CHARACTER_HASH_FOR_ENTITY", "h->", Z.ped) end
+		Z.title = nil
 		return
 	end
-	label %= 4294967296
-	if label == Z.label and words == Z.words then return end
-	renzu_unname(Z)
-	local out = buffer.create(512)
-	local n = tonumber(rz("VISE::_GET_TEXT_LABEL", "u32,buf,i32->i32", label, out, 512)) or 0
-	local was = n > 0 and n < 512 and buffer.readstring(out, 0, n) or "?"
-	local done = rz("VISE::_SET_TEXT_LABEL", "u32,buf->b", label, buffer.fromstring(words .. "\0"))
-	if done == true then Z.label, Z.words = label, words else Z.label_t = 10.0 end
+	local K = NPC.RENZU_TITLE
+	if K.words ~= words then
+		local ok, key, why = pcall(function() return (vise :: any).gameui.text_key(words) end)
+		if not ok or type(key) ~= "number" or key == 0 then
+			
+			Z.title_t = 30.0
+			return
+		end
+		K.words, K.key = words, key % 4294967296
+	end
+	local now = rz("ENTITY::_GET_ENTITY_LABEL_HASH", "h->i32", Z.ped)
+	if type(now) == "number" and now % 4294967296 == K.key and Z.title == K.key then return end
+	Z.title_n = if Z.title == K.key then (Z.title_n or 0) + 1 else 0
+	if Z.title_n > 5 then Z.title_t = 30.0 end
+	rz("ENTITY::_SET_PROMPT_CHARACTER_HASH_FOR_ENTITY", "h,u32->", Z.ped, K.key)
 	
+	
+	Z.title = K.key
 end
+NPC.RENZU_TITLE = {} :: any
 
 local function renzu_radio(Z: any, d: number, dt: number): ()
 	local Sound = require("ZED_Core/ZED_Sound")
@@ -3019,7 +3020,7 @@ end
 local function mark_wanted(): (boolean, boolean)
 	local KIT, card = require("ZED_Core/ZED_Shop").KIT, Hud.CARD
 	if CFG.kit_required == false then return true, false end
-	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or card.t <= 0 or card.t < card.len))
+	local seen = CFG.renzu_blip_after_text == false or KIT.drill or (KIT.texted and (MARK.id ~= nil or not card.after and (card.t <= 0 or card.t < card.len)))
 	return seen, CFG.renzu_blip_until_drill ~= false and not KIT.drill and not MARK.no_aim
 end
 

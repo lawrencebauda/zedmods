@@ -62,6 +62,8 @@ local LOOK = {
 	-- The bubble, his picture, his name and the key are the user's pictures, put together by dev/make_renzu_message.py (PARTS below). The bubble grows with its words, upwards and to the left.
 	card_picture = "ZED_Images/renzu_message.png",
 	card_name = "Renzu",          -- only for the plain notice when the picture does not load: the name in the bubble is part of the picture
+	card_nobody = "Unknown",
+	card_between = 1.0,           -- seconds between a message that has faded and the next one
 	card_right = 37.5,            -- from the right edge of the screen to the bubble
 	card_bottom = 29,             -- from the lower edge of the screen to the bubble
 	card_least = 193,             -- the bubble is never narrower
@@ -345,9 +347,10 @@ local function notice(title: string, text: string): ()
 	if LOGS then log_(title .. ": " .. text) end
 end
 
+function Hud.card_plain(words: string): () notice(if Hud.CARD.unknown then LOOK.card_nobody else LOOK.card_name, words) end
 -- Renzu's message: a bubble like the game's own pops up with his picture, his name and the words, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
 -- Several texts, one after the other in the same bubble: Hud.yasmani({ "first", "second", "third" }). The first one pops up, the others are typed.
-local CARD = { t = 0.0, len = 8.0, words = "", unknown = false, pages = {} :: any, man = nil :: any, step = 0 }
+local CARD = { t = 0.0, len = 8.0, words = "", unknown = false, after = nil :: string?, wait = 0.0, pages = {} :: any, man = nil :: any, step = 0 }
 -- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
 function Hud.visible(): boolean
 	for _, name in ipairs({ "CAMERA::IS_SCREEN_FADED_OUT", "CAMERA::IS_SCREEN_FADING_IN", "CAMERA::IS_SCREEN_FADING_OUT", "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS" }) do
@@ -356,12 +359,15 @@ function Hud.visible(): boolean
 	end
 	return true
 end
-function Hud.yasmani(words: any, unknown: boolean?): () -- unknown = with the question mark in place of his picture
+-- unknown = from "Unknown", with the question mark in place of his picture; after = the words of a message of its own that comes once this one has faded
+function Hud.yasmani(words: any, unknown: boolean?, after: string?): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
 	if LOGS then log_("Renzu writes: " .. all) end
-	if not UI or CARD.step < 0 then notice(LOOK.card_name, all) return end -- the pictures did not load: the plain notice
-	CARD.pages, CARD.len, CARD.unknown = {}, 0.0, unknown == true
+	local more = if type(after) == "string" and after ~= "" then after else nil
+	CARD.unknown, CARD.after, CARD.wait = unknown == true, nil, 0.0
+	if not UI or CARD.step < 0 then Hud.card_plain(if more then all .. " " .. more else all) return end -- the pictures did not load: the plain notice
+	CARD.pages, CARD.len, CARD.after, CARD.wait = {}, 0.0, more, LOOK.card_between
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
@@ -777,21 +783,32 @@ if UI then
 		end)
 		-- where the parts are in the picture: x, y, width, height; px = for this many pixels of the screen per unit
 		local PARTS = {
-			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 }, unknown = { 345, 2, 33, 33 } },
-			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 }, unknown = { 452, 104, 44, 44 } },
-			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 }, unknown = { 667, 239, 66, 66 } },
+			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 }, unknown = { 345, 2, 33, 33 }, nobody = { 382, 2, 95, 20 } },
+			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 }, unknown = { 452, 104, 44, 44 }, nobody = { 500, 104, 125, 25 } },
+			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 }, unknown = { 667, 239, 66, 66 }, nobody = { 737, 239, 185, 35 } },
 		}
+		local function lost(): () -- the plain notice, with the message that was still to come
+			local words = CARD.words
+			if CARD.after then words ..= " " .. CARD.after end
+			CARD.step, CARD.t, CARD.after = -1, 0.0, nil
+			Hud.card_plain(words)
+		end
 		local function card(dt: number): ()
-			if CARD.t <= 0 then Sound.typing(false) return end
+			if CARD.t <= 0 and not CARD.after then Sound.typing(false) return end
 			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end -- a menu, the pause page, a black or loading screen: he waits
+			if CARD.t <= 0 then -- the one before has faded
+				Sound.typing(false)
+				CARD.wait -= dt or 0.0
+				if CARD.wait <= 0.0 then Hud.yasmani(CARD.after, CARD.unknown) end
+				return
+			end
 			if not CARD.man then -- read at the first message, in a frame of its own
 				local ok, pic = pcall(Draw.picture, LOOK.card_picture)
 				if ok and pic then
 					CARD.man = pic
 				else
 					if LOGS then log_("Renzu's message: " .. LOOK.card_picture .. " did not load, plain notice instead") end
-					CARD.step, CARD.t = -1, 0.0
-					notice(LOOK.card_name, CARD.words)
+					lost()
 				end
 				return
 			end
@@ -903,7 +920,8 @@ if UI then
 			whole(if CARD.unknown then P.unknown else P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
 			local function shade(c: any, much: number): any return { c[1], c[2], c[3], (c[4] or 1) * much } end
 			-- his name: two pixels of air around it in the picture (PARTS), the lower ones belong under the line it stands on
-			whole(P.name, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (P.name[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
+			local name_ = if CARD.unknown then P.nobody else P.name
+			whole(name_, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (name_[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
 			if LOOK.card_key then
 				whole(P.key, left - LOOK.card_key_gap - P.key[3] / q, low - LOOK.card_key_up - P.key[4] / q, 1, { 255, 255, 255, seen * LOOK.card_key_alpha })
 			end
@@ -930,8 +948,7 @@ if UI then
 			if ok then return end
 			-- never lose his words, whatever goes wrong
 			if LOGS then log_("Renzu's message failed: " .. tostring(why)) end
-			CARD.step, CARD.t = -1, 0.0
-			notice(LOOK.card_name, CARD.words)
+			lost()
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
 		local HEX = "0123456789ABCDEF"
