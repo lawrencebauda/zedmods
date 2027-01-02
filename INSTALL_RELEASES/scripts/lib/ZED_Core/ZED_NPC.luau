@@ -1907,6 +1907,8 @@ function NPC.renzu_drop(why: string): ()
 	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm, Z.hangs, Z.retell, Z.hang_t = nil, nil, nil, nil, nil, nil, nil, nil
 	Z.way, Z.lies, Z.downs, Z.tell, Z.ranks = nil, nil, nil, nil, nil
+	if Z.radio then require("ZED_Core/ZED_Sound").radio_stop() end
+	Z.radio, Z.radio_t = nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -2826,6 +2828,30 @@ local function renzu_settle(Z: any, dt: number, d: number): ()
 	nat(N.SET_COORDS, Z.car, Z.spot.x, Z.spot.y, Z.spot.z, false, false, false, 0.0)
 	nat(N.SET_ENTITY_HEADING, Z.car, Z.at.h)
 end
+
+local function renzu_radio(Z: any, d: number, dt: number): ()
+	local Sound = require("ZED_Core/ZED_Sound")
+	local far = math.clamp(tonumber(CFG.renzu_radio_far) or 35.0, 8.0, 200.0)
+	if CFG.renzu_radio == false or not Z.car or Z.state == "none" or Z.state == "car" or d > far + 10.0 then
+		if Z.radio then
+			Z.radio = nil
+			Sound.radio_stop()
+			
+		end
+		return
+	end
+	Z.radio_t = (Z.radio_t or 0.0) - dt
+	if Z.radio and Sound.radio_plays() or Z.radio_t > 0 or d > far or not Z.settled then return end
+	Z.radio_t = 5.0
+	if rz("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,b->b", Z.car, false) == true then rz("AUDIO::_TURN_ENTITY_RADIO_OFF", "h,b->b", Z.car, true) end
+	local car = Z.car
+	Z.radio = Sound.radio(function()
+		if not there(car) then return nil end
+		local x, y, z = nat(N.GET_ENTITY_COORDS, car, true)
+		if type(x) ~= "number" then return nil end
+		return x, y, z + 0.3
+	end, tonumber(CFG.renzu_radio_volume) or 0.7, math.clamp(tonumber(CFG.renzu_radio_near) or 3.0, 0.5, 50.0), far, tonumber(CFG.renzu_radio_rest) or 60.0) or nil
+end
 function NPC.renzu_tick(dt: number): ()
 	local Z, L = NPC.RENZU, NPC.SAVED.renzu
 	if not vise.native.available() then return end
@@ -2844,6 +2870,7 @@ function NPC.renzu_tick(dt: number): ()
 	if Z.state ~= "none" and d > Z.far then NPC.renzu_drop("she is far away") return end
 	if Z.car and not there(Z.car) or Z.ped and not there(Z.ped) then NPC.renzu_drop("the game took him or his car") return end
 	NPC.renzu_talk(Z, d, dt)
+	renzu_radio(Z, d, dt)
 	if Z.ped and d < 60.0 and CFG.renzu_native_voice ~= true then renzu_hush(Z, dt) end
 	if Z.chase and Z.state ~= "stares" then Z.chase -= dt end
 	STEP[Z.state](Z, L, dt, d, her)

@@ -7,7 +7,7 @@ What each published version brought, newest first. Download only from the [relea
 Builds .256 to now. In the `INSTALL_RELEASES` folder, not in the published ZIP.
 
 **New: Renzu**
-- Renzu sits in his parked Thrax by the black market. Neither he nor the car can be hurt, moved or stolen.
+- Renzu sits in his parked Thrax by the black market, with a song on the car radio. Neither he nor the car can be hurt, moved or stolen.
 - Attack him or his car and he gets out, sprints after you and uses nothing but his fists, with the moves of your own character. Nothing knocks him down, and one punch that lands kills.
 - The shop is in his trunk now: open it to take the drill and to buy drill charges and breaching charges.
 - He writes the mission messages instead of Yasmani, in a bubble like the game's own.

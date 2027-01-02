@@ -375,6 +375,11 @@ return {
 		renzu_voice_volume = 1.0, -- how loud all of his lines are, 0 to 4; each line has a volume of its own in renzu_lines
 		renzu_voice_8d = true, -- his voice all around you: from him, and faintly back from the walls of the street, turning with your head; false = only from him
 		renzu_name_color = "~r~", -- his name in the subtitle: "~r~" = red, "" = white. If you ever see the signs ~r~ on the screen, use ""
+		renzu_radio = true, -- a song plays in his car while you are near, each time from another place of it; false = no music
+		renzu_radio_volume = 0.7, -- how loud, 0 to 4
+		renzu_radio_near = 3.0, -- metres: up to here it is as loud as it gets
+		renzu_radio_far = 35.0, -- metres: from here on nothing is heard
+		renzu_radio_rest = 60.0, -- seconds of the song that are left at least where it begins (it is 177 long); after its end it starts from the beginning
 		renzu_trunk = true, -- you can open and close the trunk of his car; its doors stay locked
 		-- WHAT RENZU SAYS: one row = one voice line with everything that belongs to it. Rows with the same scenario belong together: ALL of them are said, from top to bottom.
 		--   scenario  "shot" = you shoot at him or his car | "punched" = you punch him or his car | "bombed" = a blast at his car | "burned" = fire at his car, a molotov
