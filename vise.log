@@ -18,7 +18,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 617 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 578 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -119,7 +119,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=35 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=21 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -144,15 +144,15 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=441 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=361 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 405 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000000506D4
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 339 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 000000000009022C
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
-[INFO] [vise-menu] live tick active: ped=(0x40D531C7B1070DEB,0x200016B386BF0) pos=(-1206.9,85.0,0.9) clock=15:50 base=0x7FF8D1EF0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0x29F44551F639C040,0x200016B386D14) pos=(-1206.9,85.0,0.9) clock=15:50 base=0x7FF8D1EF0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -177,49 +177,51 @@
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.5 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.6 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8D1EF0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
 [WARN] game ui atlas: the font file was read when the game opened its archive at start-up
-[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D530000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'vise_ui_kit_atlas' 2048x1024 memory=0xD5D570000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\lib\ui_kit_atlas.png' as 'vise_ui_kit_atlas' 2048x1024 key=0xBBA10EB7CA441936
 [WARN] game ui picture: decoded first=#FFFFFFFF checksum=0xA076A642 (8388608 bytes)
 [INFO] ui_kit: sprite native by name: 0x9F47B86CD5A28148; calling it by hash 0x9F47B86CD5A28148
 [INFO] ui_kit: atlas lib/ui_kit_atlas.png loaded as 0xBBA10EB7CA441936, in its dictionary: true
 [INFO] ui_kit: drawing with game (game sprites)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DD30000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DD70000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[WARN] perf hitch: severe 103113us top vise-luau 102976us, vise-menu 106us, vise-compat-vicehook 26us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE1400000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
-[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DE70000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
+[WARN] perf hitch: severe 102475us top vise-luau 102363us, vise-compat-vicehook 67us, vise-menu 40us
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DEB0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [WARN] game ui picture: d3d12 probe 'vise_ui_kit_game_atlas' 2048x1024 memory=0xD976F0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 940 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 959 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
 [INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
 [INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
 [INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
-[INFO] script ticks: 375 in the last 10 s (37.5 Hz, every game frame); 2072 game script contexts passed over (no resource container)
+[INFO] script ticks: 418 in the last 10 s (41.8 Hz, every game frame); 2150 game script contexts passed over (no resource container)
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
 [INFO] ui_kit: last 600 ticks: 5 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[WARN] game ui phone: home registered home=0000001A83D660B8
-[WARN] game ui phone: social media app registered object=0000001A839C24C0
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000000506D4 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
-[WARN] game ui phone: grid clear field=0000001A83D660E0 home=0000001A83D660B8
-[WARN] game ui phone: grid clear field=0000001A83D660E8 home=0000001A83D660B8 (not home+0x28)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000000506D4 (no separate ViceHookOverlay window)
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 000000000009022C (no separate ViceHookOverlay window)
 [INFO] [ViceHook] [Kerosene] camera rotations are radians
-[INFO] script ticks: 458 in the last 10 s (45.8 Hz, every game frame); 2447 game script contexts passed over (no resource container)
-[INFO] ui_kit: last 600 ticks: 1 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[INFO] script ticks: 481 in the last 10 s (48.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] script ticks: 473 in the last 10 s (47.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] input: key messages of window 000000000009022C seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] script ticks: 490 in the last 10 s (49.0 Hz, every game frame); 1721 game script contexts passed over (no resource container)
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
-[WARN] perf hitch: severe 17887us top vise-luau 17821us, vise-compat-vicehook 32us, vise-menu 30us
-[INFO] script ticks: 455 in the last 10 s (45.5 Hz, every game frame); 335 game script contexts passed over (no resource container)
+[INFO] script ticks: 561 in the last 10 s (56.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 574 in the last 10 s (57.4 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 596 in the last 10 s (59.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 547 in the last 10 s (54.7 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] weather fix: ready on Xbox Series 1.0.2.1 (season 2 part 0, forced -1, frozen 0, timed -1, hold 0)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable

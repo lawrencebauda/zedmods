@@ -1,0 +1,51 @@
+version: INSTALL_RELEASES (player)
+build: 2027-01-01.283
+BUILD.txt says: ZED_BankHeist, build 2027-01-01.283
+put there with the installer: yes
+
+files, with the start of their SHA-256:
+27fcc2c004f2  ZED_DLC.luau
+3fa8ccb0e581  ZED_Alarms.luau
+4d4bfd829351  ZED_Animation.luau
+64f5d0e5b29c  ZED_BankState.luau
+1dcec76a764a  ZED_BigBank.luau
+2f786dad115d  ZED_BigBreach.luau
+60a9228263a7  ZED_BigCards.luau
+28059f9e9ad6  ZED_BigData.luau
+b5e36a1b83a5  ZED_BigDoors.luau
+c7c8d94614b3  ZED_BigHeist.luau
+23c73b059f21  ZED_BigLoot.luau
+437f5c7ea75d  ZED_BigPuzzles.luau
+286018415e19  ZED_BigRooms.luau
+c7daa264f531  ZED_BigWords.luau
+f81d5089c3a0  ZED_BubbleFont.luau
+f50883887584  ZED_CopDeployments.luau
+4e0f24ac3432  ZED_Core.luau
+7eb1f9666e45  ZED_CriminalProfile.luau
+999c9af91de0  ZED_CustomPrompt.luau
+826084b44db0  ZED_DeathSquad.luau
+fb3fb007ef4b  ZED_DoorList.luau
+d609b5524732  ZED_Drilling.luau
+3bfeb3ecb002  ZED_Drills.luau
+c942d9b542a6  ZED_Focus.luau
+e3f313af99ae  ZED_Hud.luau
+4ce0d951ea02  ZED_Input.luau
+14f3cd5e9327  ZED_Menu.luau
+e0e57405ca46  ZED_MenuAudio.luau
+9494ee61050a  ZED_MenuControls.luau
+4c1193712b64  ZED_MenuInventory.luau
+54f8dc744937  ZED_MenuMission.luau
+89e73650c855  ZED_Notice.luau
+33a48d0165a6  ZED_NPC.luau
+c3493097e3f1  ZED_Pickup.luau
+4c084469f855  ZED_Prompts.luau
+543f4e23aa40  ZED_Props.luau
+b52bf2629876  ZED_RuntimeAlarms.luau
+91337400f1ee  ZED_RuntimeDrills.luau
+6cd91376398a  ZED_RuntimeMapPlacements.luau
+20e24d99bb8a  ZED_Settings.luau
+75574935e6ab  ZED_Shop.luau
+2062f2e8c0f4  ZED_Sound.luau
+2325dbc72ba0  ZED_SpikeStrip.luau
+2366e823cf64  ZED_SquadMoves.luau
+97593712158d  ZED_Vaults.luau

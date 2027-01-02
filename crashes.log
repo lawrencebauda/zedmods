@@ -1,0 +1,400 @@
+  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #15 vodka.exe+0x2a9c2e
+  #16 KERNEL32.DLL+0x2dda7
+  #17 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+unix time 1798457631, process 18788
+unix time 1798457631, process 18788
+unix time 1798457631, process 18788
+unix time 1798457631, process 18788
+unix time 1798457631, process 18788
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
+  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0xc60102 rsi 0xe66352910 rdi 0xe624987c0 rsp 0x1bc21fef90 rbp 0x6bafa00
+  r8 0x147d0479b58 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
+  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0xc600db rsi 0xe662be210 rdi 0xe624960c0 rsp 0x1bc1fff6a0 rbp 0x6bafa00
+  r8 0x147d04790b8 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
+  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0x460066 rsi 0xe6627c130 rdi 0xe6248ebc0 rsp 0x1bc1cff090 rbp 0x6bafa00
+  r8 0x147d0474cb8 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
+  #0  larp-image-b99f876b74d4a77f.dll+0x10ed727
+  #0  larp-image-b99f876b74d4a77f.dll+0x10ed727
+  #0  larp-image-b99f876b74d4a77f.dll+0x10ed727
+  #1  larp-image-b99f876b74d4a77f.dll+0x10eb5aelarp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
+  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0x10600a7 rsi 0xe662bb290 rdi 0xe62492cc0 rsp 0x1bc22ff380 rbp 0x6bafa00
+  #1  larp-image-b99f876b74d4a77f.dll+0x10eb5ae  #1  larp-image-b99f876b74d4a77f.dll+0x10eb5ae
+  #2  larp-image-b99f876b74d4a77f.dll+0x5308679
+  #3  larp-image-b99f876b74d4a77f.dll+0xd49a85
+  r8 0x147d047a818 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
+
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10ed727 (read 0xffffffffffffffff: outside the address space)
+  rax 0xd06bafa50 rbx 0xffffffff rcx 0xb6b86a2ffe4aded0 rdx 0xc60048 rsi 0xe662d5e10 rdi 0xe6248cdc0 rsp 0x1bc1eff5c0 rbp 0x6bafa00
+  r8 0x147d0478e98 r9 0x7ff940e45090 r10 0x1 r11 0x1501 r12 0xd06bafa40 r13 0x0 r14 0xffffffff r15 0x0
+  #4  larp-image-b99f876b74d4a77f.dll+0xd48024
+  #5  larp-image-b99f876b74d4a77f.dll+0x44bffb
+  #0  larp-image-b99f876b74d4a77f.dll+0x10ed727  #2  larp-image-b99f876b74d4a77f.dll+0x5308679  #0  larp-image-b99f876b74d4a77f.dll+0x10ed727
+  #2  larp-image-b99f876b74d4a77f.dll+0x5308679
+  #3  larp-image-b99f876b74d4a77f.dll+0xd49a85
+
+
+  #3  larp-image-b99f876b74d4a77f.dll+0xd49a85
+  #4  larp-image-b99f876b74d4a77f.dll+0xd48024
+  #1  larp-image-b99f876b74d4a77f.dll+0x10eb5ae  #5  larp-image-b99f876b74d4a77f.dll+0x44bffb  #1  larp-image-b99f876b74d4a77f.dll+0x10eb5ae
+
+  #2  larp-image-b99f876b74d4a77f.dll+0x5308679
+
+  #6  larp-image-b99f876b74d4a77f.dll+0x52822a1
+  #7  larp-image-b99f876b74d4a77f.dll+0x52820d4
+  #2  larp-image-b99f876b74d4a77f.dll+0x5308679  #3  larp-image-b99f876b74d4a77f.dll+0xd49a85
+
+  #8  larp-image-b99f876b74d4a77f.dll+0x5281f0d  #4  larp-image-b99f876b74d4a77f.dll+0xd48024
+  #4  larp-image-b99f876b74d4a77f.dll+0xd48024  #5  larp-image-b99f876b74d4a77f.dll+0x44bffb
+
+  #5  larp-image-b99f876b74d4a77f.dll+0x44bffb
+
+  #6  larp-image-b99f876b74d4a77f.dll+0x52822a1
+  #7  larp-image-b99f876b74d4a77f.dll+0x52820d4
+  #3  larp-image-b99f876b74d4a77f.dll+0xd49a85
+  #6  larp-image-b99f876b74d4a77f.dll+0x52822a1
+  #7  larp-image-b99f876b74d4a77f.dll+0x52820d4
+  #8  larp-image-b99f876b74d4a77f.dll+0x5281f0d
+  #9  larp-image-b99f876b74d4a77f.dll+0x5281e6b
+
+  #10 larp-image-b99f876b74d4a77f.dll+0x25707d4  #9  larp-image-b99f876b74d4a77f.dll+0x5281e6b
+  #10 larp-image-b99f876b74d4a77f.dll+0x25707d4  #8  larp-image-b99f876b74d4a77f.dll+0x5281f0d
+  #6  larp-image-b99f876b74d4a77f.dll+0x52822a1  #4  larp-image-b99f876b74d4a77f.dll+0xd48024
+  #9  larp-image-b99f876b74d4a77f.dll+0x5281e6b
+
+
+  #5  larp-image-b99f876b74d4a77f.dll+0x44bffb  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #10 larp-image-b99f876b74d4a77f.dll+0x25707d4
+  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+
+  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
+
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #7  larp-image-b99f876b74d4a77f.dll+0x52820d4
+
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #6  larp-image-b99f876b74d4a77f.dll+0x52822a1  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #8  larp-image-b99f876b74d4a77f.dll+0x5281f0d
+  #9  larp-image-b99f876b74d4a77f.dll+0x5281e6b
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c  #7  larp-image-b99f876b74d4a77f.dll+0x52820d4  #15 vodka.exe+0x2a9c2e
+  #10 larp-image-b99f876b74d4a77f.dll+0x25707d4
+
+  #16 KERNEL32.DLL+0x2dda7
+
+  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #17 ntdll.dll+0xc9c6c
+  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #8  larp-image-b99f876b74d4a77f.dll+0x5281f0d
+  #9  larp-image-b99f876b74d4a77f.dll+0x5281e6b
+  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #15 vodka.exe+0x2a9c2e
+  #16 KERNEL32.DLL+0x2dda7
+  #17 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #15 vodka.exe+0x2a9c2e
+  #10 larp-image-b99f876b74d4a77f.dll+0x25707d4
+
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  #11 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #16 KERNEL32.DLL+0x2dda7
+  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #17 ntdll.dll+0xc9c6c
+  #15 vodka.exe+0x2a9c2e
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  #16 KERNEL32.DLL+0x2dda7
+  #12 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #17 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  #13 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #14 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #15 vodka.exe+0x2a9c2e
+  #16 KERNEL32.DLL+0x2dda7
+  #17 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+unix time 1798459847, process 2112
+unix time 1798459847, process 2112
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10eda36 (read 0x9000000d8: reserved, never committed)
+larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x10eda36 (read 0xffffffffffffffff: outside the address space)
+  rax 0x3f800000bf800000 rbx 0x3f800000bf800000 rcx 0x3f800000bf800000 rdx 0x1060099 rsi 0xdea55ff020 rdi 0xe62491ec0 rsp 0xdea55fef20 rbp 0x0
+  r8 0x2977a268698 r9 0x7ff93c8f4bd0 r10 0xd2a3204b0 r11 0x0 r12 0x0 r13 0xe6c026220 r14 0xe661cf420 r15 0xe669220f0
+  rax 0x900000008 rbx 0x900000008 rcx 0x900000008 rdx 0x460071 rsi 0xdea53fec50 rdi 0xe6248f6c0 rsp 0xdea53feb50 rbp 0x0
+  r8 0x2977a269138 r9 0x7ff93c8f4bd0 r10 0xd2a3204b0 r11 0x0 r12 0x0 r13 0xe6bfecaf8 r14 0xe6639b6a0 r15 0xe66923070
+  #0  larp-image-b99f876b74d4a77f.dll+0x10eda36
+  #0  larp-image-b99f876b74d4a77f.dll+0x10eda36
+  #1  larp-image-b99f876b74d4a77f.dll+0x342c5a4
+  #2  larp-image-b99f876b74d4a77f.dll+0x1bf2f48
+  #3  larp-image-b99f876b74d4a77f.dll+0x33c3132
+  #4  larp-image-b99f876b74d4a77f.dll+0x33c2e68
+  #5  larp-image-b99f876b74d4a77f.dll+0x33c0afa
+  #1  larp-image-b99f876b74d4a77f.dll+0x342c5a4
+  #2  larp-image-b99f876b74d4a77f.dll+0x1bf2f48
+  #6  larp-image-b99f876b74d4a77f.dll+0x481df0
+  #7  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #8  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #9  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #10 larp-image-b99f876b74d4a77f.dll+0x481da2
+  #11 larp-image-b99f876b74d4a77f.dll+0x26b03c5
+  #12 larp-image-b99f876b74d4a77f.dll+0xa77302
+  #3  larp-image-b99f876b74d4a77f.dll+0x33c3132
+  #4  larp-image-b99f876b74d4a77f.dll+0x33c2e68
+  #5  larp-image-b99f876b74d4a77f.dll+0x33c0afa
+  #6  larp-image-b99f876b74d4a77f.dll+0x481df0
+  #7  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #8  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #9  larp-image-b99f876b74d4a77f.dll+0x481e31
+  #10 larp-image-b99f876b74d4a77f.dll+0x481e31
+  #11 larp-image-b99f876b74d4a77f.dll+0x481da2
+  #12 larp-image-b99f876b74d4a77f.dll+0x26b03c5
+  #13 larp-image-b99f876b74d4a77f.dll+0xa77302
+  #14 larp-image-b99f876b74d4a77f.dll+0xa7673e
+  #15 larp-image-b99f876b74d4a77f.dll+0x3069f1
+  #16 larp-image-b99f876b74d4a77f.dll+0x51cacd5
+  #13 larp-image-b99f876b74d4a77f.dll+0xa7673e
+  #17 larp-image-b99f876b74d4a77f.dll+0x297082a
+  #18 larp-image-b99f876b74d4a77f.dll+0x486106
+  #14 larp-image-b99f876b74d4a77f.dll+0x3069f1
+  #15 larp-image-b99f876b74d4a77f.dll+0x51cacd5
+  #16 larp-image-b99f876b74d4a77f.dll+0x297082a
+  #17 larp-image-b99f876b74d4a77f.dll+0x486106
+  #18 larp-image-b99f876b74d4a77f.dll+0x2570745
+  #19 larp-image-b99f876b74d4a77f.dll+0x2570745
+  #19 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #20 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #21 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #22 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #23 vodka.exe+0x2a9c2e
+  #24 KERNEL32.DLL+0x2dda7
+  #25 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  #20 larp-image-b99f876b74d4a77f.dll+0x257065b
+  #21 larp-image-b99f876b74d4a77f.dll+0x25705f0
+  #22 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #23 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #24 vodka.exe+0x2a9c2e
+  #25 KERNEL32.DLL+0x2dda7
+  #26 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+unix time 1798570930, process 3164
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0x3dde8ad
+  rax 0xd322e3dc0 rbx 0x7ff8b9221770 rcx 0xd322e3dc0 rdx 0x0 rsi 0x7ff8b9221750 rdi 0x90 rsp 0x558a9ff7c0 rbp 0x558a9ffb10
+  r8 0x20 r9 0xd322e3dc0 r10 0x7ff9aec30000 r11 0x7ff9aec4ddf1 r12 0x7ff8af9208de r13 0x0 r14 0x2b r15 0x1c
+  #0  larp-image-b99f876b74d4a77f.dll+0x3dde8ad
+  #1  larp-image-b99f876b74d4a77f.dll+0x3de0538
+  #2  larp-image-b99f876b74d4a77f.dll+0x3e08e39
+  #3  larp-image-b99f876b74d4a77f.dll+0x29dfb73
+  #4  larp-image-b99f876b74d4a77f.dll+0x2225d15
+  #5  larp-image-b99f876b74d4a77f.dll+0x21b6b2d
+  #6  larp-image-b99f876b74d4a77f.dll+0x2afe7b4
+  #7  larp-image-b99f876b74d4a77f.dll+0x2afe5ae
+  #8  larp-image-b99f876b74d4a77f.dll+0x54267e5
+  #9  larp-image-b99f876b74d4a77f.dll+0x21b6cd5
+  #10 larp-image-b99f876b74d4a77f.dll+0x81269b
+  #11 vodka.exe+0x7ad95
+  #12 larp-image-b99f876b74d4a77f.dll+0x53ec040
+  #13 larp-image-b99f876b74d4a77f.dll+0x53ebf3a
+  #14 larp-image-b99f876b74d4a77f.dll+0x661f0
+  #15 larp-image-b99f876b74d4a77f.dll+0x1d109c9
+  #16 larp-image-b99f876b74d4a77f.dll+0x5a91c0d
+  #17 larp-image-b99f876b74d4a77f.dll+0x56a1e5a
+  #18 vodka.exe+0x13071cc
+  #19 vodka.exe+0x1310480
+  #20 vodka.exe+0x37fcf5
+  #21 KERNEL32.DLL+0x2dda7
+  #22 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x16c6db64170, +0x180 to +0x1c8: 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+unix time 1798622871, process 17944
+larp: host GPU failure: device removed while checking relay fences ([18446744073709551615, 18446744073709551615])
+
+unix time 1798622871, process 17944
+larp: host GPU failure: device removed while checking relay fences ([18446744073709551615, 18446744073709551615]); list 0 pipelines ["[vertex ed8559670386bfe1, pixel 387423b7209fa45c]"]; list 1 pipelines []; list 2 pipelines ["[compute 14264103296aa43a]", "[compute 75b2d419d73bf6e6]", "[compute b1317a69b11072be]", "[compute 715da27a0501263f]", "[compute dd300c5b7ad5fad2]", "[compute 321cc098721d9ca3]", "[compute e947e7be26d05c57]", "[compute f0c91b4d2578f5bf]", "[compute 570f1473f4641b30]", "[compute af702fa3ced4e6be]", "[compute b538852f58c99307]", "[compute df93b9fe80e2b9c2]", "[compute 39f0e9aeb156a61c]", "[compute cb6adcc6da2613ff]", "[compute 2809db6c31de483d]", "[compute 76fdb58dbf701cbe]", "[compute 66d8f8f6a74feddb]", "[compute 3932709b61f074d0]", "[compute 2cc4c197ee29e291]", "[compute f9ed53343e371f47]", "[compute 7168dd781ca7efb9]", "[compute c7d7a6283fad3cd6]", "[compute 03e3e26783a5799b]", "[compute 9d1d228b02e56a96]", "[compute 50e8544533433879]", "[compute dd411d22d78b3625]", "[compute 6d7fe7745ab9c6d8]", "[compute 3592426e3e9142d8]", "[compute 741447eb077ae6d3]", "[compute f22a76fcb967ee59]", "[compute 117143a278e9a631]", "[compute ab619d0b7b7684d2]", "[compute b0f711280e298008]", "[compute f802d53d26885280]", "[compute 3173882c28a20b75]", "[compute e18931c72af42e46]", "[compute 32ed072b9f845048]", "[compute a7eeed0646be1ab7]", "[compute 0f0b95cf52ddeb26]", "[vertex a67d0bcde30cead3, pixel 5ad3a82b1c3cc63a]", "[vertex 445209c4ba12b9b4, pixel 5ad3a82b1c3cc63a]", "[vertex 7f4b62129572a14d, pixel 5ad3a82b1c3cc63a]", "[compute 7c90a988167650a1]", "[compute 3cfb50ada169b379]", "[compute 28153514665eb0ad]", "[compute bad01f53f53248e5]", "[compute 11eeb27c2d15980d]", "[compute fea2b7d3f17b504f]"] and 7 more; list 3 pipelines []; list 4 pipelines ["[compute 570f1473f4641b30]", "[compute aab1b3c7248ee5de]", "[compute 5b659025dbf3781d]", "[compute 36f04a4ed0ad1d9b]", "[compute cf7a9d328289d2a8]", "[compute 08055d95e9ee79c0]", "[compute eac3d51050d9cc0c]", "[compute 0873f80dd84a3c5c]", "[compute b58eb3ca6ee46427]", "[compute f607780aa8e502d0]", "[compute c519f7a7946e3702]", "[compute b2efa9e53e9aa087]", "[compute a119712dc08b0171]", "[compute 495c6013589afd60]", "[compute bf59ac28a62312e6]", "[compute 7ec32976ba4a1227]"]; list 5 pipelines []; list 6 pipelines ["[compute 8dd8d739047fe557]", "[compute cc6c9f45e334afb7]", "[compute 52e4d3db5aca7758]", "[compute 0b66319d2ec8ee68]", "[compute 5a51983c7d66607b]", "[compute 482d518532477e6f]", "[compute 871583f211e7dae3]", "[compute 008f3e09ac72b1e0]", "[compute e62845424338161f]", "[compute 0ee452e79fc5b98c]", "[compute 4f9e4161d703f789]", "[compute 11d153b2f0b807ee]", "[compute 38b8a084895dbeae]", "[compute 535f8a954d8ec638]", "[compute 29be03ccaa4e353a]", "[compute d5c18b9fbcd08f36]", "[compute f09b1760a72a26af]", "[compute af4285d1da44a96e]", "[compute 738c1f4089f14c47]", "[compute f6da51317fcef92e]", "[compute a17ec51447e9b9f1]", "[compute 32738648a576fea0]", "[compute 34121970d8a2e435]", "[compute cfd83392ec9ae408]", "[compute fb351395fc26d2d8]", "[compute efc24eb5fd16cf7a]"]; list 7 pipelines []; list 8 pipelines ["[compute 6200a2bc2cf0e9e8]", "[compute e127e3469993ae80]", "[compute a53a7977fe762268]", "[compute 655606bde02cfb00]", "[compute d1644714f77a1cc1]", "[compute 0a5d4f9047b3dce4]", "[compute 93fb87bdc7295d2b]", "[compute 3a3c2b3f2364d207]", "[compute ca7946cd9fb13845]", "[compute 24da8a76ee9d2bda]", "[compute ba8d7e9186d13c60]", "[compute b957ea3d24638c72]", "[compute ab619d0b7b7684d2]", "[compute ad20c49d82b0501b]", "[compute 8463df89f38deca1]", "[compute 2fe078146e7045ff]", "[compute 4a1a6cda9de2974b]", "[compute 76c35de1c2444e67]", "[compute 3506a565e0d3a428]", "[compute 68c2568ad0d4f2eb]", "[compute 1b6fe0fd2e81c2dc]", "[compute 27eda70a9b51b1b7]", "[compute 5ed77e9e8f084dea]", "[compute 8dd8d739047fe557]", "[compute cc6c9f45e334afb7]", "[compute ffdb43445541c981]", "[compute f41afb810c1e29c6]", "[compute 2781ba7ca7d68e34]", "[compute 501f0865fdf45dfd]", "[compute 4c573a76d2eeba04]", "[compute e5742545a3591526]", "[compute 2cc6decf9a73aedd]", "[compute 0ab92d33b2800cac]", "[compute ffa23aec3187f880]", "[compute 072f5fe96efd27e1]", "[compute d6dba265fd10bc2b]", "[compute bff3758517ad9142]", "[compute 1c02f8131c508c75]", "[compute de314b30ec34ee35]", "[compute d2c52fcd936985b4]", "[compute 0efa55e3d4952b26]", "[compute 9e644939640669fc]", "[compute 44a9625f01769f33]", "[compute df1c34cb6d9dbcfa]", "[compute 1b20028fc5fae124]", "[compute 7f05ddab771799a9]", "[compute 3b741eb770b99f1f]", "[compute 2964f72e06633f7c]"] and 84 more; list 9 pipelines []; list 10 pipelines ["[compute 2dc364df5d3278b8]", "[compute 940c2635dc1312f4]", "[compute 3811b0734e389cd6]", "[compute 34fb51b8a0312e82]"]; list 11 pipelines []; list 12 pipelines ["[compute 63381c3250b287fa]", "[compute ff6fdf23ce0b9048]", "[compute ac0a990d1e4100f9]", "[compute 71883e40620a567a]", "[compute dce085c07b9414b6]", "[compute 6fad2980c2774c90]"]; list 13 pipelines []; list 14 pipelines ["[compute 5741294cf872ffb9]", "[compute f11c3ddeaeb7d602]"]; list 15 pipelines []; list 16 pipelines ["[compute 0a5ecfee6b79e13b]", "[compute 5cf00dc39042edaf]", "[compute 495c6013589afd60]", "[compute 0ea6fac38d096770]", "[compute 307e048e4cdd99d4]"]; list 17 pipelines []; list 18 pipelines ["[vertex 25ebc92075b62822, pixel 1cd9bc634417a981]", "[vertex 25ebc92075b62822, pixel 48e74d16cbfa45e3]", "[vertex 1d7b30217b395cd8, pixel a2f4056b21115d43]", "[vertex 1d7b30217b395cd8, pixel d36c1d9b2c71eb0e]", "[vertex 72c739b61097456d, pixel 6118bc6caf96212f]", "[vertex 72c739b61097456d, pixel 318677e7a4d285a0]", "[vertex 25ebc92075b62822, pixel d45b2b89640bf050]", "[vertex 25ebc92075b62822, pixel 64952657564ac80b]", "[vertex 1d7b30217b395cd8, pixel aad45a3abf2dd14e]", "[vertex 1d7b30217b395cd8, pixel f9ee29866711515f]", "[vertex 72c739b61097456d, pixel 92b0b849091e5555]", "[vertex 72c739b61097456d, pixel aad19532d7780c6c]", "[vertex 25ebc92075b62822, pixel e9dc7a3acfe9caae]", "[vertex 25ebc92075b62822, pixel b9bc79bfd0277e66]", "[vertex 1d7b30217b395cd8, pixel ba7e8d0c6d4fe972]", "[vertex 1d7b30217b395cd8, pixel 2b4c23611363ca49]", "[vertex 72c739b61097456d, pixel a243de59b2d011e6]", "[vertex 72c739b61097456d, pixel 19a0f73f65b212da]", "[vertex 25ebc92075b62822, pixel c486b5b0998694d8]", "[vertex 25ebc92075b62822, pixel 5681f3efec027bb3]", "[vertex 1d7b30217b395cd8, pixel c8c9598f8c4da0f7]", "[vertex 1d7b30217b395cd8, pixel 657fde7e6b7c5022]", "[vertex 72c739b61097456d, pixel 995ba081f7e2b0cd]", "[vertex 72c739b61097456d, pixel ea9a83af99e236cf]", "[vertex 25ebc92075b62822, pixel 1b14318ca02eeada]", "[vertex 25ebc92075b62822, pixel 612df2975f0911b8]", "[vertex 1d7b30217b395cd8, pixel 9f4fb3cfc4b1ade5]", "[vertex 1d7b30217b395cd8, pixel 926aa2a378c45939]", "[vertex 72c739b61097456d, pixel 3e7b4f542f8df12c]", "[vertex 72c739b61097456d, pixel 300260edd2874f2d]", "[vertex 25ebc92075b62822, pixel a9a0b814cd938ec0]", "[vertex 25ebc92075b62822, pixel 1702071f810bed34]", "[vertex 1d7b30217b395cd8, pixel 05a8a301c0003780]", "[vertex 1d7b30217b395cd8, pixel 3be5dacd1837226a]", "[vertex 72c739b61097456d, pixel 0d95a0ceb34fc6f1]", "[vertex 72c739b61097456d, pixel ab5a4fcfd3397eff]", "[vertex 25ebc92075b62822, pixel e5a6ec7657990b89]", "[vertex 25ebc92075b62822, pixel a944b2f732760372]", "[vertex 1d7b30217b395cd8, pixel 8be3f98f633e3561]", "[vertex 1d7b30217b395cd8, pixel 6714207ed48b0464]", "[vertex 72c739b61097456d, pixel 6992feba843e3b84]", "[vertex 72c739b61097456d, pixel a526d35fb055216b]", "[vertex 25ebc92075b62822, pixel 78a7a69c077ecfdc]", "[vertex 25ebc92075b62822, pixel 21e71a8255a23fba]", "[vertex 1d7b30217b395cd8, pixel 2891d4c723a11554]", "[vertex 1d7b30217b395cd8, pixel 04fd420176be05c1]", "[vertex 72c739b61097456d, pixel 960a7c706257ea0b]", "[vertex 72c739b61097456d, pixel b3cee404a0434d80]"] and 132 more; list 19 pipelines []; list 20 pipelines ["[compute 6f3102255ddcda63]", "[compute 49460c1d1b5fafa0]", "[compute 3ae51cc2b30eae9f]", "[compute 41f021c4e168e70b]", "[compute 3cccb80149e39e5c]", "[vertex 1d2c970773ce2183, pixel e070816c3b889df0]", "[vertex 5d3a25d932263bb7, pixel c94c4c7b5775cc2b]", "[vertex ea44aeafa5b7e1aa, pixel a885ba5d98ce46bf]", "[vertex 39936c25c221af47, pixel 1407289e381df336]", "[compute 2cfa4a6ad9ef005a]", "[vertex b8fc3874094e2b6d, pixel 91ab4f26e3c6f348]", "[vertex 861bd1a467a31f9b, pixel e63bdd53a9b47da8]"]; list 21 pipelines []; list 22 pipelines ["[compute 2561af9577c47289]", "[compute cabb87599722e59a]"]; list 23 pipelines []; list 24 pipelines ["[vertex 022926508d7aa8ba, pixel c3f65a5eb6b8cbb3]"]; list 25 pipelines []; list 26 pipelines ["[compute 585ecfc8622dffca]"]; list 27 pipelines []; list 28 pipelines []; list 29 pipelines ["[compute ce2378e5e8711aad]", "[compute f1bebc473f4923fc]", "[compute 14dab98c0164d04f]", "[compute 68029c67dca01425]", "[vertex 0260409b066ffdbe, pixel c69cc7e93b396173]", "[mesh aa017fca6b1feb21, pixel c2c7dc37d15fdcad]", "[mesh e135eaf39576263a, pixel 8ba01719b71d1d35]", "[vertex ed734c953c0eac78, pixel e3594def92bc4514]", "[compute 4e65e4280be47b4b]", "[compute 6a00f3f2f3518924]", "[compute 022eb4531da1421b]", "[compute f4ec8e2b4d2439f8]", "[compute a3d1a26ad0c8c2cd]", "[compute 34d88edf583f3778]", "[compute 690e2883f9dd25d8]", "[compute a1bf269d5b19f025]"]; list 30 pipelines []; list 31 pipelines ["[compute 3932709b61f074d0]", "[compute a14c1da4be7b9837]", "[compute f9ed53343e371f47]", "[compute 570f1473f4641b30]", "[compute d2b169b82f67ec5b]", "[compute c7d7a6283fad3cd6]", "[compute 03e3e26783a5799b]", "[compute 9d1d228b02e56a96]", "[compute 50e8544533433879]", "[compute dd411d22d78b3625]", "[compute 6d7fe7745ab9c6d8]", "[compute b7953a05b189dfc1]", "[compute a1bf269d5b19f025]", "[compute 0a4eca09cad151c0]", "[compute ede59e0c382bd4d9]", "[compute 756fa3f4e4b4e935]", "[compute c33149466b5352ed]", "[compute 5d31643ffcd84085]", "[compute e5008781a83e9e6d]", "[compute 26cf79a814c4a7c8]", "[compute dd1a1a8167ae636e]", "[compute a76402b7158613cf]", "[compute 481d8caa494c661c]", "[compute db18772fff8e2c62]", "[compute 85f8e9aba7fde2a6]", "[compute 87df99711607dd60]", "[compute 776d835da5ffa646]", "[compute 8a7b68076089f7a8]", "[compute 84eafa50504bc9ef]", "[compute 037ba4fa5aecbf89]", "[compute b3077d23eaff71b8]", "[compute 9c6637ef8c1f1d96]", "[compute b4939788e50c1ed7]", "[compute 919bafe017d59512]", "[compute ce30cb330ef34306]", "[compute bba90b2f0ff2eada]", "[compute 0184869d6e47e5fa]", "[compute 90f66a7ce8cd6085]", "[compute df3aef23e6df0b24]", "[compute 2862e80ae0bfbd1f]", "[compute 7c1419b5888b6d38]", "[compute 915ed81ea580a276]", "[compute 8bbcbda6008eaa37]", "[compute bc6ca78d5425c179]", "[compute c7feccae4e01e454]", "[compute 5aaa5696da08522b]", "[compute 136986812880cead]", "[compute 348e1e8c414c7eca]"] and 125 more; list 32 pipelines ["[compute 577248728544d74b]", "[compute 09a73f5bcb3ee2e8]"]; list 33 pipelines []; list 34 pipelines ["[compute 34992f2b65a789a5]"]; list 35 pipelines []; list 36 pipelines ["[vertex 8157a974717876a9, pixel 3ded230430ee2590]", "[compute 5c6224a6bc3a4066]", "[vertex 0260409b066ffdbe, pixel f5ae08ee9859334e]", "[mesh 38d7a05a71b688dd, pixel 5277115a95efdb8d]", "[mesh ba8d52f4ea1a1bac, pixel b37565055f2f7d3b]", "[vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]", "[vertex 05cd62db489af324, pixel dc8af7c2fbf4bfa7]"]; list 37 pipelines []; list 38 pipelines ["[vertex 1ce8ba2fe12072c1, pixel 4dd4a3d69c1bd8ca]", "[compute 9bdd33d77fb8ca0f]", "[compute e4a4da9c0f4d810e]", "[compute 2da4beb386509b77]", "[compute 3d002bca51069e01]", "[compute f753697c1c03772b]", "[compute 559fb027c6d5b1db]"]; list 39 pipelines ["[mesh 97356b4fcf9fbb3f, pixel 139ebdf08050bc7c]", "[compute 2c3592e9bbad543f]"]; list 40 pipelines []; list 41 pipelines ["[vertex 0260409b066ffdbe, pixel f5ae08ee9859334e]", "[mesh 38d7a05a71b688dd, pixel 5277115a95efdb8d]", "[mesh ba8d52f4ea1a1bac, pixel b37565055f2f7d3b]", "[vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]"]; list 42 pipelines []; list 43 pipelines ["[vertex e2d6ef45c2cec159, pixel 00ae3e9b98a0ae26]", "[compute 0fc1b11eb36efdb2]", "[compute 7d165f4398252728]"]; list 44 pipelines []; list 45 pipelines []; list 46 pipelines []; list 47 pipelines ["[compute c381deaed1adb29e]", "[compute 11bbed94ee7a3243]", "[compute 488b12f581b37bfc]", "[compute 4996d173208d83eb] (cut)
+
+unix time 1798622874, process 17944
+larp: host GPU failure: device removed while checking relay fences ([18446744073709551615, 18446744073709551615]); no page fault recorded; list 2 stopped at command 108 of 236 (op 5 ExecuteIndirect), commands 107..117 between its barriers:; command 108 (op 5 ExecuteIndirect): indirect [compute 6d7fe7745ab9c6d8]; command 110 (op 5 ExecuteIndirect): indirect [compute 3592426e3e9142d8]; command 112 (op 6 Dispatch): dispatch [compute 741447eb077ae6d3]; command 114 (op 5 ExecuteIndirect): indirect [compute f22a76fcb967ee59]; command 116 (op 6 Dispatch): dispatch [compute 117143a278e9a631]; list 3 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 4 stopped at command 0 of 49 (op 46 BeginCommandList), its pipelines ["[compute 570f1473f4641b30]", "[compute aab1b3c7248ee5de]", "[compute 5b659025dbf3781d]", "[compute 36f04a4ed0ad1d9b]", "[compute cf7a9d328289d2a8]", "[compute 08055d95e9ee79c0]", "[compute eac3d51050d9cc0c]", "[compute 0873f80dd84a3c5c]", "[compute b58eb3ca6ee46427]", "[compute f607780aa8e502d0]", "[compute c519f7a7946e3702]", "[compute b2efa9e53e9aa087]", "[compute a119712dc08b0171]", "[compute 495c6013589afd60]", "[compute bf59ac28a62312e6]", "[compute 7ec32976ba4a1227]"]; list 5 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 6 stopped at command 0 of 101 (op 46 BeginCommandList), its pipelines ["[compute 8dd8d739047fe557]", "[compute cc6c9f45e334afb7]", "[compute 52e4d3db5aca7758]", "[compute 0b66319d2ec8ee68]", "[compute 5a51983c7d66607b]", "[compute 482d518532477e6f]", "[compute 871583f211e7dae3]", "[compute 008f3e09ac72b1e0]", "[compute e62845424338161f]", "[compute 0ee452e79fc5b98c]", "[compute 4f9e4161d703f789]", "[compute 11d153b2f0b807ee]", "[compute 38b8a084895dbeae]", "[compute 535f8a954d8ec638]", "[compute 29be03ccaa4e353a]", "[compute d5c18b9fbcd08f36]", "[compute f09b1760a72a26af]", "[compute af4285d1da44a96e]", "[compute 738c1f4089f14c47]", "[compute f6da51317fcef92e]", "[compute a17ec51447e9b9f1]", "[compute 32738648a576fea0]", "[compute 34121970d8a2e435]", "[compute cfd83392ec9ae408]", "[compute fb351395fc26d2d8]", "[compute efc24eb5fd16cf7a]"]; list 7 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 8 stopped at command 0 of 404 (op 46 BeginCommandList), its pipelines ["[compute 6200a2bc2cf0e9e8]", "[compute e127e3469993ae80]", "[compute a53a7977fe762268]", "[compute 655606bde02cfb00]", "[compute d1644714f77a1cc1]", "[compute 0a5d4f9047b3dce4]", "[compute 93fb87bdc7295d2b]", "[compute 3a3c2b3f2364d207]", "[compute ca7946cd9fb13845]", "[compute 24da8a76ee9d2bda]", "[compute ba8d7e9186d13c60]", "[compute b957ea3d24638c72]", "[compute ab619d0b7b7684d2]", "[compute ad20c49d82b0501b]", "[compute 8463df89f38deca1]", "[compute 2fe078146e7045ff]", "[compute 4a1a6cda9de2974b]", "[compute 76c35de1c2444e67]", "[compute 3506a565e0d3a428]", "[compute 68c2568ad0d4f2eb]", "[compute 1b6fe0fd2e81c2dc]", "[compute 27eda70a9b51b1b7]", "[compute 5ed77e9e8f084dea]", "[compute 8dd8d739047fe557]", "[compute cc6c9f45e334afb7]", "[compute ffdb43445541c981]", "[compute f41afb810c1e29c6]", "[compute 2781ba7ca7d68e34]", "[compute 501f0865fdf45dfd]", "[compute 4c573a76d2eeba04]", "[compute e5742545a3591526]", "[compute 2cc6decf9a73aedd]", "[compute 0ab92d33b2800cac]", "[compute ffa23aec3187f880]", "[compute 072f5fe96efd27e1]", "[compute d6dba265fd10bc2b]", "[compute bff3758517ad9142]", "[compute 1c02f8131c508c75]", "[compute de314b30ec34ee35]", "[compute d2c52fcd936985b4]", "[compute 0efa55e3d4952b26]", "[compute 9e644939640669fc]", "[compute 44a9625f01769f33]", "[compute df1c34cb6d9dbcfa]", "[compute 1b20028fc5fae124]", "[compute 7f05ddab771799a9]", "[compute 3b741eb770b99f1f]", "[compute 2964f72e06633f7c]"] and 84 more; list 9 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 10 stopped at command 0 of 32 (op 46 BeginCommandList), its pipelines ["[compute 2dc364df5d3278b8]", "[compute 940c2635dc1312f4]", "[compute 3811b0734e389cd6]", "[compute 34fb51b8a0312e82]"]; list 11 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 12 stopped at command 0 of 29 (op 46 BeginCommandList), its pipelines ["[compute 63381c3250b287fa]", "[compute ff6fdf23ce0b9048]", "[compute ac0a990d1e4100f9]", "[compute 71883e40620a567a]", "[compute dce085c07b9414b6]", "[compute 6fad2980c2774c90]"]; list 13 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 14 stopped at command 0 of 7 (op 46 BeginCommandList), its pipelines ["[compute 5741294cf872ffb9]", "[compute f11c3ddeaeb7d602]"]; list 15 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 16 stopped at command 0 of 27 (op 46 BeginCommandList), its pipelines ["[compute 0a5ecfee6b79e13b]", "[compute 5cf00dc39042edaf]", "[compute 495c6013589afd60]", "[compute 0ea6fac38d096770]", "[compute 307e048e4cdd99d4]"]; list 17 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 18 stopped at command 0 of 363 (op 46 BeginCommandList), its pipelines ["[vertex 25ebc92075b62822, pixel 1cd9bc634417a981]", "[vertex 25ebc92075b62822, pixel 48e74d16cbfa45e3]", "[vertex 1d7b30217b395cd8, pixel a2f4056b21115d43]", "[vertex 1d7b30217b395cd8, pixel d36c1d9b2c71eb0e]", "[vertex 72c739b61097456d, pixel 6118bc6caf96212f]", "[vertex 72c739b61097456d, pixel 318677e7a4d285a0]", "[vertex 25ebc92075b62822, pixel d45b2b89640bf050]", "[vertex 25ebc92075b62822, pixel 64952657564ac80b]", "[vertex 1d7b30217b395cd8, pixel aad45a3abf2dd14e]", "[vertex 1d7b30217b395cd8, pixel f9ee29866711515f]", "[vertex 72c739b61097456d, pixel 92b0b849091e5555]", "[vertex 72c739b61097456d, pixel aad19532d7780c6c]", "[vertex 25ebc92075b62822, pixel e9dc7a3acfe9caae]", "[vertex 25ebc92075b62822, pixel b9bc79bfd0277e66]", "[vertex 1d7b30217b395cd8, pixel ba7e8d0c6d4fe972]", "[vertex 1d7b30217b395cd8, pixel 2b4c23611363ca49]", "[vertex 72c739b61097456d, pixel a243de59b2d011e6]", "[vertex 72c739b61097456d, pixel 19a0f73f65b212da]", "[vertex 25ebc92075b62822, pixel c486b5b0998694d8]", "[vertex 25ebc92075b62822, pixel 5681f3efec027bb3]", "[vertex 1d7b30217b395cd8, pixel c8c9598f8c4da0f7]", "[vertex 1d7b30217b395cd8, pixel 657fde7e6b7c5022]", "[vertex 72c739b61097456d, pixel 995ba081f7e2b0cd]", "[vertex 72c739b61097456d, pixel ea9a83af99e236cf]", "[vertex 25ebc92075b62822, pixel 1b14318ca02eeada]", "[vertex 25ebc92075b62822, pixel 612df2975f0911b8]", "[vertex 1d7b30217b395cd8, pixel 9f4fb3cfc4b1ade5]", "[vertex 1d7b30217b395cd8, pixel 926aa2a378c45939]", "[vertex 72c739b61097456d, pixel 3e7b4f542f8df12c]", "[vertex 72c739b61097456d, pixel 300260edd2874f2d]", "[vertex 25ebc92075b62822, pixel a9a0b814cd938ec0]", "[vertex 25ebc92075b62822, pixel 1702071f810bed34]", "[vertex 1d7b30217b395cd8, pixel 05a8a301c0003780]", "[vertex 1d7b30217b395cd8, pixel 3be5dacd1837226a]", "[vertex 72c739b61097456d, pixel 0d95a0ceb34fc6f1]", "[vertex 72c739b61097456d, pixel ab5a4fcfd3397eff]", "[vertex 25ebc92075b62822, pixel e5a6ec7657990b89]", "[vertex 25ebc92075b62822, pixel a944b2f732760372]", "[vertex 1d7b30217b395cd8, pixel 8be3f98f633e3561]", "[vertex 1d7b30217b395cd8, pixel 6714207ed48b0464]", "[vertex 72c739b61097456d, pixel 6992feba843e3b84]", "[vertex 72c739b61097456d, pixel a526d35fb055216b]", "[vertex 25ebc92075b62822, pixel 78a7a69c077ecfdc]", "[vertex 25ebc92075b62822, pixel 21e71a8255a23fba]", "[vertex 1d7b30217b395cd8, pixel 2891d4c723a11554]", "[vertex 1d7b30217b395cd8, pixel 04fd420176be05c1]", "[vertex 72c739b61097456d, pixel 960a7c706257ea0b]", "[vertex 72c739b61097456d, pixel b3cee404a0434d80]"] and 132 more; list 19 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 20 stopped at command 0 of 124 (op 46 BeginCommandList), its pipelines ["[compute 6f3102255ddcda63]", "[compute 49460c1d1b5fafa0]", "[compute 3ae51cc2b30eae9f]", "[compute 41f021c4e168e70b]", "[compute 3cccb80149e39e5c]", "[vertex 1d2c970773ce2183, pixel e070816c3b889df0]", "[vertex 5d3a25d932263bb7, pixel c94c4c7b5775cc2b]", "[vertex ea44aeafa5b7e1aa, pixel a885ba5d98ce46bf]", "[vertex 39936c25c221af47, pixel 1407289e381df336]", "[compute 2cfa4a6ad9ef005a]", "[vertex b8fc3874094e2b6d, pixel 91ab4f26e3c6f348]", "[vertex 861bd1a467a31f9b, pixel e63bdd53a9b47da8]"]; list 21 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 22 stopped at command 0 of 107 (op 46 BeginCommandList), its pipelines ["[compute 2561af9577c47289]", "[compute cabb87599722e59a]"]; list 23 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 24 stopped at command 0 of 4 (op 46 BeginCommandList), its pipelines ["[vertex 022926508d7aa8ba, pixel c3f65a5eb6b8cbb3]"]; list 25 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 26 stopped at command 0 of 8 (op 46 BeginCommandList), its pipelines ["[compute 585ecfc8622dffca]"]; list 27 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 28 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; another list stopped at command 0 of 4 (op 46 BeginCommandList); list 29 stopped at command 0 of 63 (op 46 BeginCommandList), its pipelines ["[compute ce2378e5e8711aad]", "[compute f1bebc473f4923fc]", "[compute 14dab98c0164d04f]", "[compute 68029c67dca01425]", "[vertex 0260409b066ffdbe, pixel c69cc7e93b396173]", "[mesh aa017fca6b1feb21, pixel c2c7dc37d15fdcad]", "[mesh e135eaf39576263a, pixel 8ba01719b71d1d35]", "[vertex ed734c953c0eac78, pixel e3594def92bc4514]", "[compute 4e65e4280be47b4b]", "[compute 6a00f3f2f3518924]", "[compute 022eb4531da1421b]", "[compute f4ec8e2b4d2439f8]", "[compute a3d1a26ad0c8c2cd]", "[compute 34d88edf583f3778]", "[compute 690e2883f9dd25d8]", "[compute a1bf269d5b19f025]"]; list 30 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 31 stopped at command 0 of 364 (op 46 BeginCommandList), its pipelines ["[compute 3932709b61f074d0]", "[compute a14c1da4be7b9837]", "[compute f9ed53343e371f47]", "[compute 570f1473f4641b30]", "[compute d2b169b82f67ec5b]", "[compute c7d7a6283fad3cd6]", "[compute 03e3e26783a5799b]", "[compute 9d1d228b02e56a96]", "[compute 50e8544533433879]", "[compute dd411d22d78b3625]", "[compute 6d7fe7745ab9c6d8]", "[compute b7953a05b189dfc1]", "[compute a1bf269d5b19f025]", "[compute 0a4eca09cad151c0]", "[compute ede59e0c382bd4d9]", "[compute 756fa3f4e4b4e935]", "[compute c33149466b5352ed]", "[compute 5d31643ffcd84085]", "[compute e5008781a83e9e6d]", "[compute 26cf79a814c4a7c8]", "[compute dd1a1a8167ae636e]", "[compute a76402b7158613cf]", "[compute 481d8caa494c661c]", "[compute db18772fff8e2c62]", "[compute 85f8e9aba7fde2a6]", "[compute 87df99711607dd60]", "[compute 776d835da5ffa646]", "[compute 8a7b68076089f7a8]", "[compute 84eafa50504bc9ef]", "[compute 037ba4fa5aecbf89]", "[compute b3077d23eaff71b8]", "[compute 9c6637ef8c1f1d96]", "[compute b4939788e50c1ed7]", "[compute 919bafe017d59512]", "[compute ce30cb330ef34306]", "[compute bba90b2f0ff2eada]", "[compute 0184869d6e47e5fa]", "[compute 90f66a7ce8cd6085]", "[compute df3aef23e6df0b24]", "[compute 2862e80ae0bfbd1f]", "[compute 7c1419b5888b6d38]", "[compute 915ed81ea580a276]", "[compute 8bbcbda6008eaa37]", "[compute bc6ca78d5425c179]", "[compute c7feccae4e01e454]", "[compute 5aaa5696da08522b]", "[compute 136986812880cead]", "[compute 348e1e8c414c7eca]"] and 125 more; list 32 stopped at command 0 of 6 (op 46 BeginCommandList), its pipelines ["[compute 577248728544d74b]", "[compute 09a73f5bcb3ee2e8]"]; list 33 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 34 stopped at command 0 of 15 (op 46 BeginCommandList), its pipelines ["[compute 34992f2b65a789a5]"]; list 35 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 36 stopped at command 0 of 52 (op 46 BeginCommandList), its pipelines ["[vertex 8157a974717876a9, pixel 3ded230430ee2590]", "[compute 5c6224a6bc3a4066]", "[vertex 0260409b066ffdbe, pixel f5ae08ee9859334e]", "[mesh 38d7a05a71b688dd, pixel 5277115a95efdb8d]", "[mesh ba8d52f4ea1a1bac, pixel b37565055f2f7d3b]", "[vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]", "[vertex 05cd62db489af324, pixel dc8af7c2fbf4bfa7]"]; list 37 stopped at command 0 of 2 (op 46 BeginCommandList), its pipelines []; list 38 stopped at command 0 of 54 (op 46 BeginCommandList), its pipelines ["[vertex 1ce8ba2fe12072c1, pixel 4dd4a3d69c1bd8ca]", "[compute 9bdd33d77fb8ca0f]", "[ (cut, whole in the log); device removed: The GPU will not respond to more commands, most likely because of an invalid command passed by the calling application. (0x887A0006); no debug layer messages (LARP_D3D12_DEBUG=1, where the D3D12 has the layer; vkd3d-proton has none, and reports a fault in its own log with VKD3D_CONFIG=fault and VKD3D_DEBUG=err; for one capture run only, since with fault it gives up on a wait for the card after 5 s)
+
+unix time 1798677375, process 21708
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0x3dde8ad
+  rax 0xd322df700 rbx 0x7ff8e4611770 rcx 0xd322df700 rdx 0x0 rsi 0x7ff8e4611750 rdi 0x90 rsp 0xec27eff620 rbp 0xec27eff970
+  r8 0x20 r9 0xd322df700 r10 0x7ff99d610000 r11 0x7ff99d62ddf1 r12 0x7ff8dad208de r13 0x0 r14 0x2b r15 0x1c
+  #0  larp-image-b99f876b74d4a77f.dll+0x3dde8ad
+  #1  larp-image-b99f876b74d4a77f.dll+0x3de0538
+  #2  larp-image-b99f876b74d4a77f.dll+0x3e08e39
+  #3  larp-image-b99f876b74d4a77f.dll+0x29dfb73
+  #4  larp-image-b99f876b74d4a77f.dll+0x2225d15
+  #5  larp-image-b99f876b74d4a77f.dll+0x21b6b2d
+  #6  larp-image-b99f876b74d4a77f.dll+0x2afe7b4
+  #7  larp-image-b99f876b74d4a77f.dll+0x2afe5ae
+  #8  larp-image-b99f876b74d4a77f.dll+0x54267e5
+  #9  larp-image-b99f876b74d4a77f.dll+0x21b6cd5
+  #10 larp-image-b99f876b74d4a77f.dll+0x81269b
+  #11 vodka.exe+0x7ad95
+  #12 larp-image-b99f876b74d4a77f.dll+0x53ec040
+  #13 larp-image-b99f876b74d4a77f.dll+0x53ebf3a
+  #14 larp-image-b99f876b74d4a77f.dll+0x661f0
+  #15 larp-image-b99f876b74d4a77f.dll+0x1d109c9
+  #16 larp-image-b99f876b74d4a77f.dll+0x5a91c0d
+  #17 larp-image-b99f876b74d4a77f.dll+0x56a1e5a
+  #18 vodka.exe+0x13071cc
+  #19 vodka.exe+0x1310480
+  #20 vodka.exe+0x37fcf5
+  #21 KERNEL32.DLL+0x2dda7
+  #22 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x217fb968560, +0x180 to +0x1c8: 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+unix time 1798695684, process 26052
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  rax 0x840001fffe rbx 0x7e2d900 rcx 0xe794ee2d0 rdx 0xe rsi 0x0 rdi 0xe624a60c0 rsp 0x6b346fea10 rbp 0xd07e2d900
+  r8 0xffffffff00000000 r9 0x0 r10 0x101 r11 0x0 r12 0xd120a6070 r13 0xd12093220 r14 0xe794d7780 r15 0x0
+  #0  larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  #1  larp-image-b99f876b74d4a77f.dll+0x104bf82
+  #2  larp-image-b99f876b74d4a77f.dll+0xbc4b0
+  #3  larp-image-b99f876b74d4a77f.dll+0x4f4b23a
+  #4  larp-image-b99f876b74d4a77f.dll+0x4f4b1e0
+  #5  larp-image-b99f876b74d4a77f.dll+0x3f2eb9e
+  #6  larp-image-b99f876b74d4a77f.dll+0x63e78
+  #7  larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #8  larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #9  larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #10 vodka.exe+0x2a9c2e
+  #11 KERNEL32.DLL+0x2dda7
+  #12 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x1bf9da70cf0, +0x180 to +0x1c8: 0xd3c586b10 0xd3c3e8790 0x15000d 0xd36d19780 0x20000e 0xd3e0a55e0 0x1e000c 0x87ef5d9d2be447d7 0x417737a300100000 0xd3cb5a980
+unix time 1798698780, process 15608
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  rax 0x5080001fffe rbx 0x0 rcx 0xe78a95c50 rdx 0xe rsi 0x1 rdi 0xe6400e1e0 rsp 0x2f5c9fef10 rbp 0x0
+  r8 0xffffffff00000000 r9 0x0 r10 0x101 r11 0x0 r12 0xd16890750 r13 0x0 r14 0xe78a7f100 r15 0x0
+  #0  larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  #1  larp-image-b99f876b74d4a77f.dll+0xba2ac7
+  #2  larp-image-b99f876b74d4a77f.dll+0x109f3c1
+  #3  larp-image-b99f876b74d4a77f.dll+0x109f350
+  #4  larp-image-b99f876b74d4a77f.dll+0x63e78
+  #5  larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #6  larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #7  larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #8  vodka.exe+0x2a9c2e
+  #9  KERNEL32.DLL+0x2dda7
+  #10 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x16823b60c30, +0x180 to +0x1c8: 0xd384fd370 0xd38a87680 0x15000d 0xd385b7ea0 0x20000d 0xd396a8000 0x880018 0x490782eada412864 0x40e36ed700100000 0xd3e813b80
+unix time 1798718525, process 6160
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xd3bbef
+  rax 0x1900fffffe rbx 0x1 rcx 0xe794dde20 rdx 0xf rsi 0x0 rdi 0x16d8ef9f70 rsp 0x16d8ef9ef0 rbp 0x16d8efa100
+  r8 0xffffffff00000000 r9 0x6e9 r10 0x7ff93eea0000 r11 0x16d8efa8b8 r12 0x11 r13 0x7ff93f07d130 r14 0x0 r15 0xe63ce5390
+  #0  larp-image-b99f876b74d4a77f.dll+0xd3bbef
+  #1  larp-image-b99f876b74d4a77f.dll+0x2a6598
+  #2  vise_core.dll+0xb9001
+  #3  vise_core.dll+0xb8eb1
+  #4  vise_core.dll+0x1de6e5
+  #5  vise_core.dll+0x1dce9a
+  #6  vise_core.dll+0x1dc88f
+  #7  vise_core.dll+0x1ddd64
+  #8  vise_core.dll+0xbd042
+  #9  vise_core.dll+0xcc0ed
+  #10 vise-luau.asi+0x556b7
+  #11 vise-luau.asi+0x138633
+  #12 vise-luau.asi+0x1378e1
+  #13 vise-luau.asi+0x114161
+  #14 vise-luau.asi+0x1140a3
+  #15 vise-luau.asi+0x1139f1
+  #16 vise-luau.asi+0x113f17
+  #17 vise-luau.asi+0x73e8b
+  #18 vise-luau.asi+0x77f7e
+  #19 vise-luau.asi+0x78304
+  #20 vise-luau.asi+0x77cf5
+  #21 vise_core.dll+0xb9001
+  #22 vise_core.dll+0xb8eb1
+  #23 vise_core.dll+0xc89ed
+  #24 vise_core.dll+0x69d06
+  #25 larp-image-b99f876b74d4a77f.dll+0x3de2054
+  #26 larp-image-b99f876b74d4a77f.dll+0x5188f
+  #27 larp-image-b99f876b74d4a77f.dll+0xb7b80a
+  #28 larp-image-b99f876b74d4a77f.dll+0x3deb531
+  #29 larp-image-b99f876b74d4a77f.dll+0x3de10b7
+  #30 larp-image-b99f876b74d4a77f.dll+0x29d17f4
+  #31 larp-image-b99f876b74d4a77f.dll+0x3dec23d
+  #32 larp-image-b99f876b74d4a77f.dll+0x29ed09c
+  #33 larp-image-b99f876b74d4a77f.dll+0x63e78
+  #34 larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #35 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #36 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #37 vodka.exe+0x2a9c2e
+  #38 KERNEL32.DLL+0x2dda7
+  #39 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x16a2252f770, +0x180 to +0x1c8: 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+unix time 1798718572, process 23136
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xd3bbef
+  rax 0x1900fffffe rbx 0x1 rcx 0xe787fe160 rdx 0xf rsi 0x0 rdi 0x6be4bfa000 rsp 0x6be4bf9f80 rbp 0x6be4bfa190
+  r8 0xffffffff00000000 r9 0x6c3 r10 0x7ff93eea0000 r11 0x6be4bfa948 r12 0x10 r13 0x7ff93f07d130 r14 0x0 r15 0xe63ce2b30
+  #0  larp-image-b99f876b74d4a77f.dll+0xd3bbef
+  #1  larp-image-b99f876b74d4a77f.dll+0x2a6598
+  #2  vise_core.dll+0xb9001
+  #3  vise_core.dll+0xb8eb1
+  #4  vise_core.dll+0x1de6e5
+  #5  vise_core.dll+0x1dce9a
+  #6  vise_core.dll+0x1dc88f
+  #7  vise_core.dll+0x1ddd64
+  #8  vise_core.dll+0xbd042
+  #9  vise_core.dll+0xcc0ed
+  #10 vise-luau.asi+0x556b7
+  #11 vise-luau.asi+0x138633
+  #12 vise-luau.asi+0x1378e1
+  #13 vise-luau.asi+0x114161
+  #14 vise-luau.asi+0x1140a3
+  #15 vise-luau.asi+0x1139f1
+  #16 vise-luau.asi+0x113f17
+  #17 vise-luau.asi+0x73e8b
+  #18 vise-luau.asi+0x77f7e
+  #19 vise-luau.asi+0x78304
+  #20 vise-luau.asi+0x77cf5
+  #21 vise_core.dll+0xb9001
+  #22 vise_core.dll+0xb8eb1
+  #23 vise_core.dll+0xc89ed
+  #24 vise_core.dll+0x69d06
+  #25 larp-image-b99f876b74d4a77f.dll+0x3de2054
+  #26 larp-image-b99f876b74d4a77f.dll+0x5188f
+  #27 larp-image-b99f876b74d4a77f.dll+0xb7b80a
+  #28 larp-image-b99f876b74d4a77f.dll+0x3deb531
+  #29 larp-image-b99f876b74d4a77f.dll+0x3de10b7
+  #30 larp-image-b99f876b74d4a77f.dll+0x29d17f4
+  #31 larp-image-b99f876b74d4a77f.dll+0x3dec23d
+  #32 larp-image-b99f876b74d4a77f.dll+0x29ed09c
+  #33 larp-image-b99f876b74d4a77f.dll+0x63e78
+  #34 larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #35 larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #36 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #37 vodka.exe+0x2a9c2e
+  #38 KERNEL32.DLL+0x2dda7
+  #39 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x1ef9fc23c20, +0x180 to +0x1c8: 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+unix time 1798797913, process 21212
+larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  rax 0x3e30001fffe rbx 0x83d8000 rcx 0xe7880e610 rdx 0xe rsi 0x0 rdi 0xe624a2bc0 rsp 0xbdbc1febc0 rbp 0xd083d8000
+  r8 0xffffffff00000000 r9 0x0 r10 0x101 r11 0x0 r12 0xd17b83460 r13 0xd17b70f80 r14 0xe787f7ac0 r15 0x0
+  #0  larp-image-b99f876b74d4a77f.dll+0xcb5a5b
+  #1  larp-image-b99f876b74d4a77f.dll+0x104bf82
+  #2  larp-image-b99f876b74d4a77f.dll+0xbc4b0
+  #3  larp-image-b99f876b74d4a77f.dll+0x4f4b23a
+  #4  larp-image-b99f876b74d4a77f.dll+0x4f4b1e0
+  #5  larp-image-b99f876b74d4a77f.dll+0x3f2eb9e
+  #6  larp-image-b99f876b74d4a77f.dll+0x63e78
+  #7  larp-image-b99f876b74d4a77f.dll+0x4eaa05a
+  #8  larp-image-b99f876b74d4a77f.dll+0x221c29c
+  #9  larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #10 vodka.exe+0x2a9c2e
+  #11 KERNEL32.DLL+0x2dda7
+  #12 ntdll.dll+0xc9c6c
+  script guard: handles of a missing object skipped 0 and 0 times, entity searches without a model answered 0 times, repeats given up 0
+  the title's thread-local block at 0x225a14b5fd0, +0x180 to +0x1c8: 0xd37d17770 0xd40925770 0x16000d 0xd397785c0 0x20000d 0xd3fc5c5b0 0x9b0018 0x1c2e5836b34c8660 0x40e36ed700100000 0xd38e48a00
