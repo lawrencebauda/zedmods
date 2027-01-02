@@ -18,7 +18,7 @@
 [INFO] VISE::_SET_UPDATE_REMINDER ready
 [INFO] phone comms: notifications, sms, and calls registered
 [INFO] live native handler verification: verified=6829, skipped=0
-[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 594 ms
+[INFO] profile code patterns searched 95 MiB of code (1 readable runs) in 575 ms
 [INFO] save blob installed (story saves carry the scripts' blobs)
 [INFO] vehicle search guard installed (a vehicle without all its parts counts as one that does not fit)
 [INFO] IS_PED_ON_FOOT component guard installed
@@ -121,7 +121,7 @@
 [INFO] [vise-vfs] initial scan: 244 loose override(s) across 3 mount(s) [fonts:/, kerosene:/, rpf:/] (514926 KB)
 [INFO] [vise-vfs] patch scan: 0 file(s), 0 target(s), 0 conflict(s), 0 binary-skip(s)
 [INFO] [vise-vfs] initial stream scan: 0 stream asset(s) (0 KB, ignored=1)
-[INFO] [vise-vfs] startup_ms=20 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
+[INFO] [vise-vfs] startup_ms=17 tick=0 device check local_device_not_ready: fiDeviceLocal::sm_Instance vtable not initialized yet
 [INFO] [vise-vfs] deferring fiDevice hook (local_device_not_ready); waiting for fiDeviceLocal
 [INFO] [vise-vfs] standby: 0 stream assets (RawStreamer hook stays unpatched until Rescan)
 [INFO] [vise-vfs] registered submenu inside vise-menu Extensions
@@ -146,15 +146,15 @@
 [INFO] game backdrop: loaded settings palms (2048x1024 BC7) from 'C:\GAMES\Grand Theft Auto VI\game\data\ttdb\ui\ttdb_ui.ttpf'
 [INFO] Luau custom UI/HUD bridge bound to DX12 ImGui overlay
 [INFO] DX12 overlay probe deferred until the first script tick plus 2000 ms (avoids the NVIDIA boot shader-compile deadlock)
-[INFO] [vise-vfs] startup_ms=405 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
+[INFO] [vise-vfs] startup_ms=390 tick=0 device check installed: hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
 [INFO] [vise-vfs] hooked rage::fiDevice::GetDevice (RVA 0x00968480 -> body 0x00968490)
-[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 384 ms after plugin load
-[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000000903B0
+[INFO] [vise-vfs] early-attach watcher: fiDevice hook attached 371 ms after plugin load
+[INFO] [ViceHook] UiKit: 1.1.4, overlay on window 00000000013E01F4
 [WARN] game ui atlas: read gfxfontlib_efigs.gfx by its place in scaleform_fontlib.rpf (0: 5377451 GFX, 1: 5376191 GFX, 2: 926563 GFX, 3: 5391677 GFX, 4: 6605786 GFX, 5: 1867821 GFX)
 [WARN] game ui atlas: read input_icons.gfx by its place in scaleform_platform_xbsx.rpf (0: refused, 1: refused, 2: refused, 3: 28148 GFX, 4: 777092 GFX, 5: 824949 GFX, 6: 314641 GFX)
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, new generation
 [INFO] save blob: SARC0015 read by the title (read_async, caller +0x55DF989): 0 of ours, same load
-[INFO] [vise-menu] live tick active: ped=(0xA2977BC80615BE73,0x200016B38726A) pos=(-1208.2,88.5,0.8) clock=16:50 base=0x7FF8D1EF0000 weathers=168
+[INFO] [vise-menu] live tick active: ped=(0xD2D47E1AC6135E1C,0x200016B3874A8) pos=(-1207.8,86.6,0.8) clock=16:59 base=0x7FF8D1EF0000 weathers=168
 [INFO] [vise-textures] vise-textures 0.1.0 loaded (GTA VI 1.0.2.1 / VISE)
 [INFO] [vise-textures] textures folder: C:\GAMES\Grand Theft Auto VI\VODKA\mods\textures (0 .dgtex file(s))
 [INFO] [vise-textures] standby: no .dgtex texture files in mods/textures or packages (nothing hooked)
@@ -177,13 +177,12 @@
 [INFO] [ViceHook] [Kerosene] keyboard: with the menu open only its keys (arrows, numpad, Enter, Backspace, F4) are kept from the game, WASD and the rest still reach it: 7 keyboard import(s) of vodka.exe
 [INFO] [ViceHook] [Kerosene] pads: the layer's XInput (3 import(s)) passes through, ready to show a pad it doesn't read as an Xbox pad
 [INFO] [ViceHook] [Kerosene] pads: the layer loaded SDL3.dll, which reads DualShock 4, DualSense and Switch Pro pads. It reads these itself, so Kerosene never shows them to it as an Xbox pad: DualShock 4, DualSense, Switch Pro controller
-[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000000903B0 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vodka.exe's
 [INFO] [ViceHook] [Kerosene] model check calibrated for vehicles
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.3 ms (again after 0.25 s)
+[INFO] [ViceHook] [Kerosene] world list: 1 people, read in 0.4 ms (again after 0.25 s)
 [INFO] [ViceHook] [Kerosene] bodyshape: bound (image 7FF8D1EF0000)
 [INFO] [ViceHook] [Kerosene] addons: the game's events from Kerosene's own watch; ViceHook's event bus: events out, and in (missions, plugins and Lua mods) while an addon asks
-[INFO] [ZED_BankHeist] BUILD 2027-01-01.286: the shop is in Renzu's trunk, which swings open under her hand
+[INFO] [ZED_BankHeist] BUILD 2027-01-01.287: F opens and closes Renzu's trunk, E is the shop in it
 [INFO] [ZED_BankHeist] countdown after the alarm is cut: 80 s (heist_seconds), red zone 300 s, from ZED_Settings.luau
 [INFO] [ZED_BankHeist] death squad: ready
 [INFO] [ZED_BankHeist] controller: connected=false backend=none type=none name=nil
@@ -199,95 +198,171 @@
 [WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_heli_spin_png' 512x512 memory=0xD5DDB0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\heli_spin.png' as 'ui_kit_ZED_Images_heli_spin_png' 512x512 key=0xAA6F34CAC1E7F0DF
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x5245DF30 (1048576 bytes)
-[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 144641, box 3
-[WARN] perf hitch: severe 109588us top vise-luau 109173us, vise-compat-vicehook 378us, vise-menu 33us
-[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
+[INFO] [ZED_BankHeist] [Big One] map: the big bank is marked, look high, number 149505, box 1796
+[WARN] perf hitch: severe 110683us top vise-luau 110602us, vise-menu 39us, vise-compat-vicehook 37us
 [WARN] game ui picture: d3d12 probe 'ui_kit_ZED_Images_arrow_spin_png' 512x512 memory=0xD5DEB0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
 [WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\arrow_spin.png' as 'ui_kit_ZED_Images_arrow_spin_png' 512x512 key=0x15D8E41C774789D9
 [WARN] game ui picture: decoded first=#FFFFFF00 checksum=0xE7B0AF62 (1048576 bytes)
+[INFO] script-thread bridge locked onto rich scrProgram=0x0000000EE0E00000 (script_hash=0x5B5EEFFE, ped_task=true, obj_task=true, veh_task=true, ranges=2)
 [INFO] [ViceHook] [Kerosene] model check calibrated for peds
 [INFO] [ZED_BankHeist] controller: connected=true backend=gameinput type=generic name=GameInput Controller
 [WARN] game ui picture: d3d12 probe 'vise_ui_kit_game_atlas' 2048x1024 memory=0xD976F0000 resource=0x0 faulted=0 desc=0 dim=0 w=0 h=0 mip=0 fmt=0 layout=0 flags=0x0
-[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 925 ms
+[WARN] game ui atlas: built 2048x1024 from the game's files: 8 fonts, 976 glyphs, 39 icons, 15 shapes in 926 ms
 [INFO] ui_kit: text and buttons now in the game's own font and icons (0x600655CEC00C9C6C)
-[INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
-[INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
-[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000000903B0 (no separate ViceHookOverlay window)
 [INFO] [ZED_BankHeist] Renzu: fourth paint B6831B62 is on; factory versions tried and their fourth paint: FE87BF74: B6831B62
-[INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
-[INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
+[INFO] [ZED_BankHeist] Renzu: his plate was "", now "BOB  RU" again
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 8C570222 BCD8A25F->00000000, 18824E6B DFA36F0A->00000000, 90C4FF07 00000000->93184C07, BF7DCC43 00000000->B8F23806, 5FBD8E4D FDE4428F->9AF48061, 1324C9DA 00000000->05F7B77
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: CF237743 00000000->587B20F4, FB1F80FF 00000000->7D4602ED, DA2AA669 00000000->03B0DBD7, 39D5E253 07EBDFB6->ABF42764, AFF34718 00000000->8436FB70, F75A745A 00000000->75DACCA
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 3DB98196 00000000->3D7C5D6D, 17937B6A EDC18756->2A442D77, 892F1B11 BE61967D->7C226A9E, 40665BB5 A6231A8B->899A9B73, 1E262ED5 00000000->19EDC355, DDB76582 CCE04DC1->C613411
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: FA976E8F 00000000->70E4D4CF, 659DA09B 00000000->C248C010, 2A1B3FE0 00000000->AC33F140, 1EAD7C99 00000000->23EC9125, A008B82C D5CB132D->19F49B7B, 8ECA95B0 0532E745->876F6D1
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 1: 40 of 201 slots are not as they should be: 5F826643 D35D5AF7->B2C8126D, ACE68306 28FE4B6A->FCCB5EA3, 7F520968 26C65390->7256CBC1, 05271C29 E1EC00A1->C034E258, 32A87BF6 B72C8297->BADDC54B, FDB508CB F67DC2A7->7EDEED6
+[INFO] vise-menu: drawing in process (DX12); vise_core keeps its DX12 hook next to frame generation
+[INFO] DX12 ImGui overlay installed (Insert toggle yielded to vise-menu.asi)
+[INFO] [ViceHook] [Kerosene] weapons: 130 of 130 catalog weapons are weapons in this build, 130 unique variants
 [INFO] [ZED_BankHeist] ESP: drawn with VISE's overlay, no limit of 400 pieces
 [INFO] [ZED_BankHeist] Renzu: his thrax, look 2: 0 of 201 slots are not as they should be: 
 [INFO] [ZED_BankHeist] Renzu: in his car, moved by -0.39, 0.19, 0.03 to the place given
 [INFO] [ZED_BankHeist] Renzu: the model comes with 19 pieces: 0x44E21C90AFA605E0 0x44E21C903BC7EFDC 0x44E21C90B9D81C66 0x44E21C90A2375F54 0x44E21C9074C4CDB9 0x44E21C909BB292B4 0x44E21C90BF43D9DD 0x44E21C904F547CF3 0x44E21C908C352341 0x44E21C906326FDCB 0x44E21C909
 [INFO] [ZED_BankHeist] Renzu: 9 of 9 pieces of his own are on; missing: none; the game does not know: none
 [INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
-[INFO] script ticks: 371 in the last 10 s (37.1 Hz, every game frame); 2277 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 1.8 ms (main tick total), 40 frames a second, memory at most 7.4 of 16 MB
+[INFO] script ticks: 393 in the last 10 s (39.3 Hz, every game frame); 2330 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 1: 7 calls to the game a frame, 8 saved (55 %), slowest part 1.9 ms (main tick total), 42 frames a second, memory at most 7.4 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
 [INFO] [ViceHook] [Kerosene] failsafe: Lucia's restore point unchanged: 50 pieces (head, body ok)
 [INFO] ui_kit: last 600 ticks: 3 game frames without a tick, most pieces in a frame 48, dropped at most 0
 [INFO] [ZED_BankHeist] Renzu: his car stands on its wheels, -0.044 m higher than before
-[WARN] game ui phone: home registered home=0000001A83D64AF8
-[WARN] game ui phone: grid clear field=0000001A83D64B20 home=0000001A83D64AF8
-[WARN] game ui phone: grid clear field=0000001A83D64B28 home=0000001A83D64AF8 (not home+0x28)
-[INFO] [ViceHook] [Kerosene] camera rotations are radians
 [INFO] [ZED_BankHeist] Renzu: his plate was "BM167B", now "BOB  RU" again
-[INFO] script ticks: 463 in the last 10 s (46.3 Hz, every game frame); 1610 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.6 ms (main tick total), 46 frames a second, memory at most 6.7 of 16 MB
+[INFO] [ViceHook] [Kerosene] input: key messages of window 00000000013E01F4 seen by Kerosene (the menu's quick taps; kept from the game and other mods only while typing), in front of vise_core.dll's
+[INFO] [ViceHook] overlay: ready on DX12 HUD for 00000000013E01F4 (no separate ViceHookOverlay window)
+[INFO] [ViceHook] [Kerosene] camera rotations are radians
+[INFO] script ticks: 479 in the last 10 s (47.9 Hz, every game frame); 1958 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 2: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.5 ms (main tick total), 48 frames a second, memory at most 6.7 of 16 MB
 [INFO] [ZED_BankHeist] Renzu: his car has a lid in front: false, behind: true
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
-[INFO] script ticks: 523 in the last 10 s (52.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
 [INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
-[INFO] [ZED_BankHeist] performance 3: 9 calls to the game a frame, 9 saved (50 %), slowest part 0.2 ms (main tick total), 54 frames a second, memory at most 6.7 of 16 MB
 [INFO] [ZED_BankHeist] animation: moves the lid: done
-[INFO] [ZED_BankHeist] faded prompt "CLOSE THE TRUNK" drawn at -1208.01, 88.74, 0.42 (screen 0.50, 0.68), keyboard: with the key box
-[INFO] ui_kit: game action extra (game menu) fires, menu open: false
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
-[INFO] script ticks: 579 in the last 10 s (57.9 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 4: 9 calls to the game a frame, 10 saved (54 %), slowest part 0.7 ms (main tick total), 57 frames a second, memory at most 6.9 of 16 MB
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
-[INFO] [ZED_BankHeist] ESP menu: opened
-[INFO] [ZED_BankHeist] ESP menu: on the screen, the game's pieces in this frame 80
-[INFO] script ticks: 571 in the last 10 s (57.1 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 5: 9 calls to the game a frame, 11 saved (56 %), slowest part 1.0 ms (main tick total), 57 frames a second, memory at most 6.8 of 16 MB
-[INFO] [ZED_BankHeist] ESP menu: closed
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
-[INFO] script ticks: 535 in the last 10 s (53.5 Hz, every game frame); 0 game script contexts passed over (no resource container)
-[INFO] [ZED_BankHeist] performance 6: 9 calls to the game a frame, 9 saved (52 %), slowest part 0.9 ms (main tick total), 54 frames a second, memory at most 6.9 of 16 MB
+[INFO] [ZED_BankHeist] faded prompt "CHECK OUT THE SHOP" drawn at -1208.01, 88.74, 0.70 (screen 0.48, 0.58), keyboard: with the key box
+[INFO] script ticks: 567 in the last 10 s (56.7 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] ui_kit: game action right (frontend) fires, menu open: false
+[INFO] [ZED_BankHeist] performance 3: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.6 ms (main tick total), 57 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: she pressed attack (control B2F377E8) 0.38 m from his car, but no punch followed
+[INFO] [ZED_BankHeist] animation: moves the lid: the player walked on
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 290, dropped at most 0
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
+[INFO] [ZED_BankHeist] animation: moves the lid: done
+[INFO] script ticks: 593 in the last 10 s (59.3 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 4: 9 calls to the game a frame, 10 saved (52 %), slowest part 0.8 ms (main tick total), 58 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] script ticks: 519 in the last 10 s (51.9 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 5: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.4 ms (main tick total), 53 frames a second, memory at most 6.9 of 16 MB
+[INFO] [ZED_BankHeist] notice: Renzu sells the charges now: open the trunk of his black Thrax, outside
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] script ticks: 586 in the last 10 s (58.6 Hz, every game frame); 0 game script contexts passed over (no resource container)
+[INFO] [ZED_BankHeist] performance 6: 8 calls to the game a frame, 8 saved (52 %), slowest part 1.1 ms (main tick total), 58 frames a second, memory at most 6.7 of 16 MB
 [INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
 [INFO] [ViceHook] [Kerosene] weather fix: ready on Xbox Series 1.0.2.1 (season 2 part 0, forced -1, frozen 0, timed -1, hold 0)
 [INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
 [INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
 [INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.45, is 0.43, it follows
 [INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
-[INFO] [ZED_BankHeist] performance 7: 9 calls to the game a frame, 10 saved (52 %), slowest part 0.5 ms (main tick total), 46 frames a second, memory at most 6.8 of 16 MB
-[INFO] [ZED_BankHeist] ESP menu: opened
-[INFO] [ZED_BankHeist] ESP menu: on the screen, the game's pieces in this frame 0
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
-[INFO] [ZED_BankHeist] all ESP off
-[INFO] [ZED_BankHeist] ESP menu: closed
-[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
-[INFO] [ZED_BankHeist] Renzu: she pressed attack (control B2F377E8) 0.36 m from his car, but no punch followed
-[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
 [INFO] [ZED_BankHeist] animation: moves the lid: done
-[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 0.0 s after the button
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 7: 9 calls to the game a frame, 10 saved (52 %), slowest part 0.8 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] animation: moves the lid: the clip starts 1.4 s after the button
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.56, it follows
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 8: 9 calls to the game a frame, 10 saved (52 %), slowest part 1.1 ms (main tick total), 57 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] animation: moves the lid: the player walked on
 [INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
-[INFO] [ZED_BankHeist] performance 8: 7 calls to the game a frame, 8 saved (52 %), slowest part 0.8 ms (main tick total), 55 frames a second, memory at most 6.8 of 16 MB
-[INFO] [ZED_BankHeist] animation: moves the lid: done
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 80, dropped at most 0
-[INFO] ui_kit: game action alt (game menu) fires, menu open: false
+[INFO] ui_kit: game action right (game menu) fires, menu open: false
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 290, dropped at most 0
+[INFO] [ZED_BankHeist] performance 9: 9 calls to the game a frame, 9 saved (49 %), slowest part 0.7 ms (main tick total), 58 frames a second, memory at most 6.9 of 16 MB
+[INFO] [ZED_BankHeist] performance 10: 9 calls to the game a frame, 11 saved (55 %), slowest part 0.8 ms (main tick total), 54 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 290, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.52, is 0.55, it follows
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.47, is 0.45, it follows
 [INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.57, it follows
-[INFO] [ZED_BankHeist] Renzu: she pressed attack (control B2F377E8) 0.69 m from his car, but no punch followed
-[INFO] [ZED_BankHeist] performance 9: 7 calls to the game a frame, 8 saved (56 %), slowest part 0.7 ms (main tick total), 60 frames a second, memory at most 6.9 of 16 MB
-[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 280, dropped at most 0
-[INFO] [ZED_BankHeist] performance 10: 6 calls to the game a frame, 6 saved (51 %), slowest part 0.1 ms (main tick total), 57 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] performance 11: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.4 ms (main tick total), 52 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 12: 9 calls to the game a frame, 9 saved (50 %), slowest part 0.3 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.46, is 0.44, it follows
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.55, is 0.58, it follows
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] [ZED_BankHeist] performance 13: 9 calls to the game a frame, 10 saved (51 %), slowest part 0.7 ms (main tick total), 55 frames a second, memory at most 6.9 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 14: 8 calls to the game a frame, 9 saved (52 %), slowest part 0.1 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
 [INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 15: 9 calls to the game a frame, 9 saved (52 %), slowest part 0.8 ms (main tick total), 58 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 16: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.1 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 17: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.2 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 18: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.1 ms (main tick total), 60 frames a second, memory at most 6.7 of 16 MB
+[INFO] [ViceHook] [Kerosene] failsafe: a save of the game's waits (a look of Wear Their Look is on, 0x4)
+[INFO] [ViceHook] [Kerosene] failsafe: the save goes ahead, with Jason and Lucia as themselves in it
+[INFO] [ViceHook] [Kerosene] wardrobe: the game is saving (Lucia's changes written or none)
+[INFO] [ViceHook] [Kerosene] wardrobe: the game's save is done
+[INFO] [ViceHook] [Kerosene] failsafe: the game's saves wait while a look of Wear Their Look is on
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 19: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.4 ms (main tick total), 54 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] Yasmani: Got something for you to pick up at the store.
+[INFO] [ZED_BankHeist] settings: vault kit put back on the counter
+[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\yasmani_drill.png' as 'ui_kit_ZED_Images_yasmani_drill_png' 662x744 key=0x4604A7265B1B83DA
+[WARN] game ui picture: decoded first=#00000000 checksum=0x5545D68E (1970112 bytes)
+[WARN] game ui picture: loaded 'C:\GAMES\Grand Theft Auto VI\VODKA\scripts\ZED_Images\bubble_font.png' as 'ui_kit_ZED_Images_bubble_font_png' 1024x1216 key=0x3F7BF64F062FF6CF
+[WARN] game ui picture: decoded first=#FFFFFF00 checksum=0x48109476 (4980736 bytes)
+[INFO] [ZED_BankHeist] pickup: the drill is on Yasmani's counter
+[INFO] [ZED_BankHeist] [ZED_BankHeist] audio playback probe: ZED_Sounds/success.wav active=true
+[INFO] [ZED_BankHeist] performance 20: 10 calls to the game a frame, 9 saved (49 %), slowest part 0.4 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.55, is 0.57, it follows
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 79, dropped at most 0
+[INFO] [ZED_BankHeist] hands at the desk: carrying something = false, filled carry slots = 0
+[INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 28422 (PH_R_Hand) -> -1
+[INFO] [ZED_BankHeist] hand drill: GET_PED_BONE_INDEX 57005 (SKEL_R_Hand) -> -1
+[INFO] [ZED_BankHeist] hand drill: BY_NAME PH_R_Hand -> 386
+[INFO] [ZED_BankHeist] hand drill: BY_NAME SKEL_R_Hand -> 342
+[INFO] [ZED_BankHeist] pickup: up to the desk without a pause, 0.0 s, 0.17 m before the spot, 26 degrees to turn
+[INFO] [ZED_BankHeist] hands: carrying something = false, filled carry slots = 0
+[INFO] [ZED_BankHeist] animation: the hand is read with 20 degrees of error, too much: props change their hold at once
+[INFO] [ZED_BankHeist] pickup: enter_back_rf played naturally, 0.9 s, on to the next at 0.65
+[INFO] [ZED_BankHeist] pickup: drill swapped (table -> hand) at 0.06 of exit_front, hand 0.21 m away, closest 0.18 m
+[INFO] [ZED_BankHeist] pickup: exit_front played naturally, 0.7 s, on to the next at 0.26
+[INFO] [ZED_BankHeist] pickup: drill put away at 0.50 of putaway
+[INFO] [ZED_BankHeist] pickup: putaway played naturally, 1.2 s, on to the next at 0.70
+[INFO] [ZED_BankHeist] pickup: the drill went into the bag (natural pickup)
+[INFO] [ZED_BankHeist] item message: Bank drill added.
+[INFO] [ZED_BankHeist] performance 21: 9 calls to the game a frame, 8 saved (45 %), slowest part 0.5 ms (main tick total), 60 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 22: 8 calls to the game a frame, 8 saved (52 %), slowest part 0.4 ms (main tick total), 58 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.47, is 0.44, it follows
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] Renzu: the lid of his trunk: wanted 0.54, is 0.56, it follows
+[INFO] [ZED_BankHeist] performance 23: 9 calls to the game a frame, 9 saved (50 %), slowest part 0.5 ms (main tick total), 51 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] Renzu: she fires, 6.3 m away, aimed at his car: true
+[INFO] [ZED_BankHeist] Renzu: she shot at him (shot), he gets out after 1.5 s and comes after 5.2 s
+[INFO] [ZED_BankHeist] Renzu: says "Tangina neto ah" (shot, 1 of 2), sound: true, subtitle: 15
+[INFO] [ZED_BankHeist] Renzu: says "Ay gago..." (shot, 2 of 2), sound: true, subtitle: 17
+[INFO] [ZED_BankHeist] Renzu: now he comes after her
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 90, dropped at most 0
+[INFO] [ZED_BankHeist] performance 24: 10 calls to the game a frame, 9 saved (47 %), slowest part 0.3 ms (main tick total), 45 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] performance 25: 9 calls to the game a frame, 9 saved (52 %), slowest part 0.6 ms (main tick total), 47 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 26: 9 calls to the game a frame, 9 saved (52 %), slowest part 0.2 ms (main tick total), 48 frames a second, memory at most 6.8 of 16 MB
+[INFO] ui_kit: last 600 ticks: 0 game frames without a tick, most pieces in a frame 0, dropped at most 0
+[INFO] [ZED_BankHeist] performance 27: 9 calls to the game a frame, 9 saved (51 %), slowest part 0.6 ms (main tick total), 49 frames a second, memory at most 6.8 of 16 MB
+[INFO] [ZED_BankHeist] the game's police: 1 stars, 0 after her, somebody knows where she is: true
+[INFO] [ZED_BankHeist] Renzu: his punch landed, she is dead
 [INFO] [ViceHook] [Kerosene] xmas: the holiday banner's pictures loaded
 [INFO] [ViceHook] [Kerosene] banner.png loaded
 [INFO] [ViceHook] [Kerosene] the game's Pricedown isn't available, so titles use the menu's font: game SDF atlas overlay backend unavailable
