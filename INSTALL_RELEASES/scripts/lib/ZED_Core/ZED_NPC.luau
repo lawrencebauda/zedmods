@@ -2741,7 +2741,7 @@ function NPC.renzu_tick(dt: number): ()
 end
 Core.each_frame(NPC.renzu_tick)
 
-local MARK = { t = 0.0, n = 0, lost = 0, parent = 0xE793A75A, image = "ZED_Images/renzu_blip.png" } :: any
+local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png" } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -2779,6 +2779,13 @@ local function mark_place(): (number, number, number)
 	end
 	return Z.at.x, Z.at.y, Z.at.z
 end
+local function mark_world(): ()
+	local want = CFG.renzu_blip_world == true
+	if MARK.world == want then return end
+	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.no_world)
+	MARK.world = want
+	
+end
 local function mark_move(): ()
 	local x, y, z = mark_place()
 	if math.abs(x - MARK.x) + math.abs(y - MARK.y) + math.abs(z - MARK.z) < 0.05 then return end
@@ -2797,6 +2804,7 @@ function NPC.renzu_mark(dt: number): ()
 	if MARK.id then
 		if mark_there() then
 			MARK.lost = 0
+			mark_world()
 			mark_move()
 			return
 		end
@@ -2818,6 +2826,8 @@ function NPC.renzu_mark(dt: number): ()
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil
+	MARK.world = true
+	mark_world()
 	if MARK.key == nil then
 		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
 		MARK.key = if okk and type(key) == "number" then key else 0

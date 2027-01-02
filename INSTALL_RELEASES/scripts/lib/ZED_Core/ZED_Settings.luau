@@ -249,6 +249,7 @@ return {
 		renzu = true,
 		renzu_blip = true,
 		renzu_blip_size = 1.0,
+		renzu_blip_world = false,
 		renzu_fights = true,
 		renzu_one_punch = true,
 		renzu_fist_skill = 1.0,

@@ -2932,9 +2932,10 @@ Core.each_frame(NPC.renzu_tick)
 
 -- HIS ICON ON THE MINIMAP AND THE MAP (wished by the owner, build .295): the owner's picture as a map icon of the game. Always there: on him, wherever he goes (build .296), and at his car while he
 -- himself is not put there yet. Made like the icons of the officers (ZED_DeathSquad.luau): VISE's sprite_add and style_add, then a blip of the game, moved along with him.
--- ONLY ON THE MAP: the parent style decides where the game draws it. BLIP_STYLE_PLAYER_MARKER (0x25ED0947, build .295) and the safehouse style (0xFA79D23F) also draw it into the picture of the
--- world (reported by the owner, screenshot), so it is the one of the officers, blip_style_cop_persistent. No other one is tried.
-local MARK = { t = 0.0, n = 0, lost = 0, parent = 0xE793A75A, image = "ZED_Images/renzu_blip.png" } :: any
+-- WHERE THE GAME DRAWS IT: the parent style decides. BLIP_STYLE_PLAYER_MARKER (0x25ED0947) is on the big map and on the minimap, in the full size (VISE, docs/re-deep/blips-and-cash), but also
+-- in the picture of the world (build .295, screenshot of the owner). blip_style_cop_persistent, the one of the officers, is small and not on the big map (build .296, screenshot of the owner).
+-- So it is the player marker, and the mark in the world is taken off it with the game's own blip_modifier_medium_range: it sets only that mark to "none" (seen in the game by another mod).
+local MARK = { t = 0.0, n = 0, lost = 0, parent = 0x25ED0947, no_world = 0x9048DBB1, image = "ZED_Images/renzu_blip.png" } :: any
 NPC.RENZU.mark = MARK
 local function mark_there(): boolean -- the game gives numbers out again: it is ours only if it stands where it was put
 	local ok, x, y = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", MARK.id)
@@ -2972,6 +2973,13 @@ local function mark_place(): (number, number, number)
 	end
 	return Z.at.x, Z.at.y, Z.at.z
 end
+local function mark_world(): () -- with every new icon, and when the setting was changed
+	local want = CFG.renzu_blip_world == true
+	if MARK.world == want then return end
+	local ok, done = pcall(vise.native.call, if want then "MAP::BLIP_REMOVE_MODIFIER" else "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", MARK.id, MARK.no_world)
+	MARK.world = want
+	if LOGS then log_("Renzu: his icon in the world " .. (if want then "is on" else "is off") .. " (the game answers " .. tostring(done) .. (if ok then ")" else ", failed)")) end
+end
 local function mark_move(): ()
 	local x, y, z = mark_place()
 	if math.abs(x - MARK.x) + math.abs(y - MARK.y) + math.abs(z - MARK.z) < 0.05 then return end
@@ -2990,6 +2998,7 @@ function NPC.renzu_mark(dt: number): ()
 	if MARK.id then
 		if mark_there() then
 			MARK.lost = 0
+			mark_world()
 			mark_move()
 			return
 		end
@@ -3011,6 +3020,8 @@ function NPC.renzu_mark(dt: number): ()
 	end
 	MARK.id, MARK.n, MARK.x, MARK.y, MARK.z = id, 0, x, y, z
 	DeathSquad.going_blips[id] = nil -- the game gives numbers out again
+	MARK.world = true -- a new icon of this style has one
+	mark_world()
 	if MARK.key == nil then -- his name on the map
 		local okk, key = pcall(function() return (vise :: any).gameui.text_key("Renzu") end)
 		MARK.key = if okk and type(key) == "number" then key else 0

@@ -360,6 +360,7 @@ return {
 		renzu = true, -- Renzu sits in his parked black Thrax by the black market. Nobody can hurt, move, open or take it; false = he is not there
 		renzu_blip = true, -- his icon on the map and the minimap, it goes along with him; false = none
 		renzu_blip_size = 1.0, -- how big this icon is, 0.5 to 2; 1 = as big as the game's own
+		renzu_blip_world = false, -- true = the icon also hangs over him in the world; false = only on the map and the minimap
 		renzu_fights = true, -- punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists; false = he never reacts
 		renzu_one_punch = true, -- one punch of his that lands (costs you health) kills you, one you get away from does not; false = only as much as the game gives it
 		renzu_fist_skill = 1.0, -- how good he is with his fists, 0 to 1; 1 = the best the game knows

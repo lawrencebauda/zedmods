@@ -7,6 +7,7 @@ The days are the days the builds were put into this repository (UTC). What the p
 
 ## 2027-01-02
 
+- **.297** Renzu's icon is on the big map again and in its full size, still not in the world
 - **.296** Renzu's icon is only on the map and goes along with him, he fights as well as the game allows
 - **.295** Renzu has his own map icon, only a punch that lands kills, his messages come again after a mission reset
 - **.294** Renzu writes the messages, in a bubble like Jason's; the keys of his shop do nothing in the game
