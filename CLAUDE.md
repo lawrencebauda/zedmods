@@ -12,7 +12,7 @@ Read before changing code: [AI_MODDING_CONTEXT.md](AI_MODDING_CONTEXT.md) (every
 | `INSTALL_RELEASES/` | The player version, made from `DEVELOPMENT/` by a script: no logs, no debug code, no comments. Only its `README.md` (player guide) is written by hand |
 | `dev/` | Build tools, plugin sources, installer. **Not in the repo** (gitignored), the owner keeps them as `dev_tools_build*.zip`. Ask for the newest if it is missing |
 | `ZED_MOD_Setup.exe` | The installer for players |
-| `docs/media/` | Banner, clip and pictures of the release README and the release text |
+| `docs/media/` | Banner, clip and pictures of `README.md`, the release README and the release text |
 | `reference/` | The original Bank Heist Mod by SIEMIPIER, only to compare. Never load or ship it |
 | `vise.log`, `launcher.log`, `crashes.log`, `last_crash.log`, `installed.txt` | Uploaded from the owner's PC each time the game closes. First place to look for a bug |
 

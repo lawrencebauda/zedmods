@@ -167,7 +167,7 @@ He sits in his black Thrax by the black market in Little Cuba, with his music on
 - **Audio:** how loud the sounds of the mod are.
 - **Controls:** your own keys and buttons.
 
-**In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`, every line with a comment. Close the game before you change it. Some of them:
+**In the file:** `scripts/lib/ZED_Core/ZED_Settings.luau`. What every line does is explained in [the same file of the testing version](https://github.com/lawrencebauda/zedmods/blob/main/DEVELOPMENT/scripts/lib/ZED_Core/ZED_Settings.luau). Close the game before you change it. Some of them:
 
 | Setting | Default | What it does |
 | :--- | ---: | :--- |

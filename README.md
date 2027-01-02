@@ -1,94 +1,65 @@
+![ZED MOD - BANK HEIST Enhanced: Lucia shoots at a TRU cruiser that has just dropped a spike strip](docs/media/banner.jpg)
+
 # ZED MOD - BANK HEIST Enhanced
 
-A bank robbery mod for **Grand Theft Auto VI** (single-player), built on [VISE](https://github.com/letilav0/VISE).
+**A bank robbery mod for Grand Theft Auto VI (single-player), built on [VISE](https://github.com/letilav0/VISE).** Get a drill from Renzu, rob eight small banks and one huge one, and get past police who really hunt you.
 
-Get a drill from Renzu, rob eight small banks and one big one, and get past police who really hunt you.
+### [⬇ Download release 1.2](https://github.com/lawrencebauda/zedmods/releases/latest) · [Guide to 1.2](docs/README_RELEASE_1.2.md) · [What's new](CHANGELOG.md)
 
-### Release 1.2: **build 2027-01-01.316**
+![A chase with the Tactical Response Unit: through a roadblock, a spike strip, a shootout side by side](docs/media/chase.webp)
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 317 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
-
-> **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
+- **Eight small banks:** buy time at the security PC, drill the vault and be gone before the alarm rings.
+- **The Big One:** guards, key cards, puzzles, 102 doors and a vault that only a breaching charge opens.
+- **The Tactical Response Unit:** cruisers that ram you and drop spike strips, officers who search for you, snipers in a helicopter. They don't cheat, and you can always escape.
+- **Renzu:** sells you everything out of the trunk of his black Thrax. Don't touch his car.
+- **Made with the game itself:** its own animations, cars, prompts and notices. No game files are included, and none of yours are replaced.
 
 > **There is an Easter egg.** Your very first bank robbery is not like the others. We won't tell you why.
 
-[Install](#install) · [How to play](#how-to-play) · [Police](#police) · [Controls](#controls) · [Settings](#settings) ·
-[Compared with the original](#compared-with-the-bank-heist-mod-by-siemipier) · [Making a release](#making-a-release) · [Files](#files) · [Credit](#credit)
+**Players:** [Install](#install) · [How to play](#how-to-play) · [Police](#police) · [Controls](#controls) · [Settings](#settings) · [Known issues](#known-issues) · [Compared with the original](#compared-with-the-bank-heist-mod-by-siemipier)
+
+**Developers:** [Two versions](#two-versions-of-the-mod) · [Making a release](#making-a-release) · [Files](#files) · [Found a bug?](#found-a-bug) · [License](#license) · [Credit](#credit)
 
 ## Install
-You need GTA VI 1.0.2.1 and VISE 1.2.0 or newer.
+**You need:** Windows, GTA VI **1.0.2.1** and [VISE](https://github.com/letilav0/VISE) **1.2.0 or newer**, installed and working. Don't use it together with another mod that changes the same banks, such as the original Bank Heist Mod.
 
-### The easy way: the installer, build **2027-01-01.316**
+> **Download only from this repository and its [releases page](https://github.com/lawrencebauda/zedmods/releases).** Copies on other sites, mirrors or Discord may be changed or contain malware.
 
-1. Install [VISE](https://github.com/letilav0/VISE) first, if you don't have it, and close the game and its launcher.
-2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/raw/main/ZED_MOD_Setup.exe)** from the top of this repository.
+### The easy way: the installer
+
+1. Close the game and its launcher.
+2. Download **[`ZED_MOD_Setup.exe`](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE_1.2/ZED_MOD_Setup.exe)**.
 3. Start it and click through with **Next**. It finds your launcher's folder by itself, keeps your progress and puts an older ZED MOD into `ZED_Backup`.
+4. Start the game and walk a few steps. About 20 seconds later somebody writes to you.
 
-To remove the mod: Windows settings, **Apps**, **ZED MOD - BANK HEIST Enhanced** (release 1.2: ZED MOD ‑ Enhanced).
-
-Windows may say **"Windows protected your PC"**, because the installer is not signed. Check first that your file is the official one: in PowerShell, `Get-FileHash ZED_MOD_Setup.exe` has to show exactly this SHA-256. If it does not, delete the file.
-
-```text
-661ca7400f22cb75c8c1042364827a2624e83f607518046c24e180ac552bfadc
-```
+Windows may say **"Windows protected your PC"**, because the installer is not signed. [Check your file](#check-your-download) before you go on.
 
 ### By hand, with the ZIP
 
-1. **Install VISE first**, if you don't have it: get it from **[github.com/letilav0/VISE](https://github.com/letilav0/VISE)** and follow its install steps. The mod can't run without it.
-2. **Find your launcher's folder.** It is the right one if you see `vise.ini`, a `scripts` folder and a `plugins` folder next to the launcher's `.exe`.
-3. Download **`ZED_MOD.zip` only from the official [GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases)**. Verify its SHA-256 using the value below before extracting it. Copy the ZIP's `scripts` and `plugins` folder contents into the matching folders in your VISE folder:
+1. Close the game and its launcher, and download **[`ZED_MOD.zip`](https://github.com/lawrencebauda/zedmods/releases/download/RELEASE_1.2/ZED_MOD.zip)**.
+2. Find your launcher's folder: `vise.ini`, a `scripts` folder and a `plugins` folder are in it.
+3. Copy everything inside the ZIP's `scripts` into `scripts`, and everything inside `plugins` into `plugins`. Choose **Replace** if Windows asks.
 
-   | From the ZIP | Into your launcher's folder |
-   | :--- | :--- |
-   | everything inside `scripts` | `scripts` |
-   | everything inside `plugins` | `plugins` |
-
-   Choose **Replace** if Windows asks.
-4. Start the game and walk a few steps. About 20 seconds later Renzu writes to you.
-
-### Verify the official download
-
-**File:** `ZED_MOD.zip`  
-**SHA-256:** release 1.2
+### Check your download
+In PowerShell, in the folder with the file: `Get-FileHash ZED_MOD_Setup.exe` or `Get-FileHash ZED_MOD.zip`. It has to show exactly this (in capital letters). If not, delete the file and download it again from here.
 
 ```text
-release 1.2, build 316:  470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
+release 1.2, build 2027-01-01.316
+ZED_MOD_Setup.exe  661ca7400f22cb75c8c1042364827a2624e83f607518046c24e180ac552bfadc
+ZED_MOD.zip        470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb
 ```
 
-**Virus scan of release 1.2:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
+**Virus scan:** [`ZED_MOD.zip` at VirusTotal](https://www.virustotal.com/gui/file/470eb76b60b981a39e28f0942bc39f273752868a17a81f60b222d01c3cdaa6bb)
 
-Only trust a copy downloaded from the official [ZED MOD GitHub Releases page](https://github.com/lawrencebauda/zedmods/releases). If the checksum does not match exactly, **do not extract or install the ZIP**; delete it and download it again from the official page.
+### Update, start over, remove
 
-**Two versions of the mod** are in this repo, install only one:
-
-   | Folder | For | Countdown, small banks | Red zone, small banks |
-   | :--- | :--- | :--- | :--- |
-   | **`INSTALL_RELEASES`** (inside the repository ZIP) | Playing, without any testing tools | 80 seconds | 5 minutes |
-   | **`DEVELOPMENT`** | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
-
-   The Big One is the same in both: 3 minutes and 10 minutes.
-
-   > **IMPORTANT — DO NOT USE THE DEVELOPMENT BUILD FOR NORMAL GAMEPLAY.** The `DEVELOPMENT/` folder is a maintainer/testing build intended for debugging, diagnostics and high-end test systems. It includes extra debug overlays, inspection routines and logging that are removed from the optimized player release. This adds substantial runtime work and can exhaust VISE's limited script-memory budget or destabilize/crash the game. **Players should install only the official `INSTALL_RELEASES` package.** Do not treat the development build as a performance upgrade.
-
-**`INSTALL_RELEASES` has no logs, diagnostics or debugging at all:** their code is taken out of every file, not only switched off. `DEVELOPMENT` is the full build.
-
-   Testing with `DEVELOPMENT` but without its log or labels? Delete one of these two files in `scripts/lib/ZED_Core/`. The mod plays the same without them.
-
-   | File | What goes with it |
-   | :--- | :--- |
-   | `ZED_Debug.luau` | Every ESP and label, the debug menu, the position editor |
-   | `ZED_Logs.luau` | Everything the mod writes to `vise.log`, except its two start lines |
-
-   Rather keep a file but switch it off? Set `Debug.on = false` or `Logs.on = false` at the top of it.
-
-**Only empty your inventory?** In the mod's menu, under *Inventory*, select **Delete my whole inventory** twice. Your missions stay done. **Only play the missions again?** Select **Reset mission progress** twice there: Renzu writes to you again and the vault kit lies in his trunk again; your other drill charges stay.
-
-**Start over from zero?** Close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your **whole inventory of this mod** (drill, drill charges, breaching charges), your progress and the settings you changed in its menu. **There is no way back**, so keep a copy if you are not sure. Your GTA VI save is not touched.
-
-**Updating?** Do the same again. It replaces `ZED_Settings.luau`, so write down your own numbers first. Your progress is kept.
+- **Update:** install the new version the same way. Your progress is kept, but `ZED_Settings.luau` is replaced, so write down your own numbers first.
+- **Play the missions again, or empty your inventory:** in the mod's menu under *Inventory*. Select **Reset mission progress** or **Delete my whole inventory** twice.
+- **Start from zero:** close the game and delete `scripts\.data\ZED_DLC.json` in your launcher's folder. That deletes your drill, all charges, your progress and the settings you changed in the menu. **There is no way back** without a copy. Your GTA VI save is not touched.
+- **Remove:** Windows settings, **Apps**, **ZED MOD - BANK HEIST Enhanced** (release 1.2: ZED MOD ‑ Enhanced). Installed by hand: see [Uninstall](docs/README_RELEASE_1.2.md#uninstall).
 
 <details>
-<summary>Updating from release 1.0 or older (files named <code>ZED_Bank</code>)</summary>
+<summary>Updating by hand from release 1.0 or older (files named <code>ZED_Bank</code>)</summary>
 
 The installer does this for you. By hand, delete these first, or parts of the mod run twice:
 
@@ -102,17 +73,18 @@ Keep `scripts/.data/ZED_Bank.json`, that is your progress.
 
 ## How to play
 
-### 1. Get the drill
-You don't need to have unlocked Yasmani's shop in the story: everything lies outside. About 20 seconds after you first move your character Renzu writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
-
-**Charges** are sold out of the same trunk: open it, then check out the shop. A breaching charge, the free one as well, lies in the trunk too.
+### 1. Meet Renzu
+About 20 seconds after you first move, somebody you don't know writes to you. Follow the icon on the minimap to Little Cuba. **Renzu** sits there in his black Thrax. Open its trunk, which is in the front of the car, and take the drill. You don't need to have unlocked Yasmani's shop in the story.
 
 | From Renzu's trunk | Price |
 | :--- | :--- |
+| The drill with 2 charges | Free |
 | 2 / 4 / 8 drill charges | $2,500 / $4,800 / $9,000 |
 | Breaching charge for the Big One | $250,000, the first one is free once he offers it |
 
-With two bags in your hands you can't take the drill. Put one down first.
+Every small vault costs one drill charge. With two bags in your hands you can't take the drill, put one down first.
+
+**Don't touch him or his car.** He gets out, he is faster than you think, and one punch is enough.
 
 ### 2. Rob a small bank
 Only **Lucia** can drill.
@@ -133,7 +105,7 @@ Only **Lucia** can drill.
 When the alarm rings, customers run and tellers run or duck. Guards who see you fight you, the others go and look where the alarm came from.
 
 ### 3. Rob the Big One
-The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge out of Renzu's trunk.
+The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the basement. You need a breaching charge out of Renzu's trunk. He offers it once you have shown what you can do.
 
 1. Find the **security card**. It opens most locked doors. Both cards glow in the game's Focus view.
 2. **Cut the alarm** on the roof. That gives you 3 minutes. Then it goes off anyway, without siren, but guards and our officers come after you, and you get stars if you are still at the bank.
@@ -145,15 +117,19 @@ The Sinfrontera National Bank has guards, cameras, 102 doors and a vault in the 
 - In restricted rooms every guard who sees you turns to you. One walks up and warns you before he calls it in, with less time at every warning.
 - For everything else only a real witness of the game counts, as at the small banks. Stop them and the alarm stays silent.
 - You can also use the Snap Gun or kick doors in, but on most doors kicking sets off the alarm. One door has its own **BREACH** prompt.
-- With any bank card the garage door is unlocked. It stays shut until you use its switch.
+- With any bank card the garage door is unlocked. It stays shut until you use its switch. C4 opens it too.
 - Blowing the last door before the vault open sets off the alarm at once.
 - Its red zone reaches **2 miles** if you did not cut the alarm on the roof; with the alarm cut it is only the bank itself. It stays for 10 minutes, or longer while you are wanted in it. You cannot lose your stars inside it: get out of the circle to lose them. Once it is gone, they stay as long as you are within 300 metres of the bank.
-- Only the breaching charge opens the vault. Other explosives do not.
-- If you die or get arrested, it is over: the red zone, our officers, cruisers and the helicopter are gone when you are back. The same at the small banks.
+- Only the breaching charge opens the vault, other explosives do not. Once it is open, the police come down to you much faster.
+- One press takes a whole pile of money, and a bag holds $140,000.
+- You have at most 5 stars for the first 30 minutes after you reach them.
+- If you die or get arrested, it is over: the countdown, the red zone, our officers, cruisers and the helicopter are gone when you are back. The same at the small banks.
 - Once you are away, the bank is **closed for 3 game days**: nobody in it, no cards, no money. That also goes when only its alarm rang. The police chase goes on.
 
 ## Police
-Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ or death squad.
+On top of the game's own police, the mod sends its **Tactical Response Unit** (TRU). The code calls them DQ or death squad.
+
+![Three black TRU cruisers behind Jason and Lucia](docs/media/tru_cruisers.jpg)
 
 - **They don't cheat.** What guards and the helicopter see, and how our officers fight, search and go in, is the game's own AI.
 - **At a bank:** up to 4 fast cruisers with tactical officers, and a black helicopter.
@@ -161,9 +137,12 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 - **In a chase** they ram you, spin you out (PIT) and drop spike strips in front of you. They catch up out of your sight, but you can escape: no help beyond 300 metres (500 when you drive a really fast car), and only 15 seconds at a time.
 - **At the 8 small banks they come back at 5 stars:** if you have not lost the first chase, one new cruiser comes after you every 30 seconds until all your stars are gone.
 - **On foot** they throw flash grenades at where they see you, or have just seen you.
-- **Steal one of their cruisers** and press **B** to deploy its spike strips, 3 per car.
+- **Steal one of their cruisers:** it is bulletproof, has the best parts of the game's mod shop and reaches 288 km/h. Press **B** to deploy its spike strips, 3 per car. A Zombix lies in its trunk.
+- **Switch between Jason and Lucia** in a chase and they go on after the one you are now.
 - **They never appear in front of you,** only where your camera isn't looking.
 - **When your stars are gone,** they walk back to their cars and drive away.
+
+![On bare rims after a spike strip, sparks flying](docs/media/blown_tyres.jpg)
 
 **At the Big One it gets harder:**
 - After its alarm, our officers **stay after you until all your stars are gone**, wherever you go, together with the game's own police.
@@ -177,10 +156,12 @@ Our own units are the **Tactical Response Unit** (TRU); the code calls them DQ o
 - Up to three carry an **FF-50 sniper rifle** with one shot every 2 seconds. They always show on your minimap, and you can take their rifle.
 - The other officers show on your minimap while they are **inside the bank**, and all of them as soon as you are in a car.
 
+![Side by side with a TRU cruiser, the officer leans out of the window](docs/media/side_by_side.jpg)
+
 ## Controls
 | Action | Keyboard | Controller |
 | :--- | :--- | :--- |
-| Yasmani's desk, security PC | E | Y |
+| Security PC | E | Y |
 | Renzu's trunk, open and close | F | Y |
 | In the open trunk: take the drill, the shop | E | D-pad right |
 | Drill (hold) | F | Y |
@@ -213,6 +194,16 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `robbery_cooldown_seconds` | 300 | Until you can rob the same vault again |
 | `zone_cruisers_max` | 4 | Most cruisers at a bank |
 | `zone_helicopter_enabled` | true | Police helicopter |
+| `breach_price` | 250000 | What another breaching charge costs (the first one is free) |
+| `big_closed_days` / `big_close_alarm` | 3 / true | Big One: days in the game it stays closed after a robbery; false = its alarm alone does not close it |
+| `update_notice` | true | The game's own notice when a newer release is on GitHub, once per start; false = the mod never goes online |
+| `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |
+
+<details>
+<summary><b>All the other settings</b> (Renzu, the police, the Big One)</summary>
+
+| Setting | Default | What it does |
+| :--- | :--- | :--- |
 | `strength_cruiser` / `cruiser_crash_damage` | 1.0 / 1.0 | How much a cruiser takes that you drive, and how much a crash costs it |
 | `big_gate_explosives` | true | Big One: a sticky bomb (C4) or breaching charge opens the garage gate as well; false = only a bank card does |
 | `big_doors_ring` / `big_cut_keeps_quiet` | true / false | Big One: any forced door and every blast at the vault ring the bank's own alarm; `big_cut_keeps_quiet` = true keeps them silent once the box on the roof is cut |
@@ -237,7 +228,6 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `renzu_second_words` | "Meet me in Little Cuba" | His second message, as soon as the first one has faded ("" = none) |
 | `renzu_blip_world` | false | true = the icon also hangs over him in the world |
 | `renzu_car_height` | 0.0 | Metres his car stands higher (+) or lower (-) than its springs hold it |
-| `update_notice` | true | The game's own notice when a newer release is on GitHub, once per start; false = the mod never goes online |
 | `renzu_only_fists` | true | He never runs to a gun on the ground and never holds one |
 | `renzu_fist_skill` | 1.0 | How good and how strong he is with his fists, 0 to 1; 1 = the best the game knows |
 | `renzu_her_moves` | true | He knows the punches, kicks and grapples your character knows; false = those of people on the street |
@@ -256,9 +246,8 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `zone_big_helicopter_gunner_again` | 30 | Big One: seconds until a fallen gunner in the helicopter is replaced. 0 = never |
 | `cruiser_stolen_parts` | true | A cruiser you steal gets the best performance parts of the game's own mod shop |
 | `zone_big_helicopter_follow_distance` | 40 | Big One: how many metres behind you the helicopter stays. 0 = straight above you |
-| `cruiser_stolen_nerf` / `cruiser_stolen_power` | true / 0 | A cruiser you steal has no police tuning: as fast as an ordinary Buffalo, or this many percent more or less. It stays bulletproof and keeps its spike strips |
+| `cruiser_stolen_nerf` / `cruiser_stolen_power` | true / 0 | A cruiser you steal has no police tuning, it drives by `cruiser_stolen_speed` and `cruiser_stolen_pull`; its engine gets this many percent more or less power. It stays bulletproof and keeps its spike strips |
 | `cruiser_crash_own_drivers` | false | `true`: crashes damage their cruisers too when their own officers drive, and a bump stops their catching up for a second |
-| `low_spec` | false | For a slow PC, or when the game crashes in the big vault: its money comes one table at a time (also in VISE's menu: **Low-spec PC**) |
 | `vault_money_most` | 300 | Big One: at most this many bundles of money at once. Other tables wait for room |
 | `mod_room_keep` | 70 | Big One: so many of the game's 400 places for things of mods and missions stay free before another table of money comes (when none is free, the game goes down) |
 | `mod_things_most` | 280 | The same counted by the mod itself, only when `plugins/ZED_DLC.asi` cannot read those places |
@@ -284,6 +273,7 @@ Vault music is off and no song for the vault is included. Put your own `vault_so
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
 | `renzu_trunk_words` / `renzu_trunk_near` | "Got something for you in the trunk." / 12.0 | What Renzu writes when you come close to his car and have no drill yet ("" = nothing); how close, in metres |
 | `yasmani_loud`, `yasmani_banks` | | What Renzu writes |
+</details>
 
 ### Performance
 The mod leaves out work that nobody can see. All three are in the section `performance` of `ZED_Settings.luau`; set one to `false` to compare.
@@ -295,6 +285,14 @@ The mod leaves out work that nobody can see. All three are in the section `perfo
 | `big_bank_in_steps` | Big One: puts cards, locks and readers in place bit by bit, against the stutter when you come near |
 
 The testing version writes a line with `performance` to `vise.log` every 10 seconds.
+
+## Known issues
+- **The Big One is still closed after you load another save.** The 3 days are kept by the mod, not by your save. *Inventory* > **Reset mission progress** opens it again.
+- **A later save loaded in the middle of a chase:** the red zone of that bank stays until its time is over.
+- **The police radio is silent while our helicopter flies.** The game called it an "unidentified aircraft" all the time.
+- **Jason can't drill.** `jason_can_drill = true` lets him try, but that is not tested: the animations are made for Lucia.
+- **Languages:** the Big One is in English, German, French and Spanish, most other texts are in English only.
+- The game may hitch once when the mod plays its first sound.
 
 ## Compared with the Bank Heist Mod by SIEMIPIER
 The [Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod) is where this mod comes from. The Big One is adapted from it, and so are
@@ -374,11 +372,30 @@ If one of these matters to you, the original is the better choice:
 - Every text in English, German, French and Spanish. Ours translates mostly the Big One
 - A short guide in the game, and a menu entry to let Jason drill
 
+## Two versions of the mod
+| Folder | For | Countdown, small banks | Red zone, small banks |
+| :--- | :--- | :--- | :--- |
+| [`INSTALL_RELEASES/`](INSTALL_RELEASES/) | Playing. See the [build 317 player guide](INSTALL_RELEASES/README.md) | 80 seconds | 5 minutes |
+| [`DEVELOPMENT/`](DEVELOPMENT/) | Testing: the same files plus `ZED_Debug.luau` and `ZED_Logs.luau` | 13 seconds | 1 minute |
+
+The Big One is the same in both: 3 minutes and 10 minutes. Install only one of the two. The folders can be newer than the published release.
+
+> **Don't play with `DEVELOPMENT/`.** Its labels, checks and logs cost a lot of time and memory, and VISE gives scripts only 16 MB. It can slow the game down or crash it.
+
+**`INSTALL_RELEASES/` has no logs, diagnostics or debugging at all:** their code is taken out of every file, not only switched off.
+
+Testing without the log or the labels? Delete one of these two files in `scripts/lib/ZED_Core/`, or set `Debug.on = false` or `Logs.on = false` at the top of it. The mod plays the same without them.
+
+| File | What goes with it |
+| :--- | :--- |
+| `ZED_Debug.luau` | Every ESP and label, the debug menu, the position editor |
+| `ZED_Logs.luau` | Everything the mod writes to `vise.log`, except its two start lines |
+
 ## Making a release
 1. Change only `DEVELOPMENT/`, and raise the `BUILD` line in `ZED_DLC.luau`.
 2. Make `INSTALL_RELEASES/` anew from it: the same files without `ZED_Debug.luau` and `ZED_Logs.luau`, without comments, and with the licenses. The owner's private tools do this and
    check that VISE accepts the mod: at most 120,000 steps while loading, 8 tick handlers and 16 MB of memory.
-3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256, and that of the new installer, and put them into this README, `INSTALL_RELEASES/README.md`, `docs/RELEASE_NOTES.md` and the README of the release in `docs/`.
+3. Package the player-ready `scripts` and `plugins` folders as `ZED_MOD.zip`. Calculate its SHA-256, and that of the new installer, and put them into this README (with the two download links and the number of the release), `INSTALL_RELEASES/README.md`, `docs/RELEASE_NOTES.md` and the README of the release in `docs/`.
 4. On the [releases page](https://github.com/lawrencebauda/zedmods/releases), attach that ZIP and the installer and paste `docs/RELEASE_NOTES.md` (with the credit to SIEMIPIER: their license wants it in the public text). **The tag has to be `RELEASE_` and the number in `THIS_RELEASE` of `ZED_Notice.luau`, e.g. `RELEASE_1.2`:** the update notice in the game compares the two.
 5. After that, raise `THIS_RELEASE` to the next number, and the heading "Next release" in `CHANGELOG.md` with it.
 
@@ -393,7 +410,7 @@ Nothing is obfuscated, in neither folder.
 | `DEVELOPMENT/` | The mod for testing. All changes are made here |
 | [`CHANGELOG_BUILDS.md`](CHANGELOG_BUILDS.md) | Every build, one line each |
 | [`CHANGELOG.md`](CHANGELOG.md) | Every published release, and what the next one will bring |
-| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the README of release 1.2 (`README_RELEASE_1.2.md`), the long guide of 1.0 (`README_RELEASE.md`) and the release text (`RELEASE_NOTES.md`) |
+| `docs/` | What every file does (`LUAU_FILES.md`), what the game needs (`INSTALL_TREE.md`), the README of release 1.2 (`README_RELEASE_1.2.md`), the long guide of 1.0 (`README_RELEASE.md`), the release text (`RELEASE_NOTES.md`), and the banner, clip and pictures (`media/`) |
 | `backups/` | Copies to go back to: build .232, the last one before the big bank became our own code |
 | `EXTRACTOR/` | Uploads `vise.log`, the launcher's log, the game's crash logs and which ZED MOD is installed (`installed.txt`) to the repo each time the game closes (Windows) |
 | `reference/` | The code of the original mod by SIEMIPIER, v1.1.5, only to compare. `LOOKUP.md` in it says where to find what |
@@ -401,12 +418,19 @@ Nothing is obfuscated, in neither folder.
 | `AI_MODDING_CONTEXT.md` | Rules for modders and AIs. Read it first |
 
 ## Found a bug?
-Use `DEVELOPMENT`, do it again, and send `vise.log` from your VISE folder with a short description.
+Open an [issue](https://github.com/lawrencebauda/zedmods/issues), tell me what you did and attach `vise.log` from your launcher's folder. Look through it first, it can contain folder names from your PC. The number of your build is in `scripts/ZED_Licenses/BUILD.txt`.
+
+Testers: do it again with `DEVELOPMENT/`, its log says much more.
+
+## License
+© 2027 LAWRENCE BAUDA. All rights reserved. Free for your own single-player game. **No re-uploads, no selling, no copying of the code, no changed versions.** You may change settings, texts and sounds for yourself. Full text: [LICENSE](LICENSE), parts of others: [third-party notices](THIRD-PARTY-NOTICES.md). Want to share the mod? Share the [link to this page](https://github.com/lawrencebauda/zedmods), not the files.
+
+*An unofficial fan-made mod. Not made, supported or approved by Rockstar Games or Take-Two Interactive.*
 
 ## Credit
-- **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** (v1.1.0, with fixes from v1.1.5): the Big One and parts of the
+- **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** (v1.1.0, with fixes from v1.1.5 and v1.1.6): the Big One and parts of the
   small banks are adapted from it and changed. Keep this credit wherever the mod is offered.
-- **[sanjooo-wav](https://github.com/sanjooo-wav)**: taking the drill from Yasmani's desk. Thank you!
+- **[sanjooo-wav](https://github.com/sanjooo-wav)**: the hand-coded animation for picking up the drill. Thank you!
 - **[Inter](https://github.com/rsms/inter)** (SIL Open Font License 1.1): the letters in Renzu's messages.
 - **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): reference lists, and the game switch that lets you sprint indoors, found by
   [Daniel210191](https://github.com/Daniel210191).
