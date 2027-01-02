@@ -1906,6 +1906,7 @@ function NPC.renzu_drop(why: string): ()
 	Z.talk, Z.chase, Z.swing, Z.plates, Z.moves = nil, nil, nil, nil, nil
 	Z.counter, Z.left, Z.kit = nil, nil, nil
 	Z.loose, Z.settled, Z.lids, Z.shot, Z.calm, Z.hangs, Z.retell, Z.hang_t = nil, nil, nil, nil, nil, nil, nil, nil
+	Z.way, Z.lies, Z.downs = nil, nil, nil
 end
 
 function NPC.renzu_safe(): ()
@@ -1935,7 +1936,13 @@ function NPC.renzu_safe(): ()
 	if him then
 		if CFG.renzu_native_voice ~= true then NPC.renzu_mute(him) end
 		rz("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", him, true)
-		rz("PED::SET_PED_CAN_RAGDOLL", "h,b->", him, false)
+		local out = Z.state == "out" or Z.state == "stares" or Z.state == "fight" or Z.state == "back"
+		if not out then NPC.renzu_firm(him)
+		elseif CFG.renzu_stands == false and not Z.lies then
+			rz("PED::SET_PED_CAN_RAGDOLL", "h,b->", him, true)
+			rz("PED::CLEAR_RAGDOLL_BLOCKING_FLAGS", "h,i32->", him, 0x3FFFF)
+		end
+		if CFG.renzu_stands ~= false then rz("PED::SET_PED_CAN_BE_INCAPACITATED", "h,b->", him, false) end
 		rz("PED::SET_PED_DIES_WHEN_INJURED", "h,b->", him, false)
 		for _, flag in { 32, 46, 125, 140, 215 } do rz("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", him, flag, true) end
 	end
@@ -2337,23 +2344,63 @@ function NPC.renzu_hit(Z: any, her: any, x: number, y: number, z: number, d: num
 	return nil
 end
 
+local FIGHT_ON = { 7, 16, 17, 23, 38, 42, 43, 48, 50, 54, 85 }
+local FIGHT_OFF = { 8, 13, 15, 19, 22, 25, 64, 65, 76, 78, 90, 102, 115, 122, 123, 124, 145, 161 }
+local FIGHT_NUMBERS = { { 7, 0.0 }, { 8, 0.0 }, { 12, 0.0 }, { 44, 0.0 }, { 48, -1.0 }, { 50, -1.0 }, { 55, 0.0 }, { 61, 0.0 }, { 62, 0.0 }, { 69, 0.0 } }
+local STRONG = { 1, 2, 19, 20 }
 local function renzu_fists(Z: any): ()
 	local skill = math.clamp(tonumber(CFG.renzu_fist_skill) or 1.0, 0.0, 1.0)
-	local was = not Z.fists and rz("PED::GET_COMBAT_FLOAT", "h,i32->f32", Z.ped, 20) or nil
 	rz("PED::SET_PED_COMBAT_ABILITY", "h,i32->", Z.ped, skill > 0.66 and 2 or skill > 0.33 and 1 or 0)
 	rz("PED::SET_COMBAT_FLOAT", "h,i32,f32->", Z.ped, 20, skill)
-	for _, a in { 23, 85 } do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, a, true) end
+	rz("PED::SET_PED_COMBAT_MOVEMENT", "h,i32->", Z.ped, 2)
+	rz("PED::SET_PED_COMBAT_RANGE", "h,i32->", Z.ped, 0)
+	rz("PED::SET_PED_TARGET_LOSS_RESPONSE", "h,i32->", Z.ped, 1)
+	for _, v in FIGHT_ON do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, v, true) end
+	for _, v in FIGHT_OFF do rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, v, false) end
+	for _, v in FIGHT_NUMBERS do rz("PED::SET_COMBAT_FLOAT", "h,i32,f32->", Z.ped, v[1], v[2]) end
 	if Z.fists then return end
 	Z.fists = true
-	local now = rz("PED::GET_COMBAT_FLOAT", "h,i32->f32", Z.ped, 20)
-	
+	for _, k in STRONG do
+		local was = rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", Z.ped, k)
+		if type(was) == "number" and was >= 0 and was < 100 * skill then rz("ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK", "h,i32,i32->", Z.ped, k, math.floor(100 * skill)) end
+		local now = rz("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", Z.ped, k)
+		
+	end
+end
+
+local FALLS = 0x3EFFF
+local function renzu_firm(him: any): ()
+	rz("PED::SET_PED_CAN_RAGDOLL", "h,b->", him, false)
+	rz("PED::SET_PED_CAN_RAGDOLL_FROM_PLAYER_IMPACT", "h,b->", him, false)
+	rz("PED::SET_RAGDOLL_BLOCKING_FLAGS", "h,i32->", him, FALLS)
+end
+NPC.renzu_firm = renzu_firm
+local function renzu_lies(Z: any, dt: number): boolean
+	local how = NPC.falls(Z.ped) and "ragdoll" or nat(N.INCAPACITATED, Z.ped) == true and "incapacitated" or nil
+	if how then
+		if not Z.lies then
+			Z.downs = (Z.downs or 0) + 1
+			
+		end
+		Z.lies = 0.0
+		return true
+	end
+	if Z.lies then
+		Z.lies += dt
+		if Z.lies < 1.2 then return true end
+		Z.lies, Z.way, Z.order, Z.retell = nil, nil, 0.0, true
+	end
+	if CFG.renzu_stands ~= false then renzu_firm(Z.ped) end
+	return false
 end
 
 local function renzu_no_gun(Z: any): ()
 	local off = CFG.renzu_only_fists ~= false
-	local was = Z.no_gun == nil and rz("PED::_GET_PED_COMBAT_ATTRIBUTE", "h,i32->b", Z.ped, 134) or nil
+	local was = nil :: any
+	if Z.no_gun == nil then was = rz("PED::_GET_PED_COMBAT_ATTRIBUTE", "h,i32->b", Z.ped, 134) end
 	rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, 134, not off)
 	if off then rz("PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", Z.ped, 6, false) end
+	rz("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", Z.ped, 197, off and not Z.strip)
 	if Z.no_gun ~= nil then return end
 	Z.no_gun = off
 	local now = rz("PED::_GET_PED_COMBAT_ATTRIBUTE", "h,i32->b", Z.ped, 134)
@@ -2366,6 +2413,7 @@ local function renzu_hands(Z: any, dt: number): boolean
 		if Z.strip <= 4 then rz("WEAPON::_REMOVE_PED_WEAPONS_OF_TYPE", "h,i32,u64->", Z.ped, Z.strip, 0) return true end
 		Z.strip = nil
 		nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
+		renzu_no_gun(Z)
 		Z.order, Z.retell = 0.0, true
 		return false
 	end
@@ -2377,14 +2425,21 @@ local function renzu_hands(Z: any, dt: number): boolean
 	local w = got ~= nil and buffer.readu32(out, 0) or 0
 	if w == 0 or w == 0xA2719263 or w == 0x5595784F then return false end
 	Z.strip, Z.hands = 0, 1.0
+	rz("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", Z.ped, 197, false)
 	
 	return true
 end
 local function renzu_attack(Z: any, her: any): ()
+	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
 	renzu_fists(Z)
 	renzu_no_gun(Z)
-	rz("TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", Z.ped, her, 0, 16, 0, 0)
-	Z.order = 3.0
+	Z.order, Z.way = 1.0, "hits"
+end
+
+local BESIDE, LOST = 3.0, 4.5
+local function renzu_chase(Z: any, her: any): ()
+	rz("TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY", "h,h,v3,f32,i32,f32,b,b,b,b,b->", Z.ped, her, 0.0, 0.5, 0.0, math.clamp(tonumber(CFG.renzu_chase_speed) or 3.0, 1.0, 3.0), -1, 0.75, true, false, false, false, false)
+	Z.order, Z.way = 1.0, "runs"
 end
 
 local function secs(v: any, most: number): number return math.clamp(tonumber(v) or 0.0, 0.0, most) end
@@ -2468,13 +2523,14 @@ function STEP.provoked(Z: any, L: any, dt: number, d: number, her: any): ()
 	nat(N.SET_CURRENT_WEAPON, Z.ped, tonumber(nat(N.UNARMED_HASH, Z.ped)) or 0xA2719263, true, 0, false, false, 0)
 	NPC.brave(Z.ped)
 	renzu_no_gun(Z)
+	Z.way, Z.lies, Z.downs = nil, nil, 0
 	rz(DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[1], DeathSquad.N_TASK_LEAVE_ANY_VEHICLE[2], Z.ped, 0, 0)
 end
 local function her_dead(her: any): boolean return dead(her) == true end
 function STEP.out(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t += dt
 	local inside = renzu_sits(Z)
-	if inside and Z.t < OUT then return end
+	if inside and Z.t < OUT or not inside and renzu_lies(Z, dt) then return end
 	if inside then
 		nat(N.CLEAR_TASKS, Z.ped, false, false)
 		nat(N.SET_COORDS, Z.ped, Z.spot.x - math.cos(Z.at.h) * 1.8, Z.spot.y - math.sin(Z.at.h) * 1.8, Z.spot.z + 0.2, false, false, false, 0.0)
@@ -2484,10 +2540,10 @@ function STEP.out(Z: any, L: any, dt: number, d: number, her: any): ()
 end
 function STEP.stares(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t -= dt
+	if renzu_lies(Z, dt) then return end
 	if Z.t > 0 then return end
 	
-	Z.state, Z.t = "fight", 0.0
-	renzu_attack(Z, her)
+	Z.state, Z.t, Z.order, Z.way = "fight", 0.0, 0.0, nil
 end
 
 local TOGETHER = 0.25
@@ -2513,7 +2569,8 @@ local function renzu_landed(Z: any, her: any, apart: number, dt: number): number
 end
 function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 	Z.t += dt
-	renzu_hands(Z, dt)
+	local lies = renzu_lies(Z, dt)
+	if not lies then renzu_hands(Z, dt) end
 	if her_dead(her) then
 		Z.gone += dt
 		if Z.gone < 4.0 then return end
@@ -2531,9 +2588,17 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 		Z.gone = (d > AWAY or apart > AWAY) and Z.gone + dt or 0.0
 		if Z.gone < 3.0 then
 			Z.order -= dt
-			if Z.order <= 0 then
-				Z.order = 3.0
-				if Z.retell or rz("PED::IS_PED_IN_COMBAT", "h,h->b", Z.ped, her) ~= true then renzu_attack(Z, her) else renzu_no_gun(Z) end
+			if lies or Z.strip then return end
+			local runs = apart > (Z.way == "hits" and LOST or BESIDE)
+			if runs then
+				if Z.way ~= "runs" or Z.order <= 0 then renzu_chase(Z, her) end
+			elseif Z.way ~= "hits" or Z.order <= 0 then
+				if Z.way ~= "hits" or Z.retell or rz("PED::IS_PED_IN_COMBAT", "h,h->b", Z.ped, her) ~= true then renzu_attack(Z, her)
+				else
+					Z.order = 1.0
+					renzu_fists(Z)
+					renzu_no_gun(Z)
+				end
 				Z.retell = nil
 			end
 			return
@@ -2546,6 +2611,7 @@ function STEP.fight(Z: any, L: any, dt: number, d: number, her: any): ()
 end
 function STEP.back(Z: any, L: any, dt: number): ()
 	Z.t += dt
+	if Z.t < 30.0 and renzu_lies(Z, dt) then return end
 	renzu_hands(Z, dt)
 	Z.order -= dt
 	local sits = renzu_sits(Z)

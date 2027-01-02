@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 299 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 300 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -228,7 +228,9 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `renzu_car_height` | 0.0 | Metres his car stands higher (+) or lower (-) than its springs hold it |
 | `update_notice` | true | The game's own notice when a newer release is on GitHub, once per start; false = the mod never goes online |
 | `renzu_only_fists` | true | He never runs to a gun on the ground and never holds one |
-| `renzu_fist_skill` | 1.0 | How good he is with his fists, 0 to 1; 1 = the best the game knows |
+| `renzu_fist_skill` | 1.0 | How good and how strong he is with his fists, 0 to 1; 1 = the best the game knows |
+| `renzu_chase_speed` | 3.0 | How he comes after you: 1 walks, 2 runs, 3 sprints |
+| `renzu_stands` | true | Nothing knocks him down; false = he can fall, and gets up by himself |
 | `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch that lands kills, one you dodge does not; his trunk can be opened |
 | `renzu_lines` | 2 rows | One row for each voice line: its scenario, recording, subtitle, length, volume, how far you hear it (`near` = full, `far` = nothing any more), `delay` before it, and when he gets out (`get_out`) and comes after you (`chase`), counted from that line |
 | `renzu_native_voice` | false | The voice the game itself gives him; false = he only says the lines in `renzu_lines` |
