@@ -26,7 +26,10 @@ Compared with `RELEASE`, `main` is:
 
 The file totals include code changes, new modules, removed legacy files and files moved during the repository restructure. They should not be read as 225 entirely new features.
 
-- [Compare RELEASE with main](https://github.com/lawrencebauda/zedmods/compare/RELEASE...main)
+These counts are pinned to source snapshot `dd5ac55c14559c598ad3244ca8a2e096840f83084eb5251b1891f1a041f606d2`. The later documentation-only refresh commit is excluded from the pinned count; use the live comparison link to see the current branch including documentation updates.
+
+- [Pinned comparison: RELEASE to source snapshot `dd5ac55`](https://github.com/lawrencebauda/zedmods/compare/RELEASE...dd5ac55c14559c598ad3244ca8a2e096840f83084eb5251b1891f1a041f606d2)
+- [Live comparison: RELEASE to current main](https://github.com/lawrencebauda/zedmods/compare/RELEASE...main)
 - [Compare RELEASE_1.1 with main](https://github.com/lawrencebauda/zedmods/compare/RELEASE_1.1...main)
 - [Official Release 1.0](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE)
 - [Official Release 1.1](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE_1.1)
