@@ -92,7 +92,7 @@ return function(page: any): ()
 			end
 		end)
 	page:add_action("finish_first", "Complete the first mission now",
-		"Unlocks the big bank: Yasmani writes to you and your first breaching charge is ready. Gives you the vault kit too if you do not have it.", function()
+		"Unlocks the big bank: Renzu writes to you and your first breaching charge is ready. Gives you the vault kit too if you do not have it.", function()
 			local C = Core.SLOW.charge_shop -- ZED_BigBank.luau
 			if not C then
 				Notice.show("first_no_big")

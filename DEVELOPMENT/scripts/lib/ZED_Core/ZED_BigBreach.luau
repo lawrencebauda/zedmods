@@ -54,7 +54,7 @@ function SLOW.breach_soon(way: string?): () -- way = how she did it: "loud" or "
 	end
 	K.soon, K.way = true, way
 	save_kit()
-	if LOGS then log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Yasmani writes when she has no stars any more") end
+	if LOGS then log_("breach: mission 1 done and saved (" .. tostring(way) .. "), Renzu writes when she has no stars any more") end
 end
 local WAIT = 3.0 -- so many seconds without a star, then he writes
 SLOW.soon_t, SLOW.soon_n = WAIT, 0.0

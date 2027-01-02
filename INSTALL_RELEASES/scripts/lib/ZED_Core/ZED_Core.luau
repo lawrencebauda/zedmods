@@ -111,6 +111,7 @@ local CFG = {
 	yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 	yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 	shop_radius = 3.0,
+	shop_keys_only = true,
 	shop_walk_away = 1.0,
 	kit_pickup_simple = true,
 	kit_pickup_reverse = false,

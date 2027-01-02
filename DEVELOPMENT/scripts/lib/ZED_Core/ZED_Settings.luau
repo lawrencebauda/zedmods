@@ -240,13 +240,14 @@ return {
 		breach_price = 20000, -- one more breaching charge for the Big One's vault (the first is free, after your first robbed bank)
 		yasmani_text_after = 20.0, -- seconds before Yasmani's text, counted from when you first move the character yourself (once; with kit_after_story: after the mission)
 		phone_text = false, -- put Yasmani's text into the phone's Messages app (stays in your save); v1.20d: off for now
-		yasmani_words = "Got something for you to pick up at the store.", -- what Yasmani's message says
+		yasmani_words = "Got something for you to pick up at the store.", -- what the first message says; Renzu writes it since build .294 (the names of these settings stayed)
 		-- his message when your first bank is done the loud way: one bubble, the first text pops up, the others are typed one after the other
 		yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 		-- the same when you did it by robbing three different banks
 		yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 		shop_in_trunk = true, -- the drill and the breaching charge lie in the trunk of Renzu's car and the charges are sold out of it (open it first). false = all at Yasmani's counter, as before
 		shop_radius = 1.5, -- how close to Yasmani's counter for his prompts
+		shop_keys_only = true, -- while his list is open its keys (1 to 4, BACKSPACE) do nothing in the game: no phone, no weapon, no punch. false = the game gets them too
 		shop_walk_away = 0.5, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 		-- taking the drill from the counter (ZED_Pickup.luau)
 		kit_pickup_simple = true, -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations
@@ -274,7 +275,7 @@ return {
 		alarm_sound_volume = 0.70, -- bank-zone.wav volume, 0 to 1 (also in VISE's menu: Bank Heist Mod)
 		timer_sound_volume = 0.25, -- timer.wav volume, 0 to 1 (plays once countdown hits timer_sound_at seconds)
 		timer_sound_at = 10.0, -- seconds left when timer.wav plays
-		typing_sound_volume = 0.8, -- typing.wav volume, 0 to 1 (while Yasmani's message is typed); 0 = off
+		typing_sound_volume = 0.8, -- typing.wav volume, 0 to 1 (while Renzu's message is typed); 0 = off
 		success_sound_volume = 0.25, -- success.wav volume, 0 to 1 (plays when disable-security bar hits 100%)
 		error_sound_volume = 0.5, -- ERROR.wav volume, 0 to 1, also in VISE's menu, (plays with "Not enough funds" and with every wrong number in the code puzzle; 0 = off)
 		hacking_sound_volume = 0.2, -- HACKING.wav volume, 0 to 1, also in VISE's menu, (music of the code puzzle in the big bank); 0 = off

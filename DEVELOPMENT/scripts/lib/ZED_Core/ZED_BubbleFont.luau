@@ -1,6 +1,6 @@
 --[[ ZED_BankHeist (c) 2026 LAWRENCE BAUDA. All rights reserved: scripts/ZED_Licenses/LICENSE.txt. Parts adapted from Bank Heist Mod by SIEMIPIER, https://github.com/SIEMIPIER/Bank-Heist-Mod, changed; those and other third-party parts keep their own licenses: THIRD-PARTY-NOTICES.txt ]]
 -- ============================================================================
--- ZED_Bank BUBBLE FONT - the letters of Yasmani's speech bubble. Made by dev/make_bubble_font.py, do not edit by hand.
+-- ZED_Bank BUBBLE FONT - the letters of Renzu's message. Made by dev/make_bubble_font.py, do not edit by hand.
 --
 --   local Font = require("ZED_Core/ZED_BubbleFont")
 --   Font.can(text)                              false = a letter is missing here
@@ -61,15 +61,15 @@ function Font.can(text: string): boolean
 	end
 	return true
 end
-function Font.measure(text: string, cap: number): number
+function Font.measure(text: string, cap: number, track: number?): number -- track = other space between the letters than TRACK
 	local w, n = 0, 0
 	for _, code in ipairs(codes(text)) do
 		w += advance[code] or 0
 		n += 1
 	end
-	return (w + TRACK * math.max(0, n - 1)) * cap / CAP_EM
+	return (w + (track or TRACK) * math.max(0, n - 1)) * cap / CAP_EM
 end
-function Font.draw(Draw: any, pic: any, text: string, x: number, y: number, cap: number, c: any): ()
+function Font.draw(Draw: any, pic: any, text: string, x: number, y: number, cap: number, c: any, track: number?): ()
 	local px = (Draw.state and tonumber(Draw.state.screen_h) or 1080) / 1080 -- pixels of the screen per unit
 	local want, set = cap * px, SIZES[#SIZES]
 	for _, s in ipairs(SIZES) do
@@ -83,7 +83,7 @@ function Font.draw(Draw: any, pic: any, text: string, x: number, y: number, cap:
 			local b = boxes[i]
 			Draw.image(pic, x + b[5] * k, base + b[6] * k, b[3] * k, b[4] * k, c, { b[1] / WIDE, b[2] / HIGH, (b[1] + b[3]) / WIDE, (b[2] + b[4]) / HIGH })
 		end
-		x += ((advance[code] or 0) + TRACK) * em
+		x += ((advance[code] or 0) + (track or TRACK)) * em
 	end
 end
 return Font

@@ -156,6 +156,7 @@ return {
 		yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 		shop_in_trunk = true,
 		shop_radius = 1.5,
+		shop_keys_only = true,
 		shop_walk_away = 0.5,
 
 		kit_pickup_simple = true,

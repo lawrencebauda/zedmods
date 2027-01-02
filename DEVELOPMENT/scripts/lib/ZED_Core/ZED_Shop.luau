@@ -268,6 +268,50 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 	end)
 end
 
+-- HIS LIST IS OPEN: ITS KEYS ARE ONLY FOR THE LIST (reported by the user, build .293: 1 is the phone's key, buying with it also took the phone out). Which key does what in the game is set by
+-- every player, so not keys but what they do is held back: the game's controls, the same ones VISE's own menu holds back (plugins/vise-menu, trainer.cpp). Walking, looking around, aiming
+-- and the pause stay hers. The list itself, the trunk and walking away read the keyboard and the controller directly, not through the game.
+-- It goes on until the keys are let go: BACKSPACE closes the list while it is still down, and the game would have taken it as its own.
+do
+	local HELD_BACK = {}
+	for name in string.gmatch([[
+		PHONE OPEN_PHONE PHONE_CAMERA PHONE_UP PHONE_DOWN PHONE_LEFT PHONE_RIGHT PHONE_SELECT PHONE_CANCEL PHONE_OPTION PHONE_EXTRA_OPTION
+		CELLPHONE_UP CELLPHONE_DOWN CELLPHONE_LEFT CELLPHONE_RIGHT CELLPHONE_SELECT CELLPHONE_CANCEL CELLPHONE_OPTION CELLPHONE_EXTRA_OPTION
+		DPAD_UP DPAD_DOWN DPAD_LEFT DPAD_RIGHT SCRIPT_PAD_UP SCRIPT_PAD_DOWN SCRIPT_PAD_LEFT SCRIPT_PAD_RIGHT
+		HUD_SPECIAL SPECIAL_ABILITY REVEAL_HUD SELECT_RADAR_MODE SHOW_SWITCH_CHARACTER CHARACTER_WHEEL TOGGLE_HOLSTER INTERACT_LOCKON
+		JUMP SPRINT DUCK DIVE COVER ENTER ATTACK ATTACK2 RELOAD MELEE_ATTACK MELEE_ATTACK_LIGHT MELEE_ATTACK_HEAVY MELEE_ATTACK_ALTERNATE MELEE_BLOCK
+		CONTEXT CONTEXT_SECONDARY CONTEXT_A CONTEXT_B CONTEXT_X CONTEXT_Y LOOK_BEHIND NEXT_CAMERA
+		OPEN_WHEEL_MENU SELECT_WEAPON WEAPON_WHEEL_UD WEAPON_WHEEL_LR WEAPON_WHEEL_NEXT WEAPON_WHEEL_PREV SELECT_NEXT_WEAPON SELECT_PREV_WEAPON DRAW_WEAPON
+	]], "%S+") do HELD_BACK[#HELD_BACK + 1] = j32("INPUT_" .. name) end
+	local KEYS, PADS = { "1", "2", "3", "4", "BACKSPACE" }, { "A", "B", "X", "Y", "RB" }
+	local after = 0.0 -- seconds since the list went
+	local on = false
+	local function still_down(): boolean
+		for _, key in ipairs(KEYS) do if Input.key_name(key) then return true end end
+		if Input.device() == "pad" then
+			for _, button in ipairs(PADS) do if Input.pad_down(button) then return true end end
+		end
+		return false
+	end
+	Core.each_frame(function(dt: number)
+		local open = YAS.list ~= nil and not YAS.away -- faded out while she looks at him: the keys buy nothing then
+		if open then
+			if not on then if LOGS then log_("list: its keys do nothing in the game now") end end
+			on, after = CFG.shop_keys_only ~= false, 0.0
+		elseif on then
+			after = still_down() and after or after + dt
+			if after > 0.25 then
+				on = false
+				if LOGS then log_("list: the keys are the game's again") end
+			end
+		end
+		if not on then return end
+		for _, control in ipairs(HELD_BACK) do
+			for group = 0, 2, 2 do pcall(vise.native.call, "0xF863094301664992", "i32,u32,b->", group, control, true) end -- PAD::DISABLE_CONTROL_ACTION, for this frame
+		end
+	end)
+end
+
 local PHONE_CANDIDATES = { 0x7F8BA80D, 0x86F5101F, 0x03731E31, 0x810F3C3C }
 
 local function phone_words(hash: number): boolean

@@ -34,33 +34,30 @@ local LOOK = {
 	funds_outline = 1.5,
 	funds_seconds = 4.0,
 
-	card_max_width = 668,
-	card_max_height = 341,
-	card_man = "ZED_Images/yasmani_drill.png",
-	card_man_shape = 662 / 744,
-	card_man_right = 6,
-	card_man_top = 689,
-	card_man_height = 472,
-
-	card_tip_right = 319,
-	card_tip_y = 791,
-
-	card_text_width = 400,
-	card_text_size = 28.6,
-	card_line = 48,
-	card_pad_x = 19,
-	card_pad_y = 30,
-	card_corner = 18,
-	card_border = 2,
-	card_tail_width = 11,
-	card_tail_height = 22,
-	card_back = { 255, 255, 255, 1 },
-	card_border_color = { 212, 212, 220, 1 },
-	card_text_color = { 26, 26, 28, 1 },
+	card_picture = "ZED_Images/renzu_message.png",
+	card_name = "Renzu",
+	card_right = 37.5,
+	card_bottom = 29,
+	card_least = 193,
+	card_pad = 18,
+	card_face_x = 17,
+	card_face_y = 15.5,
+	card_name_x = 67,
+	card_name_base = 39.7,
+	card_words_base = 78.5,
+	card_under = 20,
+	card_text_width = 320,
+	card_text_size = 15,
+	card_text_space = 0.045,
+	card_line = 25,
+	card_name_color = { 30, 31, 38, 1 },
+	card_text_color = { 42, 44, 54, 1 },
+	card_key = true,
+	card_key_alpha = 0.45,
+	card_key_gap = 24.5,
+	card_key_up = 8.5,
 	card_seconds = 8.0,
-	card_fade_in = 0.6,
 	card_fade_out = 0.6,
-	card_pop_after = 0.35,
 	card_pop = 0.42,
 	card_pop_bounce = 1.7,
 	card_type_speed = 26,
@@ -334,14 +331,14 @@ function Hud.yasmani(words: any): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
 
-	if not UI or CARD.step < 0 then notice("Yasmani", all) return end
+	if not UI or CARD.step < 0 then notice(LOOK.card_name, all) return end
 	CARD.pages, CARD.len = {}, 0.0
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
 
 		local long = #texts == 1 and math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
-			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop_after + LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
+			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
 		CARD.pages[i] = { text = text, from = CARD.len, typing = typing }
 		CARD.len += long
 	end
@@ -740,30 +737,22 @@ if UI then
 			end
 		end)
 
-		local function bubble(x: number, y: number, w: number, h: number, r: number, tw: number, th: number, c: any): ()
-			Draw.round_rect(x, y, w, h, r, c)
-			r = math.min(r, w / 2, h / 2)
-			local rows = math.max(1, math.floor(th / 1.5 + 0.5))
-			local step = th / rows
-			for i = 1, rows do
-				local down = (i - 0.5) * step
-				local d = down - (th - r)
-				local from = x + w - r + (d > 0 and math.sqrt(math.max(0, r * r - d * d)) or r)
-				local to = x + w + tw * (down / th) ^ 2.4
-				Draw.rect(from, y + h - th + (i - 1) * step, to - from, step, c)
-			end
-		end
+		local PARTS = {
+			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 } },
+			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 } },
+			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 } },
+		}
 		local function card(dt: number): ()
 			if CARD.t <= 0 then Sound.typing(false) return end
 			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end
 			if not CARD.man then
-				local ok, pic = pcall(Draw.picture, LOOK.card_man)
+				local ok, pic = pcall(Draw.picture, LOOK.card_picture)
 				if ok and pic then
 					CARD.man = pic
 				else
 
 					CARD.step, CARD.t = -1, 0.0
-					notice("Yasmani", CARD.words)
+					notice(LOOK.card_name, CARD.words)
 				end
 				return
 			end
@@ -781,7 +770,7 @@ if UI then
 			end
 			local own = CARD.font
 			local function wide(s: string): number
-				if own then return BubbleFont.measure(s, cap) end
+				if own then return BubbleFont.measure(s, cap, LOOK.card_text_space) end
 				return Draw.measure and Draw.measure(s, size, "plain") or #s * size * 0.5
 			end
 			if not CARD.ready then
@@ -821,60 +810,76 @@ if UI then
 			end
 			local since, n = age - page.from, #page.lines
 			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing, dt)
-
-			local k = 1
-			for _, one in ipairs(CARD.pages) do
-				k = math.min(k,
-					LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + one.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
-					LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(#one.lines, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border))
+			local px = (Draw.state and tonumber(Draw.state.screen_h) or 1080) / 1080
+			local P = PARTS[#PARTS]
+			for _, one in ipairs(PARTS) do
+				if one.px >= px - 0.05 then P = one break end
 			end
-
+			local function snap(v: number): number return math.floor(v * px + 0.5) / px end
+			local function part(from: any, at_x: number, at_y: number, to_x: number, to_y: number, c: any, l: number, t: number, r: number, b: number): ()
+				if to_x > at_x and to_y > at_y then
+					Draw.image(CARD.man, at_x, at_y, to_x - at_x, to_y - at_y, c, { (from[1] + l) / 1024, (from[2] + t) / 512, (from[1] + r) / 1024, (from[2] + b) / 512 })
+				end
+			end
 			local out = math.clamp(CARD.t / LOOK.card_fade_out, 0, 1)
 			out = out * out * (3 - 2 * out)
-			local a = math.clamp(age / LOOK.card_fade_in, 0, 1)
-			a = math.min(a * a * (3 - 2 * a), out)
-			local mh = LOOK.card_man_height * k
-			local mw = mh * LOOK.card_man_shape
-			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right * k - mw, 1080 - (1080 - LOOK.card_man_top) * k, mw, mh, { 255, 255, 255, a })
-
-			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
-			if p <= 0 then return end
 			if not CARD.heard and age >= (CARD.chime or 0.0) then
 				CARD.heard = Sound.message() or age > 3.0
 				CARD.chime = age + 0.5
 			end
-			local s, b = p - 1, LOOK.card_pop_bounce
-			local grow = 1 + (b + 1) * s * s * s + b * s * s
-			if grow <= 0.02 then return end
-			grow *= k
+
+			local p = math.clamp(age / LOOK.card_pop, 0, 1)
+			local s, swing = p - 1, LOOK.card_pop_bounce
+			local grow = 1 + (swing + 1) * s * s * s + swing * s * s
+			if grow <= 0.05 then return end
 			local wide_now, rows = page.wide, n - 1
 			if before then
 				local m = math.clamp(since / math.max(0.01, LOOK.card_next), 0, 1)
 				m = m * m * (3 - 2 * m)
 				wide_now, rows = before.wide + (page.wide - before.wide) * m, #before.lines - 1 + (n - #before.lines) * m
 			end
-			local w, h = (wide_now + 2 * LOOK.card_pad_x) * grow, (cap + gap * rows + 2 * LOOK.card_pad_y) * grow
-			cap, size, gap = cap * k, size * k, gap * k
-			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border * k
-			local x, y = Draw.width() - LOOK.card_tip_right * k - tw - w, 1080 - (1080 - LOOK.card_tip_y) * k - h
-			local seen = math.min(1, p / 0.25)
-			if out < 1 then seen = 1 - math.sqrt(1 - out) end
-			local function shade(c: any, k: number): any return { c[1], c[2], c[3], (c[4] or 1) * k } end
-			bubble(x - edge, y - edge, w + 2 * edge, h + 2 * edge, r + edge, tw + edge, th + edge, shade(LOOK.card_border_color, seen))
-			bubble(x, y, w, h, r, tw, th, shade(LOOK.card_back, seen))
+			local w = math.max(LOOK.card_least, wide_now + 2 * LOOK.card_pad)
+			local h = LOOK.card_words_base + gap * rows + LOOK.card_under
+			local TAIL = 8.2
+			local low = 1080 - LOOK.card_bottom
+			local left = Draw.width() - LOOK.card_right - w
+			local tip = left - TAIL
+			local function sx(v: number): number return tip + (v + TAIL) * grow end
+			local function sy(v: number): number return low - (h - v) * grow end
+			local seen = math.min(1, p / 0.25) * out
+			local WHITE_ = { 255, 255, 255, seen }
+
+			local B, q = P.bubble, P.px
+			local bx = { 0, math.floor(21 * q + 0.5), B[3] - math.floor(14 * q + 0.5), B[3] }
+			local by = { 0, math.floor(14 * q + 0.5), B[4] - math.floor(18 * q + 0.5), B[4] }
+			local X = { snap(tip), snap(sx(bx[2] / q - TAIL)), snap(sx(w - (B[3] - bx[3]) / q)), snap(sx(w)) }
+			local Y = { snap(sy(0)), snap(sy(by[2] / q)), snap(sy(h - (B[4] - by[3]) / q)), snap(low) }
+			for row = 1, 3 do
+				for col = 1, 3 do part(B, X[col], Y[row], X[col + 1], Y[row + 1], WHITE_, bx[col], by[row], bx[col + 1], by[row + 1]) end
+			end
+			local function whole(from: any, x: number, y: number, size_: number, c: any): ()
+				x, y = snap(x), snap(y)
+				part(from, x, y, x + from[3] / q * size_, y + from[4] / q * size_, c, 0, 0, from[3], from[4])
+			end
+			whole(P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
+			local function shade(c: any, much: number): any return { c[1], c[2], c[3], (c[4] or 1) * much } end
+
+			whole(P.name, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (P.name[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
+			if LOOK.card_key then
+				whole(P.key, left - LOOK.card_key_gap - P.key[3] / q, low - LOOK.card_key_up - P.key[4] / q, 1, { 255, 255, 255, seen * LOOK.card_key_alpha })
+			end
 
 			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * out
 			if ink > 0 then
-				local left = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge
+				local more = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge
 				for i, line in ipairs(page.lines) do
-					if left <= 0 then break end
-					local whole = #line
-					line = typed(line, left)
-					left -= whole
-					local lx = x + w / 2 - page.wide * k / 2
-					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
+					if more <= 0 then break end
+					local full = #line
+					line = typed(line, more)
+					more -= full
+					local lx, ly = left + LOOK.card_pad, low - h + LOOK.card_words_base - cap + (i - 1) * gap
 					if own then
-						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))
+						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink), LOOK.card_text_space)
 					else
 						Draw.text(line, lx, ly, { size = size, face = "plain", capline = true, color = shade(LOOK.card_text_color, ink) })
 					end
@@ -886,7 +891,7 @@ if UI then
 			if ok then return end
 
 			CARD.step, CARD.t = -1, 0.0
-			notice("Yasmani", CARD.words)
+			notice(LOOK.card_name, CARD.words)
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
 		local HEX = "0123456789ABCDEF"

@@ -82,7 +82,7 @@ local function verified_bank_refund(amount: number, before_balance: number?): bo
 		if start_bal >= 0 and after_bal >= start_bal + amount then
 			return true
 		end
-
+		
 	end
 	return false
 end
@@ -96,12 +96,13 @@ function YAS.pay(price: number): string
 		local okb, bank = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
 		bank = okb and tonumber(bank) or -1
 		if bank < 0 then
-
+			
 			return if CFG.fix.enabled and CFG.fix.bank_message then "bank_unread" else "poor"
 		end
 		if bank < from_bank then return "poor" end
 		local okd, paid = pcall(vise.native.call, "VISE::_BANK_DEBIT", "i64->i64", from_bank)
 		if not okd or tonumber(paid) ~= from_bank then
+			
 
 			local got = okd and tonumber(paid) or 0
 			local oka, after = pcall(vise.native.call, "VISE::_GET_BANK_BALANCE", "u32->i64", 0)
@@ -143,12 +144,12 @@ local function yas_buy(i: number): ()
 		Hud.no_funds(money(price))
 	elseif result == "ok" and breach then
 		SLOW.charge_shop.order()
-
+		
 		if price > 0 then Hud.paid() end
 	elseif result == "ok" then
 		KIT.charges = KIT.charges + n
 		Shop.save_kit()
-
+		
 		Hud.item(string.format("+%d %s", n, if n == 1 then TEXT.item_charge else TEXT.item_charges), price > 0)
 	else
 		Notice.show("purchase_failed")
@@ -207,7 +208,7 @@ local function yas_open_list(): ()
 		end
 	end)
 	if not ok then
-
+		
 		Notice.show("list_failed")
 		return
 	end
@@ -240,6 +241,46 @@ local function yas_tick(near: boolean, at_spot: boolean, buy_hold: boolean): ()
 	end)
 end
 
+do
+	local HELD_BACK = {}
+	for name in string.gmatch([[
+		PHONE OPEN_PHONE PHONE_CAMERA PHONE_UP PHONE_DOWN PHONE_LEFT PHONE_RIGHT PHONE_SELECT PHONE_CANCEL PHONE_OPTION PHONE_EXTRA_OPTION
+		CELLPHONE_UP CELLPHONE_DOWN CELLPHONE_LEFT CELLPHONE_RIGHT CELLPHONE_SELECT CELLPHONE_CANCEL CELLPHONE_OPTION CELLPHONE_EXTRA_OPTION
+		DPAD_UP DPAD_DOWN DPAD_LEFT DPAD_RIGHT SCRIPT_PAD_UP SCRIPT_PAD_DOWN SCRIPT_PAD_LEFT SCRIPT_PAD_RIGHT
+		HUD_SPECIAL SPECIAL_ABILITY REVEAL_HUD SELECT_RADAR_MODE SHOW_SWITCH_CHARACTER CHARACTER_WHEEL TOGGLE_HOLSTER INTERACT_LOCKON
+		JUMP SPRINT DUCK DIVE COVER ENTER ATTACK ATTACK2 RELOAD MELEE_ATTACK MELEE_ATTACK_LIGHT MELEE_ATTACK_HEAVY MELEE_ATTACK_ALTERNATE MELEE_BLOCK
+		CONTEXT CONTEXT_SECONDARY CONTEXT_A CONTEXT_B CONTEXT_X CONTEXT_Y LOOK_BEHIND NEXT_CAMERA
+		OPEN_WHEEL_MENU SELECT_WEAPON WEAPON_WHEEL_UD WEAPON_WHEEL_LR WEAPON_WHEEL_NEXT WEAPON_WHEEL_PREV SELECT_NEXT_WEAPON SELECT_PREV_WEAPON DRAW_WEAPON
+	]], "%S+") do HELD_BACK[#HELD_BACK + 1] = j32("INPUT_" .. name) end
+	local KEYS, PADS = { "1", "2", "3", "4", "BACKSPACE" }, { "A", "B", "X", "Y", "RB" }
+	local after = 0.0
+	local on = false
+	local function still_down(): boolean
+		for _, key in ipairs(KEYS) do if Input.key_name(key) then return true end end
+		if Input.device() == "pad" then
+			for _, button in ipairs(PADS) do if Input.pad_down(button) then return true end end
+		end
+		return false
+	end
+	Core.each_frame(function(dt: number)
+		local open = YAS.list ~= nil and not YAS.away
+		if open then
+			
+			on, after = CFG.shop_keys_only ~= false, 0.0
+		elseif on then
+			after = still_down() and after or after + dt
+			if after > 0.25 then
+				on = false
+				
+			end
+		end
+		if not on then return end
+		for _, control in ipairs(HELD_BACK) do
+			for group = 0, 2, 2 do pcall(vise.native.call, "0xF863094301664992", "i32,u32,b->", group, control, true) end
+		end
+	end)
+end
+
 local PHONE_CANDIDATES = { 0x7F8BA80D, 0x86F5101F, 0x03731E31, 0x810F3C3C }
 
 local function phone_words(hash: number): boolean
@@ -251,19 +292,19 @@ local function phone_text(): boolean
 	if not CFG.phone_text then return false end
 	local okp, had = pcall(vise.storage.get, "phone_msg")
 	if okp and type(had) == "number" then
-
+		
 		return true
 	end
 	for _, hash in ipairs(PHONE_CANDIDATES) do
 		local labelled = phone_words(hash)
 		if not labelled then
-
+			
 			return false
 		end
 		local ok, added = pcall(vise.native.call, "VISE::_ADD_TEXT_MESSAGE", "u32->b", hash)
-
+		
 		if not ok then
-
+			
 			if labelled then pcall(vise.native.call, "VISE::_CLEAR_TEXT_LABEL", "u32->b", hash) end
 			return false
 		end
@@ -284,7 +325,7 @@ local function phone_relabel(): ()
 	local ok, h = pcall(vise.storage.get, "phone_msg")
 	if ok and type(h) == "number" then
 		local again = phone_words(h)
-
+		
 	end
 end
 
@@ -315,7 +356,7 @@ local function anim_once(ped, dict: string, clip: string, at: number?, fn: (() -
 				local ph = nat(N.ANIM_TIME, ped, dh, ch)
 				if type(ph) == "number" and ph >= (at or 0.5) then
 					done = true
-
+					
 					pcall(fn :: any)
 					if cut then return true, f end
 				end
@@ -343,7 +384,7 @@ local function hand_bone(ped): number
 	local pick = -1
 	for _, t in ipairs(tries) do
 		local ok, b = pcall(t[2])
-
+		
 		if pick < 1 and ok and type(b) == "number" and b > 0 then pick = b end
 	end
 	return pick
@@ -390,7 +431,7 @@ local function twin_make(frames: number): ()
 	if h and vise.native.handle_valid(h) and nat(N.ENTITY_EXISTS, h) == true then return end
 	COUNTER.twin = nil
 	if PICK_SPOT then COUNTER.twin = Animation.hidden_prop(DRILL_PROP_KEY, { PICK_SPOT.x, PICK_SPOT.y, PICK_SPOT.z - 3.2 }, frames) end
-
+	
 end
 local function counter_remove(): ()
 	twin_remove()
@@ -437,7 +478,7 @@ local function drills_sweep(x: number, y: number, z: number, r: number): number
 		n += 1
 		vise.wait(0)
 	end
-
+	
 	return n
 end
 local T_ENTER = "ambient@scenarios@carry@pickup@hammer@counter@male_a@average@stand_enter"
@@ -458,7 +499,7 @@ COUNTER.spawn = function(ped): boolean
 	local r = Props.make(DRILL_PROP_KEY, p.x, p.y, p.z + 1.0)
 	if not r then
 		COUNTER.fails = (COUNTER.fails or 0) + 1
-
+		
 		return false
 	end
 	for _ = 1, 180 do
@@ -472,11 +513,11 @@ COUNTER.spawn = function(ped): boolean
 			Props.hold(h, true)
 			counter_pose(ped)
 			twin_make(45)
-
+			
 			return true
 		end
 	end
-
+	
 	return false
 end
 
@@ -517,14 +558,14 @@ function Shop.charge_on_desk(want: boolean, dt: number, at: any, open: boolean?)
 			L.step = "find"
 		else
 			L.step, L.fails = "rest", L.fails + 1
-
+			
 		end
 	elseif L.step == "find" then
 		local h = SLOW.fresh_closest(p.x, p.y, p.z + 1.0, 1.5, L.key, L.old)
 		if not h then
 			if L.t > 3.0 then
 				L.step, L.t, L.fails = "rest", 0.0, L.fails + 1
-
+				
 			end
 			return
 		end
@@ -545,13 +586,13 @@ function Shop.charge_on_desk(want: boolean, dt: number, at: any, open: boolean?)
 			local up = low and foot and COUNTER.fit.up + low + foot or COUNTER.fit.up
 			if up ~= up or math.abs(up - COUNTER.fit.up) > 0.3 then up = COUNTER.fit.up end
 			L.up = up
-
+			
 		end
 		local fx, fy, rx, ry = -math.sin(p.h), math.cos(p.h), math.cos(p.h), math.sin(p.h)
 		nat(N.SET_COORDS, h, p.x + fx * L.fwd + rx * L.side, p.y + fy * L.fwd + ry * L.side, p.floor and p.floor + math.clamp(L.foot or 0.115, 0.0, 0.3) or p.z + (L.up or 0.0), false, false, false, 0.0)
 		nat(N.SET_ROT, h, math.rad(L.pitch), 0.0, p.h, 2, false)
 		L.ent, L.seen = h, nil
-
+		
 	elseif L.t > 2.0 then
 		L.step, L.t = "load", 0.0
 	end
@@ -568,7 +609,7 @@ COUNTER.hands_full = function(ped, dt: number): boolean
 		COUNTER.full = n >= 2
 		if says ~= COUNTER.says then
 			COUNTER.says = says
-
+			
 		end
 	end
 	return COUNTER.full == true
@@ -612,7 +653,7 @@ local function pickup_scene(ped, hands: any): any
 			local played, stopped = COUNTER.native_take(ped, take, hand_remove, cancel, carry)
 			if played then
 				hand_remove()
-
+				
 				return true
 			end
 			if stopped then
@@ -629,7 +670,7 @@ local function pickup_scene(ped, hands: any): any
 			end
 			for _, st in ipairs({ { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, take } }) do
 				local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
-
+				
 			end
 		end
 		if not HAND.ent then take() end
@@ -642,9 +683,9 @@ local function pickup_scene(ped, hands: any): any
 		COUNTER.switch_to_put(ped)
 		local ok, frames = anim_once(ped, D_HD2, "putaway", 0.5, function() hand_remove() end, false, CFG.kit_pickup_blend or 0.5)
 		ANIM_STATE.each = nil
-
+		
 		hand_remove()
-
+		
 		return true
 	end
 	pickup_snap(ped)
@@ -676,13 +717,13 @@ local function pickup_scene(ped, hands: any): any
 		or { { T_ENTER, TOOL.side }, { T_BASE, "base" }, { T_EXIT, "exit_front", TOOL.grab_at, grab, TOOL.cut } }
 	for _, st in ipairs(steps) do
 		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4], st[5])
-
+		
 	end
 	if not HAND.ent then grab() end
 	hand_use("look", ped)
 	for _, st in ipairs({ { D_HD2, "base" }, { D_HD2, "flip_to_back" }, { D_HD2, "flipped_base" }, { D_HD2, "flip_to_front" } }) do
 		local ok, frames = anim_once(ped, st[1], st[2], st[3], st[4])
-
+		
 		if not ok then break end
 	end
 	hand_use("look", ped)
@@ -709,7 +750,7 @@ function STORY.past(dt: number): boolean
 	local function give_up(why: string): boolean
 		if not STORY.said then
 			STORY.said = true
-
+			
 		end
 		STORY.done = true
 		return true
@@ -741,7 +782,7 @@ function STORY.past(dt: number): boolean
 		local okn, h = pcall(st.flow_active_node, i)
 		if okn and STORY.after[h] then
 			STORY.done = true
-
+			
 			SLOW.save_settings()
 			return true
 		end
@@ -756,14 +797,14 @@ function STORY.past(dt: number): boolean
 		STORY.waits = (STORY.waits or 0) + 1
 		if STORY.waits == 30 and open_before then
 			local t = STORY.before[STORY.blocker]
-
+			
 		end
 		return false
 	end
 	STORY.clear = (STORY.clear or 0) + 1
 	if STORY.clear >= 3 then
 		STORY.done = true
-
+		
 		SLOW.save_settings()
 		return true
 	end
@@ -792,7 +833,7 @@ local function she_plays(dt: number): boolean
 		if Input.moving() and went > 0.03 and went < 8.0 then P.moved += step end
 		if P.moved < 0.5 then return false end
 		P.ok = true
-
+		
 	end
 	P.on = true
 	return true

@@ -6,7 +6,7 @@ Buy a drill from Yasmani, rob eight small banks and one big one, and get past po
 
 ### Current player package: **build 2027-01-01.255**
 
-The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 293 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
+The ready-to-install files are in [`INSTALL_RELEASES/`](INSTALL_RELEASES/). Start with the [build 294 player guide](INSTALL_RELEASES/README.md) for requirements, installation, gameplay, controls, settings, updating and troubleshooting.
 
 > **Official download & virus warning:** Download `ZED_MOD.zip` **only from this official GitHub repository / Releases page**: https://github.com/lawrencebauda/zedmods/releases. Do not download ZED MOD from third-party websites, mirrors, Discord attachments, or re-uploaded copies. Unofficial copies may be modified or bundled with malware. After downloading, verify the SHA-256 below before extracting or installing.
 
@@ -44,7 +44,7 @@ Windows may say **"Windows protected your PC"**, because the installer is not si
    | everything inside `plugins` | `plugins` |
 
    Choose **Replace** if Windows asks.
-4. Start the game and walk a few steps. About 20 seconds later Yasmani writes to you.
+4. Start the game and walk a few steps. About 20 seconds later Renzu writes to you.
 
 ### Verify the official download
 
@@ -102,7 +102,7 @@ Keep `scripts/.data/ZED_Bank.json`, that is your progress.
 ## How to play
 
 ### 1. Get the drill
-You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character he writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
+You must have unlocked Yasmani in the story, or you can't enter his shop. About 20 seconds after you first move your character Renzu writes to you. The drill lies in the trunk of **Renzu**'s black Thrax, parked outside the shop: open the trunk (it is in the front of the car) and take it. It comes with 2 charges, and every vault costs one.
 
 **Charges** are sold out of the same trunk: open it, then check out the shop. A breaching charge, the free one as well, lies in the trunk too.
 
@@ -220,6 +220,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `big_star_cap` / `big_star_cap_minutes` | 5 / 30 | Big One: at most this many stars, until you have had that many for this many minutes. 0 = no limit |
 | `player_car_grip` | 0.8 | Your car in a chase is pressed onto the road so that it does not drift. 0 = off, up to 2 |
 | `cruiser_stolen_speed` / `cruiser_stolen_pull` | 288 / 1.1 | A cruiser you steal drives about like Andrew Node's Thrax: top speed in km/h and extra pull. Speed 0 = the game's own for this car |
+| `shop_keys_only` | true | While the shop's menu is open, its keys do nothing in the game (no phone on 1) |
 | `shop_in_trunk` | true | The drill, the shop and the breaching charge are in Renzu's trunk; false = at Yasmani's counter |
 | `renzu` | true | Renzu sits in his parked Thrax by the black market; neither can be hurt, moved or stolen |
 | `renzu_fights` / `renzu_one_punch` / `renzu_trunk` | true / true / true | Attack him or his car and he comes after you with his fists; one punch kills; his trunk can be opened |
@@ -254,7 +255,7 @@ Vault music is off and no song is included. Put your own `vault_song.wav` into `
 | `puzzle_pc_radius` / `puzzle_leave_radius` | 1.3 / 2.5 | Big One: metres to the PC for its prompt, and how far you can walk before the puzzle closes |
 | `sprint_in_banks` | true | Sprint and run while shooting inside the banks |
 | `puzzle_lanes` | 5 | Big One: lanes in the code puzzle, 4 to 8 |
-| `yasmani_loud`, `yasmani_banks` | | What Yasmani writes |
+| `yasmani_loud`, `yasmani_banks` | | What Renzu writes |
 
 ### Performance
 The mod leaves out work that nobody can see. All three are in the section `performance` of `ZED_Settings.luau`; set one to `false` to compare.
@@ -280,7 +281,7 @@ This compares version 1.1.0 of the original with our `INSTALL_RELEASES`. Newer v
 ### Buying the gear
 | | Bank Heist Mod | ZED_BankHeist |
 | :--- | :--- | :--- |
-| **When Yasmani writes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you first move, no mission needed |
+| **When the first message comes** | After the story mission VCIA Takedown (can be skipped in the menu) | About 20 seconds after you first move, no mission needed |
 | **How he writes** | A phone banner or a notice | His picture with a speech bubble, a chime and typed texts |
 | **Taking the drill** | Prompt at the counter | She walks to the desk, takes a real drill and puts it in her bag. You can cancel by moving |
 | **Paying** | Bank account first, then cash | Cash first, BuckMe pays the rest |
@@ -374,6 +375,6 @@ Use `DEVELOPMENT`, do it again, and send `vise.log` from your VISE folder with a
 - **[Bank Heist Mod by SIEMIPIER](https://github.com/SIEMIPIER/Bank-Heist-Mod)** (v1.1.0, with fixes from v1.1.5): the Big One and parts of the
   small banks are adapted from it and changed. Keep this credit wherever the mod is offered.
 - **[sanjooo-wav](https://github.com/sanjooo-wav)**: taking the drill from Yasmani's desk. Thank you!
-- **[Inter](https://github.com/rsms/inter)** (SIL Open Font License 1.1): the letters in Yasmani's speech bubble.
+- **[Inter](https://github.com/rsms/inter)** (SIL Open Font License 1.1): the letters in Renzu's messages.
 - **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): reference lists, and the game switch that lets you sprint indoors, found by
   [Daniel210191](https://github.com/Daniel210191).

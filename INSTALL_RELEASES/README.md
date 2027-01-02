@@ -47,7 +47,7 @@ You do not need to compile anything. The ZIP contains the ready-to-install `scri
 2. **Find your VISE folder.** It is the folder with vise.ini and the scripts and plugins folders next to your VISE-enabled launcher's executable.
 3. Open the extracted `ZED_MOD.zip`. Copy its `scripts` folder contents into your VISE `scripts` folder, and its `plugins` folder contents into your VISE `plugins` folder.
 4. If Windows asks whether to merge or replace files, allow it to merge the folders and replace the older ZED files.
-5. Start GTA VI through the same VISE-enabled launcher. Load into free roam and move around. Yasmani's first message is normally delayed for about **20 seconds** after you start playing.
+5. Start GTA VI through the same VISE-enabled launcher. Load into free roam and move around. Renzu's first message is normally delayed for about **20 seconds** after you start playing.
 
 Your final layout should include:
 - plugins/ZED_DLC.asi
@@ -69,7 +69,7 @@ Keep VISE's own plugins and libraries. Do not copy the ZIP's `scripts` folder as
 
 ## What's changed since build 229
 
-The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.293**.
+The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE) was **229**. The current INSTALL_RELEASES package is **build 2027-01-01.294**.
 
 ### Big One and bank systems
 - The Big One is now handled by ZED's own ZED_BigBank.luau system instead of the earlier adapter approach.
@@ -98,10 +98,10 @@ The previous [RELEASE build](https://github.com/lawrencebauda/zedmods/releases/t
 - The old separate ZED_Bank.asi and ZED_BigBank.asi files were consolidated into **one ZED_DLC.asi plugin**.
 - The player-ready INSTALL_RELEASES package excludes the development-only debug overlay, ESP tools, and diagnostic logger. Those tools are not merely switched off; their development modules are not included in the player package.
 
-### Build 293: Renzu (in this folder, not in the published ZIP yet)
+### Build 294: Renzu (in this folder, not in the published ZIP yet)
 - Renzu sits in his black Thrax, parked by the black market. He and the car cannot be hurt, moved, opened or stolen (`renzu`, false = he is not there).
 - Leave him alone: punch, shoot, bomb or burn him or his car and he gets out and comes after you with his fists. One punch kills you (`renzu_fights`, `renzu_one_punch`). What he says and how long he waits: a row for each line in `renzu_lines`. His voice lines are switched off for now (`renzu_voice = true` brings them back).
-- The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). Its glass is bulletproof.
+- The drill, the breaching charge and the shop for charges are in the trunk of his car now: open it, then take or buy (`shop_in_trunk`). You can open and close it at any time (`renzu_trunk`). While the shop's menu is open, its keys do nothing in the game, so 1 does not take out your phone (`shop_keys_only`). Its glass is bulletproof.
 
 ### Build 266: star limit, trunk, helicopter, stolen cruiser (in this folder, not in the published ZIP yet)
 - The Big One: never more than 5 stars for **30 minutes** after you first have 5, now held every frame (`big_star_cap`, `big_star_cap_minutes`).
@@ -299,7 +299,7 @@ The settings file also contains options for ramming, PIT manoeuvres, spike strip
 - Confirm that ZED_DLC.luau is directly inside the VISE scripts folder.
 - Confirm that ZED_DLC.asi is inside the VISE plugins folder.
 - Check scripts/ZED_Licenses/BUILD.txt to see which build is installed.
-- Start the game through the VISE-enabled launcher and enter free roam. Yasmani's first message is delayed until you are playing.
+- Start the game through the VISE-enabled launcher and enter free roam. Renzu's first message is delayed until you are playing.
 
 </details>
 
@@ -354,7 +354,7 @@ This mod is adapted from the **[Bank Heist Mod by SIEMIPIER](https://github.com/
 - **[sanjooo-wav](https://github.com/sanjooo-wav):** hand-coded drill pickup animation.
 - **[VISE](https://github.com/letilav0/VISE):** script extender and runtime.
 - **[Kerosene](https://github.com/ACDevkit/Kerosene):** reference data; not required to run the mod.
-- **[Inter](https://github.com/rsms/inter):** typeface used in Yasmani's speech bubble.
+- **[Inter](https://github.com/rsms/inter):** typeface used in Renzu's messages.
 
 Third-party license details are included in scripts/ZED_Licenses/THIRD-PARTY-NOTICES.txt.
 

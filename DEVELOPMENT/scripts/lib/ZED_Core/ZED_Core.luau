@@ -140,6 +140,7 @@ local CFG = {
 	yasmani_loud = { "I heard you love going loud", "I've got something bigger you might like", "Come to my spot, I'll hand it over to you" },
 	yasmani_banks = { "I know you are the one hitting those banks", "Come to my spot", "I have something better for you" },
 	shop_radius = 3.0,             -- how close to Yasmani's counter for his prompts
+	shop_keys_only = true, -- while his list is open its keys do nothing in the game
 	shop_walk_away = 1.0, -- his list fades out once you are this many metres further away than where you stood (smaller = sooner)
 	kit_pickup_simple = true,      -- true: take the drill and it goes straight into the bag; false: the old pickup + inspect animations
 	kit_pickup_reverse = false, -- false: the game's own pick-up clips, blended into each other; true: the put-down clip run backwards, pose by pose

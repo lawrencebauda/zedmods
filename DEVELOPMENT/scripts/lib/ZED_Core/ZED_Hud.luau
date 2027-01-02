@@ -7,7 +7,7 @@
 --   Notice.show("name")           every notice, its words and fonts: ZED_Notice.luau
 --   Hud.notice("Title", "text")   message for 8 s, also in vise.log        Hud.toast("text")   5 s        Hud.ACQ.tell(title, sub, warn, log text)
 --   Hud.item("+8 Drill Charges", paid)   the game's own message line, paid = with the payment sound
---   Hud.yasmani("words")          Yasmani with a speech bubble as big as the words, bottom right, with success.wav (look: card_* in LOOK); { "a", "b" } = one
+--   Hud.yasmani("words")          a message from Renzu (up to .293 from Yasmani) like the game's own from Jason, as big as the words, bottom right, with success.wav (look: card_* in LOOK); { "a", "b" } = one
 --                                 after the other in the same bubble, typed from the second on
 --   Hud.no_funds("$9,000")        "Not enough funds" in red with ERROR.wav (look: funds_* in LOOK)
 --   Hud.LOOK, Hud.TEXT            layout and words, to edit below
@@ -24,7 +24,7 @@ local Input = require("ZED_Core/ZED_Input")
 local Sound = require("ZED_Core/ZED_Sound")
 local Notice = require("ZED_Core/ZED_Notice") -- the words and fonts of every notice
 local Prompts = require("ZED_Core/ZED_Prompts")
-local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Yasmani's speech bubble
+local BubbleFont = require("ZED_Core/ZED_BubbleFont") -- the letters of Renzu's message
 local CFG, N, log_, nat, dist = Core.CFG, Core.N, Core.log, Core.nat, Core.dist
 local SLOW, S = Core.SLOW, Core.S
 local Hud = {} :: any
@@ -58,36 +58,33 @@ local LOOK = {
 	funds_color = { 240, 72, 72, 1 }, -- the red of the game's own "- $4,800"
 	funds_outline = 1.5,          -- thickness of the black outline, like the game's own lines have; 0 = none
 	funds_seconds = 4.0,
-	-- Yasmani with his speech bubble, bottom right (sizes for a screen 1080 high, measured on the user's mock-up, 2026-12-30)
-	-- all of it, he and the bubble, stays within this corner of the screen: it is made smaller until it fits, whatever the words
-	card_max_width = 668,
-	card_max_height = 341,
-	card_man = "ZED_Images/yasmani_drill.png",
-	card_man_shape = 662 / 744,   -- width / height of the picture
-	card_man_right = 6,           -- from the right edge
-	card_man_top = 689,           -- his picture goes on below the screen: cut off at the belt
-	card_man_height = 472,
-	-- The bubble is drawn, not a picture: as wide and high as its words need. The tip of its tail stays here, it grows to the left and up.
-	card_tip_right = 319,         -- from the right edge
-	card_tip_y = 791,
-	-- letters, line height, space around the words, corners and colours: measured on the message bubble the user sent (2026-12-30)
-	card_text_width = 400,        -- longer lines are broken
-	card_text_size = 28.6,        -- height of its capital letters
-	card_line = 48,               -- from one line to the next
-	card_pad_x = 19,
-	card_pad_y = 30,
-	card_corner = 18,
-	card_border = 2,
-	card_tail_width = 11,
-	card_tail_height = 22,
-	card_back = { 255, 255, 255, 1 },
-	card_border_color = { 212, 212, 220, 1 },
-	card_text_color = { 26, 26, 28, 1 },
+	-- Renzu's message, bottom right, like the game's own from Jason and Lucia (sizes for a screen 1080 high, measured on the user's screenshot, 2027-01-02).
+	-- The bubble, his picture, his name and the key are the user's pictures, put together by dev/make_renzu_message.py (PARTS below). The bubble grows with its words, upwards and to the left.
+	card_picture = "ZED_Images/renzu_message.png",
+	card_name = "Renzu",          -- only for the plain notice when the picture does not load: the name in the bubble is part of the picture
+	card_right = 37.5,            -- from the right edge of the screen to the bubble
+	card_bottom = 29,             -- from the lower edge of the screen to the bubble
+	card_least = 193,             -- the bubble is never narrower
+	card_pad = 18,                -- left and right of the words
+	card_face_x = 17,             -- his picture, from the left edge of the bubble
+	card_face_y = 15.5,           -- ... and from its upper edge
+	card_name_x = 67,             -- his name
+	card_name_base = 39.7,        -- the line it stands on, from the upper edge
+	card_words_base = 78.5,       -- the line the first line of words stands on, from the upper edge
+	card_under = 20,              -- from the last line of words to the lower edge
+	card_text_width = 320,        -- longer lines are broken
+	card_text_size = 15,          -- height of its capital letters
+	card_text_space = 0.045,      -- between the letters, in parts of their size
+	card_line = 25,               -- from one line to the next
+	card_name_color = { 30, 31, 38, 1 },
+	card_text_color = { 42, 44, 54, 1 },
+	card_key = true,              -- the arrow key next to the bubble, crossed out: there is nothing to open on the phone. false = no key
+	card_key_alpha = 0.45,        -- faded: 0 = not to be seen, 1 = as strong as the game's
+	card_key_gap = 24.5,          -- between the key and the bubble
+	card_key_up = 8.5,            -- the key above the lower edge of the bubble
 	card_seconds = 8.0,           -- at least; longer words stay longer
-	card_fade_in = 0.6,
-	card_fade_out = 0.6,          -- he, the bubble and the words go together
-	card_pop_after = 0.35,        -- the bubble pops up this long after he starts to fade in
-	card_pop = 0.42,              -- how long the pop takes
+	card_fade_out = 0.6,
+	card_pop = 0.42,              -- how long the bubble takes to pop up
 	card_pop_bounce = 1.7,        -- how far it swings over: 0 = not at all
 	card_type_speed = 26,         -- a message of several texts: letters a second from the second text on
 	card_next = 0.22,             -- seconds in which the bubble takes the size of the next text
@@ -348,7 +345,7 @@ local function notice(title: string, text: string): ()
 	if LOGS then log_(title .. ": " .. text) end
 end
 
--- Yasmani's message: his picture fades in and the words pop up in a speech bubble that fits them, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
+-- Renzu's message: a bubble like the game's own pops up with his picture, his name and the words, with ZED_Sounds/success.wav. Hud.CARD.t > 0 = it is (or will be) there.
 -- Several texts, one after the other in the same bubble: Hud.yasmani({ "first", "second", "third" }). The first one pops up, the others are typed.
 local CARD = { t = 0.0, len = 8.0, words = "", pages = {} :: any, man = nil :: any, step = 0 }
 -- false while the screen is black, fading or changing to the other character (CAMERA::IS_SCREEN_FADED_OUT and so on)
@@ -362,15 +359,15 @@ end
 function Hud.yasmani(words: any): ()
 	local texts = type(words) == "table" and words or { words }
 	local all = table.concat(texts, " ")
-	if LOGS then log_("Yasmani: " .. all) end
-	if not UI or CARD.step < 0 then notice("Yasmani", all) return end -- the pictures did not load: the plain notice
+	if LOGS then log_("Renzu writes: " .. all) end
+	if not UI or CARD.step < 0 then notice(LOOK.card_name, all) return end -- the pictures did not load: the plain notice
 	CARD.pages, CARD.len = {}, 0.0
 	for i, text in ipairs(texts) do
 		local _, count = string.gsub(text, "%S+", "")
 		local typing = i > 1 and #text / LOOK.card_type_speed or 0.0
 		-- alone: at least card_seconds. One of several: time to read it, the first one also pops up in it, the last one also fades in it
 		local long = #texts == 1 and math.max(LOOK.card_seconds, 3.0 + 0.4 * count)
-			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop_after + LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
+			or typing + 1.2 + 0.28 * count + (i == 1 and LOOK.card_pop or 0.0) + (i == #texts and LOOK.card_fade_out or 0.0)
 		CARD.pages[i] = { text = text, from = CARD.len, typing = typing }
 		CARD.len += long
 	end
@@ -778,31 +775,23 @@ if UI then
 				end
 			end
 		end)
-		-- one layer of the bubble: a round box and the tail at its lower right, both row by row next to each other so nothing overlaps
-		local function bubble(x: number, y: number, w: number, h: number, r: number, tw: number, th: number, c: any): ()
-			Draw.round_rect(x, y, w, h, r, c)
-			r = math.min(r, w / 2, h / 2)
-			local rows = math.max(1, math.floor(th / 1.5 + 0.5))
-			local step = th / rows
-			for i = 1, rows do
-				local down = (i - 0.5) * step -- from the top of the tail
-				local d = down - (th - r) -- how far into the round corner this row is
-				local from = x + w - r + (d > 0 and math.sqrt(math.max(0, r * r - d * d)) or r)
-				local to = x + w + tw * (down / th) ^ 2.4
-				Draw.rect(from, y + h - th + (i - 1) * step, to - from, step, c)
-			end
-		end
+		-- where the parts are in the picture: x, y, width, height; px = for this many pixels of the screen per unit
+		local PARTS = {
+			{ px = 1, bubble = { 2, 2, 203, 98 }, face = { 209, 2, 33, 33 }, name = { 246, 2, 64, 20 }, key = { 314, 2, 27, 27 } },
+			{ px = 1.333, bubble = { 2, 104, 271, 131 }, face = { 277, 104, 44, 44 }, name = { 325, 104, 83, 25 }, key = { 412, 104, 36, 36 } },
+			{ px = 2, bubble = { 2, 239, 406, 197 }, face = { 412, 239, 66, 66 }, name = { 482, 239, 123, 35 }, key = { 609, 239, 54, 54 } },
+		}
 		local function card(dt: number): ()
 			if CARD.t <= 0 then Sound.typing(false) return end
 			if (UI.busy and UI.busy()) or not Hud.visible() then Sound.typing(false) return end -- a menu, the pause page, a black or loading screen: he waits
 			if not CARD.man then -- read at the first message, in a frame of its own
-				local ok, pic = pcall(Draw.picture, LOOK.card_man)
+				local ok, pic = pcall(Draw.picture, LOOK.card_picture)
 				if ok and pic then
 					CARD.man = pic
 				else
-					if LOGS then log_("Yasmani's card: " .. LOOK.card_man .. " did not load, plain notice instead") end
+					if LOGS then log_("Renzu's message: " .. LOOK.card_picture .. " did not load, plain notice instead") end
 					CARD.step, CARD.t = -1, 0.0
-					notice("Yasmani", CARD.words)
+					notice(LOOK.card_name, CARD.words)
 				end
 				return
 			end
@@ -820,7 +809,7 @@ if UI then
 			end
 			local own = CARD.font
 			local function wide(s: string): number
-				if own then return BubbleFont.measure(s, cap) end
+				if own then return BubbleFont.measure(s, cap, LOOK.card_text_space) end
 				return Draw.measure and Draw.measure(s, size, "plain") or #s * size * 0.5
 			end
 			if not CARD.ready then
@@ -860,61 +849,76 @@ if UI then
 			end
 			local since, n = age - page.from, #page.lines
 			Sound.typing(page.typing > 0 and since >= LOOK.card_next and since < LOOK.card_next + page.typing, dt)
-			-- everything is measured from the lower right corner of the screen; k = how much smaller it has to be to stay within card_max_*. The biggest
-			-- text of the message counts, so he does not change his size from one to the next.
-			local k = 1
-			for _, one in ipairs(CARD.pages) do
-				k = math.min(k,
-					LOOK.card_max_width / (LOOK.card_tip_right + LOOK.card_tail_width + one.wide + 2 * LOOK.card_pad_x + LOOK.card_border),
-					LOOK.card_max_height / (1080 - LOOK.card_tip_y + cap + gap * (math.max(#one.lines, 2) - 1) + 2 * LOOK.card_pad_y + LOOK.card_border)) -- at least two lines: he is not bigger with few words
+			local px = (Draw.state and tonumber(Draw.state.screen_h) or 1080) / 1080 -- pixels of the screen per unit
+			local P = PARTS[#PARTS]
+			for _, one in ipairs(PARTS) do
+				if one.px >= px - 0.05 then P = one break end
 			end
-			-- he: a soft fade in and out
+			local function snap(v: number): number return math.floor(v * px + 0.5) / px end -- on whole pixels: sharp, and no gaps between the pieces of the bubble
+			local function part(from: any, at_x: number, at_y: number, to_x: number, to_y: number, c: any, l: number, t: number, r: number, b: number): ()
+				if to_x > at_x and to_y > at_y then
+					Draw.image(CARD.man, at_x, at_y, to_x - at_x, to_y - at_y, c, { (from[1] + l) / 1024, (from[2] + t) / 512, (from[1] + r) / 1024, (from[2] + b) / 512 })
+				end
+			end
 			local out = math.clamp(CARD.t / LOOK.card_fade_out, 0, 1)
 			out = out * out * (3 - 2 * out)
-			local a = math.clamp(age / LOOK.card_fade_in, 0, 1)
-			a = math.min(a * a * (3 - 2 * a), out)
-			local mh = LOOK.card_man_height * k
-			local mw = mh * LOOK.card_man_shape
-			Draw.image(CARD.man, Draw.width() - LOOK.card_man_right * k - mw, 1080 - (1080 - LOOK.card_man_top) * k, mw, mh, { 255, 255, 255, a })
-			-- the bubble: pops out of the tip of its tail with a small swing; at the end it stays as big as it is and fades with him
-			local p = math.clamp((age - LOOK.card_pop_after) / LOOK.card_pop, 0, 1)
-			if p <= 0 then return end
-			if not CARD.heard and age >= (CARD.chime or 0.0) then -- the chime belongs to the bubble, not to his fade; refused: asked again for 3 seconds
+			if not CARD.heard and age >= (CARD.chime or 0.0) then -- refused: asked again for 3 seconds
 				CARD.heard = Sound.message() or age > 3.0
 				CARD.chime = age + 0.5
 			end
-			local s, b = p - 1, LOOK.card_pop_bounce
-			local grow = 1 + (b + 1) * s * s * s + b * s * s
-			if grow <= 0.02 then return end
-			grow *= k
+			-- it pops out of the tip of its tail with a small swing; at the end it stays as big as it is and fades
+			local p = math.clamp(age / LOOK.card_pop, 0, 1)
+			local s, swing = p - 1, LOOK.card_pop_bounce
+			local grow = 1 + (swing + 1) * s * s * s + swing * s * s
+			if grow <= 0.05 then return end
 			local wide_now, rows = page.wide, n - 1
 			if before then -- from the size of the text before to its own
 				local m = math.clamp(since / math.max(0.01, LOOK.card_next), 0, 1)
 				m = m * m * (3 - 2 * m)
 				wide_now, rows = before.wide + (page.wide - before.wide) * m, #before.lines - 1 + (n - #before.lines) * m
 			end
-			local w, h = (wide_now + 2 * LOOK.card_pad_x) * grow, (cap + gap * rows + 2 * LOOK.card_pad_y) * grow
-			cap, size, gap = cap * k, size * k, gap * k
-			local tw, th, r, edge = LOOK.card_tail_width * grow, LOOK.card_tail_height * grow, LOOK.card_corner * grow, LOOK.card_border * k
-			local x, y = Draw.width() - LOOK.card_tip_right * k - tw - w, 1080 - (1080 - LOOK.card_tip_y) * k - h
-			local seen = math.min(1, p / 0.25) -- hardly a fade, the growing is the effect
-			if out < 1 then seen = 1 - math.sqrt(1 - out) end -- two layers on top of each other: together as see-through as he is
-			local function shade(c: any, k: number): any return { c[1], c[2], c[3], (c[4] or 1) * k } end
-			bubble(x - edge, y - edge, w + 2 * edge, h + 2 * edge, r + edge, tw + edge, th + edge, shade(LOOK.card_border_color, seen))
-			bubble(x, y, w, h, r, tw, th, shade(LOOK.card_back, seen))
+			local w = math.max(LOOK.card_least, wide_now + 2 * LOOK.card_pad)
+			local h = LOOK.card_words_base + gap * rows + LOOK.card_under
+			local TAIL = 8.2 -- how far the tail sticks out to the left
+			local low = 1080 - LOOK.card_bottom
+			local left = Draw.width() - LOOK.card_right - w
+			local tip = left - TAIL
+			local function sx(v: number): number return tip + (v + TAIL) * grow end -- from the left and the upper edge of the bubble to the screen
+			local function sy(v: number): number return low - (h - v) * grow end
+			local seen = math.min(1, p / 0.25) * out
+			local WHITE_ = { 255, 255, 255, seen }
+			-- the bubble in nine pieces: the corners and the tail keep their shape, what is between them is as big as the words need
+			local B, q = P.bubble, P.px
+			local bx = { 0, math.floor(21 * q + 0.5), B[3] - math.floor(14 * q + 0.5), B[3] }
+			local by = { 0, math.floor(14 * q + 0.5), B[4] - math.floor(18 * q + 0.5), B[4] }
+			local X = { snap(tip), snap(sx(bx[2] / q - TAIL)), snap(sx(w - (B[3] - bx[3]) / q)), snap(sx(w)) }
+			local Y = { snap(sy(0)), snap(sy(by[2] / q)), snap(sy(h - (B[4] - by[3]) / q)), snap(low) }
+			for row = 1, 3 do
+				for col = 1, 3 do part(B, X[col], Y[row], X[col + 1], Y[row + 1], WHITE_, bx[col], by[row], bx[col + 1], by[row + 1]) end
+			end
+			local function whole(from: any, x: number, y: number, size_: number, c: any): () -- one part as it is in the picture
+				x, y = snap(x), snap(y)
+				part(from, x, y, x + from[3] / q * size_, y + from[4] / q * size_, c, 0, 0, from[3], from[4])
+			end
+			whole(P.face, sx(LOOK.card_face_x), sy(LOOK.card_face_y), grow, WHITE_)
+			local function shade(c: any, much: number): any return { c[1], c[2], c[3], (c[4] or 1) * much } end
+			-- his name: two pixels of air around it in the picture (PARTS), the lower ones belong under the line it stands on
+			whole(P.name, sx(LOOK.card_name_x - 2 / q), sy(LOOK.card_name_base - (P.name[4] - 2) / q), grow, shade(LOOK.card_name_color, seen))
+			if LOOK.card_key then
+				whole(P.key, left - LOOK.card_key_gap - P.key[3] / q, low - LOOK.card_key_up - P.key[4] / q, 1, { 255, 255, 255, seen * LOOK.card_key_alpha })
+			end
 			-- the words come when there is room for them
 			local ink = math.clamp((p - 0.55) / 0.45, 0, 1) * out
 			if ink > 0 then
-				local left = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge -- letters typed so far
+				local more = page.typing > 0 and math.floor(math.max(0, since - LOOK.card_next) * LOOK.card_type_speed) or math.huge -- letters typed so far
 				for i, line in ipairs(page.lines) do
-					if left <= 0 then break end
-					local whole = #line
-					line = typed(line, left)
-					left -= whole
-					local lx = x + w / 2 - page.wide * k / 2 -- all lines start at the left, like in a message
-					local ly = y + h / 2 + (i - 1) * gap - (cap + gap * (n - 1)) / 2
+					if more <= 0 then break end
+					local full = #line
+					line = typed(line, more)
+					more -= full
+					local lx, ly = left + LOOK.card_pad, low - h + LOOK.card_words_base - cap + (i - 1) * gap
 					if own then
-						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink))
+						BubbleFont.draw(Draw, own, line, lx, ly, cap, shade(LOOK.card_text_color, ink), LOOK.card_text_space)
 					else
 						Draw.text(line, lx, ly, { size = size, face = "plain", capline = true, color = shade(LOOK.card_text_color, ink) })
 					end
@@ -925,9 +929,9 @@ if UI then
 			local ok, why = pcall(card, dt)
 			if ok then return end
 			-- never lose his words, whatever goes wrong
-			if LOGS then log_("Yasmani's card failed: " .. tostring(why)) end
+			if LOGS then log_("Renzu's message failed: " .. tostring(why)) end
 			CARD.step, CARD.t = -1, 0.0
-			notice("Yasmani", CARD.words)
+			notice(LOOK.card_name, CARD.words)
 		end)
 		local STEPS = { "INITIALIZING...", "DEVICE CONNECTED", "DISABLING THE VAULT ALARM" }
 		local HEX = "0123456789ABCDEF"

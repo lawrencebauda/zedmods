@@ -2714,9 +2714,9 @@ function ESP.menu(bridge: any): () -- once, from ZED_Menu.luau
 			if LOGS then Core.log("boundary overlay " .. (on and "on" or "off")) end
 		end)
 	if Core.CFG.debug_esp == true then -- testing copy only
-		page:add_action("yasmani_loud", "Show Yasmani's message (first bank, loud)",
+		page:add_action("yasmani_loud", "Show Renzu's message (first bank, loud)",
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_loud) end)
-		page:add_action("yasmani_banks", "Show Yasmani's message (three banks)",
+		page:add_action("yasmani_banks", "Show Renzu's message (three banks)",
 			"Only the picture and the texts, nothing is given or saved. Close the menu to see it.", function() Hud.yasmani(Core.CFG.yasmani_banks) end)
 		page:add_action("card_focus", "Bank cards in Focus: next look",
 			"Goes through the 35 looks the game has for Focus. Tell which number fits, or set card_focus_look.", function()

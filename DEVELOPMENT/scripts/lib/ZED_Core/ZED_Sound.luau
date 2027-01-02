@@ -174,7 +174,7 @@ end
 function Sound.error(): ()
 	play_here("ZED_Sounds/ERROR.wav", math.clamp(tonumber(CFG.error_sound_volume) or 0.5, 0.0, 1.0))
 end
-function Sound.message(): boolean -- Yasmani's message; false = refused
+function Sound.message(): boolean -- Renzu's message; false = refused
 	return play_here("ZED_Sounds/success.wav", math.clamp(tonumber(CFG.success_sound_volume) or 0.25, 0.0, 1.0))
 end
 -- typing.wav while the letters of his message appear (true), stopped with the last one (false). Asked every frame. Only with a handle: the file is
