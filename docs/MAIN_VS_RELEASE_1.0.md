@@ -1,6 +1,6 @@
 # ZED MOD - Enhanced: Main vs Official Release 1.0
 
-This document compares the original official **ZED MOD - Enhanced 1.0** release with the current `main` branch of this repository.
+This document compares the original official **ZED MOD - Enhanced 1.0** release with the current `main` branch of this repository. Checked against GitHub on **January 2, 2027**.
 
 It is intended to make one distinction clear: **Release 1.0 is the first public player build. The current `main` branch contains the later released improvements as well as newer work that has not yet been published in a player ZIP.**
 
@@ -10,7 +10,8 @@ It is intended to make one distinction clear: **Release 1.0 is the first public 
 | --- | --- | ---: | --- |
 | Official Release 1.0 | `RELEASE` | 229 | First official public release, published December 31, 2026 |
 | Official Release 1.1 | `RELEASE_1.1` | 255 | Later public release, published January 1, 2027 |
-| Current main source | `main` | 280 | Working branch; includes changes beyond the latest published player ZIP |
+| Current main source / player tree | `main` | 284 | Current working tree; build 284 is marked as not yet included in the published ZIP |
+| Main-branch installer | `main` / `INSTALLER/` | 283 | Separate installer linked from the current player guide; not an asset attached to the tagged 1.1 release |
 
 The original Release 1.0 tag is named `RELEASE` in GitHub. It is the baseline used for this comparison.
 
@@ -18,16 +19,31 @@ The original Release 1.0 tag is named `RELEASE` in GitHub. It is the baseline us
 
 Compared with `RELEASE`, `main` is:
 
-- **148 commits ahead**
+- **162 commits ahead**
 - **0 commits behind**
-- **219 changed file paths** in the GitHub comparison
-- **9,670 additions and 6,124 deletions** across those compared paths
+- **225 changed file paths** in the GitHub comparison
+- **9,837 additions and 6,125 deletions** across those compared paths
 
-The file totals include code changes, new modules, removed legacy files and files moved during the repository restructure. They should not be read as 219 entirely new features.
+The file totals include code changes, new modules, removed legacy files and files moved during the repository restructure. They should not be read as 225 entirely new features.
 
-- [Compare RELEASE with main](https://github.com/lawrencebauda/zedmods/compare/RELEASE...main)
+These counts are pinned to source snapshot `dd5ac55c14559c598ad3244ca8a2e096840f83084eb5251b1891f1a041f606d2`. The subsequent documentation-only commits are excluded from the pinned count; use the live comparison link to see the current branch including documentation updates.
+
+- [Pinned comparison: RELEASE to source snapshot `dd5ac55`](https://github.com/lawrencebauda/zedmods/compare/RELEASE...dd5ac55c14559c598ad3244ca8a2e096840f83084eb5251b1891f1a041f606d2)
+- [Live comparison: RELEASE to current main](https://github.com/lawrencebauda/zedmods/compare/RELEASE...main)
+- [Compare RELEASE_1.1 with main](https://github.com/lawrencebauda/zedmods/compare/RELEASE_1.1...main)
 - [Official Release 1.0](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE)
 - [Official Release 1.1](https://github.com/lawrencebauda/zedmods/releases/tag/RELEASE_1.1)
+
+## Current download and build status
+
+The repository currently has three different build references. They are not interchangeable:
+
+- **Official Release 1.0:** build **229**, distributed as `INSTALL_RELEASES.zip` from the `RELEASE` tag.
+- **Latest tagged public release:** Release **1.1**, whose attached `ZED_MOD.zip` is build **255**. This remains the ZIP attached to the tagged release page.
+- **Current main tree:** `INSTALL_RELEASES/scripts/ZED_Licenses/BUILD.txt` identifies build **284**. The current player guide explicitly says the build-284 Renzu refinements are **not yet included in the published ZIP**.
+- **Main-branch installer:** the current player guide advertises `ZED_MOD_Setup.exe`, labeled build **283**, from `INSTALLER/`. It is a separate main-branch download, not an asset attached to the tagged Release 1.1 entry. The guide says it detects the launcher folder, keeps progress, backs up an older install to `ZED_Backup`, and can be removed from Windows Apps.
+
+The root README continues to identify build 255 as the current released ZIP, while linking to the newer build-284 player guide. The guide distinguishes the build-283 installer, the build-255 release ZIP and the build-284 source-tree content. Keep those labels separate when describing availability.
 
 ## What Release 1.0 already included
 
@@ -110,7 +126,7 @@ The player build removes the development-only debug overlay, ESP tools and diagn
 
 ## Additional work on main after the public build 255
 
-The current `main` branch contains build **2027-01-01.280**, but the repository's own player guide identifies builds **256–280** as work in the branch that was **not yet included in the published ZIP** at the time of this comparison.
+The current `main` player tree identifies itself as build **2027-01-01.284**. The tagged Release 1.1 ZIP remains build **255**; the player guide marks the build-284 Renzu refinements as work in the main tree that is **not yet included in the published ZIP**. The guide also advertises a separate build-283 installer from the main branch.
 
 These are source-branch changes, not features that should be assumed to be present in the public Release 1.1 download.
 
@@ -147,17 +163,18 @@ These are source-branch changes, not features that should be assumed to be prese
 
 ### Additional world content
 
-The current source includes a Renzu character and his parked Thrax near the black market, with configurable reactions, voice lines and trunk interaction. This is part of the newer source work and should not be treated as part of Release 1.0.
+Build 280 introduced Renzu and his parked Thrax near the black market, with configurable reactions, voice lines and trunk interaction. Build 284 refines that behavior: only a detected melee action / real punch provokes him; the trunk interaction is moved to the front of his car; his intended license plate is checked and restored if the game changes it; and his voice responses are data-driven through `renzu_lines`, with per-line audio, subtitle, volume, delay and get-out / chase timing. The newer setup also adds checks around nearby vehicles and reserves the character's spawn area. These are current-main changes and should not be treated as part of the tagged Release 1.1 ZIP.
 
 ## Release status: what should players install?
 
-**For normal gameplay, use a published package from the official GitHub Releases page. Do not install the development folder.**
+**For normal gameplay, use the published player ZIP or the installer currently linked from the main-branch player guide. Do not install the development folder.
 
-At the time this comparison was prepared:
+At the January 2, 2027 check:
 
 - Official Release 1.0 is build **229**.
-- The later published Release 1.1 package is build **255**.
-- The current `main` source contains build **280**, including changes documented as not yet included in the published ZIP.
+- The latest tagged public release is Release 1.1; its attached `ZED_MOD.zip` is build **255**.
+- The main-branch player guide advertises a separate installer, build **283**, from `INSTALLER/ZED_MOD_Setup.exe`.
+- The current `INSTALL_RELEASES` tree identifies itself as build **284**. The guide explicitly marks the build-284 refinements as not yet included in the published ZIP.
 
 The published Release 1.1 package is therefore newer than Release 1.0, but it is still not the same thing as the latest working source in `main`.
 
@@ -181,7 +198,7 @@ https://github.com/lawrencebauda/zedmods/releases
 
 **The later public release (build 255)** refined the Big One, police behavior, pursuits, spike strips, audio, controls and packaging, while consolidating the plugins.
 
-**The current `main` branch (build 280)** goes further with loot and memory safeguards, vehicle-handling fixes, helicopter classification, deeper Big One alarm and response logic, and additional world content. Some of these newer changes were still unpublished in the player ZIP at the time of comparison.
+**The current `main` branch (build 284)** goes further with loot and memory safeguards, vehicle-handling fixes, helicopter classification, deeper Big One alarm and response logic, Renzu behavior refinements, and a guided installer. The build-284 Renzu refinements are still marked as unpublished in the tagged player ZIP.
 
 ---
 
